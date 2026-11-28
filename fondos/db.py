@@ -185,6 +185,9 @@ class Repo:
         return self._filas('select fondos.marcar_universo(%s, %s, %s, %s)',
                            (min_patrimonio_meur, min_anos, tope, max_minima))[0][0]
 
+    def n_universo(self) -> int:
+        return self._filas('select count(*)::int from fondos.fondo where en_universo')[0][0]
+
     def limpiar_valores(self) -> int:
         """Borra los valores de los fondos que ya no están en el universo ni se siguen a diario."""
         return self._filas('select fondos.limpiar_valores()')[0][0]

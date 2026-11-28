@@ -195,7 +195,14 @@ def orden_universo(repo, limite: int | None, min_patrimonio: float, min_anos: in
         repo.registrar('universo', None, 'ok', f'fichas: {n}')
     mi, alarmas_mi = descargar_myinvestor(repo)
     nuevos, no_estan, errores = altas_myinvestor(repo, ms)
-    dentro = repo.marcar_universo(min_patrimonio, min_anos, tope, max_minima)
+    antes = repo.n_universo()
+    import psycopg
+    with repo.cx.transaction():  # si el universo se hunde (fallo de datos o de reglas), no cambia nada ni se borran precios
+        dentro = repo.marcar_universo(min_patrimonio, min_anos, tope, max_minima)
+        if alarmas_caida := vigilancia.caida_universo(antes, dentro):
+            raise psycopg.Rollback()
+    if alarmas_caida:
+        dentro = antes
     if not limite:
         repo.guardar_historial_patrimonio()
     mi_ficha, mi_dentro = repo.resumen_myinvestor()
@@ -211,7 +218,7 @@ def orden_universo(repo, limite: int | None, min_patrimonio: float, min_anos: in
              f'{borrados} valores borrados de fondos que salen')
     print(texto)
     resumen_github(texto)
-    alarmas = alarmas_mi + vigilancia.universo(n, int(anteriores.split()[-1]) if anteriores else None, *repo.sin_dato_universo())
+    alarmas = alarmas_mi + alarmas_caida + vigilancia.universo(n, int(anteriores.split()[-1]) if anteriores else None, *repo.sin_dato_universo())
     if errores > 5:
         alarmas.append(f'universo: {errores} fondos nuevos de MyInvestor con error al buscar su ficha ({nuevos} dados de alta)')
     if limite:  # una prueba con pocas fichas no se compara con la semana anterior

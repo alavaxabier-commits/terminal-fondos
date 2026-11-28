@@ -15,6 +15,7 @@ MAX_SIN_DATO = 0.20        # parte del universo sin TER o sin categoría, o con 
 DIAS_FICHA = 90            # las fichas se refrescan con la composición: cada mes (las mías) o cada dos meses
 MAX_SIN_RESUMEN = 0.50     # parte de las composiciones sin resumen de cotización (TER, patrimonio y categoría)
 MIN_METRICAS = 0.90        # métricas frente a la ejecución anterior
+MAX_CAIDA_UNIVERSO = 0.10  # parte del universo que puede salir de una semana a otra sin parar la marca
 MIN_MYINVESTOR = 2000      # fondos del catálogo de MyInvestor (2.483 en noviembre de 2026)
 
 
@@ -59,6 +60,14 @@ def universo(fichas: int, anteriores: int | None, sin_ter: float, sin_categoria:
     if antiguas > MAX_SIN_DATO:
         out.append(f'universo: el {_pct(antiguas)} del universo con la ficha sin refrescar desde hace más de {DIAS_FICHA} días')
     return out
+
+
+def caida_universo(antes: int, ahora: int) -> list[str]:
+    """antes y ahora: fondos del universo antes y después de marcarlo. Si baja de golpe, la marca se deshace (y no se
+    borran los precios de los que salían)."""
+    if antes and ahora < (1 - MAX_CAIDA_UNIVERSO) * antes:
+        return [f'universo: bajaría de {antes} a {ahora} fondos; no se cambia nada ni se borran precios']
+    return []
 
 
 def myinvestor(fondos: int, fallo: str | None) -> list[str]:

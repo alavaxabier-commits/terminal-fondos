@@ -47,3 +47,9 @@ def test_bloqueo_con_la_tarea_delante():
     assert v.bloqueo('diario', 'Morningstar responde 429') == 'precios: Morningstar responde 429'
     assert v.bloqueo('composicion', 'x') == 'composición: x'
     assert v.bloqueo('universo', 'x') == 'universo: x'
+
+
+def test_caida_universo():
+    assert v.caida_universo(5626, 5612) == []
+    assert v.caida_universo(0, 264) == []
+    assert v.caida_universo(5626, 264) == ['universo: bajaría de 5626 a 264 fondos; no se cambia nada ni se borran precios']
