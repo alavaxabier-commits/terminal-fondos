@@ -468,7 +468,7 @@ export async function cambiosGestor(isins: string[], desde = '1900-01-01'): Prom
   return ((data ?? []) as unknown as (Omit<CambioGestor, 'isin'> & { fondo: { isin: string } })[]).map(({ fondo, ...c }) => ({ ...c, isin: fondo.isin }))
 }
 
-/** Patrimonio del fondo guardado cada domingo que cambia (millones de su divisa). */
+/** Patrimonio del fondo guardado cada domingo que cambia (millones de euros). */
 export async function historialPatrimonio(isin: string): Promise<Punto[]> {
   const { data, error: e } = await supabase.from('historial_patrimonio').select('fecha,patrimonio_meur,fondo!inner(isin)')
     .eq('fondo.isin', isin).order('fecha')
@@ -480,7 +480,7 @@ export async function historialPatrimonio(isin: string): Promise<Punto[]> {
 export async function datosNovedades(isins: string[], desde: string): Promise<import('../calculo/novedades').FondoNovedades[]> {
   if (!isins.length) return []
   const [fichas, flujos, cambios] = await Promise.all([
-    supabase.from('fondo').select('isin,nombre,divisa,patrimonio_meur').in('isin', isins),
+    supabase.from('fondo').select('isin,nombre,patrimonio_meur').in('isin', isins),
     supabase.from('metrica').select('isin,nombre,valor').in('isin', isins).eq('ventana', '3m').in('nombre', ['flujo', 'flujo_pct']),
     cambiosGestor(isins, desde),
   ])
@@ -489,8 +489,8 @@ export async function datosNovedades(isins: string[], desde: string): Promise<im
     const x = ((flujos.data ?? []) as { isin: string; nombre: string; valor: string }[]).find((r) => r.isin === isin && r.nombre === nombre)
     return x ? Number(x.valor) : null
   }
-  return ((fichas.data ?? []) as { isin: string; nombre: string; divisa: string | null; patrimonio_meur: string | null }[]).map((f) => ({
-    isin: f.isin, nombre: f.nombre, divisa: f.divisa, patrimonio: f.patrimonio_meur == null ? null : Number(f.patrimonio_meur),
+  return ((fichas.data ?? []) as { isin: string; nombre: string; patrimonio_meur: string | null }[]).map((f) => ({
+    isin: f.isin, nombre: f.nombre, patrimonio: f.patrimonio_meur == null ? null : Number(f.patrimonio_meur),
     flujo3m: flujo(f.isin, 'flujo'), flujoPct3m: flujo(f.isin, 'flujo_pct'), cambios: cambios.filter((c) => c.isin === f.isin),
   }))
 }

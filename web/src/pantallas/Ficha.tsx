@@ -208,7 +208,7 @@ export default function Ficha({ isin }: { isin: string }) {
   const anos = [...new Set((datos.metricas ?? []).filter((x) => /^\d{4}$/.test(x.ventana)).map((x) => x.ventana))].sort().reverse()
   const recup = m.get('10a|recuperacion_semanas')?.valor
   const doce = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
-  const nov = novedades([{ isin: f.isin, nombre: f.nombre, divisa: f.divisa, patrimonio: f.patrimonio_meur == null ? null : Number(f.patrimonio_meur),
+  const nov = novedades([{ isin: f.isin, nombre: f.nombre, patrimonio: f.patrimonio_meur == null ? null : Number(f.patrimonio_meur),
     flujo3m: m.get('3m|flujo')?.valor ?? null, flujoPct3m: m.get('3m|flujo_pct')?.valor ?? null, cambios: datos.cambios.filter((c) => c.fecha >= doce) }],
     umbralesNovedades(datos.umbrales))
   const textoRef = ref.metodo === 'indice' ? ref.indice?.nombre : ref.metodo === 'media_categoria' ? 'media de su categoría' : 'sin referencia'
@@ -469,7 +469,7 @@ export default function Ficha({ isin }: { isin: string }) {
             </div>
             <Tarjeta titulo="Patrimonio y flujos">
               <div className="flex flex-wrap items-baseline gap-x-3"><span className="cifra text-[34px] leading-none font-extrabold">{f.patrimonio_meur == null ? '—' : `${cifra(Number(f.patrimonio_meur), 1)} M`}</span>
-                <span className="text-[12px] text-suave">patrimonio del fondo (todas sus clases), en millones{f.divisa ? ` de ${f.divisa}` : ''}</span></div>
+                <span className="text-[12px] text-suave">patrimonio del fondo (todas sus clases), en millones de euros</span></div>
               <div className="my-4 grid grid-cols-2 gap-3">
                 {([['3m', 'Flujo neto, 3 meses'], ['1a', 'Flujo neto, 12 meses']] as const).map(([v, t]) => {
                   const fl = m.get(`${v}|flujo`)?.valor, pc = m.get(`${v}|flujo_pct`)?.valor

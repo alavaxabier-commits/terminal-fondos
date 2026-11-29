@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { novedades, umbralesNovedades, UMBRALES_NOVEDADES, type FondoNovedades } from './novedades'
 
 const fondo = (x: Partial<FondoNovedades>): FondoNovedades =>
-  ({ isin: 'X', nombre: 'Fondo', divisa: 'EUR', patrimonio: 500, flujo3m: null, flujoPct3m: null, cambios: [], ...x })
+  ({ isin: 'X', nombre: 'Fondo', patrimonio: 500, flujo3m: null, flujoPct3m: null, cambios: [], ...x })
 
 describe('novedades', () => {
   it('cambios de gestor primero, del más reciente al más antiguo', () => {

@@ -427,7 +427,7 @@ def metricas_monetario(diaria: dict[dt.date, float], estr: dict[dt.date, float])
 # ------------------------------------------------------------------ flujos de patrimonio
 def metricas_flujos(patrimonio: dict[dt.date, float], valores: dict[dt.date, float], hoy: dt.date) -> dict[tuple[str, str], float]:
     """Flujo neto a 3 y 12 meses: lo que cambia el patrimonio del fondo menos lo que explica su rentabilidad, en millones
-    de su divisa (`flujo`) y en tanto por uno del patrimonio de partida (`flujo_pct`). El patrimonio se guarda solo cuando
+    de euros (`flujo`) y en tanto por uno del patrimonio de partida (`flujo_pct`). El patrimonio se guarda solo cuando
     cambia, así que entre dos datos se da por igual; la ventana exige un dato en su inicio o antes."""
     fechas, dias = sorted(patrimonio), sorted(valores)
 

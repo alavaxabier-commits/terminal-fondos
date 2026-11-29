@@ -1,10 +1,10 @@
 // Novedades de un fondo: cambios de gestor y movimientos fuertes de su patrimonio, con los umbrales de la tabla ajuste
 // (editables en Revisión). Los flujos salen de la tabla metrica (fondos/nucleo/metricas.py, metricas_flujos).
-import { cifra, fecha, pct } from './formato'
+import { fecha, millones, pct } from './formato'
 
 export type FondoNovedades = {
-  isin: string; nombre: string; divisa: string | null
-  patrimonio: number | null // millones de su divisa
+  isin: string; nombre: string
+  patrimonio: number | null // millones de euros
   flujo3m: number | null; flujoPct3m: number | null // flujo neto a 3 meses: millones y tanto por uno del patrimonio
   cambios: { fecha: string; entran: string[]; salen: string[] }[]
 }
@@ -23,7 +23,7 @@ export function novedades(fondos: FondoNovedades[], u: UmbralesNovedades): Noved
   const gestor: Novedad[] = [], patrimonio: Novedad[] = []
   for (const f of fondos) {
     const base = { isin: f.isin, nombre: f.nombre }
-    const m = (v: number) => `${cifra(Math.abs(v), 0)} M${f.divisa ? ` ${f.divisa}` : ''}`
+    const m = (v: number) => millones(Math.abs(v))
     for (const c of f.cambios) {
       const partes = [c.salen.length && `Sale ${nombres(c.salen)}`, c.entran.length && `entra ${nombres(c.entran)}`].filter(Boolean) as string[]
       if (!partes.length) continue
@@ -37,7 +37,7 @@ export function novedades(fondos: FondoNovedades[], u: UmbralesNovedades): Noved
         patrimonio.push({ ...base, tipo: 'entradas', titulo: 'Entradas fuertes', fecha: null, texto: `Entradas netas de ${m(f.flujo3m)} en 3 meses: ${pct(f.flujoPct3m, 0)} del patrimonio.` })
     }
     if (f.patrimonio != null && f.patrimonio < u.novedad_patrimonio_meur)
-      patrimonio.push({ ...base, tipo: 'patrimonio', titulo: 'Patrimonio bajo', fecha: null, texto: `${m(f.patrimonio)}, por debajo de ${cifra(u.novedad_patrimonio_meur, 0)} M: puede salir del universo o cerrarse.` })
+      patrimonio.push({ ...base, tipo: 'patrimonio', titulo: 'Patrimonio bajo', fecha: null, texto: `${m(f.patrimonio)}, por debajo de ${millones(u.novedad_patrimonio_meur)}: puede salir del universo o cerrarse.` })
   }
   return [...gestor.sort((a, b) => b.fecha!.localeCompare(a.fecha!)), ...patrimonio]
 }
