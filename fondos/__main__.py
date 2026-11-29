@@ -26,7 +26,7 @@ import requests
 from . import ingesta, vigilancia
 from .validacion import lunes
 from .proveedores import BCE, FT, Morningstar, MyInvestor, Yahoo
-from .proveedores.morningstar import Bloqueo
+from .proveedores.morningstar import DETALLE, Bloqueo
 
 
 def hoy() -> dt.date:
@@ -249,11 +249,14 @@ def altas_myinvestor(repo, ms, tope: int = 150) -> tuple[int, int, int]:
 
 
 def orden_prueba_red(isin: str) -> int:
-    """Comprueba cada fuente con un fondo y lo cuenta; no toca la base de datos."""
+    """Comprueba cada fuente con un fondo y lo cuenta; no toca la base de datos. Compara además el valor liquidativo con la
+    serie de rentabilidad total (clases de reparto)."""
     d, ok = hoy(), True
     ms = Morningstar()
     f = ms.buscar(isin)
     print(f'Buscador Morningstar: {f}')
+    if f:
+        comparar_reparto(ms, isin, f['ms_id'], d)
     if f:  # en bruto: en qué divisa viene el patrimonio (fundSize)
         print(f"Resumen de cotización (quote/v7): {ms._sal('quote/v7', f['ms_id'])}")
     try:
@@ -279,6 +282,26 @@ def orden_prueba_red(isin: str) -> int:
     print(f"BCE USD: {sorted(bce.tipo_cambio('USD', d - dt.timedelta(days=10)).items())[-1:]}")
     print(f'BCE €STR: {sorted(bce.estr(d - dt.timedelta(days=10)).items())[-1:]}')
     return 0 if ok else 1
+
+
+def comparar_reparto(ms, isin: str, ms_id: str, d: dt.date) -> None:
+    """Valor liquidativo frente a la serie con tipo 1 en un año, y los campos de reparto de la ficha de detalle."""
+    for tipo in (0, 1):
+        try:
+            s = sorted(ms.historico(isin, ms_id, d - dt.timedelta(days=366), d, tipo=tipo).items())
+            print(f'Serie tipo {tipo}: {len(s)} valores, {s[0]} → {s[-1]}, {s[-1][1] / s[0][1] - 1:+.2%}')
+        except Exception as e:  # noqa: BLE001
+            print(f'Serie tipo {tipo} falla: {e}')
+    try:
+        r = ms.http.get(DETALLE + ms_id, params={'viewId': 'MFsnapshot', 'idtype': 'msid', 'responseViewFormat': 'json',
+                                                 'languageId': 'es-ES', 'currencyId': 'EUR'}, timeout=60).json()
+        r = r[0] if isinstance(r, list) and r else r
+        print('Ficha de detalle, campos:', sorted(r) if isinstance(r, dict) else type(r).__name__)
+        for k, v in (r.items() if isinstance(r, dict) else []):
+            if any(x in k.lower() for x in ('distri', 'divid', 'income', 'accum', 'yield')):
+                print(f'  {k}: {str(v)[:300]}')
+    except Exception as e:  # noqa: BLE001
+        print(f'Ficha de detalle falla: {e}')
 
 
 def main(argv=None) -> int:
@@ -309,7 +332,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     if args.orden == 'prueba-red':
-        return max(orden_prueba_red(i.upper()) for i in args.isins)
+        return max(orden_prueba_red(i) for i in args.isins)
 
     from .db import Repo
     repo = Repo()
