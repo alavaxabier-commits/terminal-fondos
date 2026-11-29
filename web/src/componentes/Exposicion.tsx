@@ -4,7 +4,6 @@ import {
   type Cifra, type Fila, type Fondo, type PosicionCartera, type Vista,
 } from '../calculo/exposicion'
 import { cifra, fecha, pct } from '../calculo/formato'
-import Arbol, { type Rama } from './Arbol'
 import { COLOR_ACTIVO } from './Reparto'
 import Tarjeta from './Tarjeta'
 
@@ -99,9 +98,8 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
 
       {tab === 'rv' && (
         <div className="space-y-4">
-          <Tarjeta titulo="Regiones de la renta variable" extra={<Leyenda filas={x.regiones.map((g, i) => [g.nombre, g.pct, `var(--color-${SERIE_REGION[i]})`])} />}>
-            <Arbol etiqueta={`Regiones: ${x.regiones.flatMap((g) => g.filas).map(([n, v]) => `${n} ${p1(v)}`).join(', ')}`}
-              ramas={x.regiones.map((g, i): Rama => ({ nombre: g.nombre, hojas: g.filas.map(([n, v]) => ({ nombre: n, valor: v, color: SERIE_REGION[i], fuerza: 0.5 })) }))} />
+          <Tarjeta titulo="Regiones de la renta variable">
+            <Regiones grupos={x.regiones} />
             <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               {x.mercados.length > 0 && (
                 <div>
@@ -130,7 +128,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
               <Cifras titulo="Estadísticas" cifras={x.estadisticasRv} />
             </div>
           </Tarjeta>
-          <Posiciones titulo="Mayores acciones" filas={x.acciones} incompletas={x.incompletas} />
+          <Posiciones titulo="Mayores acciones" filas={x.acciones} total={x.rv} resto="El resto de la renta variable" incompletas={x.incompletas} />
         </div>
       )}
 
@@ -145,7 +143,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
             <Tarjeta titulo="Estilo de renta fija"><Caja valores={x.estiloRf} {...CAJA_RF} /></Tarjeta>
             <Tarjeta titulo="Cifras medias de los bonos"><Cifras titulo="" cifras={x.estadisticasRf} grande /></Tarjeta>
           </div>
-          <Posiciones titulo="Mayores bonos y otras posiciones" filas={x.otras} incompletas={x.incompletas} />
+          <Posiciones titulo="Mayores bonos y otras posiciones" filas={x.otras} total={x.rf} resto="El resto de la renta fija y liquidez" incompletas={x.incompletas} />
         </div>
       )}
 
@@ -174,16 +172,44 @@ export const Titulo = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mb-1.5 text-[12px] text-suave">{children}</h3>
 )
 
-function Leyenda({ filas }: { filas: [string, number, string][] }) {
+/**
+ * Regiones: una barra con el peso de cada bloque (América, Europa…, Asia) y debajo una columna por bloque; la barrita de
+ * cada región es su parte dentro del bloque, para que las pequeñas se lean igual que las grandes.
+ */
+function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
+  const con = grupos.map((g, i) => ({ ...g, color: `var(--color-${SERIE_REGION[i]})` })).filter((g) => g.pct >= 0.05)
+  if (!con.length) return <p className="text-suave">—</p>
   return (
-    <p className="tabular flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-suave">
-      {filas.filter(([, v]) => v > 0).map(([n, v, c]) => (
-        <span key={n} className="flex items-center gap-1.5">
-          <i aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-xs" style={{ background: c }} />
-          <span className="text-texto">{n}</span> {p1(v)}
-        </span>
-      ))}
-    </p>
+    <div role="img" aria-label={`Regiones: ${con.map((g) => `${g.nombre} ${p1(g.pct)} (${g.filas.map(([n, v]) => `${n} ${p1(v)}`).join(', ')})`).join('; ')}`}>
+      <div className="flex gap-0.5" aria-hidden="true">
+        {con.map((g) => (
+          <div key={g.nombre} className="min-w-0" style={{ flex: `${g.pct} 1 0` }}>
+            {g.pct >= 8 && <>
+              <span className="block truncate text-[13px] text-suave">{g.nombre}</span>
+              <span className="cifra tabular block text-[22px] leading-tight">{p1(g.pct)}</span>
+            </>}
+            <span className="mt-1 block h-4 min-w-0.5 rounded-xs" style={{ background: g.color }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4 sm:grid-cols-3" aria-hidden="true">
+        {con.map((g) => (
+          <div key={g.nombre} className="min-w-0">
+            <h3 className="rotulo mb-1 flex items-center gap-2 border-b border-borde pb-1.5">
+              <i className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: g.color }} />
+              <span className="truncate">{g.nombre}</span>
+              <span className="tabular ml-auto text-texto">{p1(g.pct)}</span>
+            </h3>
+            {g.filas.filter(([, v]) => v >= 0.05).map(([n, v]) => (
+              <div key={n} className="border-b border-borde/60 py-1.5">
+                <div className="flex justify-between gap-2"><span className="truncate">{n}</span><span className="cifra tabular text-[16px]">{p1(v)}</span></div>
+                <div className="mt-1 h-1 rounded-xs bg-borde/50"><div className="h-1 min-w-0.5 rounded-xs" style={{ width: `${(v / g.pct) * 100}%`, background: g.color }} /></div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -322,43 +348,48 @@ function Cifras({ titulo, cifras, grande }: { titulo: string; cifras: Cifra[]; g
   )
 }
 
-/** Mapa de árbol de las mayores posiciones (las que están en más de un fondo, en ocre) y la tabla con las cifras exactas. */
-function Posiciones({ titulo, filas, incompletas }: { titulo: string; filas: PosicionCartera[]; incompletas: string[] }) {
+/**
+ * Mayores posiciones: cuánto suman las 10 mayores frente al resto de la parte (barra partida) y la lista, una sola vez,
+ * en dos columnas; en ocre, las que están en más de un fondo.
+ */
+function Posiciones({ titulo, filas, total, resto, incompletas }: { titulo: string; filas: PosicionCartera[]; total: number; resto: string; incompletas: string[] }) {
   if (!filas.length) return null
-  const arbol = filas.slice(0, 12)
-  const max = arbol[0].peso || 1
-  const suma = arbol.reduce((t, p) => t + p.peso, 0)
+  const top = filas.slice(0, 10)
+  const suma = top.reduce((t, p) => t + p.peso, 0)
+  const fuera = Math.max(total - suma, 0)
   return (
-    <Tarjeta titulo={titulo} extra={<span className="text-[12px] text-suave">las {arbol.length} mayores suman el <span className="tabular text-texto">{p1(suma)}</span> de la cartera · el área es su peso</span>}>
-      <Arbol alto="h-56" etiqueta={`${titulo}: ${arbol.map((p) => `${p.nombre} ${p1(p.peso, 2)}`).join(', ')}`}
-        ramas={[{ nombre: titulo, hojas: arbol.map((p) => p.fondos > 1
-          ? { nombre: p.nombre, valor: p.peso, color: 'serie2', fuerza: 0.5, nota: `en ${p.fondos} fondos` }
-          : { nombre: p.nombre, valor: p.peso, color: 'acento', fuerza: 0.22 + (p.peso / max) * 0.28 }) }]} />
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[32rem] text-right tabular">
-          <thead>
-            <tr className="border-b border-borde">
-              <th className="rotulo py-1.5 text-left font-normal">Nombre</th>
-              <th className="rotulo text-left font-normal">Sector</th>
-              <th className="rotulo text-left font-normal">País</th>
-              <th className="rotulo font-normal">Cartera</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.slice(0, 10).map((p) => (
-              <tr key={p.isin || p.nombre} className="border-b border-borde/60">
-                <td className="py-1.5 text-left">
-                  {p.nombre}
-                  {p.fondos > 1 && <span className="text-suave"> · en {p.fondos} fondos</span>}
-                </td>
-                <td className="text-left text-suave">{p.sector ?? '—'}</td>
-                <td className="text-left text-suave">{p.pais ?? '—'}</td>
-                <td>{p1(p.peso, 2)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <Tarjeta titulo={titulo}>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <span className="rotulo block">Las {top.length} mayores</span>
+          <span className="cifra tabular text-[28px] leading-tight">{p1(suma)}</span> <span className="text-[13px] text-suave">de la cartera</span>
+        </div>
+        {fuera >= 0.05 && (
+          <div className="text-right">
+            <span className="rotulo block">{resto}</span>
+            <span className="cifra tabular text-[28px] leading-tight text-suave">{p1(fuera)}</span>
+          </div>
+        )}
       </div>
+      <div className="mt-1.5 flex h-3.5 gap-0.5" role="img" aria-label={`Las ${top.length} mayores suman ${p1(suma)}; ${resto.toLowerCase()}, ${p1(fuera)}`}>
+        {top.map((p, i) => <span key={p.isin || p.nombre} className="min-w-0.5 rounded-xs" style={{ flex: `${p.peso} 1 0`, background: tono(80 - i * 4) }} />)}
+        {fuera >= 0.05 && <span className="rounded-xs bg-borde/70" style={{ flex: `${fuera} 1 0` }} />}
+      </div>
+      <ol className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-7 sm:grid-flow-col sm:grid-cols-2" style={{ gridTemplateRows: `repeat(${Math.ceil(top.length / 2)}, auto)` }}>
+        {top.map((p, i) => (
+          <li key={p.isin || p.nombre} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-1.5 border-t border-borde/60 py-2">
+            <span className="cifra text-suave">{i + 1}</span>
+            <span className="min-w-0">
+              <span className="block truncate font-medium" title={p.nombre}>{p.nombre}</span>
+              <span className="block truncate text-[12px] text-suave">
+                {[p.sector, p.pais].filter(Boolean).join(' · ') || '—'}
+                {p.fondos > 1 && <span className="text-aviso"> · en {p.fondos} fondos</span>}
+              </span>
+            </span>
+            <span className="cifra tabular text-[18px]">{p1(p.peso, 2)}</span>
+          </li>
+        ))}
+      </ol>
       {incompletas.length > 0 && <p className="mt-2 text-[12px] text-suave">Morningstar solo da las mayores posiciones de: {incompletas.join(', ')}.</p>}
     </Tarjeta>
   )
