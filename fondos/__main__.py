@@ -285,21 +285,22 @@ def orden_prueba_red(isin: str) -> int:
 
 
 def comparar_reparto(ms, isin: str, ms_id: str, d: dt.date) -> None:
-    """Valor liquidativo frente a la serie con tipo 1 en un año, y los campos de reparto de la ficha de detalle."""
-    for tipo in (0, 1):
+    """Busca una serie con los repartos: otros servicios de series y los campos de rentabilidad de la ficha de detalle."""
+    from .proveedores.morningstar import SERIES, UNIVERSO
+    for servicio in ('timeseries_price', 'timeseries_cumulativereturn', 'timeseries_dividend', 'timeseries_totalreturn', 'timeseries_growth'):
         try:
-            s = sorted(ms.historico(isin, ms_id, d - dt.timedelta(days=366), d, tipo=tipo).items())
-            print(f'Serie tipo {tipo}: {len(s)} valores, {s[0]} → {s[-1]}, {s[-1][1] / s[0][1] - 1:+.2%}')
+            r = ms.http.get(SERIES[0].replace('timeseries_price', servicio), timeout=30, params={
+                'id': f'{ms_id}]2]0]{UNIVERSO}', 'idtype': 'Morningstar', 'currencyId': 'EUR', 'frequency': 'daily',
+                'startDate': (d - dt.timedelta(days=366)).isoformat(), 'endDate': d.isoformat(), 'outputType': 'COMPACTJSON'})
+            print(f'{servicio}: {r.status_code} {r.text[:150]!r} … {r.text[-150:]!r}')
         except Exception as e:  # noqa: BLE001
-            print(f'Serie tipo {tipo} falla: {e}')
+            print(f'{servicio} falla: {e}')
     try:
         r = ms.http.get(DETALLE + ms_id, params={'viewId': 'MFsnapshot', 'idtype': 'msid', 'responseViewFormat': 'json',
                                                  'languageId': 'es-ES', 'currencyId': 'EUR'}, timeout=60).json()
         r = r[0] if isinstance(r, list) and r else r
-        print('Ficha de detalle, campos:', sorted(r) if isinstance(r, dict) else type(r).__name__)
-        for k, v in (r.items() if isinstance(r, dict) else []):
-            if any(x in k.lower() for x in ('distri', 'divid', 'income', 'accum', 'yield')):
-                print(f'  {k}: {str(v)[:300]}')
+        for k in ('IncomeDistribution', 'DividendDistributionFrequency', 'GrowthOf10K', 'HistoricalPerformanceSeries', 'TrailingPerformance', 'LastPrice'):
+            print(f'  {k}: {str((r or {}).get(k))[:700]}')
     except Exception as e:  # noqa: BLE001
         print(f'Ficha de detalle falla: {e}')
 

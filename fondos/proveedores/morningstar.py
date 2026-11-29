@@ -384,9 +384,7 @@ class Morningstar:
                 return
             pagina += 1
 
-    def historico(self, isin: str, ms_id: str | None, desde: dt.date, hasta: dt.date, divisa: str | None = None,
-                  tipo: int = 0) -> Serie:
-        """Serie diaria. `tipo` es el tercer campo del id: 0, el valor liquidativo; 1, se prueba como rentabilidad total."""
+    def historico(self, isin: str, ms_id: str | None, desde: dt.date, hasta: dt.date, divisa: str | None = None) -> Serie:
         if not ms_id:
             encontrado = self.buscar(isin)
             ms_id = encontrado and encontrado['ms_id']
@@ -395,7 +393,7 @@ class Morningstar:
         errores = []
         for url in SERIES:
             try:
-                r = self.http.get(url, params={'id': f'{ms_id}]2]{tipo}]{UNIVERSO}', 'idtype': 'Morningstar',
+                r = self.http.get(url, params={'id': f'{ms_id}]2]0]{UNIVERSO}', 'idtype': 'Morningstar',
                                                'currencyId': divisa or 'EUR', 'frequency': 'daily',
                                                'startDate': desde.isoformat(), 'endDate': hasta.isoformat(),
                                                'outputType': 'COMPACTJSON'}, timeout=30)
