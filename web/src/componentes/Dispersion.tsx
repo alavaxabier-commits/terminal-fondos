@@ -1,6 +1,6 @@
 import { echarts } from './echarts'
 import { useEffect, useRef } from 'react'
-import { cifra } from '../calculo/formato'
+import { cifra, html } from '../calculo/formato'
 import { token, useCambioTema } from './tema'
 
 type Punto = { nombre: string; x: number; y: number; color: string }
@@ -35,7 +35,7 @@ export default function Dispersion({ puntos }: { puntos: Punto[] }) {
       textStyle: { fontFamily: fuente, color: suave },
       grid: { left: 64, right: 24, top: 28, bottom: 44 },
       tooltip: { backgroundColor: panel, borderColor: borde, textStyle: { color: texto, fontFamily: fuente },
-        formatter: (p: { seriesName: string; value: number[] }) => `${p.seriesName}<br>rentabilidad ${p.value[1].toFixed(1)} % · volatilidad ${p.value[0].toFixed(1)} %` },
+        formatter: (p: { seriesName: string; value: number[] }) => `${html(p.seriesName)}<br>rentabilidad ${p.value[1].toFixed(1)} % · volatilidad ${p.value[0].toFixed(1)} %` },
       xAxis: eje('Volatilidad (menos es mejor)', 28),
       yAxis: eje('Rentabilidad anual', 48),
       aria: { enabled: true },

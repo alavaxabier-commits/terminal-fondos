@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cifra, colorPercentil, fecha, millones, pct } from './formato'
+import { cifra, colorPercentil, fecha, html, millones, pct } from './formato'
 import { simularCartera } from './metricas'
 import { aEur, base100, caidas, combinar, haceAnos, haceDias, inicioComun, lineasCartera, movil, muestra, sinGastos, variacion } from './series'
 
@@ -78,6 +78,9 @@ describe('rentabilidad móvil', () => {
 })
 
 describe('formato', () => {
+  it('escapa el HTML de los nombres de fuera', () => {
+    expect(html(`<img src=x onerror="a()"> & 'b'`)).toBe('&#60;img src=x onerror=&#34;a()&#34;&#62; &#38; &#39;b&#39;')
+  })
   it('formatea en español', () => {
     expect(pct(0.1234)).toBe('+12,3 %')
     expect(pct(-0.05)).toBe('-5,0 %')

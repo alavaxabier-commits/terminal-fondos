@@ -14,9 +14,11 @@ export type FondoRevisado = {
 }
 export type Revision = { carteras: { cartera: q.Cartera; fondos: FondoRevisado[] }[]; umbrales: Awaited<ReturnType<typeof q.umbrales>> }
 
-// Los que podrían sustituir a un fondo: sus pares, solo de MyInvestor o de su divisa si los umbrales lo piden.
-const candidatosDe = (f: { divisa: string | null }, pares: Par[], u: Umbrales, mi: Set<string>) =>
-  pares.filter((p) => (!u.solo_myinvestor || mi.has(p.isin)) && (!(u.misma_divisa ?? 1) || p.divisa === f.divisa))
+// Los que podrían sustituir a un fondo: sus pares con su misma gestión (las notas de activos e indexados no van en la misma
+// escala), solo de MyInvestor o de su divisa si los umbrales lo piden.
+const candidatosDe = (f: { divisa: string | null; gestion?: string | null }, pares: Par[], u: Umbrales, mi: Set<string>) =>
+  pares.filter((p) => (p.gestion === 'indexada') === (f.gestion === 'indexada')
+    && (!u.solo_myinvestor || mi.has(p.isin)) && (!(u.misma_divisa ?? 1) || p.divisa === f.divisa))
 
 const correlacion = (a: Map<string, number>, b: Map<string, number>) => riesgo([a, b], [1, 1])?.matriz[0][1] ?? null
 
@@ -66,7 +68,7 @@ export async function revisar(ids?: number[]): Promise<Revision> {
 }
 
 /** Señales de los fondos en seguimiento con sus notas, sin «Redundante» (no están en una cartera). */
-export async function senalesSeguidos(fondos: { isin: string; categoria: string | null; divisa: string | null; ter: number | null; fund_id: string | null }[],
+export async function senalesSeguidos(fondos: { isin: string; categoria: string | null; divisa: string | null; gestion?: string | null; ter: number | null; fund_id: string | null }[],
   notas: NotaSemanal[]): Promise<Map<string, Senal[]>> {
   const categorias = [...new Set(fondos.map((f) => f.categoria).filter((c): c is string => !!c))]
   const [umbrales, todosPares] = await Promise.all([q.umbrales(), q.pares(categorias)])

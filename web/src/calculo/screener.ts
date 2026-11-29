@@ -158,7 +158,7 @@ export function alternativas(f: Puntuado, todos: Puntuado[], monetario: boolean)
   const out: { f: Puntuado; motivo: string; orden: number }[] = []
   for (const x of todos) {
     const w = valor(x)
-    if (x.isin === f.isin || x.categoria !== f.categoria || w == null) continue
+    if (x.isin === f.isin || x.categoria !== f.categoria || indexada(x) !== indexada(f) || w == null) continue // notas de activos e indexados: escalas distintas
     const barato = x.ter != null && f.ter != null && x.ter <= f.ter - 0.05
     const masBarato = x.ter != null && f.ter != null && x.ter < f.ter
     const que = monetario ? 'Rinde más' : 'Más nota'

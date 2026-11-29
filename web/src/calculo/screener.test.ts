@@ -116,6 +116,7 @@ describe('región o estilo', () => {
       fila({ isin: 'CARO', categoria: 'C', ter: 0.9, pct: pct(80) }),
       fila({ isin: 'PEOR', categoria: 'C', ter: 0.1, pct: pct(20) }),
       fila({ isin: 'OTRA', categoria: 'D', ter: 0.1, pct: pct(99) }),
+      fila({ isin: 'INDEXADO', categoria: 'C', ter: 0.1, gestion: 'indexada', pct: pct(95) }), // otra escala de nota
     ], PESOS_TIPO_DEFECTO)
     const yo = fs.find((f) => f.isin === 'YO')!
     expect(alternativas(yo, fs, false).map((a) => [a.f.isin, a.motivo])).toEqual([

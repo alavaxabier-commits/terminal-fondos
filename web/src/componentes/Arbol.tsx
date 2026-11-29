@@ -1,6 +1,6 @@
 import { echarts } from './echarts'
 import { useEffect, useRef } from 'react'
-import { pct } from '../calculo/formato'
+import { html, pct } from '../calculo/formato'
 import { token, useCambioTema } from './tema'
 
 /** Una casilla: área = valor (%). `color` es un token; `fuerza` (0–1), cuánto de ese color lleva sobre el panel. */
@@ -43,7 +43,7 @@ export default function Arbol({ ramas, alto = 'h-72', etiqueta }: { ramas: Rama[
     g.setOption({
       textStyle: { fontFamily: fuente },
       tooltip: { backgroundColor: panel, borderColor: borde, textStyle: { color: texto, fontFamily: fuente },
-        formatter: (p: { name: string; value: number; data: { nota?: string } }) => `${p.name} · ${pct(p.value / 100, 1, false)}${p.data?.nota ? `<br>${p.data.nota}` : ''}` },
+        formatter: (p: { name: string; value: number; data: { nota?: string } }) => `${html(p.name)} · ${pct(p.value / 100, 1, false)}${p.data?.nota ? `<br>${html(p.data.nota)}` : ''}` },
       series: [{
         type: 'treemap', left: 0, right: 0, top: 0, bottom: 0, roam: false, nodeClick: false, breadcrumb: { show: false },
         animation: false, data: datos,

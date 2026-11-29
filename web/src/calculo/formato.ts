@@ -18,6 +18,9 @@ export function cifra(v: number | null | undefined, dec = 2): string {
   return num(dec).format(v)
 }
 
+/** Texto ajeno (nombres de Morningstar) escapado para los tooltips de ECharts, que pintan como HTML lo que devuelve un formatter. */
+export const html = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
 /** 1536.31 (millones) → '1.536 M€'. */
 export function millones(v: number | null | undefined): string {
   if (v == null || !isFinite(v)) return '—'

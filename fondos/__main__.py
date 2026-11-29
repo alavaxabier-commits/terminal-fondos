@@ -254,6 +254,8 @@ def orden_prueba_red(isin: str) -> int:
     ms = Morningstar()
     f = ms.buscar(isin)
     print(f'Buscador Morningstar: {f}')
+    if f:  # en bruto: en qué divisa viene el patrimonio (fundSize)
+        print(f"Resumen de cotización (quote/v7): {ms._sal('quote/v7', f['ms_id'])}")
     try:
         s = ms.historico(isin, f and f['ms_id'], d - dt.timedelta(days=30), d, f and f['divisa'])
         print(f'Morningstar (series): {len(s)} valores; últimos {sorted(s.items())[-3:]}')
@@ -303,11 +305,11 @@ def main(argv=None) -> int:
     u.add_argument('--tope', type=int, default=100, help='máximo de fondos por categoría (100)')
     u.add_argument('--max-minima', type=float, default=10000, help='inversión mínima máxima de la clase elegida (10000)')
     r = sub.add_parser('prueba-red')
-    r.add_argument('isin')
+    r.add_argument('isins', nargs='+')
     args = p.parse_args(argv)
 
     if args.orden == 'prueba-red':
-        return orden_prueba_red(args.isin.upper())
+        return max(orden_prueba_red(i.upper()) for i in args.isins)
 
     from .db import Repo
     repo = Repo()
