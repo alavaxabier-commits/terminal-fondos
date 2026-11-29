@@ -40,6 +40,8 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
   const ultimaCartera = vistos.map((f) => f.fechaCartera).filter(Boolean).sort().at(-1)
   const emergentes = x.mercados.find(([n]) => n === 'Emergentes')
   const duracion = x.estadisticasRf.find(([n]) => n === 'Duración efectiva')
+  const n = vistos.length === 1 ? vistos[0].c?.n_posiciones : undefined // un número de posiciones no se suma entre fondos
+  const desglose = [[n?.Stock, 'acciones'], [n?.Bond, 'bonos']].filter(([v]) => v).map(([v, t]) => `${cifra(v as number, 0)} ${t}`).join(' · ')
   const esencial = ([
     ...(x.rv >= 5 ? [
       ['Región principal', deLa(mayor(x.regiones.flatMap((g) => g.filas)), 'de la RV')],
@@ -52,6 +54,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
       ['Sector de los bonos', deLa(mayor(x.sectoresRf), 'de los bonos')],
       ['Duración efectiva', duracion?.[1] != null && [`${cifra(duracion[1], 1)} años`, '']],
     ] : []),
+    ['Posiciones', n?.total && [cifra(n.total, 0), desglose]],
     ['10 mayores posiciones', top10 > 0 && [p1(top10, 0), 'de la cartera']],
     ['Cartera del', ultimaCartera && [fecha(ultimaCartera), '']],
   ] as [string, [string, string] | false | null | undefined][]).filter((e): e is [string, [string, string]] => !!e[1])

@@ -18,6 +18,7 @@ export type Composicion = {
   estadisticas_rf?: Record<string, number | string>
   posiciones?: Posicion[]
   posiciones_todas?: boolean
+  n_posiciones?: { total?: number | null; Stock?: number | null; Bond?: number | null } // posiciones largas, según Morningstar
 }
 export type Fila = [nombre: string, pct: number]
 type Nombres = Record<string, string> | ((codigo: string) => string | undefined)
