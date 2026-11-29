@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cifra, colorPercentil, fecha, fondoPercentil, pct } from '../calculo/formato'
+import { cifra, colorPercentil, fecha, fondoPercentil, hoy, pct } from '../calculo/formato'
+import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
+import { AnoAno } from '../componentes/EstadisticasCartera'
 import type { Composicion } from '../calculo/exposicion'
 import { bloques, grupoPesos, PESOS_TIPO_DEFECTO } from '../calculo/nota'
 import { evolucion, type NotaSemanal } from '../calculo/senales'
@@ -28,6 +30,7 @@ type Datos = {
   ref: q.Referencia
   serie: Punto[]
   serieRef: Punto[]
+  refAnos: Metricas | null // años naturales de la referencia (referencia_serie, como en las carteras)
   metricas: q.Metrica[]
   comp: { datos: Composicion; fecha_cartera: string | null } | null
   notas: NotaSemanal[]
@@ -66,14 +69,17 @@ async function cargar(isin: string): Promise<Datos | null> {
   const fondo = await q.fondo(isin)
   if (!fondo) return null
   const ref = await q.referencia(fondo)
-  const [serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, dist, umbrales] = await Promise.all([
-    serieEur(isin, fondo.divisa), serieIndice(ref.indice), q.metricas(isin), q.composiciones([isin]), q.notasDe([isin]),
+  const clave = ref.metodo === 'indice' && ref.indice ? `indice:${ref.indice.id}` : ref.metodo === 'media_categoria' ? `media:${fondo.categoria}` : null
+  const [refs, serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, dist, umbrales] = await Promise.all([
+    clave ? q.referenciaSeries([clave]) : Promise.resolve(null), serieEur(isin, fondo.divisa), serieIndice(ref.indice), q.metricas(isin), q.composiciones([isin]), q.notasDe([isin]),
     fondo.fund_id ? q.clases(fondo.fund_id) : Promise.resolve([]), q.carterasDe(isin), q.seguimiento(),
     q.cambiosGestor([isin]), q.historialPatrimonio(isin), fondo.en_universo && fondo.categoria ? q.distribucion(fondo.categoria) : Promise.resolve(null),
     q.umbrales(),
   ])
   const myinvestor = await q.enMyinvestor([isin, ...clases.map((c) => c.isin)])
-  return { fondo, ref, serie, serieRef, metricas, comp: comps[0] ?? null, notas, clases, myinvestor, carteras,
+  const meses = clave ? refs?.get(clave)?.meses : undefined
+  const refAnos = meses ? anosDeMeses(rendMeses(meses), hoy()) : null
+  return { fondo, ref, serie, serieRef, refAnos, metricas, comp: comps[0] ?? null, notas, clases, myinvestor, carteras,
            seguido: seguidos.some((x) => x.isin === isin), cambios, patrimonio, dist, umbrales }
 }
 
@@ -318,26 +324,8 @@ export default function Ficha({ isin }: { isin: string }) {
               </Tarjeta>
             </div>
               {movilesFicha.length > 0 && <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesFicha} /></Tarjeta>}
-              {ultimosAnos.length > 0 && (
-                <Tarjeta titulo="Por año natural" extra={<span className="text-[12px] text-suave">cuartil en su categoría · 1 es el mejor</span>}>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[420px] table-fixed tabular">
-                      <thead><tr className="text-[11px] text-suave">{ultimosAnos.map((a) => <th key={a} className="pb-1 text-right font-normal">{a}</th>)}{ytd != null && <th className="pb-1 text-right font-normal">Este año</th>}</tr></thead>
-                      <tbody>
-                        <tr className="text-[13px]">
-                          {ultimosAnos.map((a) => { const v = m.get(`${a}|rentabilidad`)?.valor ?? null; return <td key={a} className={`py-1 text-right ${tono(v)}`}>{v == null ? '—' : pct(v, 1, false).replace(' %', '')}</td> })}
-                          {ytd != null && <td className={`py-1 text-right ${tono(ytd)}`}>{pct(ytd, 1, false).replace(' %', '')}</td>}
-                        </tr>
-                        <tr>
-                          {ultimosAnos.map((a) => <td key={a} className="pl-1 text-right"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></td>)}
-                          {ytd != null && <td className="pl-1 text-right"><Cuartil p={m.get('ytd|rentabilidad')?.percentil} /></td>}
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="mt-2 text-[11px] text-suave">Rentabilidad en %, en euros.</p>
-                </Tarjeta>
-              )}
+              <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
+                referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
             <TarjetaCuestionario c={leerCuestionario(new Map(datos.metricas.filter((x) => x.ventana === 'cuestionario').map((x) => [`cuestionario|${x.nombre}`, Number(x.valor)])))}
               valor={(k) => m.get(k)?.valor} percentil={(k) => m.get(k)?.percentil} patrimonio={f.patrimonio_meur} />
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">

@@ -457,7 +457,7 @@ export default function Cartera({ id }: { id: number }) {
               </div>
             </Tarjeta>
 
-            {calc && <AnoAno calc={calc} />}
+            {calc && <AnoAno metricas={calc.metricas} referencia={calc.referencia} />}
             {hayCalculo && sim.length > 1 && (
               <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
                 <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesCartera} /></Tarjeta>

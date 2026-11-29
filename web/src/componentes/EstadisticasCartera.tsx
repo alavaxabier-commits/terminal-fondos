@@ -2,7 +2,7 @@ import type { Composicion } from '../calculo/exposicion'
 import { solapamiento } from '../calculo/exposicion'
 import { cifra, pct } from '../calculo/formato'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
-import { CRISIS } from '../calculo/metricas'
+import { CRISIS, type Metricas } from '../calculo/metricas'
 import { Titulo } from './Exposicion'
 import Tarjeta from './Tarjeta'
 
@@ -19,10 +19,10 @@ export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
 }
 
 /** Rentabilidad de cada año natural (los 10 últimos y este año) frente a la referencia, en una fila: por año, las dos barras,
- *  la cifra de la cartera, la de la referencia y la diferencia. */
-export function AnoAno({ calc }: { calc: CalculoCartera }) {
-  const m = calc.metricas
-  const ref = calc.referencia ?? {}
+ *  la cifra de la cartera (o del fondo), la de la referencia, la diferencia y, si se da, algo más (`pie`, el cuartil en la ficha). */
+export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
+  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode }) {
+  const ref = referencia ?? {}
   const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-10)
   if (m.ytd) anos.push('ytd')
   if (!anos.length) return null
@@ -37,7 +37,7 @@ export function AnoAno({ calc }: { calc: CalculoCartera }) {
   return (
     <Tarjeta titulo="Por año natural" extra={
       <span className="flex flex-wrap items-center gap-x-3 text-[12px] text-suave">
-        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-acento" />cartera</span>
+        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-acento" />{nombre}</span>
         <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-gris" />referencia</span>
         {comparables.length > 0 && <span>gana a la referencia en {gana} de {comparables.length}</span>}
       </span>}>
@@ -46,7 +46,7 @@ export function AnoAno({ calc }: { calc: CalculoCartera }) {
           const d = c(a) != null && r(a) != null ? c(a)! - r(a)! : null
           return (
             <li key={a} className="flex flex-col items-center gap-0.5 border-borde/70 px-1 tabular [&:not(:first-child)]:sm:border-l"
-              title={`${a === 'ytd' ? 'Este año' : a}: cartera ${pct(c(a))}${r(a) != null ? `, referencia ${pct(r(a))}` : ''}`}>
+              title={`${a === 'ytd' ? 'Este año' : a}: ${nombre} ${pct(c(a))}${r(a) != null ? `, referencia ${pct(r(a))}` : ''}`}>
               <div aria-hidden="true" className="relative w-full" style={{ height: alto }}>
                 <span className="mueve absolute inset-x-0 h-px bg-gris" style={{ top: cero }} />
                 <span className="mueve absolute left-[24%] w-[22%] bg-acento" style={barra(c(a))} />
@@ -56,6 +56,7 @@ export function AnoAno({ calc }: { calc: CalculoCartera }) {
               <span className={`cifra text-[22px] leading-tight ${color(c(a))}`}>{pct(c(a))}</span>
               {r(a) != null && <span className="text-[12px] text-suave">ref. {pct(r(a))}</span>}
               {d != null && <span className={`text-[12px] font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
+              {pie?.(a)}
             </li>
           )
         })}
