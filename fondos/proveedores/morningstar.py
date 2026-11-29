@@ -80,6 +80,7 @@ def ficha(fila: dict) -> dict | None:
         'calidad_media': fila.get('AverageCreditQualityCode') or None,
         'gestion': {True: 'indexada', False: 'activa'}.get(fila.get('IndexFund')),
         'srri': srri if (srri := _entero(fila.get('SRRI'))) in range(1, 8) else None,
+        'distribucion': None,
     }
 
 
@@ -132,6 +133,7 @@ def ficha_detalle(detalle, quote: dict | None = None, resumen: dict | None = Non
         'fecha_lanzamiento': _fecha(d.get('InceptionDate')),
         'inversion_minima': _num((compra.get('InitialInvestment') or {}).get('Value')),
         'gestion': None, 'srri': srri if srri in range(1, 8) else None,
+        'distribucion': d.get('IncomeDistribution') is True,  # las de acumulación no traen el campo
         **estadisticas_cartera(d),
     }
 

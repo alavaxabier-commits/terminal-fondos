@@ -4,15 +4,16 @@ import { cifra, fecha } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
 import { token, useCambioTema } from './tema'
 
-/** color: nombre de un token (acento, suave, serie2…), que se resuelve con el tema actual. */
-type Linea = { nombre: string; serie: Punto[]; color: string }
+/** color: nombre de un token (acento, suave, serie2…), que se resuelve con el tema actual. relleno: área bajo la línea. */
+type Linea = { nombre: string; serie: Punto[]; color: string; relleno?: boolean }
 /** Colores grises: esas líneas llevan su nombre al final, que es lo que las distingue. */
 const GRISES = new Set(['gris', 'serie4', 'serie5'])
 
 /** Líneas (en base 100, o la nota semanal) con zoom (rueda o pellizco) y lectura al pasar el ratón. Colores del tema actual
  *  (se repinta al cambiarlo). Como pide dataviz: rejilla de filete continuo, el último valor escrito al final de cada línea,
  *  leyenda solo con varias series y el mismo dato en tabla (botón «Tabla»), para no depender del ratón ni del color. */
-export default function Grafico({ lineas, alto = 'h-72 sm:h-96' }: { lineas: Linea[]; alto?: string }) {
+/** bandas: tramos de fechas sombreados (p. ej. las crisis). */
+export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lineas: Linea[]; alto?: string; bandas?: [string, string][] }) {
   const caja = useRef<HTMLDivElement>(null)
   const tema = useCambioTema()
   const [tabla, setTabla] = useState(false)
@@ -67,7 +68,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96' }: { lineas: Lin
           selectedDataBackground: { lineStyle: { color: acento }, areaStyle: { color: `color-mix(in srgb, ${acento} 25%, transparent)` } },
           emphasis: { handleStyle: { borderColor: acento }, moveHandleStyle: { color: acento } },
         }],
-        series: lineas.map((l) => ({
+        series: lineas.map((l, i) => ({
           name: l.nombre,
           type: 'line',
           showSymbol: false,
@@ -78,12 +79,14 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96' }: { lineas: Lin
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
+          ...(l.relleno && { areaStyle: { color: token(l.color), opacity: 0.12 } }),
+          ...(i === 0 && bandas?.length && { markArea: { silent: true, itemStyle: { color: borde, opacity: 0.45 }, data: bandas.map(([a, b]) => [{ xAxis: a }, { xAxis: b }]) } }),
           data: l.serie.map((p) => [p.fecha, Number(p.valor.toFixed(2))]),
         })),
       },
       { notMerge: true },
     )
-  }, [lineas, tema, tabla, ocultas])
+  }, [lineas, tema, tabla, ocultas, bandas])
 
   const alternar = (n: string) => setOcultas((o) => { const x = new Set(o); if (!x.delete(n)) x.add(n); return x })
   return (

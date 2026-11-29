@@ -292,6 +292,7 @@ export const CRISIS: [string, string, string, string][] = [
   ['2018', 'Final de 2018', '2018-10-01', '2018-12-31'], // subidas de tipos de la Fed y guerra comercial
   ['covid', 'Covid (feb–abr 2020)', '2020-02-01', '2020-04-30'],
   ['2022', 'Subida de tipos (2022)', '2022-01-01', '2022-12-31'], // bajan a la vez acciones y bonos
+  ['2025', 'Aranceles (feb–abr 2025)', '2025-02-17', '2025-04-30'],
 ]
 
 /** [peor caída desde un máximo dentro del tramo, semanas hasta recuperar ese máximo (-1: sin recuperar)]. */

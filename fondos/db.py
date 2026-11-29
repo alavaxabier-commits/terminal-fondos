@@ -77,10 +77,10 @@ class Repo:
     _SQL_FONDO = ("""
             insert into fondos.fondo (isin, nombre, ms_id, fund_id, categoria, divisa, ter, fecha_lanzamiento, patrimonio_meur,
                                       inversion_minima, estilo_rv, estilo_rf, capitalizacion_media, duracion_efectiva,
-                                      vencimiento_efectivo, calidad_media, gestion, srri)
+                                      vencimiento_efectivo, calidad_media, gestion, srri, distribucion)
             values (%(isin)s, %(nombre)s, %(ms_id)s, %(fund_id)s, %(categoria)s, %(divisa)s, %(ter)s,
                     %(fecha_lanzamiento)s, %(patrimonio_meur)s, %(inversion_minima)s, %(estilo_rv)s, %(estilo_rf)s,
-                    %(capitalizacion_media)s, %(duracion_efectiva)s, %(vencimiento_efectivo)s, %(calidad_media)s, %(gestion)s, %(srri)s)
+                    %(capitalizacion_media)s, %(duracion_efectiva)s, %(vencimiento_efectivo)s, %(calidad_media)s, %(gestion)s, %(srri)s, %(distribucion)s)
             on conflict (isin) do update set
               nombre = excluded.nombre,
               ms_id = coalesce(excluded.ms_id, fondo.ms_id),
@@ -99,6 +99,7 @@ class Repo:
               calidad_media = coalesce(excluded.calidad_media, fondo.calidad_media),
               gestion = coalesce(excluded.gestion, fondo.gestion),
               srri = coalesce(excluded.srri, fondo.srri),
+              distribucion = coalesce(excluded.distribucion, fondo.distribucion),
               actualizado_en = now()""")
 
     # ------------------------------------------------------------ composición (X-Ray)

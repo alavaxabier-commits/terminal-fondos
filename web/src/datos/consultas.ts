@@ -22,6 +22,7 @@ export type Fondo = {
   calidad_media?: string | null
   gestores?: { nombre: string; desde: string | null }[] | null // equipo gestor actual (ficha de detalle de Morningstar)
   vencimiento_efectivo?: number | null
+  distribucion?: boolean | null // clase de reparto: sus series y métricas son de precio, sin los dividendos
 }
 
 export type Indice = { id: string; nombre: string; proxy_isin: string | null; componentes: { id: string; peso: number }[] | null }
@@ -141,7 +142,7 @@ export async function cartera(id: number): Promise<{ cartera: Cartera; fondos: C
 
 /** Todas las clases de un fondo (también las de fuera del universo), de menor a mayor TER. */
 export async function clases(fundId: string): Promise<Fondo[]> {
-  const { data, error: e } = await supabase.from('fondo').select('isin,nombre,divisa,ter,en_universo,inversion_minima')
+  const { data, error: e } = await supabase.from('fondo').select('isin,nombre,divisa,ter,en_universo,inversion_minima,distribucion')
     .eq('fund_id', fundId).order('ter', { nullsFirst: false }).limit(50)
   error(e)
   return (data ?? []) as Fondo[]

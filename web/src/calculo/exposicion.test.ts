@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aportaciones, exposicion, mezclar, SECTORES, solapamiento } from './exposicion'
+import { aportaciones, divisas, exposicion, mezclar, SECTORES, solapamiento } from './exposicion'
 
 // 60 % en un fondo de acciones (todo EE. UU.) y 40 % en uno mixto (50 % acciones de Japón, 50 % bonos)
 const acciones = {
@@ -123,5 +123,17 @@ describe('aportaciones', () => {
     expect(c.cols).toEqual(['AAA'])
     expect(c.filas.map((r) => r.valores)).toEqual([null, [100], null])
     expect(c.filas[0].sin).toBe('Sin bonos')
+  })
+})
+
+describe('divisas', () => {
+  it('acciones por región, bonos en euros solo si la categoría es en euros, cubiertas y liquidez en euros', () => {
+    const d = Object.fromEntries(divisas([
+      { peso: 50, nombre: 'Mundo Acc', categoria: 'Global Large-Cap', c: { activos: { neto: { '1': 90, '7': 10 } }, regiones: { '1': 60, '5': 40, '15': 100, nc: 0 } } },
+      { peso: 25, nombre: 'Bonos EUR Hedged', categoria: 'Global Bond - EUR Hedged', c: { activos: { neto: { '3': 100 } } } },
+      { peso: 15, nombre: 'Bonos globales', categoria: 'Global Bond', c: { activos: { neto: { '3': 100 } } } },
+      { peso: 10, nombre: 'S&P 500 EUR Hdg', categoria: 'US Large-Cap', c: { activos: { neto: { '1': 100 } }, regiones: { '1': 100 } } },
+    ]).map(([k, v]) => [k, Math.round(v * 10) / 10]))
+    expect(d).toEqual({ Dólar: 27, Euro: 58, 'Bonos sin divisa conocida': 15 })
   })
 })

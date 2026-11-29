@@ -18,7 +18,7 @@ def test_ficha_del_buscador():
                  'fund_id': 'FS0000A1B2', 'patrimonio_meur': 8123.46, 'categoria':'RV Global Cap. Grande Blend', 'divisa': 'EUR', 'ter': 0.17, 'fecha_lanzamiento': D(2016, 11, 1),
                  'inversion_minima': 1000.0, 'estilo_rv': 2, 'estilo_rf': None, 'capitalizacion_media': 231738.98,
                  'duracion_efectiva': None, 'vencimiento_efectivo': None, 'calidad_media': None,
-                 'gestion': 'indexada', 'srri': 5}
+                 'gestion': 'indexada', 'srri': 5, 'distribucion': None}
     assert ficha({'Isin': 'IE00BD0NCM55', 'IndexFund': False, 'SRRI': 9})['gestion'] == 'activa'
     assert ficha({'Isin': 'IE00BD0NCM55', 'SRRI': 9})['srri'] is None and ficha({'Isin': 'IE00BD0NCM55'})['gestion'] is None
     assert ficha({'Isin': 'corto'}) is None
@@ -197,6 +197,7 @@ def test_ficha_por_isin_sin_buscador():
     assert (f['estilo_rf'], f['estilo_rv'], f['duracion_efectiva'], f['vencimiento_efectivo'], f['calidad_media']) == \
         (4, None, 2.06, 3.46, 'BBB')
     assert (f['capitalizacion_media'], f['divisa_cartera']) == (309179.6, 'USD')
+    assert f['distribucion'] is False and ficha_detalle([{**d[0], 'IncomeDistribution': True}])['distribucion'] is True
     # sin resumen de cotización: TER de la ficha de detalle, sin categoría ni patrimonio (se conserva lo guardado)
     g = ficha_detalle(d)
     assert (g['ter'], g['categoria'], g['patrimonio_meur'], g['divisa_patrimonio'], g['fund_id']) == (1.13, None, None, None, None)

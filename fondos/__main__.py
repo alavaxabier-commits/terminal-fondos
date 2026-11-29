@@ -26,7 +26,7 @@ import requests
 from . import ingesta, vigilancia
 from .validacion import lunes
 from .proveedores import BCE, FT, Morningstar, MyInvestor, Yahoo
-from .proveedores.morningstar import DETALLE, Bloqueo
+from .proveedores.morningstar import Bloqueo
 
 
 def hoy() -> dt.date:
@@ -249,14 +249,11 @@ def altas_myinvestor(repo, ms, tope: int = 150) -> tuple[int, int, int]:
 
 
 def orden_prueba_red(isin: str) -> int:
-    """Comprueba cada fuente con un fondo y lo cuenta; no toca la base de datos. Compara además el valor liquidativo con la
-    serie de rentabilidad total (clases de reparto)."""
+    """Comprueba cada fuente con un fondo y lo cuenta; no toca la base de datos."""
     d, ok = hoy(), True
     ms = Morningstar()
     f = ms.buscar(isin)
     print(f'Buscador Morningstar: {f}')
-    if f:
-        comparar_reparto(ms, isin, f['ms_id'], d)
     if f:  # en bruto: en qué divisa viene el patrimonio (fundSize)
         print(f"Resumen de cotización (quote/v7): {ms._sal('quote/v7', f['ms_id'])}")
     try:
@@ -282,27 +279,6 @@ def orden_prueba_red(isin: str) -> int:
     print(f"BCE USD: {sorted(bce.tipo_cambio('USD', d - dt.timedelta(days=10)).items())[-1:]}")
     print(f'BCE €STR: {sorted(bce.estr(d - dt.timedelta(days=10)).items())[-1:]}')
     return 0 if ok else 1
-
-
-def comparar_reparto(ms, isin: str, ms_id: str, d: dt.date) -> None:
-    """Busca una serie con los repartos: otros servicios de series y los campos de rentabilidad de la ficha de detalle."""
-    from .proveedores.morningstar import SERIES, UNIVERSO
-    for servicio in ('timeseries_price', 'timeseries_cumulativereturn', 'timeseries_dividend', 'timeseries_totalreturn', 'timeseries_growth'):
-        try:
-            r = ms.http.get(SERIES[0].replace('timeseries_price', servicio), timeout=30, params={
-                'id': f'{ms_id}]2]0]{UNIVERSO}', 'idtype': 'Morningstar', 'currencyId': 'EUR', 'frequency': 'daily',
-                'startDate': (d - dt.timedelta(days=366)).isoformat(), 'endDate': d.isoformat(), 'outputType': 'COMPACTJSON'})
-            print(f'{servicio}: {r.status_code} {r.text[:150]!r} … {r.text[-150:]!r}')
-        except Exception as e:  # noqa: BLE001
-            print(f'{servicio} falla: {e}')
-    try:
-        r = ms.http.get(DETALLE + ms_id, params={'viewId': 'MFsnapshot', 'idtype': 'msid', 'responseViewFormat': 'json',
-                                                 'languageId': 'es-ES', 'currencyId': 'EUR'}, timeout=60).json()
-        r = r[0] if isinstance(r, list) and r else r
-        for k in ('IncomeDistribution', 'DividendDistributionFrequency', 'GrowthOf10K', 'HistoricalPerformanceSeries', 'TrailingPerformance', 'LastPrice'):
-            print(f'  {k}: {str((r or {}).get(k))[:700]}')
-    except Exception as e:  # noqa: BLE001
-        print(f'Ficha de detalle falla: {e}')
 
 
 def main(argv=None) -> int:
@@ -333,7 +309,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     if args.orden == 'prueba-red':
-        return max(orden_prueba_red(i) for i in args.isins)
+        return max(orden_prueba_red(i.upper()) for i in args.isins)
 
     from .db import Repo
     repo = Repo()

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, cambiosCartera, lecturaRiesgo, type RefSerie } from '../calculo/cartera'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
-import { exposicion } from '../calculo/exposicion'
+import { divisas, exposicion } from '../calculo/exposicion'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
@@ -14,6 +14,7 @@ import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
 import Moviles from '../componentes/Moviles'
+import Caidas from '../componentes/Caidas'
 import MonteCarlo from '../componentes/MonteCarlo'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
@@ -464,6 +465,10 @@ export default function Cartera({ id }: { id: number }) {
                 <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta>
               </div>
             )}
+            {hayCalculo && sim.length > 1 && calc && (() => {
+              const v = ['10a', '5a', '3a', '1a'].find((x) => calc.metricas[x]?.max_caida != null)
+              return <Caidas lineas={movilesCartera} peor={v ? calc.metricas[v].max_caida : null} recupera={calc.metricas['10a']?.recuperacion_semanas} ventana={v} />
+            })()}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
               <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
                 {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
@@ -471,6 +476,13 @@ export default function Cartera({ id }: { id: number }) {
                   <p className="mt-3 text-[13px]">
                     En riesgo: {expoRiesgo.activos.filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
                     <span className="text-suave"> (la volatilidad que pone cada fondo, repartida según su composición)</span>
+                  </p>
+                )}
+                {expo && (
+                  <p className="mt-2 text-[13px]">
+                    Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
+                      .filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
+                    <span className="text-suave"> (estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros)</span>
                   </p>
                 )}
               </Tarjeta>

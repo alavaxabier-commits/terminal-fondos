@@ -2,6 +2,8 @@
 // Los desgloses de renta variable (regiones, sectores, estilo…) son % de la parte en acciones de cada fondo y se ponderan
 // por peso × % en acciones; los de renta fija, por peso × % en bonos (o bonos y liquidez). Cada bloque suma ~100 sobre su parte.
 
+import { cubierta } from './screener'
+
 export type Desglose = Record<string, number>
 export type Posicion = { nombre: string; isin?: string; peso: number; tipo?: string; sector?: string; pais?: string }
 export type Composicion = {
@@ -287,4 +289,31 @@ export function solapamiento(fondos: { nombre: string; c: Composicion | null }[]
     }),
   )
   return out.sort((a, b) => b.pct - a.pct)
+}
+
+// Región de la renta variable → divisa en que cotiza (aproximada: Europa fuera del euro, Asia desarrollada… juntan varias)
+const DIVISA_REGION: Record<string, string> = {
+  '1': 'Dólar', '2': 'Otras desarrolladas', '3': 'Emergentes', '4': 'Libra', '5': 'Euro', '6': 'Otras europeas', '7': 'Emergentes',
+  '8': 'Emergentes', '9': 'Emergentes', '10': 'Yen', '11': 'Otras desarrolladas', '12': 'Otras desarrolladas', '13': 'Emergentes',
+}
+
+/** Divisa estimada de la cartera, en %: las acciones según su región; los bonos, en euros si la categoría es en euros o
+ *  cubierta (los países de los bonos son del emisor, no dicen la divisa); las clases cubiertas, la liquidez y el resto, en euros. */
+export function divisas(fondos: { peso: number; nombre: string; categoria: string | null; c: Composicion | null }[]): Fila[] {
+  const total = fondos.reduce((s, f) => s + f.peso, 0) || 1
+  const suma = new Map<string, number>()
+  const sumar = (k: string, v: number) => v > 0 && suma.set(k, (suma.get(k) ?? 0) + (v / total) * 100)
+  for (const f of fondos) {
+    const neto = f.c?.activos?.neto
+    if (!neto) { sumar('Sin composición', f.peso); continue }
+    if (cubierta(f.nombre)) { sumar('Euro', f.peso); continue }
+    const rv = (neto['1'] ?? 0) / 100, rf = (neto['3'] ?? 0) / 100
+    const reg = Object.entries(f.c?.regiones ?? {}).filter(([k]) => DIVISA_REGION[k])
+    const enReg = reg.reduce((s, [, v]) => s + v, 0)
+    if (enReg) for (const [k, v] of reg) sumar(DIVISA_REGION[k], (f.peso * rv * v) / enReg)
+    else sumar('Acciones sin región', f.peso * rv)
+    sumar(/\b(EUR|Euro)\b/i.test(f.categoria ?? '') ? 'Euro' : 'Bonos sin divisa conocida', f.peso * rf)
+    sumar('Euro', f.peso * Math.max(0, 1 - rv - rf))
+  }
+  return [...suma].sort((a, b) => b[1] - a[1])
 }

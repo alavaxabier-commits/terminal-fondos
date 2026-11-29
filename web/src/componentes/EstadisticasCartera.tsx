@@ -9,7 +9,7 @@ import Tarjeta from './Tarjeta'
 export type FondoE = { isin: string; nombre: string; peso: number; ter: number | null; c: Composicion | null }
 
 const color = (v: number | null | undefined) => (v == null ? '' : v > 0 ? 'text-sube' : v < 0 ? 'text-baja' : '')
-const meses = (semanas: number) => (semanas < 0 ? 'sin recuperar' : semanas < 9 ? `${semanas} sem.` : `${Math.round(semanas / 4.345)} meses`)
+export const meses = (semanas: number) => (semanas < 0 ? 'sin recuperar' : semanas < 9 ? `${semanas} sem.` : `${Math.round(semanas / 4.345)} meses`)
 export const corto = (nombre: string) => nombre.split(' ').slice(0, 3).join(' ')
 
 /** Coste anual ponderado (TER en %), o null si falta el de algún fondo. */
