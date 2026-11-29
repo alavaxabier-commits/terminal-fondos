@@ -179,6 +179,12 @@ export default function Cartera({ id }: { id: number }) {
     setGuardada((g) => g && { ...g, cartera: { ...g.cartera, referencia: ref } })
   }
 
+  // cartera nueva sin guardar: se borra, no queda vacía en la lista
+  async function descartar() {
+    await q.borrarCartera(id)
+    location.hash = '#/'
+  }
+
   async function archivar() {
     if (!confirm(`¿Archivar «${guardada!.cartera.nombre}»? Deja de verse y de actualizarse a diario.`)) return
     await q.archivarCartera(id)
@@ -292,7 +298,9 @@ export default function Cartera({ id }: { id: number }) {
               Editando <span className="font-[Barlow] text-[13px] font-normal tracking-normal text-suave normal-case">· los pesos se cambian en «Qué pone cada fondo»; las cifras cambian al momento y se guardan al pulsar «Guardar»</span>
             </h2>
             <div className="flex gap-2">
-              {guardada.fondos.length > 0 && <button onClick={() => setBorrador(null)} disabled={ocupado} className="boton">Cancelar</button>}
+              {guardada.fondos.length > 0
+                ? <button onClick={() => setBorrador(null)} disabled={ocupado} className="boton">Cancelar</button>
+                : <button onClick={() => hacer(descartar)} disabled={ocupado} className="boton">Cancelar</button>}
               <button onClick={() => hacer(guardar)} disabled={!puedeGuardar || ocupado} className="boton-pri">Guardar</button>
             </div>
           </div>

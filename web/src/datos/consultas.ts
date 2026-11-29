@@ -267,6 +267,11 @@ export async function archivarCartera(id: number) {
   error((await supabase.from('cartera').update({ archivada: true }).eq('id', id)).error)
 }
 
+/** Borra una cartera que nunca se llegó a guardar (sin fondos ni historial). */
+export async function borrarCartera(id: number) {
+  error((await supabase.from('cartera').delete().eq('id', id)).error)
+}
+
 export async function cambios(id: number): Promise<Cambio[]> {
   const { data, error: e } = await supabase.from('cartera_cambio').select('fecha,sale,entra,motivo').eq('cartera_id', id).order('id', { ascending: false }).limit(20)
   error(e)
