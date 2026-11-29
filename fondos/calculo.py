@@ -70,15 +70,21 @@ def referencias(fondos: dict[str, dict], rend: dict[str, dict], indices: dict[st
     return series, usa
 
 
+def orden_clase(fondos: dict[str, dict]):
+    """Orden para quedarse con una clase por fondo: primero las de acumulación (las de reparto pierden el dividendo en la
+    serie de precios), y entre ellas la de menor TER."""
+    return lambda i: (fondos[i].get('distribucion') is True, fondos[i].get('ter') is None, fondos[i].get('ter') or 0, i)
+
+
 def percentiles_categoria(resultados: dict[str, dict], fondos: dict[str, dict], grupo=None, cuenta_si=None) -> dict[str, dict]:
     """{isin: {(ventana, nombre): valor}} → {isin: {(ventana, nombre): percentil}} dentro de la categoría (o del grupo
     que dé `grupo(fondo)`, p. ej. el tipo de activo), entre fondos del universo y con una sola clase por fondo (la de
-    menor TER); las demás clases del universo de ese fondo, y los fondos que no cumplen `cuenta_si(fondo)`, se sitúan
+    menor TER entre las de acumulación, `orden_clase`); las demás clases del universo de ese fondo, y los fondos que no cumplen `cuenta_si(fondo)`, se sitúan
     frente a la misma distribución, sin contar en ella."""
     clave = grupo or (lambda f: f['categoria'])
     del_universo = [i for i in resultados if fondos[i].get('en_universo') and fondos[i].get('categoria')]
     cuenta: dict[str, str] = {}
-    for isin in sorted(del_universo, key=lambda i: (fondos[i].get('ter') is None, fondos[i].get('ter') or 0, i)):
+    for isin in sorted(del_universo, key=orden_clase(fondos)):
         if cuenta_si is None or cuenta_si(fondos[isin]):
             cuenta.setdefault(fondos[isin].get('fund_id') or isin, isin)
     cuentan = set(cuenta.values())

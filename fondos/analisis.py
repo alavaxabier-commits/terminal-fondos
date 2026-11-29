@@ -16,7 +16,7 @@ import math
 from collections import defaultdict
 from statistics import correlation, fmean
 
-from .calculo import calcular, notas_nuevas, percentiles_categoria, percentiles_nota
+from .calculo import calcular, notas_nuevas, orden_clase, percentiles_categoria, percentiles_nota
 from .nucleo import metricas as m
 
 HORIZONTES = (1, 3)
@@ -118,12 +118,12 @@ def puntuaciones(bloques: dict[str, float], tipo_: str, ventanas: dict[str, dict
 
 def muestra(antes: dict[str, dict], despues: dict[str, dict], fondos: dict[str, dict], horizonte: int,
             resultado: str) -> dict[str, list[tuple[str, float]]]:
-    """{categoría: [(isin, percentil futuro)]} de un corte: una clase por fondo (la de menor TER) con nota en el corte y
+    """{categoría: [(isin, percentil futuro)]} de un corte: una clase por fondo (`orden_clase`) con nota en el corte y
     resultado `horizonte` años después, pasado a percentil dentro de su categoría y solo entre esa muestra; solo las
     categorías con al menos MIN_CATEGORIA fondos."""
     clave = (f'{horizonte}a', resultado)
     elegida: dict[str, str] = {}
-    for isin in sorted(antes, key=lambda i: (fondos[i].get('ter') is None, fondos[i].get('ter') or 0, i)):
+    for isin in sorted(antes, key=orden_clase(fondos)):
         f = fondos[isin]
         if f.get('en_universo') and f.get('categoria') and antes[isin]['bloques'] and clave in despues.get(isin, {}).get('valores', {}):
             elegida.setdefault(f.get('fund_id') or isin, isin)
@@ -374,7 +374,7 @@ def seleccion(antes: dict[str, dict], despues: dict[str, dict], fondos: dict[str
     las dos notas y cada bloque de cada una."""
     ke, kc = (f'{h}a', 'diferencia_seguimiento'), (f'{h}a', 'max_caida')
     elegida: dict[str, str] = {}
-    for isin in sorted(antes, key=lambda i: (fondos[i].get('ter') is None, fondos[i].get('ter') or 0, i)):
+    for isin in sorted(antes, key=orden_clase(fondos)):
         f, a, v = fondos[isin], antes[isin], despues.get(isin, {}).get('valores', {})
         if f.get('en_universo') and f.get('categoria') and a['bloques'] and a.get('nueva') is not None and ke in v and kc in v:
             elegida.setdefault(f.get('fund_id') or isin, isin)
@@ -497,7 +497,7 @@ def _bate(antes, despues, fondos, h, pesos) -> tuple[float, float, float, int] |
     """Del 20 % con mejor nota de cada categoría con estos pesos: % que bate a su índice, exceso medio, caída media."""
     ke, kc = (f'{h}a', 'diferencia_seguimiento'), (f'{h}a', 'max_caida')
     elegida: dict[str, str] = {}
-    for i in sorted(antes, key=lambda i: (fondos[i].get('ter') is None, fondos[i].get('ter') or 0, i)):
+    for i in sorted(antes, key=orden_clase(fondos)):
         v = despues.get(i, {}).get('valores', {})
         if fondos[i].get('en_universo') and fondos[i].get('categoria') and antes[i].get('respuestas') and ke in v and kc in v:
             elegida.setdefault(fondos[i].get('fund_id') or i, i)

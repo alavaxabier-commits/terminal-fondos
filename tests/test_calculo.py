@@ -236,3 +236,14 @@ def test_cuestionario_se_guarda_en_metrica():
     assert nota is not None and 1 <= nota[0] <= 100 and nota[1] is None
     assert filas[('GLOBAL000001', 'cuestionario', 'plazo')][0] == 5
     assert ('PROXYWORLD01', 'cuestionario', 'nota') not in filas  # fuera del universo
+
+
+def test_una_clase_por_fondo_prefiere_acumulacion():
+    # el fondo F1 tiene una clase de reparto más barata (rinde menos en precio) y otra de acumulación: cuenta la de acumulación
+    fondos = {'R1': {'categoria': 'C', 'en_universo': True, 'fund_id': 'F1', 'ter': 0.2, 'distribucion': True},
+              'A1': {'categoria': 'C', 'en_universo': True, 'fund_id': 'F1', 'ter': 0.4, 'distribucion': False},
+              'B': {'categoria': 'C', 'en_universo': True, 'fund_id': 'F2', 'ter': 0.3}}
+    res = {'R1': {('1a', 'rentabilidad'): 0.01}, 'A1': {('1a', 'rentabilidad'): 0.05}, 'B': {('1a', 'rentabilidad'): 0.03}}
+    pct = calculo.percentiles_categoria(res, fondos)
+    assert pct['B'][('1a', 'rentabilidad')] < 50  # B queda por debajo de A1 (con la de reparto, quedaba por encima)
+    assert sorted(res, key=calculo.orden_clase(fondos)) == ['B', 'A1', 'R1']
