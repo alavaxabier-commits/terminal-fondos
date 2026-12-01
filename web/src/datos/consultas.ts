@@ -288,6 +288,16 @@ export async function vigilancia(): Promise<{ ts: string; estado: string; mensaj
   return (data ?? []) as { ts: string; estado: string; mensaje: string }[]
 }
 
+/** Fondos del universo y fichas guardadas en total (solo el recuento). */
+export async function cuentaFondos(): Promise<{ universo: number; fichas: number }> {
+  const [u, t] = await Promise.all([
+    supabase.from('fondo').select('isin', { count: 'exact', head: true }).eq('en_universo', true),
+    supabase.from('fondo').select('isin', { count: 'exact', head: true }),
+  ])
+  error(u.error); error(t.error)
+  return { universo: u.count ?? 0, fichas: t.count ?? 0 }
+}
+
 /** Lo que ocupa la base (bytes) y sus 5 tablas mayores; null si no hay sesión del propietario. */
 export async function tamanoBase(): Promise<{ total: number; tablas: { tabla: string; bytes: number }[] } | null> {
   const { data, error: e } = await supabase.rpc('tamano_base')

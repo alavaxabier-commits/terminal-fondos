@@ -192,7 +192,7 @@ export default function App() {
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
-          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes /> : <Inicio estado={estado} />}
+          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} /></Barrera>

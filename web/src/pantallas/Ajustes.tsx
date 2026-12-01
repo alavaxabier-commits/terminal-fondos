@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { aPesosTipo, BLOQUES, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, type PesosTipo } from '../calculo/nota'
+import type { Estado } from '../App'
+import { cifra, fecha } from '../calculo/formato'
 import CambiarContrasena from '../componentes/CambiarContrasena'
 import Fallo from '../componentes/Fallo'
 import * as q from '../datos/consultas'
@@ -10,7 +12,7 @@ const celda = 'w-16 border border-borde bg-panel px-1 py-1 text-right outline-no
 const texto = (v: number) => String(v).replace('.', ',')
 
 /** Ajustes: perfiles del screener (pesos por grupo), umbrales de señales y novedades, y la cuenta. */
-export default function Ajustes() {
+export default function Ajustes({ estado }: { estado: Estado }) {
   const [perfiles, setPerfiles] = useState<q.Perfil[] | null>(null)
   const [umbrales, setUmbrales] = useState<Awaited<ReturnType<typeof q.umbrales>> | null>(null)
   const [error, setError] = useState('')
@@ -70,6 +72,8 @@ export default function Ajustes() {
         </section>
       ))}
 
+      <EstadoDatos estado={estado} />
+
       <section className="space-y-2">
         <h2 className="rotulo">Cuenta</h2>
         <button onClick={() => setContrasena(true)} className="boton">Poner o cambiar la contraseña</button>
@@ -120,5 +124,46 @@ function EditorPerfil({ p, hecho, falla }: { p: q.Perfil; hecho: () => void; fal
         {p.nombre !== 'Por defecto' && <button onClick={borrar} className="boton">Borrar perfil</button>}
       </div>
     </div>
+  )
+}
+
+const hora = (ts: string) => `${fecha(ts)} ${new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+const mb = (bytes: number) => cifra(bytes / 2 ** 20, 0)
+
+/** Solo lectura: última ejecución de cada tarea con sus alarmas, lo que ocupa la base y cuántos fondos hay. */
+function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado }) {
+  const [fondos, setFondos] = useState<{ universo: number; fichas: number } | null>(null)
+  const [fallo, setFallo] = useState('')
+  useEffect(() => { q.cuentaFondos().then(setFondos).catch((e: Error) => setFallo(e.message)) }, [])
+  return (
+    <section className="max-w-3xl space-y-3">
+      <h2 className="rotulo">Estado de los datos</h2>
+      {(error || fallo) && <Fallo>No se ha podido leer el estado: {error || fallo}</Fallo>}
+      <div className="relative overflow-x-auto">
+        <table className="w-full min-w-[30rem] tabular [&_tr>*+*]:pl-4">
+          <thead className="rotulo"><tr className="border-b border-borde text-left"><th className="py-1 font-normal">Tarea</th><th className="font-normal">Última vez</th><th className="font-normal">Estado</th></tr></thead>
+          <tbody>
+            {!descargas ? <tr><td colSpan={3} className="py-1.5 text-suave">Leyendo…</td></tr>
+              : descargas.length === 0 ? <tr><td colSpan={3} className="py-1.5 text-suave">Sin registro en los últimos 15 días.</td></tr>
+              : descargas.map((t) => (
+                <tr key={t.tarea} className="border-b border-borde/50 align-top">
+                  <td className="py-1.5">{t.tarea}</td>
+                  <td className="whitespace-nowrap">{hora(t.ts)}</td>
+                  <td>
+                    {!t.alarmas.length && !t.atrasada && <span className="text-sube">bien</span>}
+                    {t.atrasada && <p className="text-baja">atrasada: no ha pasado cuando tocaba</p>}
+                    {t.alarmas.map((a) => <p key={a} className="text-baja">{a}</p>)}
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[13px]">
+        {fondos && <>{cifra(fondos.universo, 0)} fondos en el universo, de {cifra(fondos.fichas, 0)} fichas guardadas. </>}
+        {base && <>Base: {mb(base.total)} de 500 MB ({base.tablas.map((t) => `${t.tabla} ${mb(t.bytes)}`).join(', ')} MB).</>}
+      </p>
+      <p className="text-[13px] text-suave">El detalle de cada descarga está en GitHub Actions y en el registro de descargas (se guarda 90 días).</p>
+    </section>
   )
 }
