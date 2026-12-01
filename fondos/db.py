@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import datetime as dt
-import re
 import os
 import sys
 
 from .ingesta import FondoIngesta
 from .validacion import Serie
+from .nucleo.metricas import rendimiento_reciente
 
 
 def reducir(serie: Serie) -> Serie:
@@ -270,13 +270,13 @@ class Repo:
         valores: dict[str, dict] = {}
         # Paquetes anuales en streaming (cursor con nombre): cada fondo se reduce a su último dato de cada semana y de
         # cada mes antes de pasar al siguiente, para no tener en memoria los ~11 millones de valores diarios.
-        # los monetarios guardan además sus últimos ~15 meses diarios: su rendimiento reciente (1M) necesita días
+        # monetarios y renta fija a corto guardan además sus últimos ~15 meses diarios: su rendimiento reciente (1M) necesita días
         diarios: dict[str, dict] = {}
         desde = dt.date.today() - dt.timedelta(days=460)
 
         def guardar(isin, dias):
             valores[isin] = reducir(dias)
-            if re.search('money market', fondos.get(isin, {}).get('categoria') or '', re.I):
+            if rendimiento_reciente(fondos.get(isin, {}).get('categoria')):
                 diarios[isin] = {f: v for f, v in dias.items() if f >= desde}
 
         actual, dias = None, {}

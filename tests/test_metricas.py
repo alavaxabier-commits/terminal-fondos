@@ -381,3 +381,13 @@ def test_cuestionario_tres_anos_y_sin_nota():
     assert c['plazo'] == 3 and c['posibles'] == 70 and c['puntos'] == 15 and c['nota'] == 21
     assert m.cuestionario({}, pct, 'renta variable', False, 300.0, 9.0) is None  # sin 3 años
     assert m.cuestionario({**res, ('5a', 'diferencia_seguimiento'): -0.5}, pct, 'renta variable', False, 0.0, 0.0)['nota'] >= 1
+
+
+def test_rendimiento_reciente_monetarios_y_renta_fija_corta():
+    from fondos.nucleo.metricas import rendimiento_reciente
+    assert rendimiento_reciente('EUR Money Market - Short Term')
+    assert rendimiento_reciente('EUR Ultra Short-Term Bond')
+    assert rendimiento_reciente('EUR Diversified Bond - Short Term')
+    assert not rendimiento_reciente('Long/Short Equity - Europe')
+    assert not rendimiento_reciente('EUR Diversified Bond')
+    assert not rendimiento_reciente(None)

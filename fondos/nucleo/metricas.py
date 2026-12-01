@@ -397,6 +397,11 @@ def meses_antes(f: dt.date, n: int) -> dt.date:
     return dt.date(a, mes, min(f.day, calendar.monthrange(a, mes)[1]))
 
 
+def rendimiento_reciente(categoria: str | None) -> bool:
+    """Si la categoría lleva el rendimiento reciente de `metricas_monetario`: monetarios y renta fija a corto y ultracorto."""
+    return bool(re.search(r'money market|short[- ]term', categoria or '', re.I))
+
+
 def metricas_monetario(diaria: dict[dt.date, float], estr: dict[dt.date, float]) -> dict[tuple[str, str], float]:
     """Rendimiento reciente de un monetario con la serie diaria: rentabilidad anualizada a 1, 2 y 3 meses
     ((final / inicial) ** (12 / N) − 1), su diferencial con el €STR medio de la ventana y los

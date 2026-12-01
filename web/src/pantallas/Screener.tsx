@@ -68,6 +68,15 @@ const COLS: Record<string, Col> = {
     return [k, { texto: `${CORTO[n]} ${p}`, orden: k, titulo: `${nombre} a ${anos(p)}`, celda: (f) => (
       <ConPct v={cifraDe(f, k)} p={percentilDe(f, k)} texto={fmtMetrica[n](cifraDe(f, k))} clase={n === 'rentabilidad' ? tono(cifraDe(f, k)) : ''} />) }]
   }))),
+  // rendimiento reciente de la vista Monetarios: solo lo tienen los monetarios y la renta fija a corto y ultracorto
+  ...Object.fromEntries(([['m1', '1m', 'Último mes'], ['m2', '2m', '2 meses'], ['m3', '3m', '3 meses']] as const).map(([o, v, t]): [string, Col] => [o, {
+    texto: `Rinde ${v.toUpperCase()}`, orden: o, titulo: `${t}: lo que ha ganado, pasado a un año (% anual; monetarios y renta fija a corto)`,
+    celda: (f) => <ConPct v={cifraDe(f, `${v}|rentabilidad`)} p={percentilDe(f, `${v}|rentabilidad`)} texto={pct(cifraDe(f, `${v}|rentabilidad`), 2, false)} />,
+  }])),
+  dif: { texto: 'vs €STR', orden: 'dif', titulo: '3 meses: puntos por encima del €STR medio (monetarios y renta fija a corto)',
+    celda: (f) => <ConPct v={cifraDe(f, '3m|diferencial_estr')} p={percentilDe(f, '3m|diferencial_estr')} texto={pct(cifraDe(f, '3m|diferencial_estr'), 2)} clase={tono(cifraDe(f, '3m|diferencial_estr'))} /> },
+  mneg: { texto: 'Meses < 0', orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
+    celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} clase={cifraDe(f, '12m|meses_negativos') ? 'text-baja' : ''} /> },
 }
 const COLS_DEFECTO = ['puesto', 'nota', 'cuest', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|sharpe']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
@@ -109,7 +118,7 @@ export default function Screener() {
   const [guardado, setGuardado] = useState('')
   // con el tipo monetario, el ranking cambia a la vista Monetarios (por defecto, por 3M); al salir, vuelve a la nota
   const monetarios = filtros.tipo === 'monetario'
-  const ordenEf: Orden = monetarios ? (DE_MONETARIOS.includes(orden) || orden === 'ter' ? orden : 'm3') : DE_MONETARIOS.includes(orden) ? 'nota' : orden
+  const ordenEf: Orden = monetarios ? (DE_MONETARIOS.includes(orden) || orden === 'ter' ? orden : 'm3') : DE_MONETARIOS.includes(orden) && !columnas.includes(orden) ? 'nota' : orden
 
   const falla = (e: Error) => setError(e.message)
   useEffect(() => {
@@ -391,7 +400,7 @@ export default function Screener() {
             </select>
           </Campo>
         ))}
-        <p className="text-[12px] text-suave">Orden y Fondo son fijas. Se recuerdan en este navegador.</p>
+        <p className="text-[12px] text-suave">Orden y Fondo son fijas. Se recuerdan en este navegador. «Rinde 1M/2M/3M», «vs €STR» y «Meses &lt; 0» solo los tienen los monetarios y la renta fija a corto y ultracorto plazo.</p>
         <button type="button" onClick={() => setColumnas(COLS_DEFECTO)} className="boton w-full text-[13px]">Columnas por defecto</button>
       </div>
     ),
@@ -484,18 +493,22 @@ export default function Screener() {
       {datos ? <Franja cifras={franja} /> : <p className="text-suave">Cargando el universo…</p>}
 
       {/* Filtros y pesos: un botón por grupo con lo que tiene puesto; cada uno abre su desplegable. */}
-      <div role="toolbar" aria-label="Filtros y pesos" className="flex flex-wrap items-center gap-1.5">
-        {desplegables.map((d) => (
-          <div key={d.k} data-desplegable className="relative">
-            <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no}
-              className={`flex min-h-8 max-w-[26rem] items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+      <div role="toolbar" aria-label="Filtros y pesos" className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
+        {desplegables.map((d, i) => (
+          <div key={d.k} data-desplegable className="relative min-w-0">
+            <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
+              className={`flex min-h-8 w-full items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
                 : d.puesto ? 'border-acento/30 bg-acento/10 text-acento hover:border-acento' : 'border-borde bg-panel text-texto hover:border-suave'}`}>
-              <span className="opacity-80">{d.t}</span><span className="truncate font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
+              <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 flex-1 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
             </button>
-            {panel === d.k && d.k !== 'pesos' && desplegable(d.k, 'absolute left-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
+            {/* los de la derecha de la rejilla se abren hacia la izquierda, para no salirse de la pantalla */}
+            {panel === d.k && d.k !== 'pesos' && desplegable(d.k, `absolute top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)] ${i % 2 ? 'right-0' : 'left-0'} ${i % 4 === 2 ? 'lg:left-auto lg:right-0' : ''}`)}
           </div>
         ))}
-        {activos.length > 0 && <button onClick={quitarTodos} className="px-2 text-[12px] text-suave hover:text-texto">Quitar filtros ({activos.length})</button>}
+      </div>
+      <div className="-mt-2 flex items-center justify-end gap-3 text-[12px] text-suave">
+        {activos.length > 0 && <button onClick={quitarTodos} className="hover:text-texto">Quitar filtros ({activos.length})</button>}
+        <Leyenda monetarios={monetarios} />
       </div>
       {avisoDiv && <p role="status" className="text-[13px] text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
@@ -505,7 +518,6 @@ export default function Screener() {
         {/* Pesos: encima de la ficha, para ver la tabla moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
         {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
         <div className="min-w-0 space-y-4">
-          <Leyenda monetarios={monetarios} />
           {listas.map(([titulo, filas]) => (
             <Tarjeta key={titulo} titulo={titulo ? `${titulo} · ${filas.length}` : undefined}>
               {monetarios
@@ -535,17 +547,37 @@ export default function Screener() {
   )
 }
 
-/** Qué quiere decir cada marca de la tabla, a la vista y no solo al pasar el cursor. */
+/** Qué quiere decir cada marca de la tabla: un botón que abre la lista en una ventana emergente (Esc o fuera la cierra). */
 function Leyenda({ monetarios }: { monetarios: boolean }) {
   const marca = 'rounded-sm px-1 text-[11px]'
+  const filas: [React.ReactNode, string][] = [
+    [<i aria-hidden="true" className="inline-block h-2.5 w-4 bg-tuyo align-[-1px] outline outline-borde" />, 'En tus carteras (■ color de cada una)'],
+    ...(monetarios ? [] : [
+      [<b className="estrecha text-texto">7.º/22</b>, 'Puesto en su categoría con la nota guardada el lunes'],
+      [<><b className="text-sube">▲</b><b className="text-baja">▼</b></>, 'Puestos ganados o perdidos en un mes'],
+      [<s>7.º</s>, 'Tachado: puesto de otra semana'],
+    ] as [React.ReactNode, string][]),
+    [<span className={`${marca} border border-acento/60 font-medium text-acento`}>MI</span>, 'Se puede comprar en MyInvestor'],
+    ...(monetarios ? [] : [
+      [<span className={`${marca} bg-aviso/15 text-aviso`}>3A</span>, 'Nota con métricas a 3 años (no tiene 5)'],
+      [<span className={`${marca} bg-aviso/15 text-aviso`}>de N</span>, 'Categoría con pocos fondos: percentiles poco fiables'],
+    ] as [React.ReactNode, string][]),
+    [<span className="text-texto">p75</span>, 'Percentil en la categoría (100 = mejor)'],
+    [<span className="text-aviso">★</span>, 'En seguimiento'],
+  ]
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-suave">
-      <span><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-4 bg-tuyo align-[-1px] outline outline-borde" />En tus carteras (■ color de cada una)</span>
-      {!monetarios && <span><b className="estrecha text-texto">7.º</b>/22 puesto en su categoría · <b className="text-sube">▲</b><b className="text-baja">▼</b> en un mes · <s>tachado</s>: de otra semana</span>}
-      <span><span className={`${marca} border border-acento/60 font-medium text-acento`}>MI</span> en MyInvestor</span>
-      {!monetarios && <span><span className={`${marca} bg-aviso/15 text-aviso`}>3A</span> métricas a 3 años · <span className={`${marca} bg-aviso/15 text-aviso`}>de N</span> categoría con pocos fondos</span>}
-      <span>pNN: percentil en la categoría (100 = mejor) · <span className="text-aviso">★</span> en seguimiento</span>
-    </p>
+    <>
+      <button popoverTarget="leyenda-screener" className="hover:text-texto">Leyenda</button>
+      <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border border-texto bg-panel p-4 text-texto backdrop:bg-fondo/60">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">Leyenda</h2>
+          <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+        </div>
+        <dl className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-[13px]">
+          {filas.map(([m, t]) => <Fragment key={t}><dt className="text-right">{m}</dt><dd>{t}</dd></Fragment>)}
+        </dl>
+      </div>
+    </>
   )
 }
 
