@@ -1,5 +1,5 @@
 // Barra de órdenes: qué pantallas y carteras casan con lo escrito (los fondos los da la búsqueda en la base).
-export const PANTALLAS = [['#/', 'inicio'], ['#/screener', 'screener'], ['#/seguimiento', 'seguimiento'], ['#/revision', 'revisión'], ['#/comparar', 'comparar']] as const
+export const PANTALLAS = [['#/', 'inicio'], ['#/screener', 'screener'], ['#/seguimiento', 'seguimiento'], ['#/revision', 'revisión'], ['#/comparar', 'comparar'], ['#/ajustes', 'ajustes']] as const
 
 // Menú: tres grupos; Fondos y Carteras tienen una segunda fila con sus secciones.
 export type Grupo = 'inicio' | 'fondos' | 'carteras'

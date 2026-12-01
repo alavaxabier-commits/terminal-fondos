@@ -4,7 +4,6 @@ import { grupo, SUB_FONDOS } from './calculo/ordenes'
 import { estadoDescargas, type Tarea } from './calculo/vigilancia'
 import Bandeja from './componentes/Bandeja'
 import Buscador from './componentes/Buscador'
-import CambiarContrasena from './componentes/CambiarContrasena'
 import { escribiendo } from './componentes/teclas'
 import { leerTema, ponerTema, type Tema } from './componentes/tema'
 import { rutaCon, useBandeja } from './datos/bandeja'
@@ -16,6 +15,7 @@ import Inicio from './pantallas/Inicio'
 import Cargando from './componentes/Cargando'
 import { Barrera } from './componentes/Fallo'
 // Cada pantalla (y ECharts, que solo usan algunas) se descarga al abrirla: Inicio y la entrada van en el paquete principal.
+const Ajustes = lazy(() => import('./pantallas/Ajustes'))
 const Cartera = lazy(() => import('./pantallas/Cartera'))
 const Comparar = lazy(() => import('./pantallas/Comparar'))
 const Ficha = lazy(() => import('./pantallas/Ficha'))
@@ -71,7 +71,6 @@ export default function App() {
   const [sesion, setSesion] = useState<Session | null | undefined>(undefined)
   const [estado, setEstado] = useState<Estado>({ descargas: null, base: null, revision: null, error: '' })
   const [ayuda, setAyuda] = useState(false)
-  const [contrasena, setContrasena] = useState(false)
   const [tema, setTema] = useState<Tema>(leerTema)
   const ruta = useRuta()
   const bandeja = useBandeja()
@@ -126,7 +125,7 @@ export default function App() {
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
   // el Screener tiene tabla y ficha lado a lado: usa hasta 96 rem (cabecera, contenido y pie, alineados)
   const ancho = ruta === '#/screener' ? 'max-w-[96rem]' : 'max-w-7xl'
-  const inicio = !fondo && !cartera && !simular && !comparar && !['#/screener', '#/seguimiento', '#/revision'].includes(ruta)
+  const inicio = !fondo && !cartera && !simular && !comparar && !['#/screener', '#/seguimiento', '#/revision', '#/ajustes'].includes(ruta)
   return (
     <div className="flex min-h-full flex-col">
       {/* Cabecera de liga: banda negra a todo el ancho; la pantalla actual, subrayada en amarillo. */}
@@ -158,11 +157,12 @@ export default function App() {
                 : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
             </svg>
           </button>
-          <button onClick={() => setContrasena(true)} aria-label="Contraseña" className="grid min-h-8 min-w-8 shrink-0 place-items-center text-[13px] opacity-75 hover:opacity-100" title="Poner o cambiar la contraseña">
+          <a href="#/ajustes" aria-label="Ajustes" aria-current={ruta === '#/ajustes' ? 'page' : undefined} title="Pesos del screener, umbrales y cuenta"
+            className={`grid min-h-8 min-w-8 shrink-0 place-items-center text-[13px] hover:opacity-100 ${ruta === '#/ajustes' ? 'font-semibold' : 'opacity-75'}`}>
             {/* en el móvil, iconos: el buscador necesita el sitio */}
-            <span className="hidden sm:inline">Contraseña</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="m10.8 12.2 9.2-9.2M17 6l3 3M14 9l2 2" /></svg>
-          </button>
+            <span className="hidden sm:inline">Ajustes</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
+          </a>
           <button onClick={() => supabase.auth.signOut()} aria-label="Salir" className="grid min-h-8 min-w-8 shrink-0 place-items-center text-[13px] opacity-75 hover:opacity-100" title="Cerrar sesión">
             <span className="hidden sm:inline">Salir</span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
@@ -192,11 +192,10 @@ export default function App() {
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
-          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/revision' ? <Revision /> : <Inicio estado={estado} />}
+          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} /></Barrera>
-      {contrasena && <CambiarContrasena cerrar={() => setContrasena(false)} />}
       {ayuda && (
         <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
           <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg border border-borde bg-panel p-4">

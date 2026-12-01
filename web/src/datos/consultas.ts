@@ -331,6 +331,10 @@ export async function guardarPerfil(p: Omit<Perfil, 'id'>) {
   error((await supabase.from('perfil_screener').upsert(p, { onConflict: 'nombre' })).error)
 }
 
+export async function borrarPerfil(id: number) {
+  error((await supabase.from('perfil_screener').delete().eq('id', id)).error)
+}
+
 export type Seguido = { isin: string; alta: string; nota: string | null }
 
 export async function seguimiento(): Promise<Seguido[]> {

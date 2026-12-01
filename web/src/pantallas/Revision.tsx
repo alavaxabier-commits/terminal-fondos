@@ -6,18 +6,6 @@ import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado, type Revision as Datos } from '../datos/revision'
 import Fallo from '../componentes/Fallo'
 
-const REGLA: Record<string, string> = {
-  nota_baja_percentil: 'Nota baja: percentil de su nota en la categoría por debajo de',
-  empeora_puntos: 'Empeora: puntos de nota perdidos',
-  empeora_meses: 'Empeora: en estos meses',
-  mejor_puntos: 'Hay algo claramente mejor: puntos más de nota, con TER igual o menor',
-  caro_puntos_ter: 'Caro: puntos de TER sobre la mediana de su categoría',
-  redundante_correlacion: 'Redundante: correlación con otro fondo de la misma cartera desde',
-  solo_myinvestor: 'Alternativas y «algo claramente mejor» solo entre fondos de MyInvestor',
-  misma_divisa: 'Alternativas y «algo claramente mejor» solo entre fondos de la misma divisa',
-}
-const SI_NO = ['solo_myinvestor', 'misma_divisa']
-
 type EnCartera = { cartera: q.Cartera; peso: number }
 /** Un fondo una sola vez, con las carteras en que está; sus señales juntas (las de cada cartera, sin repetir). */
 type Fondo = Omit<FondoRevisado, 'peso'> & { en: EnCartera[]; nuevas: Senal['tipo'][]; resueltas: Senal['tipo'][] }
@@ -46,8 +34,7 @@ function porFondo(d: Datos): Fondo[] {
 export default function Revision() {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState('')
-  const [version, setVersion] = useState(0)
-  useEffect(() => { revisar().then(setDatos).catch((e: Error) => setError(e.message)) }, [version])
+  useEffect(() => { revisar().then(setDatos).catch((e: Error) => setError(e.message)) }, [])
 
   if (!datos) return error ? <Fallo>No se ha podido hacer la revisión: {error}</Fallo>
     : <p className="text-suave">Revisando las carteras (señales, correlaciones y alternativas)…</p>
@@ -59,11 +46,6 @@ export default function Revision() {
   const semana = fondos.map((f) => f.nota?.fecha).filter(Boolean).sort().at(-1)
   const tinta = tintas(datos.carteras.map((c) => c.cartera.id))
   const valor = (clave: string) => datos.umbrales.find((u) => u.clave === clave)?.valor
-  const guardar = (clave: string, texto: string) => {
-    const v = Number(texto.replace(',', '.'))
-    if (!isFinite(v)) return
-    q.guardarUmbral(clave, v).then(() => setVersion((n) => n + 1)).catch((e: Error) => setError(e.message))
-  }
   const seguir = (isin: string) => q.seguir(isin).catch((e: Error) => setError(e.message))
 
   return (
@@ -121,32 +103,7 @@ export default function Revision() {
         </section>
       )}
 
-      <details className="group border-t border-borde pt-4">
-        <summary className="boton cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-          Ajustar umbrales <span aria-hidden="true" className="text-suave group-open:rotate-180">▾</span>
-        </summary>
-        <div className="mt-3 max-w-3xl space-y-2">
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[34rem] tabular">
-              <tbody>
-                {datos.umbrales.map((u) => (
-                  <tr key={u.clave} className="border-b border-borde/50">
-                    <td className="py-1">{REGLA[u.clave] ?? u.descripcion}</td>
-                    <td className="w-24 text-right">
-                      {SI_NO.includes(u.clave) ? (
-                        <input type="checkbox" checked={!!u.valor} aria-label={REGLA[u.clave]} onChange={(e) => guardar(u.clave, e.target.checked ? '1' : '0')} className="accent-acento" />
-                      ) : <input key={u.valor} defaultValue={String(u.valor).replace('.', ',')} inputMode="decimal" aria-label={REGLA[u.clave] ?? u.descripcion ?? u.clave}
-                        onBlur={(e) => e.target.value !== String(u.valor).replace('.', ',') && guardar(u.clave, e.target.value)}
-                        className="w-20 border border-borde bg-panel px-1 py-1 text-right outline-none focus:border-acento" />}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-suave">Se guarda al salir del campo y la revisión se recalcula.</p>
-        </div>
-      </details>
+      <p className="border-t border-borde pt-4 text-[13px] text-suave">Los umbrales de las señales se cambian en <a href="#/ajustes" className="text-acento hover:underline">Ajustes</a>.</p>
     </div>
   )
 }

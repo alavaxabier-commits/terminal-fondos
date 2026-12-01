@@ -114,7 +114,12 @@ export default function Screener() {
   const falla = (e: Error) => setError(e.message)
   useEffect(() => {
     q.screener().then(setDatos).catch(falla)
-    q.perfiles().then(setPerfiles).catch(falla)
+    q.perfiles().then((ps) => {
+      setPerfiles(ps)
+      // pestaña nueva (nada guardado): arranca con el perfil «Por defecto», que se edita en Ajustes
+      const d = !g.pesos && ps.find((p) => p.nombre === 'Por defecto')
+      if (d) { setPesos(aPesosTipo(d.pesos)); const x = deModo(d.modo, d.filtros as Filtros); setFiltros(x.filtros); setModo(x.modo) }
+    }).catch(falla)
     q.carteras().then(setCarteras).catch(falla)
     q.seguimiento().then((s) => setSeguidos(new Set(s.map((x) => x.isin)))).catch(falla)
     q.categoriasReferencia().then(setCats).catch(falla)
