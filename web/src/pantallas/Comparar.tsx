@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { exposicion, type Composicion, type Fila } from '../calculo/exposicion'
-import { cifra, colorPercentil, millones, pct } from '../calculo/formato'
+import { cifra, colorPercentil, fecha, millones, pct } from '../calculo/formato'
 import { rendimientos, riesgo, semanal } from '../calculo/metricas'
 import { BLOQUES, bloques, NOMBRE_BLOQUE, nota, grupoPesos, PESOS_TIPO_DEFECTO, type Plazo } from '../calculo/nota'
 import { base100, caidas, haceAnos, inicioComun, type Punto } from '../calculo/series'
@@ -100,18 +100,21 @@ export default function Comparar({ isins }: { isins: string[] }) {
     [listos, rango, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cats = new Set(fondos.map((d) => d.fondo.categoria))
+  const plazo = (
+    <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
+      {RANGOS.map((n) => (
+        <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
+          className={`min-h-6 rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{n}A</button>
+      ))}
+    </div>
+  )
 
   return (
     <div className="space-y-4">
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-3xl!">Comparador</h1>
-          <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
-            {RANGOS.map((n) => (
-              <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
-                className={`min-h-6 rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{n}A</button>
-            ))}
-          </div>
+          {plazo}
         </div>
         <ul className="flex flex-wrap gap-2">
           {isins.map((i, k) => (
@@ -157,7 +160,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
           </div>
           <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-4">
             {pestana === 'resumen' && <Resumen fondos={fondos} color={color} ventana={ventana} />}
-            {pestana === 'evolución' && <Evolucion fondos={fondos} color={color} lineas={lineas} />}
+            {pestana === 'evolución' && <Evolucion fondos={fondos} color={color} lineas={lineas} plazo={plazo} />}
             {pestana === 'cifras' && <Cifras fondos={fondos} color={color} ventana={ventana} />}
             {pestana === 'composición' && <ComposicionFondos fondos={fondos} color={color} corr={corr} />}
           </div>
@@ -271,12 +274,15 @@ function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
   )
 }
 
-function Evolucion({ fondos, color, lineas }: Props & { lineas: { nombre: string; serie: Punto[]; color: string }[] }) {
+function Evolucion({ fondos, color, lineas, plazo }: Props & { lineas: { nombre: string; serie: Punto[]; color: string }[]; plazo: React.ReactNode }) {
   const anos = [...new Set(fondos.flatMap((d) => [...d.metricas.keys()].filter((k) => /^\d{4}\|rentabilidad$/.test(k)).map((k) => k.slice(0, 4))))].sort().slice(-10)
   const columnas = [...anos.map((a) => [a, `${a}|rentabilidad`]), ['Este año', 'ytd|rentabilidad']]
   return (
     <>
-      <Tarjeta titulo="Evolución" extra={<span className="text-[12px] text-suave">base 100 · en euros · desde el primer día común</span>}>
+      <Tarjeta titulo="Evolución" extra={
+        <span className="flex flex-wrap items-center gap-3 text-[12px] text-suave">
+          base 100 · en euros · desde {lineas[0]?.serie[0] ? fecha(lineas[0].serie[0].fecha) : '—'}, primer día común{plazo}
+        </span>}>
         {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados.</p>}
       </Tarjeta>
       {lineas.length > 0 && (
