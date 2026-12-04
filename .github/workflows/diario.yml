@@ -23,9 +23,17 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12', cache: pip }
       - run: pip install --quiet .
+      - name: Precios de la ejecución anterior (metricas solo baja de Supabase lo cambiado; egress)
+        uses: actions/cache/restore@v4
+        with: { path: precios.pickle, key: 'precios-${{ github.run_id }}', restore-keys: precios- }
       - name: Ejecutar
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CACHE_PRECIOS: precios.pickle
           ORDEN: ${{ inputs.orden || 'diario' }}
           ARGUMENTOS: ${{ inputs.argumentos }}
         run: python -m fondos "$ORDEN" ${ARGUMENTOS//—/--}  # el Mac convierte -- en raya
+      - name: Guardar los precios para la siguiente (también si la tarea acaba en rojo por un aviso)
+        if: always() && hashFiles('precios.pickle') != ''
+        uses: actions/cache/save@v4
+        with: { path: precios.pickle, key: 'precios-${{ github.run_id }}' }

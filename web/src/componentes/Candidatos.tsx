@@ -5,9 +5,6 @@ import { cifraDe, grupo, grupos, NOMBRE_GRUPO, pasa, puntuar, tipoActivo, TIPOS,
 import * as q from '../datos/consultas'
 import { MAX_BANDEJA } from '../datos/bandeja'
 
-// El universo se lee una vez por visita y se comparte entre aperturas del cajón.
-let universo: Promise<q.FilaScreener[]> | null = null
-const leerUniverso = () => (universo ??= q.screener().catch((e) => { universo = null; throw e }))
 /** Los pesos que haya en el screener (lo que se eligió allí, perfil incluido), para que la nota sea la misma. */
 const pesosScreener = () => { try { return aPesosTipo(JSON.parse(sessionStorage.getItem('screener') ?? '{}').pesos) } catch { return aPesosTipo(undefined) } }
 
@@ -44,7 +41,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
   const lleno = isins.length >= MAX_BANDEJA
   const plazo = `${rango}a`
 
-  useEffect(() => { leerUniverso().then(setDatos).catch((e: Error) => setError(e.message)) }, [])
+  useEffect(() => { q.screener().then(setDatos).catch((e: Error) => setError(e.message)) }, [])
   useEffect(() => { campo.current?.focus() }, [])
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }

@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import pickle
 import sys
+from array import array
 
 from .ingesta import FondoIngesta
 from .validacion import Serie
@@ -18,6 +20,32 @@ def reducir(serie: Serie) -> Serie:
         semana[f.isocalendar()[:2]] = f
         mes[(f.year, f.month)] = f
     return {f: serie[f] for f in sorted(set(semana.values()) | set(mes.values()))}
+
+
+def mezclar_paquetes(guardados: dict, presentes, nuevos) -> dict:
+    """Paquetes anuales {(isin, año): (días, valores)}: los de la caché, con los nuevos encima, sin los que ya no
+    están en la base (presentes: [(isin, [años])]). Arrays compactos: la caché ocupa ~10 bytes por valor."""
+    for isin, ano, ds, vs in nuevos:
+        guardados[(isin, ano)] = (array('h', ds), array('d', vs))
+    vivos = {(i, a) for i, anos in presentes for a in anos}
+    return {k: v for k, v in guardados.items() if k in vivos}
+
+
+def leer_cache(ruta: str | None) -> tuple[dict, dt.datetime | None]:
+    """Caché de precios de la ejecución anterior; sin ella (o rota), vacía: se baja todo."""
+    try:
+        with open(ruta, 'rb') as f:  # solo la escribe esta tarea (caché de Actions del repositorio)
+            c = pickle.load(f)
+        return c['paquetes'], c['marca']
+    except Exception:  # sin ruta, sin fichero o de otra versión
+        return {}, None
+
+
+def escribir_cache(ruta: str | None, paquetes: dict, marca: dt.datetime):
+    if ruta:
+        with open(ruta + '.tmp', 'wb') as f:
+            pickle.dump({'paquetes': paquetes, 'marca': marca}, f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(ruta + '.tmp', ruta)
 
 
 class Repo:
@@ -268,8 +296,8 @@ class Repo:
             left join fondos.composicion c using (isin)
             where f.en_universo or f.isin in (select isin from fondos.fondo_diario)""")}
         valores: dict[str, dict] = {}
-        # Paquetes anuales en streaming (cursor con nombre): cada fondo se reduce a su último dato de cada semana y de
-        # cada mes antes de pasar al siguiente, para no tener en memoria los ~11 millones de valores diarios.
+        # Cada fondo se reduce a su último dato de cada semana y de cada mes (los ~11 millones de valores diarios se
+        # quedan en los arrays compactos de los paquetes).
         # monetarios y renta fija a corto guardan además sus últimos ~15 meses diarios: su rendimiento reciente (1M) necesita días
         diarios: dict[str, dict] = {}
         desde = dt.date.today() - dt.timedelta(days=460)
@@ -279,23 +307,38 @@ class Repo:
             if rendimiento_reciente(fondos.get(isin, {}).get('categoria')):
                 diarios[isin] = {f: v for f, v in dias.items() if f >= desde}
 
+        # Egress: en Actions (CACHE_PRECIOS) los paquetes de la ejecución anterior se guardan en la caché de GitHub y de la
+        # base solo bajan los cambiados desde entonces (trigger de valor_anual.actualizado) y los que no estaban.
+        ruta = os.environ.get('CACHE_PRECIOS')
+        guardados, marca = leer_cache(ruta)
+        universo = 'f.en_universo or f.isin in (select isin from fondos.fondo_diario)'
+        with self.cx.transaction():
+            # margen por si otra escritura empezó antes y confirmó después (diario y universo no corren a la vez)
+            ahora = self._filas("select now() - interval '10 minutes'")[0][0]
+            presentes = self._filas(f"""select f.isin, array_agg(a.ano) from fondos.valor_anual a
+                                        join fondos.fondo f on f.id = a.fondo_id where {universo} group by f.isin""")
+            faltan = [(i, a) for i, anos in presentes for a in anos if (i, a) not in guardados]
+            with self.cx.cursor(name='paquetes') as c:
+                c.itersize = 500
+                c.execute(f"""select f.isin, a.ano, a.dias, a.valores from fondos.valor_anual a
+                              join fondos.fondo f on f.id = a.fondo_id
+                              where ({universo}) and (a.actualizado > coalesce(%s::timestamptz, '-infinity')
+                                or (f.isin, a.ano) in (select * from unnest(%s::text[], %s::smallint[])))""",
+                          (marca, [i for i, _ in faltan], [a for _, a in faltan]))
+                paquetes = mezclar_paquetes(guardados, presentes, c)
+        escribir_cache(ruta, paquetes, ahora)
+
         actual, dias = None, {}
-        with self.cx.transaction(), self.cx.cursor(name='paquetes') as c:
-            c.itersize = 500
-            c.execute("""select f.isin, a.ano, a.dias, a.valores from fondos.valor_anual a
-                         join fondos.fondo f on f.id = a.fondo_id
-                         where f.en_universo or f.isin in (select isin from fondos.fondo_diario)
-                         order by f.isin, a.ano""")
-            for isin, ano, ds, vs in c:
-                if isin != actual:
-                    if actual:
-                        guardar(actual, dias)
-                    actual, dias = isin, {}
-                inicio = dt.date(ano, 1, 1)
-                for d, v in zip(ds, vs):
-                    dias[inicio + dt.timedelta(days=d)] = float(v)
-            if actual:
-                guardar(actual, dias)
+        for (isin, ano), (ds, vs) in sorted(paquetes.items()):
+            if isin != actual:
+                if actual:
+                    guardar(actual, dias)
+                actual, dias = isin, {}
+            inicio = dt.date(ano, 1, 1)
+            for d, v in zip(ds, vs):
+                dias[inicio + dt.timedelta(days=d)] = v
+        if actual:
+            guardar(actual, dias)
         tipos: dict[str, dict] = {}
         for fecha, divisa, por_eur in self._filas('select fecha, divisa, por_eur from fondos.tipo_cambio'):
             tipos.setdefault(divisa, {})[fecha] = float(por_eur)

@@ -314,9 +314,13 @@ export type FilaScreener = {
   cuestionario?: Record<string, number> | null // nota 1–100 y puntos de cada pregunta (ver calculo/cuestionario.ts)
 }
 
+// ~12 MB: se lee una vez por visita y lo comparten el Screener y el cajón de candidatos (recargar la página lo renueva).
+let universo: Promise<FilaScreener[]> | null = null
+export const screener = () => (universo ??= leerScreener().catch((e) => { universo = null; throw e }))
+
 /** El universo entero con los percentiles de la nota (vista fondos.screener), de 1.000 en 1.000.
  *  Pagina por ISIN y no por offset: con offset, la vista calcula también las filas que se salta y las últimas páginas pasan de los 8 s del límite. */
-export async function screener(): Promise<FilaScreener[]> {
+async function leerScreener(): Promise<FilaScreener[]> {
   const out: FilaScreener[] = []
   for (let ultimo = ''; ;) {
     const { data, error: e } = await supabase.from('screener').select('*').gt('isin', ultimo).order('isin').limit(1000)
