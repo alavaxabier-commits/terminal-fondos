@@ -1,6 +1,7 @@
 import type { RefSerie } from '../calculo/cartera'
 import type { Composicion } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
+import { enCache } from './cache'
 import { supabase } from './supabase'
 
 export type Fondo = {
@@ -80,8 +81,20 @@ export async function referencia(f: Fondo): Promise<Referencia> {
 
 export { indices }
 
+/** Versión de los datos para la caché del navegador: la última escritura de los scripts (la de la web no cuenta). */
+let version: Promise<string> | null = null
+const versionDatos = () =>
+  (version ??= (async () => {
+    const { data, error: e } = await supabase.from('registro_descarga').select('ts').neq('fuente', 'web').order('ts', { ascending: false }).limit(1)
+    error(e)
+    return String(data?.[0]?.ts ?? '')
+  })().catch((e) => { version = null; throw e }))
+
 /** Todos los valores de una serie (la API devuelve como mucho 1.000 filas por petición: se pide por páginas). */
-async function paginado(tabla: string, columnaValor: string, filtro: [string, string]): Promise<Punto[]> {
+const paginado = (tabla: string, columnaValor: string, filtro: [string, string]) =>
+  enCache(`${tabla}|${filtro[1]}`, versionDatos, () => leerPaginado(tabla, columnaValor, filtro))
+
+async function leerPaginado(tabla: string, columnaValor: string, filtro: [string, string]): Promise<Punto[]> {
   const out: Punto[] = []
   const pagina = 1000
   for (let desde = 0; ; desde += pagina) {
@@ -314,9 +327,9 @@ export type FilaScreener = {
   cuestionario?: Record<string, number> | null // nota 1–100 y puntos de cada pregunta (ver calculo/cuestionario.ts)
 }
 
-// ~12 MB: se lee una vez por visita y lo comparten el Screener y el cajón de candidatos (recargar la página lo renueva).
+// ~12 MB: en memoria para la visita (lo comparten el Screener y el cajón de candidatos) y en el navegador hasta la próxima tarea.
 let universo: Promise<FilaScreener[]> | null = null
-export const screener = () => (universo ??= leerScreener().catch((e) => { universo = null; throw e }))
+export const screener = () => (universo ??= enCache('screener', versionDatos, leerScreener).catch((e) => { universo = null; throw e }))
 
 /** El universo entero con los percentiles de la nota (vista fondos.screener), de 1.000 en 1.000.
  *  Pagina por ISIN y no por offset: con offset, la vista calcula también las filas que se salta y las últimas páginas pasan de los 8 s del límite. */

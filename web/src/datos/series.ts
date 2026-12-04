@@ -3,7 +3,7 @@ import type { Composicion } from '../calculo/exposicion'
 import { aEur, type Punto } from '../calculo/series'
 import * as q from './consultas'
 
-// Inicio, Revisión, Cartera, Comparador y Simulador piden las mismas series: se leen una vez por visita (recargar la página las renueva).
+// Inicio, Revisión, Cartera, Comparador y Simulador piden las mismas series: se leen una vez por visita (y quedan en la caché del navegador, datos/cache.ts).
 const series = new Map<string, Promise<Punto[]>>()
 
 /** Serie en EUR de un fondo (con tipos de cambio si cotiza en otra divisa). */
