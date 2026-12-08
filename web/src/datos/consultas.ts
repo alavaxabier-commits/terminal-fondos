@@ -121,11 +121,18 @@ export async function metricas(isin: string): Promise<Metrica[]> {
 }
 
 /** Fondos que hacen de índice: atajos en la pantalla de inicio. */
-export async function sustitutos(): Promise<{ indice: string; isin: string; nombre: string }[]> {
-  const { data, error: e } = await supabase.from('indice').select('nombre,proxy_isin').not('proxy_isin', 'is', null).order('nombre')
+/** Pantalla Mercado: índices, liga de categorías, TIR por categoría, divisas y €STR (`fondos.mercado()`, una llamada). */
+export type Mercado = {
+  indices: { id: string; nombre: string; ytd: number | null; r1a: number | null; r3a: number | null }[]
+  liga: { categoria: string; n: number; ytd: number | null; r1a: number | null; r3a: number | null; tuya: boolean }[]
+  tir: { categoria: string; n: number; tir: number; duracion: number | null }[]
+  divisas: { divisa: string; fecha: string; hoy: number; antes: number }[]
+  estr: { fecha: string; hoy: number; hace: number | null } | null
+}
+export async function mercado(): Promise<Mercado> {
+  const { data, error: e } = await supabase.rpc('mercado')
   error(e)
-  const filas = (data ?? []) as { nombre: string; proxy_isin: string }[]
-  return filas.map((r) => ({ indice: r.nombre, isin: r.proxy_isin, nombre: r.nombre }))
+  return data as Mercado
 }
 
 export type { Rebalanceo } from '../calculo/metricas'

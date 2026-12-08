@@ -71,8 +71,8 @@ const Seccion = ({ titulo, extra, children, className = '' }: { titulo: string; 
 )
 const LeerFallo = ({ e }: { e: Error }) => <Fallo>No se ha podido leer: {e.message}</Fallo>
 
-/** Inicio: el tablero de las carteras modelo (una fila por cartera) y el seguimiento; los índices van en la cinta de arriba
- *  (componentes/Cinta, que pone App). Descargas y revisión llegan de App, que las lee una vez para la barra de estado. */
+/** Inicio: el tablero de las carteras modelo (una fila por cartera) y el seguimiento; los índices están en Mercado.
+ *  Descargas y revisión llegan de App, que las lee una vez para la barra de estado. */
 export default function Inicio({ estado: { descargas, revision, error: errorEstado } }: { estado: Estado }) {
   // Cada sección: null mientras carga, Error si falla su lectura (lo dice ella misma, no se queda «cargando»).
   const [carteras, setCarteras] = useState<Cartera[] | Error | null>(null)
@@ -128,7 +128,6 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
 
       <Novedades nov={nov} carteras={Array.isArray(carteras) ? carteras : []} />
       <ListaSeguimiento seg={seg} />
-      <p className="text-[12px] text-suave">Índices de la cinta: con su fondo indexado en euros. «Año»: desde el 31 de diciembre; la línea, el último año.</p>
     </div>
   )
 }

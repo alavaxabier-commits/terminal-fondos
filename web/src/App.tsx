@@ -21,9 +21,9 @@ const Comparar = lazy(() => import('./pantallas/Comparar'))
 const Ficha = lazy(() => import('./pantallas/Ficha'))
 const Revision = lazy(() => import('./pantallas/Revision'))
 const Screener = lazy(() => import('./pantallas/Screener'))
+const Mercado = lazy(() => import('./pantallas/Mercado'))
 const Seguimiento = lazy(() => import('./pantallas/Seguimiento'))
 const Simular = lazy(() => import('./pantallas/Simular'))
-import Cinta from './componentes/Cinta'
 
 /** Ruta mínima por el hash: #/fondo/ISIN, #/cartera/N, #/simular/N[/SALE/ENTRA], #/comparar/ISIN,… y las fijas. Sin librería de rutas. */
 function useRuta(): string {
@@ -125,7 +125,6 @@ export default function App() {
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
   // el Screener tiene tabla y ficha lado a lado: usa hasta 96 rem (cabecera, contenido y pie, alineados)
   const ancho = ruta === '#/screener' ? 'max-w-[96rem]' : 'max-w-7xl'
-  const inicio = !fondo && !cartera && !simular && !comparar && !['#/screener', '#/seguimiento', '#/revision', '#/ajustes'].includes(ruta)
   return (
     <div className="flex min-h-full flex-col">
       {/* Cabecera de liga: banda negra a todo el ancho; la pantalla actual, subrayada en amarillo. */}
@@ -186,13 +185,12 @@ export default function App() {
           </nav>
         )}
       </header>
-      {inicio && <Cinta />}
       <main className={`mx-auto w-full flex-1 space-y-5 px-4 py-5 ${ancho}`}>
         {!comparar && <Bandeja />}
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
-          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} /> : <Inicio estado={estado} />}
+          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} /></Barrera>

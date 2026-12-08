@@ -10,7 +10,7 @@ describe('ordenes', () => {
   })
 
   it('grupo del menú de cada ruta', () => {
-    expect(['', '#/', '#/fondo/LU0000000000', '#/comparar/A,B', '#/cartera/3', '#/simular/3/A/B', '#/revision'].map(grupo))
-      .toEqual(['inicio', 'inicio', 'fondos', 'fondos', 'carteras', 'carteras', 'carteras'])
+    expect(['', '#/', '#/fondo/LU0000000000', '#/comparar/A,B', '#/cartera/3', '#/simular/3/A/B', '#/revision', '#/mercado'].map(grupo))
+      .toEqual(['inicio', 'inicio', 'fondos', 'fondos', 'carteras', 'carteras', 'carteras', 'fondos'])
   })
 })
