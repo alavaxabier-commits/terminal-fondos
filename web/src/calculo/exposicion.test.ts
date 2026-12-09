@@ -171,6 +171,17 @@ describe('exposición de un fondo (filtro del screener)', () => {
     expect(x['Duración']).toBeUndefined()
     expect(exposicionFondo({}, null)).toEqual({})
   })
+  it('un desglose residual sin la parte (acciones o bonos) no cuenta', () => {
+    expect(exposicionFondo({ activos: { neto: { '1': 0.01, '3': 90, '7': 10 } }, regiones: { '5': 100 } }, 5)['Zona euro']).toBeUndefined()
+    expect(exposicionFondo({ activos: { neto: { '1': -17, '3': 100 } }, regiones: { '5': 100 } }, 5)['Zona euro']).toBeUndefined()
+    expect(exposicionFondo({ activos: { neto: { '1': 100 } }, calidad_rf: { '2': 100 } }, null)['Grado de inversión']).toBeUndefined()
+  })
+  it('tipo de bono sobre bonos + liquidez; sin duración, no hay Duración', () => {
+    const x = exposicionFondo({ activos: { neto: { '3': 80, '7': 20 } }, sectores_rf: { '10': 60, '30': 40 } }, null)
+    expect(x['Gubernamental']).toBeCloseTo(60)
+    expect(x['Corporativo']).toBeCloseTo(40)
+    expect(x['Duración']).toBeUndefined()
+  })
   it('todas las claves que calcula están en DIMENSIONES', () => {
     const todas = new Set(DIMENSIONES.flatMap((g) => g.claves))
     expect(Object.keys(exposicionFondo(mixto, 6)).filter((k) => !todas.has(k))).toEqual([])

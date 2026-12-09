@@ -115,6 +115,7 @@ export default function Screener() {
   const [senales, setSenales] = useState<Map<string, Senal[]>>(new Map())
   const [puestos, setPuestos] = useState<Map<string, Puestos> | null>(null)
   const [errorJornada, setErrorJornada] = useState('')
+  const [errorExpo, setErrorExpo] = useState(false)
   const [deCarteras, setDeCarteras] = useState<Map<string, { id: number; nombre: string }[]>>(new Map())
   const [nombrePerfil, setNombrePerfil] = useState('')
   const [guardado, setGuardado] = useState('')
@@ -165,7 +166,7 @@ export default function Screener() {
   const reglasPuestas = reglasExpo.filter(([, r]) => conLimite(r))
   // se baja al abrir el grupo o con reglas puestas (perfil, pestaña recuperada); si falla, se reintenta al volver a abrirlo
   const abiertaExpo = panel === 'exposicion', conReglas = reglasPuestas.length > 0
-  useEffect(() => { if (!expo && (abiertaExpo || conReglas)) q.exposiciones().then(setExpo).catch(falla) }, [expo, abiertaExpo, conReglas])
+  useEffect(() => { if (!expo && (abiertaExpo || conReglas)) { setErrorExpo(false); q.exposiciones().then(setExpo).catch((e: Error) => { setErrorExpo(true); falla(e) }) } }, [expo, abiertaExpo, conReglas])
   useEffect(() => () => escribir({ y: scrollY }), []) // al salir (p. ej. a una ficha), dónde estaba la lista
   useEffect(() => { if (datos && g.y) scrollTo(0, g.y) }, [datos, g])
 
@@ -404,7 +405,7 @@ export default function Screener() {
     ),
     exposicion: (
       <div className="space-y-2.5">
-        {!expo && <p className="text-[13px] text-suave">Cargando la exposición de los fondos…</p>}
+        {!expo && (errorExpo ? <p role="status" className="text-[13px] text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-[13px] text-suave">Cargando la exposición de los fondos…</p>)}
         {reglasExpo.length > 0 && (
           <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5 text-[13px]">
             <span /><span className="rotulo">Desde</span><span className="rotulo">Hasta</span><span />
@@ -529,7 +530,7 @@ export default function Screener() {
       )}
 
       {!datos ? <p className="text-suave">Cargando el universo…</p>
-        : conReglas && !expo ? <p className="text-suave">Cargando la exposición de los fondos…</p> : <Franja cifras={franja} />}
+        : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>) : <Franja cifras={franja} />}
 
       {/* Filtros y pesos: un botón por grupo con lo que tiene puesto; cada uno abre su desplegable. */}
       <div role="toolbar" aria-label="Filtros y pesos" className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
