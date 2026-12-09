@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aportaciones, divisas, exposicion, mezclar, SECTORES, solapamiento } from './exposicion'
+import { aportaciones, DIMENSIONES, divisas, exposicion, exposicionFondo, mezclar, SECTORES, solapamiento } from './exposicion'
 
 // 60 % en un fondo de acciones (todo EE. UU.) y 40 % en uno mixto (50 % acciones de Japón, 50 % bonos)
 const acciones = {
@@ -135,5 +135,55 @@ describe('divisas', () => {
       { peso: 10, nombre: 'S&P 500 EUR Hdg', categoria: 'US Large-Cap', c: { activos: { neto: { '1': 100 } }, regiones: { '1': 100 } } },
     ]).map(([k, v]) => [k, Math.round(v * 10) / 10]))
     expect(d).toEqual({ Dólar: 27, Euro: 58, 'Bonos sin divisa conocida': 15 })
+  })
+})
+
+describe('exposición de un fondo (filtro del screener)', () => {
+  it('en % del fondo: lo de acciones × % en acciones, la calidad × % en bonos', () => {
+    const x = exposicionFondo(mixto, 6)
+    expect(x['Renta variable']).toBeCloseTo(50)
+    expect(x['Renta fija']).toBeCloseTo(50)
+    expect(x['Liquidez']).toBe(0)
+    expect(x['Japón']).toBeCloseTo(50)
+    expect(x['Asia y Oceanía']).toBeCloseTo(50)
+    expect(x['Estados Unidos']).toBe(0)
+    expect(x['Desarrollados']).toBeCloseTo(50)
+    expect(x['Emergentes']).toBe(0)
+    expect(x['Servicios financieros']).toBeCloseTo(50)
+    expect(x['Cíclico']).toBeCloseTo(50)
+    expect(x['Mediana']).toBeCloseTo(50)
+    expect(x['Pequeña y micro']).toBe(0)
+    expect(x['Valor']).toBeCloseTo(50)
+    expect(x['Crecimiento']).toBe(0)
+    expect(x['Grado de inversión']).toBeCloseTo(50)
+    expect(x['High yield']).toBe(0)
+    expect(x['Duración']).toBe(6)
+  })
+  it('sin desglose, la dimensión no está (y la duración solo con bonos)', () => {
+    const x = exposicionFondo(acciones, 5)
+    expect(x['Estados Unidos']).toBeCloseTo(100)
+    expect(x['Tecnología']).toBeCloseTo(100)
+    expect(x['Crecimiento']).toBeCloseTo(100)
+    expect(x['Gigante']).toBeCloseTo(50)
+    expect(x['Renta fija']).toBe(0)
+    expect(x['Grado de inversión']).toBeUndefined()
+    expect(x['Gubernamental']).toBeUndefined()
+    expect(x['Duración']).toBeUndefined()
+    expect(exposicionFondo({}, null)).toEqual({})
+  })
+  it('un desglose residual sin la parte (acciones o bonos) no cuenta', () => {
+    expect(exposicionFondo({ activos: { neto: { '1': 0.01, '3': 90, '7': 10 } }, regiones: { '5': 100 } }, 5)['Zona euro']).toBeUndefined()
+    expect(exposicionFondo({ activos: { neto: { '1': -17, '3': 100 } }, regiones: { '5': 100 } }, 5)['Zona euro']).toBeUndefined()
+    expect(exposicionFondo({ activos: { neto: { '1': 100 } }, calidad_rf: { '2': 100 } }, null)['Grado de inversión']).toBeUndefined()
+  })
+  it('tipo de bono sobre bonos + liquidez; sin duración, no hay Duración', () => {
+    const x = exposicionFondo({ activos: { neto: { '3': 80, '7': 20 } }, sectores_rf: { '10': 60, '30': 40 } }, null)
+    expect(x['Gubernamental']).toBeCloseTo(60)
+    expect(x['Corporativo']).toBeCloseTo(40)
+    expect(x['Duración']).toBeUndefined()
+  })
+  it('todas las claves que calcula están en DIMENSIONES', () => {
+    const todas = new Set(DIMENSIONES.flatMap((g) => g.claves))
+    expect(Object.keys(exposicionFondo(mixto, 6)).filter((k) => !todas.has(k))).toEqual([])
   })
 })

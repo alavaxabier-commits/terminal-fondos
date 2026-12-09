@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
-import { cifraDe, COLUMNAS, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, tipoActivo, TIPOS, type Filtros, type Modo, type Orden, type Puntuado } from '../calculo/screener'
+import { cifraDe, COLUMNAS, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
+import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
 import Franja from '../componentes/Franja'
 import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
 import Tarjeta from '../componentes/Tarjeta'
@@ -16,7 +17,7 @@ import Fallo from '../componentes/Fallo'
 const POR_PAGINA = 100
 type Gestion = 'todas' | 'indexada' | 'activa' | 'separados'
 const GESTIONES: [Gestion, string, string][] = [['todas', 'Todas', ''], ['indexada', 'Indexadas', 'indexadas'], ['activa', 'Activas', 'activas'], ['separados', 'Separadas', 'separadas']]
-type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'donde' | 'columnas' | 'pesos' | null
+type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'exposicion' | 'donde' | 'columnas' | 'pesos' | null
 /** Lo de la jornada que necesitan las filas: puestos de la nota guardada, carteras de cada fondo y la tinta de cada cartera. */
 type Jornada = { puestos: Map<string, Puestos>; ultima: string; carteras: Map<string, { id: number; nombre: string }[]>; tinta: Map<number, string> }
 const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
@@ -101,6 +102,7 @@ export default function Screener() {
   const [enCartera, setEnCartera] = useState<Set<string>>(new Set())
   const [excluirSuyos, setExcluirSuyos] = useState(g.excluirSuyos ?? false)
   const [div, setDiv] = useState<Map<string, number> | undefined>(undefined)
+  const [expo, setExpo] = useState<Record<string, ExpoFondo> | null>(null)
   const [avisoDiv, setAvisoDiv] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(g.sel ?? null)
   const [mostrar, setMostrar] = useState(g.mostrar ?? POR_PAGINA)
@@ -113,6 +115,7 @@ export default function Screener() {
   const [senales, setSenales] = useState<Map<string, Senal[]>>(new Map())
   const [puestos, setPuestos] = useState<Map<string, Puestos> | null>(null)
   const [errorJornada, setErrorJornada] = useState('')
+  const [errorExpo, setErrorExpo] = useState(false)
   const [deCarteras, setDeCarteras] = useState<Map<string, { id: number; nombre: string }[]>>(new Map())
   const [nombrePerfil, setNombrePerfil] = useState('')
   const [guardado, setGuardado] = useState('')
@@ -158,14 +161,20 @@ export default function Screener() {
   }, [carteraId])
   useEffect(() => escribir({ pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, mostrar, orden, plazo }), [pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, mostrar, orden, plazo])
   useEffect(() => { if (filtros.gestion === 'indexada') setTipoPesos('indexados'); else if (filtros.tipo) setTipoPesos(filtros.tipo) }, [filtros.tipo, filtros.gestion])
+  // reglas de exposición: filas del panel; las que tienen mínimo o máximo filtran y salen en la barra y en las etiquetas
+  const reglasExpo = Object.entries(filtros.exposicion ?? {}).filter((e): e is [string, RangoExpo] => e[1] != null)
+  const reglasPuestas = reglasExpo.filter(([, r]) => conLimite(r))
+  // se baja al abrir el grupo o con reglas puestas (perfil, pestaña recuperada); si falla, se reintenta al volver a abrirlo
+  const abiertaExpo = panel === 'exposicion', conReglas = reglasPuestas.length > 0
+  useEffect(() => { if (!expo && (abiertaExpo || conReglas)) { setErrorExpo(false); q.exposiciones().then(setExpo).catch((e: Error) => { setErrorExpo(true); falla(e) }) } }, [expo, abiertaExpo, conReglas])
   useEffect(() => () => escribir({ y: scrollY }), []) // al salir (p. ej. a una ficha), dónde estaba la lista
   useEffect(() => { if (datos && g.y) scrollTo(0, g.y) }, [datos, g])
 
   // sin cartera elegida, Diversificación no tiene datos y su peso se reparte entre los demás bloques
   const puntuados = useMemo(() => {
     const excluir = excluirSuyos ? enCartera : new Set<string>()
-    return datos ? ordenar(puntuar(datos.filter((f) => pasa(f, filtros, hoy(), excluir)), pesos, div, plazo || undefined), ordenEf) : []
-  }, [datos, filtros, excluirSuyos, enCartera, pesos, div, ordenEf, plazo])
+    return datos ? ordenar(puntuar(datos.filter((f) => pasa(f, filtros, hoy(), excluir, expo ?? undefined)), pesos, div, plazo || undefined), ordenEf) : []
+  }, [datos, filtros, excluirSuyos, enCartera, pesos, div, ordenEf, plazo, expo])
   // todo el universo con la misma nota, para las alternativas de la tarjeta (no dependen de los filtros)
   const todos = useMemo(() => (datos ? puntuar(datos, pesos, div, plazo || undefined) : []), [datos, pesos, div, plazo])
   // shortcut: cuenta clases, no fondos (el percentil cuenta uno por fondo); basta para avisar de categorías casi vacías
@@ -233,6 +242,7 @@ export default function Screener() {
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
   const ponRango = (m: MetricaRango, x: Partial<Rango>) => filtrar({ rangos: { ...filtros.rangos, [m]: { plazo: '3a', ...filtros.rangos?.[m], ...x } } })
+  const ponExpo = (dim: string, r: RangoExpo | undefined) => filtrar({ exposicion: { ...filtros.exposicion, [dim]: r } })
   // filtros activos como pastillas: ✕ quita ese filtro (y los que dependen de él)
   const activos = ([
     [filtros.tipo, filtros.tipo, () => filtrar({ tipo: undefined, grupo: undefined, categoria: undefined })],
@@ -244,6 +254,7 @@ export default function Screener() {
     [filtros.anosMin, `≥ ${cifra(filtros.anosMin, 0)} años`, () => filtrar({ anosMin: undefined })],
     [filtros.patrimonioMin, `≥ ${cifra(filtros.patrimonioMin, 0)} M€`, () => filtrar({ patrimonioMin: undefined })],
     ...rangosPuestos.map(([m, x]) => [true, textoRango(m, x), () => filtrar({ rangos: { ...filtros.rangos, [m]: undefined } })]),
+    ...reglasPuestas.map(([d, r]) => [true, textoExpo(d, r), () => ponExpo(d, undefined)]),
     [filtros.divisa, filtros.divisa, () => filtrar({ divisa: undefined })],
     [filtros.soloMyinvestor, 'Solo MyInvestor', () => filtrar({ soloMyinvestor: undefined })],
     [carteraId, `Diversificar con ${carteras.find((c) => c.id === carteraId)?.nombre ?? 'su cartera'}`, () => { setCarteraId(''); setExcluirSuyos(false) }],
@@ -297,6 +308,7 @@ export default function Screener() {
       filtros.anosMin != null && `≥ ${cifra(filtros.anosMin, 0)} años`, filtros.patrimonioMin != null && `≥ ${cifra(filtros.patrimonioMin, 0)} M€`]) || 'sin límites',
       puesto: filtros.terMax != null || !!filtros.srriMax || filtros.anosMin != null || filtros.patrimonioMin != null },
     { k: 'metricas', t: 'Métricas', v: rangosPuestos.length ? rangosPuestos.map(([m, x]) => textoRango(m, x)).join(' · ') : 'sin rangos', puesto: rangosPuestos.length > 0 },
+    { k: 'exposicion', t: 'Exposición', v: reglasPuestas.map(([d, r]) => textoExpo(d, r)).join(' · ') || 'sin límites', puesto: reglasPuestas.length > 0 },
     { k: 'donde', t: 'Dónde', v: unir([filtros.soloMyinvestor && 'solo MyInvestor', filtros.divisa]) || 'todos', puesto: !!(filtros.soloMyinvestor || filtros.divisa) },
     { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? plazo.toUpperCase() : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
       puesto: !!plazo, no: monetarios },
@@ -391,6 +403,33 @@ export default function Screener() {
         <p className="text-[12px] text-suave">En % salvo el Sharpe; la caída, en positivo (hasta 20 = no ha caído más de un 20 %). Los fondos sin esa cifra (sin historial suficiente) no pasan.</p>
       </div>
     ),
+    exposicion: (
+      <div className="space-y-2.5">
+        {!expo && (errorExpo ? <p role="status" className="text-[13px] text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-[13px] text-suave">Cargando la exposición de los fondos…</p>)}
+        {reglasExpo.length > 0 && (
+          <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5 text-[13px]">
+            <span /><span className="rotulo">Desde</span><span className="rotulo">Hasta</span><span />
+            {reglasExpo.map(([d, r]) => (
+              <Fragment key={d}>
+                <span>{d}{d === 'Duración' && <span className="text-suave"> (años)</span>}</span>
+                <CampoNumero valor={r.min} cambiar={(v) => ponExpo(d, { ...r, min: v })} etiqueta={`${d}: desde`} />
+                <CampoNumero valor={r.max} cambiar={(v) => ponExpo(d, { ...r, max: v })} etiqueta={`${d}: hasta`} />
+                <button type="button" onClick={() => ponExpo(d, undefined)} aria-label={`Quitar ${d}`} className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+              </Fragment>
+            ))}
+          </div>
+        )}
+        <select value="" onChange={(e) => { if (e.target.value) ponExpo(e.target.value, {}) }} aria-label="Añadir dimensión" className={`${control} w-full`}>
+          <option value="">Añadir…</option>
+          {DIMENSIONES.map(({ grupo, claves }) => (
+            <optgroup key={grupo} label={grupo}>
+              {claves.map((k) => <option key={k} value={k} disabled={filtros.exposicion?.[k] != null}>{k}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <p className="text-[12px] text-suave">En % del fondo entero (la duración, en años). Regiones, sectores, tamaño y estilo salen de la parte en acciones; tipo de bono y calidad, de la parte en bonos. Los fondos sin ese desglose no pasan.</p>
+      </div>
+    ),
     columnas: (
       <div className="space-y-2.5">
         {columnas.map((k, i) => (
@@ -447,7 +486,7 @@ export default function Screener() {
       </div>
     ),
   }
-  const titulos: Record<Exclude<Panel, null>, string> = { perfil: 'Perfil', liga: 'Categoría', cartera: 'Frente a una cartera', coste: 'Coste y riesgo', metricas: 'Rangos de métricas', donde: 'Dónde', columnas: 'Columnas de la tabla', pesos: 'Pesos de la nota' }
+  const titulos: Record<Exclude<Panel, null>, string> = { perfil: 'Perfil', liga: 'Categoría', cartera: 'Frente a una cartera', coste: 'Coste y riesgo', metricas: 'Rangos de métricas', exposicion: 'Exposición', donde: 'Dónde', columnas: 'Columnas de la tabla', pesos: 'Pesos de la nota' }
   // un desplegable no bloquea: la tabla se recalcula con él abierto; se cierra con ✕, Esc o al pulsar fuera
   // función, no componente: definido aquí dentro se volvería a montar en cada cambio y los campos perderían el foco
   const desplegable = (k: Exclude<Panel, null>, clase: string) => (
@@ -490,10 +529,11 @@ export default function Screener() {
         </div>
       )}
 
-      {datos ? <Franja cifras={franja} /> : <p className="text-suave">Cargando el universo…</p>}
+      {!datos ? <p className="text-suave">Cargando el universo…</p>
+        : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>) : <Franja cifras={franja} />}
 
       {/* Filtros y pesos: un botón por grupo con lo que tiene puesto; cada uno abre su desplegable. */}
-      <div role="toolbar" aria-label="Filtros y pesos" className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
+      <div role="toolbar" aria-label="Filtros y pesos" className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
         {desplegables.map((d, i) => (
           <div key={d.k} data-desplegable className="relative min-w-0">
             <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
@@ -502,7 +542,7 @@ export default function Screener() {
               <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 flex-1 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
             </button>
             {/* los de la derecha de la rejilla se abren hacia la izquierda, para no salirse de la pantalla */}
-            {panel === d.k && d.k !== 'pesos' && desplegable(d.k, `absolute top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)] ${i % 2 ? 'right-0' : 'left-0'} ${i % 4 === 2 ? 'lg:left-auto lg:right-0' : ''}`)}
+            {panel === d.k && d.k !== 'pesos' && desplegable(d.k, `absolute top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)] ${i % 2 ? 'right-0' : 'left-0'} ${i % 3 === 2 ? 'lg:left-auto lg:right-0' : 'lg:right-auto lg:left-0'}`)}
           </div>
         ))}
       </div>
