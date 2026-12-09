@@ -54,7 +54,7 @@ export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fo
           </div>
           {filas.map((g) => (
             <section key={g.grupo} aria-label={g.grupo} className="flex flex-col gap-[3px]">
-              <h3 className="mt-3 mb-1 flex items-baseline justify-between gap-3 border-b-2 border-texto pb-1">
+              <h3 className="mt-3 mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
                 <span className="estrecha text-[15px] font-bold uppercase tracking-[0.02em]">{g.grupo}</span>
                 <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
               </h3>

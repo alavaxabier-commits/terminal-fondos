@@ -129,7 +129,7 @@ export default function App() {
     <div className="flex min-h-full flex-col">
       {/* Cabecera de liga: banda negra a todo el ancho; la pantalla actual, subrayada en amarillo. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 bg-cabecera text-sobre-cabecera" ref={(el) => {
+      <header className="sticky top-0 z-10 border-b-2 border-regla bg-cabecera text-sobre-cabecera" ref={(el) => {
         if (!el) return
         const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`))
         o.observe(el)
@@ -168,7 +168,7 @@ export default function App() {
           </button>
         </div>
         {g !== 'inicio' && (
-          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="border-t border-sobre-cabecera/15">
+          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="border-t border-borde">
             <div className={`pantallas mx-auto flex min-h-9 ${ancho} items-stretch overflow-x-auto px-4 text-[13px]`}>
               {(g === 'fondos'
                 ? SUB_FONDOS.map(([h, t]) => [h, t[0].toUpperCase() + t.slice(1), ruta === h || (h === '#/comparar' && !!comparar)] as const)

@@ -24,7 +24,7 @@ export default function Caidas({ lineas, peor, recupera, ventana }: {
     <Tarjeta titulo="Caída desde máximo" extra={<span className="text-[12px] text-suave">en %, desde el máximo anterior · 0 = en máximos</span>}>
       <dl className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
         {cifras.map(([t, v, pie, clase = '']) => (
-          <div key={t} className="border-t-2 border-texto pt-1.5">
+          <div key={t} className="border-t-2 border-regla pt-1.5">
             <dt className="text-[12px] text-suave">{t}</dt>
             <dd className={`cifra text-[24px] font-extrabold tabular ${clase}`}>{v}</dd>
             <dd className="text-[12px] text-suave">{pie}</dd>

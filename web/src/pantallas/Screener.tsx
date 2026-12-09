@@ -451,7 +451,7 @@ export default function Screener() {
   // un desplegable no bloquea: la tabla se recalcula con él abierto; se cierra con ✕, Esc o al pulsar fuera
   // función, no componente: definido aquí dentro se volvería a montar en cada cambio y los campos perderían el foco
   const desplegable = (k: Exclude<Panel, null>, clase: string) => (
-    <div data-desplegable role="dialog" aria-label={titulos[k]} className={`aparece z-20 border border-texto bg-panel p-4 ${clase}`}>
+    <div data-desplegable role="dialog" aria-label={titulos[k]} className={`aparece z-20 border border-regla bg-panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{titulos[k]}</h2>
         <button onClick={() => setPanel(null)} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
@@ -468,7 +468,7 @@ export default function Screener() {
       </header>
 
       {/* Pestañas de liga: el tipo de activo (solo aquí). */}
-      <div role="group" aria-label="Tipo de activo" className="flex gap-0.5 overflow-x-auto border-b-2 border-texto">
+      <div role="group" aria-label="Tipo de activo" className="flex gap-0.5 overflow-x-auto border-b-2 border-regla">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
           <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categoria: undefined })}
             className={`estrecha whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[15px] font-bold uppercase ${filtros.tipo === t ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
@@ -497,7 +497,7 @@ export default function Screener() {
         {desplegables.map((d, i) => (
           <div key={d.k} data-desplegable className="relative min-w-0">
             <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-              className={`flex min-h-8 w-full items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+              className={`flex min-h-8 w-full items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-regla bg-texto text-fondo'
                 : d.puesto ? 'border-acento/30 bg-acento/10 text-acento hover:border-acento' : 'border-borde bg-panel text-texto hover:border-suave'}`}>
               <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 flex-1 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
             </button>
@@ -568,7 +568,7 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
   return (
     <>
       <button popoverTarget="leyenda-screener" className="hover:text-texto">Leyenda</button>
-      <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border border-texto bg-panel p-4 text-texto backdrop:bg-fondo/60">
+      <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border border-regla bg-panel p-4 text-texto backdrop:bg-fondo/60">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">Leyenda</h2>
           <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
@@ -647,7 +647,7 @@ function Fila({ f, i, k, sel, setSel, seguidos, seguir, jornada, children }: { f
   const fondo = tuyo ? 'bg-tuyo' : elegida ? 'bg-acento/15' : 'hover:bg-borde/30'
   return (
     <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
-      className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-texto/60' : 'border-borde/70'} ${fondo} ${elegida ? 'outline-2 -outline-offset-2 outline-acento' : ''}`}>
+      className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-regla/60' : 'border-borde/70'} ${fondo} ${elegida ? 'outline-2 -outline-offset-2 outline-acento' : ''}`}>
       <td className={`estrecha py-2 pl-3 text-left text-[17px] font-extrabold leading-none ${elegida ? 'text-acento' : ''}`}>{i ?? ''}</td>
       {children}
       <td className="pl-2">

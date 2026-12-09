@@ -101,7 +101,7 @@ export default function Mercado() {
 }
 
 const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota: string }) => (
-  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-texto pb-1">
+  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-regla pb-1">
     <h2 id={id} className="estrecha text-[22px] font-extrabold uppercase leading-tight">{texto}</h2>
     <span className="text-[12px] text-suave">{nota}</span>
   </div>

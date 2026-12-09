@@ -63,7 +63,7 @@ const seMueve = (f: Seguido) => Math.abs(Math.round(f.semana ?? 0)) >= 2 // redo
 const tono = (v?: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 const Seccion = ({ titulo, extra, children, className = '' }: { titulo: string; extra?: React.ReactNode; children: React.ReactNode; className?: string }) => (
   <section className={className}>
-    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b-2 border-texto pb-1">
+    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b-2 border-regla pb-1">
       <h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">{titulo}</h2>{extra}
     </div>
     {children}
