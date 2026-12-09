@@ -1,5 +1,5 @@
 import type { RefSerie } from '../calculo/cartera'
-import type { Composicion } from '../calculo/exposicion'
+import { exposicionFondo, type Composicion, type ExpoFondo } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
 import { enCache } from './cache'
 import { supabase } from './supabase'
@@ -347,6 +347,26 @@ async function leerScreener(): Promise<FilaScreener[]> {
     error(e)
     const filas = (data ?? []) as FilaScreener[]
     out.push(...filas)
+    if (filas.length < 1000) return out
+    ultimo = filas[filas.length - 1].isin
+  }
+}
+
+// Solo los desgloses que usa el filtro de exposición; en caché, el mapa ya calculado (no las filas).
+let expo: Promise<Record<string, ExpoFondo>> | null = null
+export const exposiciones = () => (expo ??= enCache('exposicion', versionDatos, leerExposiciones).catch((e) => { expo = null; throw e }))
+
+/** Exposición de cada fondo con composición, en % del fondo (calculo/exposicion.ts), de 1.000 en 1.000 por ISIN como el screener. */
+async function leerExposiciones(): Promise<Record<string, ExpoFondo>> {
+  const out: Record<string, ExpoFondo> = {}
+  for (let ultimo = ''; ;) {
+    const { data, error: e } = await supabase.from('composicion')
+      .select('isin,activos:datos->activos,regiones:datos->regiones,sectores_rv:datos->sectores_rv,capitalizacion:datos->capitalizacion,estilo_rv:datos->estilo_rv,sectores_rf:datos->sectores_rf,calidad_rf:datos->calidad_rf,fondo(duracion_efectiva)')
+      .gt('isin', ultimo).order('isin').limit(1000)
+    error(e)
+    const filas = (data ?? []) as unknown as ({ isin: string; fondo: { duracion_efectiva: number | null } | null } & Record<string, unknown>)[]
+    for (const { isin, fondo, ...d } of filas) // los desgloses que no tiene llegan como null
+      out[isin] = exposicionFondo(Object.fromEntries(Object.entries(d).filter(([, v]) => v != null)) as Composicion, fondo?.duracion_efectiva ?? null)
     if (filas.length < 1000) return out
     ultimo = filas[filas.length - 1].isin
   }
