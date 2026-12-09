@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { alternativas, cubierta, deModo, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { textoExpo, alternativas, cubierta, deModo, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -143,5 +143,26 @@ describe('deModo', () => {
     expect(deModo('activos', {})).toEqual({ modo: 'juntos', filtros: { gestion: 'activa' } })
     expect(deModo('separados', { gestion: 'activa' })).toEqual({ modo: 'separados', filtros: { gestion: 'activa' } })
     expect(deModo(undefined, {})).toEqual({ modo: 'juntos', filtros: {} })
+  })
+})
+
+describe('filtros de exposición', () => {
+  const f = fila({ isin: 'A' })
+  const expo = { A: { 'Renta variable': 80, Emergentes: 12, 'Duración': 4 } }
+  const pasaE = (exposicion: Filtros['exposicion'], e: Record<string, Record<string, number>> | undefined = expo) =>
+    pasa(f, { exposicion }, '2026-11-13', new Set(), e)
+  it('mínimo y máximo; sin el desglose o sin la exposición cargada no pasa; sin límites no filtra', () => {
+    expect(pasaE({ 'Renta variable': { min: 60, max: 90 } })).toBe(true)
+    expect(pasaE({ Emergentes: { min: 15 } })).toBe(false)
+    expect(pasaE({ 'Duración': { max: 3 } })).toBe(false)
+    expect(pasaE({ 'Japón': { max: 50 } })).toBe(false)
+    expect(pasaE({ 'Renta variable': { min: 60 } }, undefined)).toBe(false)
+    expect(pasaE({ 'Japón': {} })).toBe(true)
+    expect(pasaE(undefined, undefined)).toBe(true)
+  })
+  it('etiqueta en % del fondo, la duración en años', () => {
+    expect(textoExpo('Emergentes', { min: 10 })).toBe('Emergentes ≥ 10 % del fondo')
+    expect(textoExpo('Renta variable', { min: 60, max: 80 })).toBe('Renta variable 60–80 % del fondo')
+    expect(textoExpo('Duración', { max: 3.5 })).toBe('Duración ≤ 3,5 años')
   })
 })
