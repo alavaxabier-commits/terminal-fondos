@@ -116,8 +116,8 @@ const Cifra = ({ etiqueta, v, clase = '', pie }: { etiqueta: string; v: string; 
 )
 
 const Tarjeta = ({ titulo, pie, children }: { titulo: string; pie: string; children: React.ReactNode }) => (
-  <article className="flex flex-col gap-2.5 rounded-lg border border-borde bg-panel p-4">
-    <h3 className="estrecha text-[17px] font-bold uppercase tracking-wide">{titulo}</h3>
+  <article className="flex flex-col gap-2.5 border-t-2 border-regla pt-3">
+    <h3 className="rotulo">{titulo}</h3>
     <p className="text-[13px] text-suave">{pie}</p>
     {children}
   </article>
