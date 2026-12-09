@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+// @ts-expect-error el proyecto no trae @types/node; Vitest corre en Node y ?raw lo procesaría Tailwind
+import { readFileSync } from 'node:fs'
+
+const css = readFileSync(new URL('./estilos.css', import.meta.url), 'utf8') as string
+
+const colores = (bloque: string): Record<string, string> =>
+  Object.fromEntries([...bloque.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toLowerCase()]))
+
+const claro = colores(css.match(/@theme static \{([\s\S]*?)\n\}/)![1])
+const oscuro = { ...claro, ...colores(css.match(/:root\[data-tema="oscuro"\] \{([\s\S]*?)\n  \}/)![1]) }
+
+const lineal = (h: string) =>
+  [1, 3, 5].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+const luminancia = (h: string) => { const [r, g, b] = lineal(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const contraste = (a: string, b: string) => {
+  const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+const oklab = (h: string) => {
+  const [r, g, b] = lineal(h)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+const deltaE = (a: string, b: string) => Math.hypot(...oklab(a).map((v, i) => v - oklab(b)[i])) * 100
+
+test('contraste del texto ≥ 4,5:1 en los dos temas', () => {
+  for (const tema of [claro, oscuro])
+    for (const t of ['texto', 'suave', 'acento', 'sube', 'baja', 'aviso'])
+      for (const f of ['fondo', 'panel']) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
+})
+test('sobre-acento legible sobre el acento', () => { for (const tema of [claro, oscuro]) expect(contraste(tema['sobre-acento'], tema.acento)).toBeGreaterThanOrEqual(4.5) })
+test('aviso y baja se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.aviso, tema.baja)).toBeGreaterThanOrEqual(15) })
+test('estilo Nítido: radios a 0 y regla definida', () => { expect(claro.regla).toBe('#000000'); expect(oscuro.regla).toBe('#5b6370'); expect(css).toMatch(/--radius-sm:\s*0/) })
