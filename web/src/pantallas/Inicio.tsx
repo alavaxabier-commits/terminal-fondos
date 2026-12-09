@@ -316,7 +316,7 @@ function ListaSeguimiento({ seg: dato }: { seg: Seguido[] | Error | null }) {
 
 const hora = (ts: string) => `${fecha(ts)} ${new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 
-/** En rojo, las alarmas y las tareas que no han pasado cuando tocaba (si todo va bien, solo lo dice la barra de estado). */
+/** En naranja, las alarmas y las tareas que no han pasado cuando tocaba (si todo va bien, solo lo dice la barra de estado). */
 function AlarmasDescargas({ tareas }: { tareas: Tarea[] }) {
   const mal = tareas.filter((t) => t.alarmas.length || t.atrasada)
   if (!mal.length) return null

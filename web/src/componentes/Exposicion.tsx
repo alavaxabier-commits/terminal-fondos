@@ -455,7 +455,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
           </tbody>
         </table>
       </div>
-      {a.filas.some((r) => r.valores?.some((x) => x < 0)) && <p className="mt-2 text-[12px] text-suave">Las cifras son netas: lo marcado en rojo es una posición corta.</p>}
+      {a.filas.some((r) => r.valores?.some((x) => x < 0)) && <p className="mt-2 text-[12px] text-suave">Las cifras son netas: lo marcado en naranja es una posición corta.</p>}
     </Tarjeta>
   )
 }

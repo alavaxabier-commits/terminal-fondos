@@ -20,7 +20,7 @@ export function conjunto(calc: CalculoCartera | null, coste: number | null, fond
   }
 }
 
-/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde). */
+/** Diferencia con la cartera guardada, en puntos, con su color (mejor en azul). */
 function Delta({ a, b, menosMejor, decimales = 1, escala = 100 }: { a: number | null; b: number | null | undefined; menosMejor: boolean; decimales?: number; escala?: number }) {
   if (a == null || b == null) return null
   const x = (a - b) * escala
@@ -222,12 +222,12 @@ export function TablaLiga({ filas, metricas, percentiles, revision, puestos, sem
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-suave">Azul: en el mejor 25 % de su categoría; rojo: en el peor 25 % (en volatilidad y caída, mejor es menos). El número pequeño es el percentil.</p>
+      <p className="mt-2 text-[11px] text-suave">Azul: en el mejor 25 % de su categoría; naranja: en el peor 25 % (en volatilidad y caída, mejor es menos). El número pequeño es el percentil.</p>
     </Tarjeta>
   )
 }
 
-/** El «once»: el puesto del fondo en su liga (categoría), en amarillo; tachado con su fecha si no es de esta semana. */
+/** El «once»: el puesto del fondo en su liga (categoría), en azul; tachado con su fecha si no es de esta semana. */
 export function Once({ p, semana }: { p: Puestos | undefined; semana: string }) {
   if (!p) return <span className="text-suave">—</span>
   const v = viejo(p, semana), m = movimiento(p)

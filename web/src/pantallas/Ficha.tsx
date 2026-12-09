@@ -105,7 +105,7 @@ export const FILAS: [string, string, (v: number) => string][] = [
 
 /** Cuartil en la categoría a partir del percentil (100 = mejor): 1 es el mejor cuarto. */
 export const cuartil = (p: number) => (p >= 75 ? 1 : p >= 50 ? 2 : p >= 25 ? 3 : 4)
-// Mismo lenguaje que el mapa de métricas: tinte azul el mejor cuarto, rojo el peor, neutro en medio. El número va siempre escrito.
+// Mismo lenguaje que el mapa de métricas: tinte azul el mejor cuarto, naranja el peor, neutro en medio. El número va siempre escrito.
 function Cuartil({ p }: { p: number | null | undefined }) {
   if (p == null) return <span className="text-suave">—</span>
   return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-[11px] font-medium ${fondoPercentil(p)} ${colorPercentil(p)}`}>

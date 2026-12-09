@@ -127,7 +127,7 @@ export default function App() {
   const ancho = ruta === '#/screener' ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
-      {/* Cabecera de liga: banda negra a todo el ancho; la pantalla actual, subrayada en amarillo. */}
+      {/* Cabecera de liga: cabecera clara a todo el ancho con regla de 2 px; la pantalla actual, subrayada. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
       <header className="sticky top-0 z-10 border-b-2 border-regla bg-cabecera text-sobre-cabecera" ref={(el) => {
         if (!el) return
@@ -224,7 +224,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho }: { 
   const mal = descargas?.some((t) => t.alarmas.length || t.atrasada)
   const ultima = descargas?.reduce((m, t) => (t.ts > m ? t.ts : m), '')
   const uso = base ? mb(base.total) / LIMITE_MB : 0
-  const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, rojo desde el 90 %
+  const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, naranja desde el 90 %
   const aRevisar = revision?.carteras.reduce((n, c) => n + c.fondos.filter((f) => f.senales.length).length, 0) ?? 0
   return (
     <footer className="sticky bottom-0 z-10 border-t border-borde bg-panel text-[12px] text-suave">

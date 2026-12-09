@@ -34,7 +34,7 @@ export function fecha(iso: string | null | undefined): string {
   return `${d}/${m}/${a}`
 }
 
-/** Zona del percentil, la misma en toda la web (como el mapa de métricas): mejor cuarto en azul, peor cuarto en rojo, en medio neutro. */
+/** Zona del percentil, la misma en toda la web (como el mapa de métricas): mejor cuarto en azul, peor cuarto en naranja, en medio neutro. */
 export function colorPercentil(p: number | null | undefined): string {
   if (p == null) return 'text-suave'
   if (p >= 75) return 'text-acento'

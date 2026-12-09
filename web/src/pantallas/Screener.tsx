@@ -639,11 +639,11 @@ function CeldaFondo({ f, conCategoria, extra, jornada }: { f: Puntuado; conCateg
   )
 }
 
-/** Fila de la clasificación: amarillo si es tuyo, contorno azul si está elegida, filete fuerte cada cinco filas. */
+/** Fila de la clasificación: tinte azul claro si es tuyo, contorno azul si está elegida, filete fuerte cada cinco filas. */
 function Fila({ f, i, k, sel, setSel, seguidos, seguir, jornada, children }: { f: Puntuado; i: number | null; k: number; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; seguir: (i: string) => void; jornada: Jornada; children: React.ReactNode }) {
   const elegida = sel === f.isin
   const tuyo = jornada.carteras.has(f.isin)
-  // lo tuyo sigue en amarillo aunque esté elegido; la selección se marca con el contorno azul
+  // lo tuyo sigue en azul claro aunque esté elegido; la selección se marca con el contorno azul
   const fondo = tuyo ? 'bg-tuyo' : elegida ? 'bg-acento/15' : 'hover:bg-borde/30'
   return (
     <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}

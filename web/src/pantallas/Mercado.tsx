@@ -85,7 +85,7 @@ export default function Mercado() {
           <TablaLiga titulo="Arriba" filas={liga.slice(0, 10)} desde={1} />
           <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} desde={liga.length} bajando />
         </div>
-        <p className="text-[12px] text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En amarillo, categorías con fondos de tus carteras.</p>
+        <p className="text-[12px] text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En azul claro, categorías con fondos de tus carteras.</p>
       </section>
 
       <section aria-labelledby="t-flujos" className="space-y-3">

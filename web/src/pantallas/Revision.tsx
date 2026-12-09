@@ -62,7 +62,7 @@ export default function Revision() {
           <span className="text-suave"> · {fondos.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}</span>
         </p>
         <p className="max-w-[75ch] text-[13px] text-suave">
-          Nota de la semana con los pesos por defecto, sin Diversificación; el percentil, en su categoría (azul el mejor cuarto, rojo el peor) y la flecha, lo que ha cambiado desde la semana anterior.
+          Nota de la semana con los pesos por defecto, sin Diversificación; el percentil, en su categoría (azul el mejor cuarto, naranja el peor) y la flecha, lo que ha cambiado desde la semana anterior.
           {' '}<Marca>Nueva</Marca> es una señal que la semana anterior no tenía; solo se comparan Nota baja y Empeora, porque el TER y las correlaciones no se guardan por semana.
           {' '}Alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}.
         </p>

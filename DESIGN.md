@@ -18,7 +18,7 @@ colors:
   sobre-cabecera: "#000000"
   tuyo: "#eef2fd"
   tinte-alta: "#e3e9fb"
-  tinte-baja: "#fbe3d6"
+  tinte-baja: "#fdece3"
   serie1: "#5e82c5"
   serie2: "#c48225"
   serie3: "#bb5c84"
@@ -90,10 +90,9 @@ components:
     backgroundColor: "{colors.tuyo}"
     textColor: "{colors.texto}"
   tarjeta:
-    backgroundColor: "{colors.panel}"
     textColor: "{colors.texto}"
-    rounded: "{rounded.lg}"
-    padding: "16px"
+    borderTop: "2px {colors.regla}"
+    paddingTop: "12px"
 ---
 
 # Design System: Terminal de fondos

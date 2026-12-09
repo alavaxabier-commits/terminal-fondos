@@ -226,7 +226,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
               </table>
             </div>
           </section>
-          <p className="text-suave">En verde, lo que mejora la propuesta; en rojo, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
+          <p className="text-suave">En azul, lo que mejora la propuesta; en naranja, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
         </>
       )}
     </div>
