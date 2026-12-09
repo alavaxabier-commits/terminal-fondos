@@ -149,16 +149,16 @@ describe('deModo', () => {
 describe('filtros de exposición', () => {
   const f = fila({ isin: 'A' })
   const expo = { A: { 'Renta variable': 80, Emergentes: 12, 'Duración': 4 } }
-  const pasaE = (exposicion: Filtros['exposicion'], e: Record<string, Record<string, number>> | undefined = expo) =>
-    pasa(f, { exposicion }, '2026-11-13', new Set(), e)
+  const pasaE = (exposicion: Filtros['exposicion'], e: Record<string, Record<string, number>> | null = expo) =>
+    pasa(f, { exposicion }, '2026-11-13', new Set(), e ?? undefined)
   it('mínimo y máximo; sin el desglose o sin la exposición cargada no pasa; sin límites no filtra', () => {
     expect(pasaE({ 'Renta variable': { min: 60, max: 90 } })).toBe(true)
     expect(pasaE({ Emergentes: { min: 15 } })).toBe(false)
     expect(pasaE({ 'Duración': { max: 3 } })).toBe(false)
     expect(pasaE({ 'Japón': { max: 50 } })).toBe(false)
-    expect(pasaE({ 'Renta variable': { min: 60 } }, undefined)).toBe(false)
+    expect(pasaE({ 'Renta variable': { min: 60 } }, null)).toBe(false)
     expect(pasaE({ 'Japón': {} })).toBe(true)
-    expect(pasaE(undefined, undefined)).toBe(true)
+    expect(pasaE(undefined, null)).toBe(true)
   })
   it('etiqueta en % del fondo, la duración en años', () => {
     expect(textoExpo('Emergentes', { min: 10 })).toBe('Emergentes ≥ 10 % del fondo')
