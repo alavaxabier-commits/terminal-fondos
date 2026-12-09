@@ -497,7 +497,7 @@ export default function Screener() {
         {desplegables.map((d, i) => (
           <div key={d.k} data-desplegable className="relative min-w-0">
             <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-              className={`flex min-h-8 w-full items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-regla bg-texto text-fondo'
+              className={`flex min-h-8 w-full items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
                 : d.puesto ? 'border-acento/30 bg-acento/10 text-acento hover:border-acento' : 'border-borde bg-panel text-texto hover:border-suave'}`}>
               <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 flex-1 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
             </button>
