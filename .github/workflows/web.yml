@@ -43,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.number }}
         run: |
+          set -o pipefail
           npx --yes wrangler@4 versions upload --preview-alias "pr-$PR" 2>&1 | tee ../preview.log
           url=$(grep -oE 'https://pr-[0-9]+-[^ ]*workers\.dev' ../preview.log | head -1 || true)
           [ -n "$url" ] || { echo "Sin dirección de vista previa; no se comenta"; exit 0; }
