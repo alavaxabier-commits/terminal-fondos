@@ -317,3 +317,49 @@ export function divisas(fondos: { peso: number; nombre: string; categoria: strin
   }
   return [...suma].sort((a, b) => b[1] - a[1])
 }
+
+export type ExpoFondo = Record<string, number> // dimensión → % del fondo (Duración: años)
+
+const GRADO = ['AAA', 'AA', 'A', 'BBB']
+const ESPECULATIVO = ['BB', 'B', 'Inferior a B']
+const ESTILOS: [string, string[]][] = [['Valor', ['1', '4', '7']], ['Mixto', ['2', '5', '8']], ['Crecimiento', ['3', '6', '9']]]
+export const DIMENSIONES: { grupo: string; claves: string[] }[] = [
+  { grupo: 'Tipo de activo', claves: ['Renta variable', 'Renta fija', 'Liquidez'] },
+  { grupo: 'Regiones', claves: [...BLOQUES_REGION.map(([n]) => n), ...Object.values(REGIONES), ...Object.values(MERCADOS).reverse()] },
+  { grupo: 'Sectores', claves: [...GRUPOS_SECTOR.map(([n]) => n), ...Object.values(SECTORES)] },
+  { grupo: 'Tamaño y estilo', claves: [...Object.values(CAPITALIZACION), 'Pequeña y micro', ...ESTILOS.map(([n]) => n)] },
+  { grupo: 'Renta fija', claves: ['Gubernamental', 'Corporativo', 'Grado de inversión', 'High yield', 'Duración'] },
+]
+
+/** Exposición de un fondo en % del fondo (no de su parte en acciones o bonos), para filtrar el screener. Solo trae los
+ *  grupos que el fondo desglosa; dentro de un grupo, lo que no tiene vale 0. */
+export function exposicionFondo(c: Composicion, duracion: number | null): ExpoFondo {
+  if (!c.activos?.neto) return {}
+  const x = exposicion([{ peso: 1, nombre: '', c, duracion }])
+  const acc = de(x.activos, 'Acciones'), bon = de(x.activos, 'Bonos'), liq = de(x.activos, 'Liquidez')
+  const out: ExpoFondo = { 'Renta variable': acc, 'Renta fija': bon, Liquidez: liq }
+  const poner = (filas: Fila[], claves: string[], parte: number) => claves.forEach((k) => (out[k] = (de(filas, k) * parte) / 100))
+  const sumar = (filas: Fila[], claves: string[], parte: number) => claves.reduce((s, k) => s + (de(filas, k) * parte) / 100, 0)
+  const nombres = (d: Record<string, string>) => Object.values(d)
+  if (c.regiones) {
+    poner(x.regiones.flatMap((g) => g.filas), nombres(REGIONES), acc)
+    poner(x.regiones.map((g) => [g.nombre, g.pct]), BLOQUES_REGION.map(([n]) => n), acc)
+    poner(x.mercados, nombres(MERCADOS), acc)
+  }
+  if (c.sectores_rv) {
+    poner(x.sectores.flatMap((g) => g.filas), nombres(SECTORES), acc)
+    poner(x.sectores.map((g) => [g.nombre, g.pct]), GRUPOS_SECTOR.map(([n]) => n), acc)
+  }
+  if (c.capitalizacion) {
+    poner(x.capitalizacion, nombres(CAPITALIZACION), acc)
+    out['Pequeña y micro'] = sumar(x.capitalizacion, ['Pequeña', 'Micro'], acc)
+  }
+  if (c.estilo_rv) for (const [n, casillas] of ESTILOS) out[n] = casillas.reduce((s, k) => s + ((x.estiloRv[k] ?? 0) * acc) / 100, 0)
+  if (c.sectores_rf) poner(x.sectoresRf, ['Gubernamental', 'Corporativo'], bon + liq)
+  if (c.calidad_rf) {
+    out['Grado de inversión'] = sumar(x.calidad, GRADO, bon)
+    out['High yield'] = sumar(x.calidad, ESPECULATIVO, bon)
+  }
+  if (duracion != null && bon > 0) out['Duración'] = duracion
+  return out
+}
