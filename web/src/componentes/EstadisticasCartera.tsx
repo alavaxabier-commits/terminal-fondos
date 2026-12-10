@@ -53,7 +53,7 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
                 <span className="mueve absolute left-[54%] w-[22%] bg-gris" style={barra(r(a))} />
               </div>
               <span className="estrecha text-[15px] font-bold">{a === 'ytd' ? 'Este año' : a}</span>
-              <span className={`cifra text-[22px] leading-tight ${color(c(a))}`}>{pct(c(a))}</span>
+              <span className={`cifra text-[18px] leading-tight whitespace-nowrap ${color(c(a))}`}>{pct(c(a))}</span>
               {r(a) != null && <span className="text-[12px] text-suave">ref. {pct(r(a))}</span>}
               {d != null && <span className={`text-[12px] font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
               {pie?.(a)}
