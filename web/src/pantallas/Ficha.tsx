@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cifra, colorPercentil, fecha, fondoPercentil, hoy, pct } from '../calculo/formato'
+import Percentil from '../componentes/Percentil'
 import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
 import { AnoAno } from '../componentes/EstadisticasCartera'
 import type { Composicion } from '../calculo/exposicion'
@@ -111,13 +112,6 @@ function Cuartil({ p }: { p: number | null | undefined }) {
   return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-[11px] font-medium ${fondoPercentil(p)} ${colorPercentil(p)}`}>
     {cuartil(p)}<span className="sr-only">.º cuartil, percentil {Math.round(p)}</span></span>
 }
-/** Percentil como barra fina (100 = mejor dentro de la categoría), del color de su zona. */
-const BarraPercentil = ({ p }: { p: number }) => (
-  <span className="flex items-center gap-2">
-    <span className="relative h-1 flex-1 rounded-sm bg-borde/70"><span className={`absolute inset-y-0 left-0 rounded-sm ${p >= 75 ? 'bg-acento' : p < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${p}%` }} /></span>
-    <span className={`text-[11px] tabular ${colorPercentil(p)}`}><span className="sr-only">percentil </span>p{Math.round(p)}</span>
-  </span>
-)
 export const Pastilla = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
   <span className={`rounded-sm bg-borde/50 px-2.5 py-0.5 text-[12px] ${className}`}>{children}</span>
 
@@ -330,7 +324,7 @@ export default function Ficha({ isin }: { isin: string }) {
                       <div key={k} className="grid grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,9rem)] items-center gap-3 py-1">
                         <dt className="truncate text-suave">{et}</dt>
                         <dd className="text-right tabular">{fmt(x.valor)}</dd>
-                        <dd>{x.percentil != null ? <BarraPercentil p={x.percentil} /> : <span className="text-[11px] text-suave">sin percentil</span>}</dd>
+                        <dd>{x.percentil != null ? <Percentil p={x.percentil} barra /> : <span className="text-[11px] text-suave">sin percentil</span>}</dd>
                       </div>
                     )
                   })}
@@ -372,7 +366,7 @@ export default function Ficha({ isin }: { isin: string }) {
                   <div key={k} className="flex flex-col gap-1 bg-panel px-4 py-3">
                     <span className="text-[12px] text-suave">{k}</span>
                     <span className="cifra text-3xl tabular">{x ? fmt(x.valor) : '—'}</span>
-                    {x?.percentil != null && <BarraPercentil p={x.percentil} />}
+                    {x?.percentil != null && <Percentil p={x.percentil} barra />}
                     <span className="text-[11px] text-suave">{ayuda}</span>
                   </div>
                 )
@@ -395,7 +389,7 @@ export default function Ficha({ isin }: { isin: string }) {
                           <td className="py-2 pr-4 text-left"><span className="block">{et}</span><span className="block text-[12px] text-suave">{ayuda}</span></td>
                           {['1m', '2m', '3m'].map((v) => {
                             const x = m.get(`${v}|${k}`)
-                            return <td key={v} className="py-2 pl-4 text-right align-top">{x ? <><span className="block">{pct(x.valor, 2, k !== 'rentabilidad')}</span>{x.percentil != null && <span className="mt-1 block"><BarraPercentil p={x.percentil} /></span>}</> : <span className="text-suave">—</span>}</td>
+                            return <td key={v} className="py-2 pl-4 text-right align-top">{x ? <><span className="block">{pct(x.valor, 2, k !== 'rentabilidad')}</span>{x.percentil != null && <span className="mt-1 block"><Percentil p={x.percentil} barra /></span>}</> : <span className="text-suave">—</span>}</td>
                           })}
                         </tr>
                       ))}
@@ -408,7 +402,7 @@ export default function Ficha({ isin }: { isin: string }) {
                     return (
                       <div key={k} className="grid grid-cols-[minmax(0,1fr)_5rem_minmax(0,8rem)] items-center gap-3 py-1">
                         <dt className="text-suave">{et}</dt><dd className="text-right">{x ? fmt(x.valor) : '—'}</dd>
-                        <dd>{x?.percentil != null && <BarraPercentil p={x.percentil} />}</dd>
+                        <dd>{x?.percentil != null && <Percentil p={x.percentil} barra />}</dd>
                       </div>
                     )
                   })}

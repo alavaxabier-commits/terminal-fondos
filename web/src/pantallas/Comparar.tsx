@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { exposicion, type Composicion, type Fila } from '../calculo/exposicion'
-import { cifra, colorPercentil, fecha, millones, pct } from '../calculo/formato'
+import { cifra, fecha, millones, pct } from '../calculo/formato'
 import { rendimientos, riesgo, semanal } from '../calculo/metricas'
 import { BLOQUES, bloques, NOMBRE_BLOQUE, nota, grupoPesos, PESOS_TIPO_DEFECTO, type Plazo } from '../calculo/nota'
 import { base100, caidas, haceAnos, inicioComun, type Punto } from '../calculo/series'
 import Candidatos from '../componentes/Candidatos'
 import Dispersion from '../componentes/Dispersion'
+import Percentil from '../componentes/Percentil'
 import { MatrizCorrelacion, Solapes } from '../componentes/EstadisticasCartera'
 import Grafico from '../componentes/Grafico'
 import Tarjeta from '../componentes/Tarjeta'
@@ -205,7 +206,7 @@ function FilaMetrica({ fondos, etiqueta, clave, fmt, menos = false, neutra = fal
       {xs.map((x, k) => (
         <td key={k} className={k === m ? 'font-semibold text-acento' : ''}>
           {x ? fmt(x.valor) : <span className="text-suave">—</span>}
-          {x?.percentil != null && <span className={`ml-1 text-[10px] font-normal ${colorPercentil(x.percentil)}`}>p{Math.round(x.percentil)}</span>}
+          <Percentil p={x?.percentil} className="ml-1 text-[10px] font-normal" />
         </td>
       ))}
     </tr>

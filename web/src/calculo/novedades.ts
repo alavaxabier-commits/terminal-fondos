@@ -1,5 +1,5 @@
 // Novedades de un fondo: cambios de gestor y movimientos fuertes de su patrimonio, con los umbrales de la tabla ajuste
-// (editables en Revisión). Los flujos salen de la tabla metrica (fondos/nucleo/metricas.py, metricas_flujos).
+// (editables en Ajustes). Los flujos salen de la tabla metrica (fondos/nucleo/metricas.py, metricas_flujos).
 import { fecha, millones, pct } from './formato'
 
 export type FondoNovedades = {

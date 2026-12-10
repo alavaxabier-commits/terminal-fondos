@@ -1,36 +1,51 @@
 import { useEffect, useState } from 'react'
-import { cifra, colorPercentil, fecha } from '../calculo/formato'
+import { cifra, fecha } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
+import { pendientes, type Pendiente } from '../calculo/pendientes'
 import { COMPARABLES, type Senal } from '../calculo/senales'
 import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado, type Revision as Datos } from '../datos/revision'
 import Fallo from '../componentes/Fallo'
+import Percentil from '../componentes/Percentil'
 
 type EnCartera = { cartera: q.Cartera; peso: number }
-/** Un fondo una sola vez, con las carteras en que está; sus señales juntas (las de cada cartera, sin repetir). */
-type Fondo = Omit<FondoRevisado, 'peso'> & { en: EnCartera[]; nuevas: Senal['tipo'][]; resueltas: Senal['tipo'][] }
+/** Un fondo una sola vez, con las carteras en que está; sus señales juntas (las de cada cartera, sin repetir) y lo demás
+ *  pendiente: fuera de banda y novedades (calculo/pendientes.ts). */
+type Fondo = Omit<FondoRevisado, 'peso'> & { en: EnCartera[]; nuevas: Senal['tipo'][]; resueltas: Senal['tipo'][]; otros: Pendiente[] }
 
 function porFondo(d: Datos): Fondo[] {
   const m = new Map<string, Fondo>()
-  for (const { cartera, fondos } of d.carteras) for (const f of fondos) {
-    const x = m.get(f.fondo.isin) ?? { ...f, senales: [], en: [], nuevas: [], resueltas: [] }
-    x.en.push({ cartera, peso: f.peso })
-    // «Redundante» depende de la cartera: si el fondo está en varias, se dice en cuál
-    const propias = f.senales.map((s) => (s.tipo === 'Redundante' ? { ...s, motivo: `${cartera.nombre}: ${s.motivo}` } : s))
-    for (const s of propias) if (!x.senales.some((t) => t.tipo === s.tipo && t.motivo === s.motivo)) x.senales.push(s)
-    m.set(f.fondo.isin, x)
+  for (const c of d.carteras) {
+    const { cartera, fondos } = c
+    const otros = pendientes(c).filter((p) => p.tipo !== 'señal')
+    for (const f of fondos) {
+      const x = m.get(f.fondo.isin) ?? { ...f, senales: [], en: [], nuevas: [], resueltas: [], otros: [] }
+      x.en.push({ cartera, peso: f.peso })
+      // «Redundante» y la banda dependen de la cartera: si el fondo está en varias, se dice en cuál
+      const propias = f.senales.map((s) => (s.tipo === 'Redundante' ? { ...s, motivo: `${cartera.nombre}: ${s.motivo}` } : s))
+      for (const s of propias) if (!x.senales.some((t) => t.tipo === s.tipo && t.motivo === s.motivo)) x.senales.push(s)
+      for (const p of otros.filter((p) => p.isin === f.fondo.isin).map((p) => (p.tipo === 'banda' ? { ...p, texto: `${cartera.nombre}: ${p.texto}` } : p)))
+        if (!x.otros.some((o) => o.titulo === p.titulo && o.texto === p.texto)) x.otros.push(p)
+      m.set(f.fondo.isin, x)
+    }
   }
   for (const x of m.values()) {
-    if (x.en.length === 1) x.senales = x.senales.map((s) => ({ ...s, motivo: s.motivo.replace(`${x.en[0].cartera.nombre}: `, '') }))
+    if (x.en.length === 1) {
+      const sinCartera = (t: string) => t.replace(`${x.en[0].cartera.nombre}: `, '')
+      x.senales = x.senales.map((s) => ({ ...s, motivo: sinCartera(s.motivo) }))
+      x.otros = x.otros.map((o) => ({ ...o, texto: sinCartera(o.texto) }))
+    }
     const tipos = new Set(x.senales.map((s) => s.tipo))
     x.nuevas = [...tipos].filter((t) => COMPARABLES.includes(t) && !x.antes.includes(t))
     x.resueltas = x.antes.filter((t) => !tipos.has(t))
   }
   const peso = (x: Fondo) => x.en.reduce((s, e) => s + e.peso, 0)
-  return [...m.values()].sort((a, b) => b.nuevas.length - a.nuevas.length || b.senales.length - a.senales.length || peso(b) - peso(a))
+  const n = (x: Fondo) => x.senales.length + x.otros.length
+  return [...m.values()].sort((a, b) => b.nuevas.length - a.nuevas.length || n(b) - n(a) || peso(b) - peso(a))
 }
 
-/** Revisión semanal: los fondos de mis carteras con alguna señal (los nuevos primero), por qué y sus mejores alternativas. */
+/** Revisión semanal: los fondos de mis carteras con algo pendiente (señal, fuera de banda o novedad; las señales nuevas primero),
+ *  por qué y sus mejores alternativas. */
 export default function Revision() {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState('')
@@ -39,8 +54,8 @@ export default function Revision() {
   if (!datos) return error ? <Fallo>No se ha podido hacer la revisión: {error}</Fallo>
     : <p className="text-suave">Revisando las carteras (señales, correlaciones y alternativas)…</p>
   const fondos = porFondo(datos)
-  const marcados = fondos.filter((f) => f.senales.length)
-  const sinSenal = fondos.filter((f) => !f.senales.length).sort((a, b) => b.resueltas.length - a.resueltas.length)
+  const marcados = fondos.filter((f) => f.senales.length || f.otros.length)
+  const sinSenal = fondos.filter((f) => !f.senales.length && !f.otros.length).sort((a, b) => b.resueltas.length - a.resueltas.length)
   const nuevas = marcados.reduce((s, f) => s + f.nuevas.length, 0)
   const resueltos = sinSenal.filter((f) => f.resueltas.length).length
   const semana = fondos.map((f) => f.nota?.fecha).filter(Boolean).sort().at(-1)
@@ -55,7 +70,7 @@ export default function Revision() {
         <p className="text-[15px]">
           {semana ? <>Semana del {fecha(semana)}: </> : null}
           {marcados.length
-            ? <><Num>{marcados.length}</Num> {marcados.length === 1 ? 'fondo' : 'fondos'} con señal
+            ? <><Num>{marcados.length}</Num> {marcados.length === 1 ? 'fondo' : 'fondos'} a revisar
               {nuevas > 0 && <>, <Num className="text-aviso">{nuevas}</Num> {nuevas === 1 ? 'señal nueva' : 'señales nuevas'}</>}</>
             : 'nada que revisar'}
           {resueltos > 0 && <> · <Num className="text-sube">{resueltos}</Num> ya sin señal</>}
@@ -64,6 +79,7 @@ export default function Revision() {
         <p className="max-w-[75ch] text-[13px] text-suave">
           Nota de la semana con los pesos por defecto, sin Diversificación; el percentil, en su categoría (azul el mejor cuarto, rojo el peor) y la flecha, lo que ha cambiado desde la semana anterior.
           {' '}<Marca>Nueva</Marca> es una señal que la semana anterior no tenía; solo se comparan Nota baja y Empeora, porque el TER y las correlaciones no se guardan por semana.
+          {' '}También salen los fondos fuera de la banda de rebalanceo (si la cartera rebalancea por bandas) y las novedades de los fondos (gestor, flujos, patrimonio).
           {' '}Alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}.
         </p>
       </div>
@@ -135,7 +151,7 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
   return (
     <span className="inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap">
       <span className={`cifra leading-none ${pequena ? 'text-[17px]' : 'text-[28px] font-extrabold'}`}>{Math.round(f.nota.nota)}</span>
-      {f.nota.percentil != null && <span className={`text-[12px] ${colorPercentil(f.nota.percentil)}`}>p{Math.round(f.nota.percentil)}</span>}
+      <Percentil p={f.nota.percentil} className="text-[12px]" />
       {s != null && (s === 0
         ? <span className="text-[12px] text-suave">= <span className="sr-only">igual que la semana anterior</span></span>
         : <span className={`estrecha text-[13px] font-bold ${s > 0 ? 'text-sube' : 'text-baja'}`}>
@@ -163,13 +179,14 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
           <Nota f={f} />
         </div>
         <ul className="space-y-1.5">
-          {f.senales.map((s) => (
-            <li key={`${s.tipo}${s.motivo}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
+          {[...f.senales.map((s) => ({ titulo: s.tipo, texto: s.motivo, nueva: f.nuevas.includes(s.tipo) })),
+            ...f.otros.map((o) => ({ titulo: o.titulo, texto: o.texto, nueva: false }))].map((s) => (
+            <li key={`${s.titulo}${s.texto}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
               <span className="flex items-baseline gap-2">
-                <span className="estrecha text-[14px] font-bold tracking-[0.02em] text-aviso uppercase">{s.tipo}</span>
-                {f.nuevas.includes(s.tipo) && <Marca>Nueva</Marca>}
+                <span className="estrecha text-[14px] font-bold tracking-[0.02em] text-aviso uppercase">{s.titulo}</span>
+                {s.nueva && <Marca>Nueva</Marca>}
               </span>
-              <span className="max-w-[70ch]">{s.motivo}</span>
+              <span className="max-w-[70ch]">{s.texto}</span>
             </li>
           ))}
         </ul>
@@ -177,7 +194,7 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
 
       <div className="min-w-0">
         {f.alternativas.length === 0
-          ? <p className="text-[13px] text-suave">Sin alternativas en su categoría con estos filtros.</p>
+          ? f.senales.length > 0 && <p className="text-[13px] text-suave">Sin alternativas en su categoría con estos filtros.</p> /* sin señal no se buscan */
           : <>
             <h3 className="rotulo mb-1.5">{f.alternativas.length === 1 ? 'Alternativa' : todas ? 'Alternativas' : 'Mejor alternativa'}</h3>
             <ul className="divide-y divide-borde/60 border-y border-borde">

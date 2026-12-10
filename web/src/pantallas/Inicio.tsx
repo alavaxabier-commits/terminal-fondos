@@ -5,7 +5,8 @@ import { tintas } from '../calculo/jornada'
 import { rendimientos, simularCartera } from '../calculo/metricas'
 import { haceAnos, muestra, variacion } from '../calculo/series'
 import type { Tarea } from '../calculo/vigilancia'
-import { evolucion, type NotaSemanal, type Senal } from '../calculo/senales'
+import { evolucion, type NotaSemanal } from '../calculo/senales'
+import { aRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
 import type { Estado } from '../App'
 import Mini from '../componentes/Mini'
 import { exposicion, type Fila } from '../calculo/exposicion'
@@ -20,11 +21,9 @@ type ResumenCartera = {
   r1?: number; r3?: number; r5?: number; vol3?: number; caida3?: number; sharpe3?: number
   vsRef3: number | null // rentabilidad anual a 3 años menos la de la referencia combinada
   gastos: number | null // TER ponderado, en %
-  fondos: { isin: string; nombre: string; objetivo: number; hoy: number | null }[] // pesos en tanto por uno
+  n: number // fondos
   activos: Fila[]; cobertura: number // tipo de activo (X-Ray, %) y % de la cartera con composición
 }
-/** Fondos de una cartera con señales de revisión, por ISIN. */
-type Senales = Map<string, Senal[]>
 type Seguido = { isin: string; nombre: string; categoria: string | null; myinvestor: boolean; nota: number; semana: number | null; nuevo: boolean; divisa: string | null }
 
 type Comun = { cats: Awaited<ReturnType<typeof categoriasReferencia>>; rf: Map<string, number> }
@@ -54,7 +53,7 @@ async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera 
     gastos: lineas.every((l) => l.fondo.ter != null) ? lineas.reduce((t, l) => t + (l.peso * Number(l.fondo.ter)) / total, 0) : null,
     linea: muestra(sim, haceAnos(ultimo, 1)),
     ...(({ activos, cobertura }) => ({ activos, cobertura }))(exposicion(lineas.map((l, k) => ({ peso: l.peso, nombre: l.fondo.nombre, c: fs[k].comp })))),
-    fondos: lineas.map((l, k) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, objetivo: l.peso / total, hoy: calc.fondos[k]?.pesoHoy ?? null })),
+    n: lineas.length,
   }
 }
 
@@ -107,9 +106,12 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
     }).catch(setNov)
   }, [])
 
-  const senalesDe = (id: number): Senales | undefined => revision
-    ? new Map(revision.carteras.find((x) => x.cartera.id === id)?.fondos.filter((f) => f.senales.length).map((f) => [f.fondo.isin, f.senales]) ?? [])
-    : undefined
+  // lo pendiente de cada cartera, contado como en la barra de estado, la cartera y Revisión
+  const pendientesDe = (id: number): Pendiente[] | undefined => {
+    if (!revision) return undefined
+    const c = revision.carteras.find((x) => x.cartera.id === id)
+    return c ? pendientes(c) : []
+  }
   const nueva = () => nuevaCartera().then((id) => (location.hash = `#/cartera/${id}`)).catch(falla)
 
   return (
@@ -123,7 +125,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         {!carteras ? <p className="py-3 text-suave">Cargando…</p>
           : carteras instanceof Error ? <LeerFallo e={carteras} />
           : !carteras.length ? <p className="py-3 text-suave">Aún no hay ninguna cartera modelo: «+ nueva cartera» crea una.</p>
-          : <TablaCarteras carteras={carteras} resumenes={resumenes} senalesDe={senalesDe} />}
+          : <TablaCarteras carteras={carteras} resumenes={resumenes} pendientesDe={pendientesDe} />}
       </Seccion>
 
       <Novedades nov={nov} carteras={Array.isArray(carteras) ? carteras : []} />
@@ -136,27 +138,19 @@ const puntos = (v: number | null) => (v == null ? '—' : `${v > 0 ? '+' : ''}${
 const colorLinea = (l: number[]) => (l.length > 1 && l.at(-1)! < l[0] ? 'baja' : 'acento')
 const nFondos = (n: number) => `${n} ${n === 1 ? 'fondo' : 'fondos'}`
 
-type Aviso = { k: string; href: string; texto: string; title: string }
-/** Lo que pide atención en una cartera: fondos con señales de revisión o fuera de la banda de rebalanceo (el detalle, en la cartera). */
-function avisosDe(c: Cartera, r: ResumenCartera, senales: Senales): Aviso[] {
-  return r.fondos.flatMap((f) => {
-    const deriva = f.hoy == null ? 0 : (f.hoy - f.objetivo) * 100
-    const s = senales.get(f.isin)
-    return [
-      ...(s ? [{ k: `s${f.isin}`, href: '#/revision', texto: `${f.nombre}: ${s.map((x) => x.tipo.toLowerCase()).join(', ')}`, title: s.map((x) => x.motivo).join(' · ') }] : []),
-      ...(Math.abs(deriva) >= c.banda ? [{ k: `b${f.isin}`, href: `#/cartera/${c.id}`, texto: `${f.nombre} se sale de la banda: ${pct(f.objetivo, 0, false)} → ${pct(f.hoy, 1, false)}`, title: '' }] : []),
-    ]
-  })
-}
-/** Avisos de una cartera en una línea: cuántos y el primero; si la revisión aún no ha llegado, nada. */
-function Avisos({ c, r, senales }: { c: Cartera; r: ResumenCartera; senales?: Senales }) {
-  if (senales === undefined) return <span className="text-suave">…</span>
-  const avisos = avisosDe(c, r, senales)
-  if (!avisos.length) return <span className="text-suave"><span className="text-sube" aria-hidden="true">● </span>sin avisos</span>
+/** Rebalanceo en pocas palabras: la banda si rebalancea por bandas; si no, el calendario. */
+const textoRebalanceo = (c: Cartera) => c.rebalanceo === 'bandas' ? `Bandas ${textoBanda({ banda: c.banda || 5, tipo: c.banda_tipo })}`
+  : c.rebalanceo === 'ninguno' ? 'Sin rebalanceo' : `${c.rebalanceo[0].toUpperCase()}${c.rebalanceo.slice(1)}`
+
+/** Lo pendiente de una cartera en una línea: cuántos fondos y el primero (el detalle, en Revisión); si la revisión aún no ha llegado, nada. */
+function Avisos({ ps }: { ps?: Pendiente[] }) {
+  if (ps === undefined) return <span className="text-suave">…</span>
+  if (!ps.length) return <span className="text-suave"><span className="text-sube" aria-hidden="true">● </span>sin avisos</span>
+  const linea = (p: Pendiente) => `${p.nombre}: ${p.titulo.toLowerCase()}`
   return (
     <span className="block max-w-56">
-      <a href={avisos[0].href} title={avisos.map((a) => a.texto).join('\n')} className="text-aviso hover:underline">▲ {avisos.length} a revisar</a>
-      <span className="block truncate text-[12px] text-suave">{avisos[0].texto}</span>
+      <a href="#/revision" title={ps.map((p) => `${linea(p)}. ${p.texto}`).join('\n')} className="text-aviso hover:underline">▲ {aRevisar(ps)} a revisar</a>
+      <span className="block truncate text-[12px] text-suave">{linea(ps[0])}</span>
     </span>
   )
 }
@@ -186,7 +180,7 @@ const Nombre = ({ c, tinta }: { c: Cartera; tinta?: string }) => (
 
 /** Las carteras modelo en una tabla, una fila por cartera con su tinta; en el móvil, un bloque por cartera con lo esencial.
  *  Cada fila se calcula por su cuenta: mientras tanto, o si falla, lo dice esa fila. */
-function TablaCarteras({ carteras, resumenes, senalesDe }: { carteras: Cartera[]; resumenes: Map<number, ResumenCartera | null | Error>; senalesDe: (id: number) => Senales | undefined }) {
+function TablaCarteras({ carteras, resumenes, pendientesDe }: { carteras: Cartera[]; resumenes: Map<number, ResumenCartera | null | Error>; pendientesDe: (id: number) => Pendiente[] | undefined }) {
   const tinta = tintas(carteras.map((c) => c.id))
   const estado = (c: Cartera) => {
     const r = resumenes.get(c.id)
@@ -222,7 +216,7 @@ function TablaCarteras({ carteras, resumenes, senalesDe }: { carteras: Cartera[]
                 <tr key={c.id} className="border-b border-borde hover:bg-borde/25">
                   <td className="py-3.5 pr-2.5 pl-1">
                     <Nombre c={c} tinta={tinta.get(c.id)} />
-                    <p className="mt-0.5 pl-5 text-[12px] whitespace-nowrap text-suave">{`${c.rebalanceo[0].toUpperCase()}${c.rebalanceo.slice(1)}`} · banda {c.banda} pts{r && !(r instanceof Error) ? ` · ${nFondos(r.fondos.length)}` : ''}</p>
+                    <p className="mt-0.5 pl-5 text-[12px] whitespace-nowrap text-suave">{textoRebalanceo(c)}{r && !(r instanceof Error) ? ` · ${nFondos(r.n)}` : ''}</p>
                   </td>
                   {falta || !r || r instanceof Error ? <td colSpan={12} className="px-2.5 py-3.5 text-suave">{falta}</td> : (<>
                     <td className={td}><span className={`cifra text-[28px] leading-none font-extrabold ${tono(r.año)}`}>{pct(r.año)}</span></td>
@@ -236,7 +230,7 @@ function TablaCarteras({ carteras, resumenes, senalesDe }: { carteras: Cartera[]
                     <td className={`${td} max-[1180px]:hidden`}>{r.gastos == null ? '—' : `${cifra(r.gastos)} %`}</td>
                     <td className="px-2.5 py-3.5"><Mini valores={r.linea} color={tinta.get(c.id)} className="h-8.5 w-32" /></td>
                     <td className="hidden px-2.5 py-3.5 min-[1500px]:table-cell"><BarraActivos activos={r.activos} cobertura={r.cobertura} /></td>
-                    <td className="px-2.5 py-3.5 text-[13px]"><Avisos c={c} r={r} senales={senalesDe(c.id)} /></td>
+                    <td className="px-2.5 py-3.5 text-[13px]"><Avisos ps={pendientesDe(c.id)} /></td>
                   </>)}
                 </tr>
               )
@@ -261,8 +255,8 @@ function TablaCarteras({ carteras, resumenes, senalesDe }: { carteras: Cartera[]
                   ))}
                 </dl>
                 <BarraActivos activos={r.activos} cobertura={r.cobertura} className="w-full" />
-                <div className="text-[13px]"><Avisos c={c} r={r} senales={senalesDe(c.id)} /></div>
-                <a href={`#/cartera/${c.id}`} className="text-[13px] text-suave hover:text-acento">{nFondos(r.fondos.length)} · ver cartera ›</a>
+                <div className="text-[13px]"><Avisos ps={pendientesDe(c.id)} /></div>
+                <a href={`#/cartera/${c.id}`} className="text-[13px] text-suave hover:text-acento">{nFondos(r.n)} · ver cartera ›</a>
               </>)}
             </article>
           )
@@ -350,7 +344,7 @@ function Novedades({ nov, carteras }: { nov: { lista: Novedad[]; enCarteras: Map
       </div>
     }>
       {!nov ? <p className="py-2 text-suave">Cargando…</p> : nov instanceof Error ? <LeerFallo e={nov} /> : (<>
-        <p className="mb-1 text-[12px] text-suave">De los fondos de tus carteras y de seguimiento: cambios de gestor de los últimos {nov.dias} días y flujos o patrimonio fuera de los umbrales (se ajustan en Revisión). El cuadro de color dice en qué cartera está.</p>
+        <p className="mb-1 text-[12px] text-suave">De los fondos de tus carteras y de seguimiento: cambios de gestor de los últimos {nov.dias} días y flujos o patrimonio fuera de los umbrales (se cambian en Ajustes). El cuadro de color dice en qué cartera está.</p>
         {lista.length
           ? <ListaNovedades lista={lista} conFondo tintas={new Map([...nov.enCarteras].map(([i, cs]) => [i, cs.map((c) => tinta.get(c.id)).filter((t): t is string => !!t)]))}
               enlace={(n) => <a href={`#/fondo/${n.isin}`} className="text-acento hover:underline">ver ficha ›</a>} />

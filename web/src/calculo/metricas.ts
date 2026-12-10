@@ -237,13 +237,17 @@ export type Simulacion = { valor: Punto[]; ganancias: number[][]; pesosHoy: numb
 /**
  * Cartera en base 100 sobre las fechas comunes a todos sus fondos: parte de los pesos y vuelve a ellos el último día
  * con dato de cada mes, trimestre, semestre o año; 'bandas': cuando, al revisarla (cada día o al final de cada periodo),
- * algún fondo se ha alejado de su peso más de la banda; 'ninguno': derivan. Da también lo que gana cada fondo cada día y su peso al final.
+ * algún fondo se ha alejado de su peso más de la banda; 'ninguno': derivan. Da también lo que gana cada fondo cada día y su peso al final
+ * (antes de rebalancear, si toca el último día).
  */
 export type Rebalanceo = 'mensual' | 'trimestral' | 'semestral' | 'anual' | 'bandas' | 'ninguno'
 /** Bandas: en puntos del peso o relativas (% del peso de cada fondo); se miran cada día o al final de cada periodo. */
 export type Bandas = { banda: number; tipo: 'puntos' | 'relativa'; revision: 'diaria' | 'mensual' | 'trimestral' | 'semestral' | 'anual' }
 export const BANDAS: Bandas = { banda: 5, tipo: 'puntos', revision: 'diaria' }
 const MESES: Record<string, number> = { mensual: 1, trimestral: 3, semestral: 6, anual: 12 }
+/** Si un peso (tanto por uno) se ha alejado de su objetivo más de la banda: en puntos o relativa al objetivo. */
+export const fueraDeBanda = (peso: number, objetivo: number, b: Bandas) =>
+  Math.abs(peso - objetivo) > (b.tipo === 'relativa' ? (objetivo * b.banda) / 100 : b.banda / 100)
 
 export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebalanceo: Rebalanceo, bandas: Bandas = BANDAS): Simulacion {
   if (!fondos.length || fondos.some((f) => !f.serie.length)) return { valor: [], ganancias: [], pesosHoy: [], ultimoRebalanceo: null, rebalanceos: 0 }
@@ -254,18 +258,16 @@ export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebal
   const periodo = (d: string, cada: string) => `${d.slice(0, 4)}-${Math.floor((+d.slice(5, 7) - 1) / (MESES[cada] ?? 12))}`
   const finDe = (i: number, cada: string) => i < comunes.length - 1 && periodo(comunes[i], cada) !== periodo(comunes[i + 1], cada)
   const ganancias = fondos.map(() => [0])
-  let partes: number[] = [], ultimo = comunes[0], rebalanceos = 0
-  const fuera = (d: string, v: number) => fondos.some((f, k) => {
-    const objetivo = f.peso / total
-    const margen = bandas.tipo === 'relativa' ? (objetivo * bandas.banda) / 100 : bandas.banda / 100
-    return Math.abs((partes[k] * mapas[k].get(d)!) / v - objetivo) > margen
-  })
+  let partes: number[] = [], pesosHoy = fondos.map((f) => f.peso / total), ultimo = comunes[0], rebalanceos = 0
+  const fuera = (d: string, v: number) => fondos.some((f, k) => fueraDeBanda((partes[k] * mapas[k].get(d)!) / v, f.peso / total, bandas))
   const valor = comunes.map((d, i) => {
     let v = 100
     if (i > 0) {
       const prev = comunes[i - 1]
       mapas.forEach((m, k) => ganancias[k].push(partes[k] * (m.get(d)! - m.get(prev)!)))
       v = partes.reduce((s, u, k) => s + u * mapas[k].get(d)!, 0)
+      // el último día, el peso antes de rebalancear: si las bandas saltan hoy, se ve cuánto se ha alejado
+      if (i === comunes.length - 1) pesosHoy = partes.map((u, k) => (u * mapas[k].get(d)!) / v)
     }
     const toca = rebalanceo === 'bandas' ? (bandas.revision === 'diaria' || finDe(i, bandas.revision)) && fuera(d, v)
       : rebalanceo !== 'ninguno' && finDe(i, rebalanceo)
@@ -276,8 +278,7 @@ export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebal
     }
     return { fecha: d, valor: v }
   })
-  const fin = comunes.at(-1)!, vFin = valor.at(-1)!.valor
-  return { valor, ganancias, pesosHoy: partes.map((u, k) => (u * mapas[k].get(fin)!) / vFin), ultimoRebalanceo: ultimo, rebalanceos }
+  return { valor, ganancias, pesosHoy, ultimoRebalanceo: ultimo, rebalanceos }
 }
 
 /** Puntos de rentabilidad acumulada que aporta cada fondo desde `desde` (suman la de la cartera). null sin historia. */

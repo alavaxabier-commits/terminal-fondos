@@ -12,6 +12,7 @@ import { serieEur } from '../datos/series'
 import { senalesSeguidos } from '../datos/revision'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
+import Percentil from '../componentes/Percentil'
 
 type Fila = Awaited<ReturnType<typeof q.seguidos>>[number]
 type Nota = NonNullable<ReturnType<typeof evolucion>>
@@ -142,8 +143,8 @@ export default function Seguimiento() {
                   {!monetario && <CeldaNota n={notas.get(f.isin)} ultimo={ultimoLunes} />}
                   {cols.map(([c, , , formato, signo]) => {
                     const x = m(f.isin, c)
-                    return <td key={c} className={`pl-3 ${x == null ? 'text-suave' : signo ? tono(x.valor) : ''}`}
-                      title={x?.percentil == null ? undefined : `Percentil ${Math.round(x.percentil)} en su categoría (100 = mejor)`}>{x == null ? '—' : formato(x.valor)}</td>
+                    return <td key={c} className={`pl-3 leading-tight ${x == null ? 'text-suave' : signo ? tono(x.valor) : ''}`}>
+                      {x == null ? '—' : formato(x.valor)}<Percentil p={x?.percentil} className="block text-[11px] font-normal" /></td>
                   })}
                   <td className={`pr-2 pl-3 ${tono(alta)}`}>{alta == null ? '—' : pct(alta)}</td>
                 </tr>
@@ -193,7 +194,7 @@ export default function Seguimiento() {
           )}
         </div>
       )}
-      <p className="max-w-[75ch] text-[12px] text-suave">Nota y percentil del último lunes, con los pesos por defecto de cada tipo de activo: no cambian con los pesos del Screener. Cifras en euros, de las métricas del fondo; rentabilidades a 3 y 5 años, anualizadas. Al pasar el ratón por una cifra, su percentil en la categoría (100 = mejor). Tu nota se guarda al salir del campo.</p>
+      <p className="max-w-[75ch] text-[12px] text-suave">Nota y percentil del último lunes, con los pesos por defecto de cada tipo de activo: no cambian con los pesos del Screener. Cifras en euros, de las métricas del fondo; rentabilidades a 3 y 5 años, anualizadas. Debajo de cada cifra, su percentil en la categoría (100 = mejor): azul el mejor cuarto, rojo el peor. Tu nota se guarda al salir del campo.</p>
     </div>
   )
 }
@@ -205,7 +206,7 @@ function CeldaNota({ n, ultimo }: { n: Nota | undefined; ultimo: string }) {
   return (
     <td className="pl-3 text-left" title={n.percentil == null ? undefined : `Percentil ${Math.round(n.percentil)} en su categoría (100 = mejor)`}>
       <span className="cifra text-[21px] font-extrabold leading-none">{Math.round(n.nota)}</span>
-      {n.percentil != null && <span className="ml-1.5 text-[11px] text-suave">p{Math.round(n.percentil)}</span>}
+      <Percentil p={n.percentil} className="ml-1.5 text-[11px]" />
     </td>
   )
 }

@@ -3,6 +3,7 @@ import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
 import { cifraDe, COLUMNAS, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, tipoActivo, TIPOS, type Filtros, type Modo, type Orden, type Puntuado } from '../calculo/screener'
 import Franja from '../componentes/Franja'
+import Percentil from '../componentes/Percentil'
 import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
 import Tarjeta from '../componentes/Tarjeta'
 import TarjetaFondo from '../componentes/TarjetaFondo'
@@ -530,7 +531,7 @@ export default function Screener() {
           ))}
           <p className="text-[12px] text-suave">
             {monetarios
-              ? 'Monetarios. Último mes, 2 y 3 meses: lo que ha ganado el fondo en ese tiempo, pasado a un año, para ver lo que rinde ahora (neto de gastos). «3 meses vs €STR»: puntos por encima del tipo del BCE. «12 meses»: lo que ha ganado de verdad en el último año. En clases de distribución el cupón no entra y la cifra sale baja. Debajo de cada cifra, su percentil en la categoría.'
+              ? 'Monetarios. Último mes, 2 y 3 meses: lo que ha ganado el fondo en ese tiempo, pasado a un año, para ver lo que rinde ahora (neto de gastos). «3 meses vs €STR»: puntos por encima del tipo del BCE. «12 meses»: lo que ha ganado de verdad en el último año. En clases de distribución el cupón no entra y la cifra sale baja. Debajo de cada cifra, su percentil en la categoría: azul el mejor cuarto, rojo el peor.'
               : 'Al final, los fondos con menos de 3 años, sin nota. Sin gestión conocida, un fondo cuenta como activo. El desglose de la nota por bloques, en la ficha de la derecha.'}
             {' '}El puesto sale de la nota guardada cada lunes con los pesos por defecto, no de los de esta pantalla: por eso puede no seguir el orden de la lista.
           </p>
@@ -658,11 +659,11 @@ function Fila({ f, i, k, sel, setSel, seguidos, seguir, jornada, children }: { f
   )
 }
 
-/** Cifra con su percentil en la categoría debajo (100 = mejor). */
+/** Cifra con su percentil en la categoría debajo (100 = mejor), en el color de su zona. */
 const ConPct = ({ v, p, texto, clase = '' }: { v: number | null; p: number | null; texto: string; clase?: string }) =>
   <td className={`pl-3 leading-tight ${v == null ? 'text-suave' : clase}`}>
     {v == null ? '—' : texto}
-    {v != null && p != null && <span className="block text-[11px] font-normal text-suave"><span className="sr-only">percentil </span>p{Math.round(p)}</span>}
+    {v != null && <Percentil p={p} className="block text-[11px] font-normal" />}
   </td>
 
 /** Puesto en su categoría («7.º/22») y, debajo, los ganados o perdidos en un mes; tachado con su fecha si no es de esta semana. */

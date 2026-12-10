@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { alternar, MAX_BANDEJA, useBandeja } from '../datos/bandeja'
-import { cargar, Evolucion, Pct, type Cats, type Extra } from './TarjetaFondo'
+import Percentil from './Percentil'
+import { cargar, Evolucion, type Cats, type Extra } from './TarjetaFondo'
 
 export type CifraPanel = [etiqueta: string, valor: number | null, percentil: number | null, formato: (v: number) => string, conSigno?: boolean]
 const tono = (v: number | null) => (v == null ? '' : v >= 0 ? 'text-sube' : 'text-baja')
@@ -36,10 +37,10 @@ export default function DetalleFondo({ isin, nombre, divisa, datos, cats, nota, 
         <div className={seccion}>
           <div className="flex items-baseline justify-between gap-2"><h3 className="text-[12px] font-medium text-suave">Frente a su categoría</h3><span className="text-[11px] text-suave">percentil · 100 = mejor</span></div>
           {cifras.map(([et, v, p, fmt, signo]) => (
-            <div key={et} className="grid grid-cols-[minmax(0,1fr)_4rem_4.5rem_1.75rem] items-center gap-2">
+            <div key={et} className="grid grid-cols-[minmax(0,1fr)_4rem_6.75rem] items-center gap-2">
               <span className="truncate text-suave">{et}</span>
               <span className={`text-right tabular ${signo ? tono(v) : ''}`}>{v == null ? '—' : fmt(v)}</span>
-              <Pct p={v == null ? null : p} />
+              <span>{v != null && <Percentil p={p} barra />}</span>
             </div>
           ))}
         </div>

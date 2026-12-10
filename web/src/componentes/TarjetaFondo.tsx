@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cifra, colorPercentil, pct } from '../calculo/formato'
+import { cifra, pct } from '../calculo/formato'
+import Percentil from './Percentil'
 import { BLOQUES, NOMBRE_BLOQUE, type Bloque, type Plazo } from '../calculo/nota'
 import { alternativas, cifraDe, cubierta, percentilDe, plazoDe, type Puntuado } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
@@ -31,14 +32,6 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
   }
   return { serie, ref, nombreRef, carteras }
 }
-
-/** Barra fina de percentil (100 = mejor) con su cifra. */
-export const Pct = ({ p }: { p: number | null }) => p == null ? <><span /><span /></> : (
-  <>
-    <span className="relative h-1 rounded-sm bg-borde/70"><span className="mueve absolute inset-y-0 left-0 rounded-sm bg-acento" style={{ width: `${p}%` }} /></span>
-    <span className={`text-right text-[11px] tabular ${colorPercentil(p)}`}>p{Math.round(p)}</span>
-  </>
-)
 
 /** Tarjeta del fondo elegido en el screener: lo que la fila no dice. Evolución frente a su referencia, por qué la nota,
  * cifras frente a su categoría al plazo de la nota, alternativas de su categoría y su contexto (carteras, seguimiento,
@@ -137,10 +130,10 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         <div className="flex items-baseline justify-between gap-2"><h3 className={titulo}>Frente a su categoría</h3><span className="text-[11px] text-suave">percentil · 100 = mejor</span></div>
         {[...filas.map(([et, k, fmt]) => [et, cifraDe(f, k), percentilDe(f, k), fmt] as const),
           ['Gastos (TER)', f.ter, f.pct?.['hoy|ter'] ?? null, (x: number) => `${cifra(x)} %`] as const].map(([et, x, p, fmt]) => (
-          <div key={et} className="grid grid-cols-[minmax(0,1fr)_4rem_4.5rem_1.75rem] items-center gap-2">
+          <div key={et} className="grid grid-cols-[minmax(0,1fr)_4rem_6.75rem] items-center gap-2">
             <span className="truncate text-suave">{et}</span>
             <span className={`text-right tabular ${et.startsWith('Rentabilidad') || et.includes('€STR') ? tono(x) : ''}`}>{x == null ? '—' : fmt(x)}</span>
-            <Pct p={x == null ? null : p} />
+            <span>{x != null && <Percentil p={p} barra />}</span>
           </div>
         ))}
       </div>

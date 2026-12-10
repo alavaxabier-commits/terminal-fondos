@@ -1,6 +1,8 @@
 // Revisión de las carteras: señales de cada fondo y sus mejores alternativas. Junta consultas y cálculo
-// (calculo/senales.ts); lo usan las pantallas Revisión, Cartera e Inicio.
-import { riesgo, rendimientos, semanal } from '../calculo/metricas'
+// (calculo/senales.ts), pesos de hoy (para las bandas) y novedades de sus fondos; lo usan Revisión, Cartera, Inicio y la barra
+// de estado, que cuentan lo pendiente con calculo/pendientes.ts.
+import { riesgo, rendimientos, semanal, simularCartera } from '../calculo/metricas'
+import { novedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
 import { alternativas, evolucion, senales, senalesAntes, senalesCatalogo, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
 import { serieEur } from './series'
 import * as q from './consultas'
@@ -12,7 +14,11 @@ export type FondoRevisado = {
   /** Señales comparables (`COMPARABLES`) que tenía la semana anterior. */
   antes: Senal['tipo'][]
 }
-export type Revision = { carteras: { cartera: q.Cartera; fondos: FondoRevisado[] }[]; umbrales: Awaited<ReturnType<typeof q.umbrales>> }
+export type Revision = {
+  /** pesosHoy: peso de cada fondo hoy en la simulación, solo si rebalancea por bandas; novedades de sus fondos. */
+  carteras: { cartera: q.Cartera; fondos: FondoRevisado[]; pesosHoy: Map<string, number>; novedades: Novedad[] }[]
+  umbrales: Awaited<ReturnType<typeof q.umbrales>>
+}
 
 // Los que podrían sustituir a un fondo: sus pares con su misma gestión (las notas de activos e indexados no van en la misma
 // escala), solo de MyInvestor o de su divisa si los umbrales lo piden.
@@ -30,7 +36,10 @@ export async function revisar(ids?: number[]): Promise<Revision> {
   const fondos = new Map(detalles.flatMap((d) => d.fondos.map((x) => [x.fondo.isin, x.fondo] as const)))
   const isins = [...fondos.keys()]
   const categorias = [...new Set([...fondos.values()].map((f) => f.categoria).filter((c): c is string => !!c))]
-  const [notas, todosPares] = await Promise.all([q.notasDe(isins), q.pares(categorias)])
+  const un = umbralesNovedades(umbrales)
+  const [notas, todosPares, datosNov] = await Promise.all([q.notasDe(isins), q.pares(categorias),
+    q.datosNovedades(isins, new Date(Date.now() - un.novedad_dias * 864e5).toISOString().slice(0, 10))])
+  const nov = novedades(datosNov, un)
   const mi = await q.enMyinvestor([...new Set([...isins, ...todosPares.map((p) => p.isin)])])
   const rend = new Map<string, Map<string, number>>()
   const cargarRend = async (isin: string, divisa: string | null) => {
@@ -38,19 +47,24 @@ export async function revisar(ids?: number[]): Promise<Revision> {
     return rend.get(isin)!
   }
   await Promise.all([...fondos.values()].map((f) => cargarRend(f.isin, f.divisa)))
-  const ultimo = new Map(await Promise.all([...fondos.values()].map(async (f) => [f.isin, (await serieEur(f.isin, f.divisa)).at(-1)?.fecha ?? null] as const)))
+  const series = new Map(await Promise.all([...fondos.values()].map(async (f) => [f.isin, await serieEur(f.isin, f.divisa)] as const)))
 
   const carteras = detalles.map(({ cartera, fondos: fs }) => {
     const r = riesgo(fs.map((x) => rend.get(x.fondo.isin)!), fs.map((x) => x.peso))
+    const sim = cartera.rebalanceo === 'bandas'
+      ? simularCartera(fs.map((x) => ({ serie: series.get(x.fondo.isin)!, peso: x.peso })), 'bandas', { banda: cartera.banda || 5, tipo: cartera.banda_tipo, revision: cartera.revision })
+      : null
     return {
       cartera,
+      pesosHoy: new Map(sim?.pesosHoy.map((p, k) => [fs[k].fondo.isin, p])),
+      novedades: nov.filter((n) => fs.some((x) => x.fondo.isin === n.isin)),
       fondos: fs.map(({ fondo, peso }, i): FondoRevisado => {
         const pares = todosPares.filter((p) => p.categoria === fondo.categoria)
         const candidatos = candidatosDe(fondo, pares, u, mi)
         const suyas = notas.filter((n) => n.isin === fondo.isin)
         const corr = fs.map((x, j) => ({ nombre: x.fondo.nombre, c: j === i ? null : r?.matriz[i][j] ?? null }))
         const f = { isin: fondo.isin, ter: fondo.ter == null ? null : Number(fondo.ter), fund_id: fondo.fund_id ?? null }
-        const s = [...senalesCatalogo(mi.has(fondo.isin), ultimo.get(fondo.isin) ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos)]
+        const s = [...senalesCatalogo(mi.has(fondo.isin), series.get(fondo.isin)!.at(-1)?.fecha ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos)]
         const alts = s.length ? alternativas({ isin: fondo.isin, fund_id: fondo.fund_id ?? null }, candidatos) : []
         return { fondo, peso, nota: evolucion(suyas, u.empeora_meses), senales: s, alternativas: alts.map((a) => ({ ...a, myinvestor: mi.has(a.isin), c: null })),
           antes: senalesAntes(f, suyas, pares, u) }

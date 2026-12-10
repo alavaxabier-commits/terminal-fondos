@@ -9,7 +9,7 @@ import Reparto from '../componentes/Reparto'
 import { AnoAno, corto, costeCartera, Crisis, Juntos } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaLiga, TablaPapel } from '../componentes/FondosCartera'
 import MapaCartera from '../componentes/MapaCartera'
-import { novedades as calcularNovedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
+import { aRevisar as nRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
@@ -36,8 +36,7 @@ const campo = 'rounded-md border border-borde bg-panel px-2 py-1 text-texto outl
 const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 
 const REVISION = { diaria: 'cada día', mensual: 'cada mes', trimestral: 'cada trimestre', semestral: 'cada semestre', anual: 'cada año' }
-const textoBandas = (b: Bandas) =>
-  `por bandas de ±${cifra(b.banda, 1)} ${b.tipo === 'relativa' ? '% del peso de cada fondo' : 'puntos'}, revisadas ${REVISION[b.revision]}`
+const textoBandas = (b: Bandas) => `por bandas de ${textoBanda(b)}, revisadas ${REVISION[b.revision]}`
 
 /** Una cartera modelo: fondos y pesos, valor simulado, estadísticas y X-Ray. Se edita aquí y todo se recalcula al momento. */
 export default function Cartera({ id }: { id: number }) {
@@ -55,7 +54,7 @@ export default function Cartera({ id }: { id: number }) {
   const [rango, setRango] = useState(0)
   const [indices, setIndices] = useState<{ id: string; nombre: string }[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
-  const [novedades, setNovedades] = useState<Novedad[]>([])
+  const [aRevisar, setARevisar] = useState<Pendiente[]>([])
 
   async function leer() {
     const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.cambios(id)])
@@ -65,12 +64,10 @@ export default function Cartera({ id }: { id: number }) {
     setGuardada(c)
     setRefFija(c ? await q.refCartera(c.cartera) : null)
     if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch((e: Error) => setError(e.message))
-    revisar([id]).then((r) => setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))).catch((e: Error) => setError(e.message))
-    // novedades de sus fondos (cambios de gestor, flujos, patrimonio), con los umbrales de Revisión, como en Inicio
-    if (c?.fondos.length) q.umbrales().then(async (us) => {
-      const u = umbralesNovedades(us)
-      const desde = new Date(Date.now() - u.novedad_dias * 864e5).toISOString().slice(0, 10)
-      setNovedades(calcularNovedades(await q.datosNovedades(c.fondos.map((f) => f.fondo.isin), desde), u))
+    // señales, banda y novedades de sus fondos: lo pendiente, contado como en Inicio, Revisión y la barra de estado
+    revisar([id]).then((r) => {
+      setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))
+      setARevisar(r.carteras[0] ? pendientes(r.carteras[0]) : [])
     }).catch((e: Error) => setError(e.message))
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
@@ -233,12 +230,6 @@ export default function Cartera({ id }: { id: number }) {
   const expoRiesgo = hayCalculo && calc && fondosE.every((f) => riesgoDe.get(f.isin) != null)
     ? exposicion(fondosE.map((f) => ({ peso: Math.max(0, riesgoDe.get(f.isin)! * 100), nombre: f.nombre, c: f.c }))) : null
 
-  // «A revisar»: señales de revisión y novedades de sus fondos, en una línea
-  const aRevisar = [
-    ...[...revision.values()].flatMap((r) => r.senales.map((x) => ({ isin: r.fondo.isin, nombre: r.fondo.nombre, titulo: x.tipo, texto: x.motivo }))),
-    ...novedades.map((n) => ({ isin: n.isin, nombre: n.nombre, titulo: n.titulo.toLowerCase(), texto: n.texto })),
-  ]
-
   return (
     <article className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -281,9 +272,9 @@ export default function Cartera({ id }: { id: number }) {
       )}
       {!borrador && aRevisar.length > 0 && (
         <div role="status" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xs border border-aviso/40 bg-aviso/5 px-3 py-2 text-[13px]">
-          <span className="estrecha font-bold tracking-[0.04em] text-aviso uppercase">▲ {new Set(aRevisar.map((x) => x.isin)).size} a revisar</span>
+          <span className="estrecha font-bold tracking-[0.04em] text-aviso uppercase">▲ {nRevisar(aRevisar)} a revisar</span>
           {aRevisar.slice(0, 3).map((x, i) => (
-            <span key={i} title={x.texto}><a href={`#/fondo/${x.isin}`} className="font-semibold hover:text-acento">{corto(x.nombre)}</a> · {x.titulo}</span>
+            <span key={i} title={x.texto}><a href={`#/fondo/${x.isin}`} className="font-semibold hover:text-acento">{corto(x.nombre)}</a> · {x.titulo.toLowerCase()}</span>
           ))}
           {aRevisar.length > 3 && <span className="text-suave">y {aRevisar.length - 3} más</span>}
           <button onClick={() => setPestana('fondos')} className="ml-auto text-[12px] text-suave hover:text-acento">ver en Fondos →</button>
