@@ -14,6 +14,7 @@ import Cargando from './Cargando'
 export type Cats = Awaited<ReturnType<typeof q.categoriasReferencia>>
 const RANGOS = [1, 3, 5] as const
 const anos = (p: Plazo) => (p === '1a' ? '1 año' : `${parseInt(p)} años`)
+const TU_NOTA = 'Con tus pesos y plazo; la de la ficha es la guardada el lunes con los pesos por defecto'
 const tono = (v: number | null | undefined) => (v == null ? '' : v >= 0 ? 'text-sube' : 'text-baja')
 
 /** Lo que se carga al elegir un fondo: su serie, la de su referencia (la semanal que guarda `metricas`) y sus carteras. */
@@ -36,9 +37,9 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
 /** Tarjeta del fondo elegido en el screener: lo que la fila no dice. Evolución frente a su referencia, por qué la nota,
  * cifras frente a su categoría al plazo de la nota, alternativas de su categoría y su contexto (carteras, seguimiento,
  * señales). En los monetarios, lo que rinde ahora frente al €STR en lugar de la nota. */
-export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos }: {
+export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false }: {
   f: Puntuado; todos: Puntuado[]; plazo: Plazo | ''; colores: Record<Bloque, string>; monetario: boolean; cats: Cats | null
-  seguido: boolean; seguir: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number
+  seguido: boolean; seguir: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number; notaPropia?: boolean
 }) {
   const [extra, setExtra] = useState<Extra | null>(null)
   const bandeja = useBandeja()
@@ -84,6 +85,24 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-1.5">
+        <button onClick={seguir} disabled={seguido} className={`boton-pri ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
+        <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
+          title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
+          className={`boton ${tam} ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
+        <a href={`#/fondo/${f.isin}`} className={`boton ${tam}`}>Ficha</a>
+      </div>
+
+      <div className="flex flex-col gap-1 text-[12.5px]">
+        <p>
+          {extra == null ? <span className="text-suave">…</span> : extra.carteras.length
+            ? <>En {extra.carteras.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="hover:text-acento">{c.nombre}</a> ({cifra(c.peso, 0)} %)</span>)}</>
+            : <span className="text-suave">No está en ninguna cartera</span>}
+          <span className="text-suave"> · </span>{seguido ? <span className="text-acento">★ en seguimiento</span> : <span className="text-suave">no lo sigues</span>}
+        </p>
+        {senales.map((s) => <p key={s.tipo} className="text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
+      </div>
+
       <div className={seccion}><Evolucion extra={extra} /></div>
 
       {monetario ? (
@@ -107,7 +126,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
       ) : (
         <div className={seccion}>
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className={titulo}>Por qué la nota{plazo ? ` · a ${anos(plazo)}` : ''}</h3>
+            <h3 className={titulo} title={notaPropia ? TU_NOTA : undefined}>Por qué {notaPropia ? 'tu nota' : 'la nota'}{plazo ? ` · a ${anos(plazo)}` : ''}</h3>
             {f.nota != null && <span className="cifra text-2xl leading-none tabular">{Math.round(f.nota)}</span>}
           </div>
           {f.nota == null ? <p className="text-suave">{plazo ? `Menos de ${anos(plazo)} de historial: no tiene nota a ese plazo.` : 'Menos de 3 años de historial: no tiene nota.'}</p> : (
@@ -119,7 +138,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
                   <span className="text-right tabular">{Math.round(f.bloques[k]!)}</span>
                 </div>
               ))}
-              <p className="text-[11px] text-suave">Percentil de cada bloque en su categoría; en ámbar, los flojos (menos de 40).{f.solo3a && ' Menos de 5 años: métricas a 3.'}</p>
+              <p className="text-[11px] text-suave">En ámbar, los bloques flojos (menos de 40).{f.solo3a && ' Menos de 5 años: métricas a 3.'}{notaPropia && ` ${TU_NOTA}.`}</p>
             </>
           )}
           {pocos > 0 && <p className="text-[12px] text-aviso">Su categoría solo tiene {pocos} fondos en el universo: la nota dice poco.</p>}
@@ -127,7 +146,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
       )}
 
       <div className={seccion}>
-        <div className="flex items-baseline justify-between gap-2"><h3 className={titulo}>Frente a su categoría</h3><span className="text-[11px] text-suave">percentil · 100 = mejor</span></div>
+        <div className="flex items-baseline justify-between gap-2"><h3 className={titulo}>Frente a su categoría</h3></div>
         {[...filas.map(([et, k, fmt]) => [et, cifraDe(f, k), percentilDe(f, k), fmt] as const),
           ['Gastos (TER)', f.ter, f.pct?.['hoy|ter'] ?? null, (x: number) => `${cifra(x)} %`] as const].map(([et, x, p, fmt]) => (
           <div key={et} className="grid grid-cols-[minmax(0,1fr)_4rem_6.75rem] items-center gap-2">
@@ -156,23 +175,6 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         </div>
       )}
 
-      <div className={`${seccion} text-[12.5px]`}>
-        <p>
-          {extra == null ? <span className="text-suave">…</span> : extra.carteras.length
-            ? <>En {extra.carteras.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="hover:text-acento">{c.nombre}</a> ({cifra(c.peso, 0)} %)</span>)}</>
-            : <span className="text-suave">No está en ninguna cartera</span>}
-          <span className="text-suave"> · </span>{seguido ? <span className="text-aviso">★ en seguimiento</span> : <span className="text-suave">no lo sigues</span>}
-        </p>
-        {senales.map((s) => <p key={s.tipo} className="text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        <button onClick={seguir} disabled={seguido} className={`boton-pri ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
-        <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
-          title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
-          className={`boton ${tam} ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-        <a href={`#/fondo/${f.isin}`} className={`boton ${tam}`}>Ficha</a>
-      </div>
       <p className="text-[11px] text-suave">j/k mover · Intro ficha{seguido ? '' : ' · s seguir'} · b comparar</p>
     </section>
   )

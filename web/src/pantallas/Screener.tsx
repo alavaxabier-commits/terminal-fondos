@@ -3,7 +3,6 @@ import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
 import { cifraDe, COLUMNAS, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
-import Franja from '../componentes/Franja'
 import Percentil from '../componentes/Percentil'
 import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
 import Tarjeta from '../componentes/Tarjeta'
@@ -21,6 +20,9 @@ const GESTIONES: [Gestion, string, string][] = [['todas', 'Todas', ''], ['indexa
 type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'exposicion' | 'donde' | 'columnas' | 'pesos' | null
 /** Lo de la jornada que necesitan las filas: puestos de la nota guardada, carteras de cada fondo y la tinta de cada cartera. */
 type Jornada = { puestos: Map<string, Puestos>; ultima: string; carteras: Map<string, { id: number; nombre: string }[]>; tinta: Map<number, string> }
+/** La barra de desplegables, en dos grupos con su rótulo (Columnas va aparte, en la cabecera de la tabla). */
+const BARRA: [string, Panel[]][] = [['Filtrar', ['liga', 'coste', 'metricas', 'exposicion', 'donde']], ['Nota', ['perfil', 'pesos', 'cartera']]]
+const TITULO_TU_NOTA = 'Con tus pesos y plazo; la de la ficha es la guardada el lunes con los pesos por defecto'
 const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const control = 'rounded-md border border-borde bg-panel px-2 py-1 text-texto outline-none focus:border-acento'
 const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
@@ -60,7 +62,7 @@ const COLS: Record<string, Col> = {
         : <span className="cifra text-[21px] font-extrabold leading-none">{Math.round(f.nota)}</span>}
     </td>) },
   cuest: { texto: 'Cuest.', orden: 'cuest', titulo: 'Nota del cuestionario (1–100): nueve preguntas frente a su índice puro, su categoría y el propio fondo',
-    celda: (f) => <td className="pl-3">{f.cuestionario?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-[17px] font-bold">{Math.round(f.cuestionario.nota)}</span>}</td> },
+    celda: (f) => <td className="pl-3">{f.cuestionario?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-[17px]">{Math.round(f.cuestionario.nota)}</span>}</td> },
   ter: { texto: 'TER', orden: 'ter', celda: (f) => <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td> },
   srri: { texto: 'SRRI', orden: 'srri', celda: (f) => <td className="pl-3">{f.srri ?? <span className="text-suave">—</span>}</td> },
   patrimonio: { texto: 'Patrim.', orden: 'patrimonio', titulo: 'Patrimonio del fondo, en millones de euros',
@@ -192,6 +194,8 @@ export default function Screener() {
   const editados = pesos[tipoPesos]
   const totalPesos = BLOQUES.reduce((s, k) => s + (k === 'diversificacion' && !div ? 0 : editados[k]), 0)
   const pesoReal = (k: Bloque) => (k === 'diversificacion' && !div ? 0 : editados[k] / (totalPesos || 1))
+  // la nota de esta pantalla usa tus pesos y plazo; la de la ficha, la guardada el lunes con los pesos por defecto
+  const notaPropia = !monetarios && (plazo !== '' || GRUPOS_PESOS.some((t) => BLOQUES.some((k) => pesos[t][k] !== PESOS_TIPO_DEFECTO[t][k])))
   const elegido = puntuados.find((f) => f.isin === sel) ?? null
   const jornada = useMemo<Jornada>(() => ({
     puestos: puestos ?? new Map(), ultima: ultimaSemana((puestos ?? new Map()).values()), carteras: deCarteras, tinta: tintas(carteras.map((c) => c.id)),
@@ -263,24 +267,21 @@ export default function Screener() {
   ] as [unknown, string, () => void][]).filter(([v]) => v != null && v !== '' && v !== false)
   const quitarTodos = () => { setFiltros({}); setCarteraId(''); setExcluirSuyos(false); setMostrar(POR_PAGINA) }
 
-  // la franja: cifras del resultado de los filtros (medianas de lo que pasa)
+  // la línea de resultado: medianas de lo que pasa los filtros
   const mi = puntuados.filter((f) => f.myinvestor).length
-  const notas = puntuados.map((f) => f.nota)
-  const ters = puntuados.map((f) => f.ter)
-  const franja = monetarios ? [
-    { etiqueta: 'Pasan los filtros', valor: cifra(puntuados.length, 0), pie: datos ? `de ${cifra(datos.length, 0)} fondos` : '' },
-    { etiqueta: 'En MyInvestor', valor: cifra(mi, 0), pie: puntuados.length ? pct(mi / puntuados.length, 0, false) : '—' },
-    { etiqueta: 'Rinde ahora, 3 meses (mediana)', valor: pct(mediana(puntuados.map((f) => cifraDe(f, '3m|rentabilidad'))), 2),
-      pie: `mejor: ${pct(Math.max(...puntuados.map((f) => cifraDe(f, '3m|rentabilidad') ?? -Infinity)), 2)}` },
-    { etiqueta: 'Por encima del €STR (mediana)', valor: pct(mediana(puntuados.map((f) => cifraDe(f, '3m|diferencial_estr'))), 2), pie: 'en % anual, neto de gastos' },
-    { etiqueta: 'TER mediano', valor: ters.some((t) => t != null) ? `${cifra(mediana(ters))} %` : '—', pie: `mínimo ${cifra(Math.min(...ters.filter((t): t is number => t != null)))} %` },
-  ] : [
-    { etiqueta: 'Pasan los filtros', valor: cifra(puntuados.length, 0), pie: datos ? `de ${cifra(datos.length, 0)} fondos` : '' },
-    { etiqueta: 'En MyInvestor', valor: cifra(mi, 0), pie: puntuados.length ? pct(mi / puntuados.length, 0, false) : '—' },
-    { etiqueta: 'Nota mediana', valor: notas.some((n) => n != null) ? cifra(mediana(notas), 0) : '—', pie: notas.some((n) => n != null) ? `mejor: ${cifra(Math.max(...notas.filter((n): n is number => n != null)), 0)}` : '' },
-    { etiqueta: 'TER mediano', valor: ters.some((t) => t != null) ? `${cifra(mediana(ters))} %` : '—', pie: ters.some((t) => t != null) ? `mínimo ${cifra(Math.min(...ters.filter((t): t is number => t != null)))} %` : '' },
-    { etiqueta: '3 años, anual (mediana)', valor: pct(mediana(puntuados.map((f) => f.r3))), clase: tono(mediana(puntuados.map((f) => f.r3))), pie: 'de los que tienen 3 años' },
-  ]
+  const sobre = (xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
+    const v = xs.filter((x): x is number => x != null)
+    return v.length ? `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}` : ''
+  }
+  const resultado = datos ? [
+    `${cifra(puntuados.length, 0)} fondos de ${cifra(datos.length, 0)}`, `${cifra(mi, 0)} en MyInvestor`,
+    ...(monetarios ? [
+      sobre(puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
+      sobre(puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
+    ] : [sobre(puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
+    sobre(puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
+    ...(monetarios ? [] : [sobre(puntuados.map((f) => f.r3), (v) => pct(v), '3 años', null, ' mediana')]),
+  ].filter(Boolean).join(' · ') : ''
 
   const guardarPerfil = async () => {
     const nombre = nombrePerfil.trim()
@@ -300,7 +301,7 @@ export default function Screener() {
   const unir = (xs: unknown[]) => xs.filter(Boolean).join(' · ')
   const nombreCartera = carteras.find((c) => c.id === carteraId)?.nombre
   const mayorPeso = [...BLOQUES].sort((a, b) => pesoReal(b) - pesoReal(a))[0]
-  const desplegables: { k: Exclude<Panel, null>; t: string; v: string; puesto: boolean; no?: boolean }[] = [
+  const desplegables: { k: Panel; t: string; v: string; puesto: boolean; no?: boolean }[] = [
     { k: 'perfil', t: 'Perfil', v: perfiles.length ? `${perfiles.length} guardado${perfiles.length > 1 ? 's' : ''}` : 'ninguno', puesto: false },
     { k: 'liga', t: 'Categoría', v: unir([filtros.categoria, GESTIONES.find(([k]) => k === gestionVista)?.[2]]) || 'todas',
       puesto: !!(filtros.categoria || filtros.gestion) || modo !== 'juntos' },
@@ -313,8 +314,6 @@ export default function Screener() {
     { k: 'donde', t: 'Dónde', v: unir([filtros.soloMyinvestor && 'solo MyInvestor', filtros.divisa]) || 'todos', puesto: !!(filtros.soloMyinvestor || filtros.divisa) },
     { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? plazo.toUpperCase() : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
       puesto: !!plazo, no: monetarios },
-    { k: 'columnas', t: 'Columnas', v: monetarios ? 'fijas en monetarios' : columnas.join() === COLS_DEFECTO.join() ? 'por defecto' : 'a tu gusto',
-      puesto: columnas.join() !== COLS_DEFECTO.join(), no: monetarios },
   ]
   const abrir = (k: Panel) => setPanel(panel === k ? null : k)
 
@@ -490,8 +489,15 @@ export default function Screener() {
   const titulos: Record<Exclude<Panel, null>, string> = { perfil: 'Perfil', liga: 'Categoría', cartera: 'Frente a una cartera', coste: 'Coste y riesgo', metricas: 'Rangos de métricas', exposicion: 'Exposición', donde: 'Dónde', columnas: 'Columnas de la tabla', pesos: 'Pesos de la nota' }
   // un desplegable no bloquea: la tabla se recalcula con él abierto; se cierra con ✕, Esc o al pulsar fuera
   // función, no componente: definido aquí dentro se volvería a montar en cada cambio y los campos perderían el foco
+  // si el desplegable se sale por la derecha, se desplaza lo justo para entrar en la pantalla
+  const dentro = (el: HTMLElement | null) => {
+    if (!el) return
+    el.style.marginLeft = ''
+    const fuera = el.getBoundingClientRect().right - (innerWidth - 8)
+    if (fuera > 0) el.style.marginLeft = `${-fuera}px`
+  }
   const desplegable = (k: Exclude<Panel, null>, clase: string) => (
-    <div data-desplegable role="dialog" aria-label={titulos[k]} className={`aparece z-20 border border-texto bg-panel p-4 ${clase}`}>
+    <div data-desplegable role="dialog" aria-label={titulos[k]} ref={dentro} className={`aparece z-20 border border-texto bg-panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{titulos[k]}</h2>
         <button onClick={() => setPanel(null)} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
@@ -530,27 +536,34 @@ export default function Screener() {
         </div>
       )}
 
-      {!datos ? <p className="text-suave">Cargando el universo…</p>
-        : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>) : <Franja cifras={franja} />}
-
-      {/* Filtros y pesos: un botón por grupo con lo que tiene puesto; cada uno abre su desplegable. */}
-      <div role="toolbar" aria-label="Filtros y pesos" className="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
-        {desplegables.map((d, i) => (
-          <div key={d.k} data-desplegable className="relative min-w-0">
-            <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-              className={`flex min-h-8 w-full items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
-                : d.puesto ? 'border-acento/30 bg-acento/10 text-acento hover:border-acento' : 'border-borde bg-panel text-texto hover:border-suave'}`}>
-              <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 flex-1 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
-            </button>
-            {/* los de la derecha de la rejilla se abren hacia la izquierda, para no salirse de la pantalla */}
-            {panel === d.k && d.k !== 'pesos' && desplegable(d.k, `absolute top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)] ${i % 2 ? 'right-0' : 'left-0'} ${i % 3 === 2 ? 'lg:left-auto lg:right-0' : 'lg:right-auto lg:left-0'}`)}
+      {/* Filtros y nota: un botón por desplegable con lo que tiene puesto, en dos grupos con su rótulo. */}
+      <div role="toolbar" aria-label="Filtros y pesos" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {BARRA.map(([rotulo, ks]) => (
+          <div key={rotulo} role="group" aria-label={rotulo} className="flex flex-wrap items-center gap-1.5">
+            <span className="rotulo mr-0.5">{rotulo}</span>
+            {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
+              <div key={d.k} data-desplegable className="relative min-w-0">
+                <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
+                  className={`flex min-h-8 max-w-64 items-center gap-1.5 rounded-sm border px-2.5 text-[13px] disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+                    : d.puesto ? 'border-acento/30 bg-acento/10 text-acento hover:border-acento' : 'border-borde bg-panel text-texto hover:border-suave'}`}>
+                  <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-[10px]">▾</span>
+                </button>
+                {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'absolute left-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
+              </div>
+            ))}
           </div>
         ))}
       </div>
-      <div className="-mt-2 flex items-center justify-end gap-3 text-[12px] text-suave">
-        {activos.length > 0 && <button onClick={quitarTodos} className="hover:text-texto">Quitar filtros ({activos.length})</button>}
-        <Leyenda monetarios={monetarios} />
-      </div>
+      {activos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+          {activos.map(([, texto, quitar], i) => (
+            <button key={i} onClick={quitar} aria-label={`Quitar ${texto}`} className="rounded-sm border border-acento/30 bg-acento/10 px-2 py-0.5 text-acento hover:border-acento">
+              {texto} <span aria-hidden="true">✕</span>
+            </button>
+          ))}
+          <button onClick={quitarTodos} className="px-1 text-suave hover:text-texto">Quitar filtros</button>
+        </div>
+      )}
       {avisoDiv && <p role="status" className="text-[13px] text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
       {errorJornada && <p role="status" className="text-[13px] text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
@@ -559,27 +572,37 @@ export default function Screener() {
         {/* Pesos: encima de la ficha, para ver la tabla moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
         {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
         <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[13px]">
+            {!datos ? <p className="text-suave">Cargando el universo…</p>
+              : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>)
+              : <p role="status">{resultado}</p>}
+            <div className="flex items-center gap-3 text-[12px] text-suave">
+              <div data-desplegable className="relative">
+                <button onClick={() => abrir('columnas')} aria-expanded={panel === 'columnas'} disabled={monetarios} title={monetarios ? 'Columnas fijas en monetarios' : 'Elegir las columnas de la tabla'}
+                  className={`boton min-h-7 px-2 text-[12px] disabled:opacity-60 ${columnas.join() !== COLS_DEFECTO.join() ? 'text-acento' : ''}`}>Columnas ▾</button>
+                {panel === 'columnas' && desplegable('columnas', 'absolute right-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
+              </div>
+              <Leyenda monetarios={monetarios} />
+            </div>
+          </div>
           {listas.map(([titulo, filas]) => (
             <Tarjeta key={titulo} titulo={titulo ? `${titulo} · ${filas.length}` : undefined}>
               {monetarios
-                ? <TablaMonetarios filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} jornada={jornada} />
-                : <Tabla filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} pocos={pocos} plazo={plazo} jornada={jornada} cargandoJornada={puestos == null} columnas={columnas} />}
+                ? <TablaMonetarios filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} jornada={jornada} sinMI={!!filtros.soloMyinvestor} />
+                : <Tabla filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} pocos={pocos} plazo={plazo} jornada={jornada} cargandoJornada={puestos == null} columnas={columnas} sinMI={!!filtros.soloMyinvestor} notaPropia={notaPropia} />}
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-[13px]">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
             </Tarjeta>
           ))}
           <p className="text-[12px] text-suave">
-            {monetarios
-              ? 'Monetarios. Último mes, 2 y 3 meses: lo que ha ganado el fondo en ese tiempo, pasado a un año, para ver lo que rinde ahora (neto de gastos). «3 meses vs €STR»: puntos por encima del tipo del BCE. «12 meses»: lo que ha ganado de verdad en el último año. En clases de distribución el cupón no entra y la cifra sale baja. Debajo de cada cifra, su percentil en la categoría: azul el mejor cuarto, rojo el peor.'
-              : 'Al final, los fondos con menos de 3 años, sin nota. Sin gestión conocida, un fondo cuenta como activo. El desglose de la nota por bloques, en la ficha de la derecha.'}
-            {' '}El puesto sale de la nota guardada cada lunes con los pesos por defecto, no de los de esta pantalla: por eso puede no seguir el orden de la lista.
+            {monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los fondos con menos de 3 años, sin nota.'}
           </p>
         </div>
         {elegido && (
           <aside className="lg:sticky lg:top-16 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain">
             <TarjetaFondo f={elegido} todos={todos} plazo={plazo} colores={COLOR_BLOQUE} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
-              seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []}
+              seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
               elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
           </aside>
         )}
@@ -604,7 +627,7 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
       [<span className={`${marca} bg-aviso/15 text-aviso`}>de N</span>, 'Categoría con pocos fondos: percentiles poco fiables'],
     ] as [React.ReactNode, string][]),
     [<span className="text-texto">p75</span>, 'Percentil en la categoría (100 = mejor)'],
-    [<span className="text-aviso">★</span>, 'En seguimiento'],
+    [<span className="text-acento">★</span>, 'En seguimiento'],
   ]
   return (
     <>
@@ -650,7 +673,7 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
 
 type PropsTabla = {
   filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; seguir: (i: string) => void; conCategoria: boolean
-  orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada
+  orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
 }
 
 /** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
@@ -664,7 +687,7 @@ function Cabecera({ o, texto, titulo, orden, setOrden, clase = '' }: { o: Orden;
 }
 
 /** Nombre, etiquetas y categoría de un fondo en la lista. */
-function CeldaFondo({ f, conCategoria, extra, jornada }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada }) {
+function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada; sinMI: boolean }) {
   return (
     <td className="whitespace-normal py-2 pl-3 text-left">
       {jornada.carteras.get(f.isin)?.map((c) => (
@@ -672,7 +695,7 @@ function CeldaFondo({ f, conCategoria, extra, jornada }: { f: Puntuado; conCateg
           className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: jornada.tinta.get(c.id) }} />
       ))}
       <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.nombre}</a>
-      {f.myinvestor && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
+      {f.myinvestor && !sinMI && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
       {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-[11px] text-suave">{f.divisa}{cubierta(f.nombre) && ' cubierta'}</span>}
       {extra}
       {conCategoria && <span className="block text-[12px] text-suave">{f.categoria}</span>}
@@ -689,11 +712,11 @@ function Fila({ f, i, k, sel, setSel, seguidos, seguir, jornada, children }: { f
   return (
     <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
       className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-texto/60' : 'border-borde/70'} ${fondo} ${elegida ? 'outline-2 -outline-offset-2 outline-acento' : ''}`}>
-      <td className={`estrecha py-2 pl-3 text-left text-[17px] font-extrabold leading-none ${elegida ? 'text-acento' : ''}`}>{i ?? ''}</td>
+      <td className={`estrecha py-2 pl-3 text-left text-[12px] leading-none ${elegida ? 'text-acento' : 'text-suave'}`}>{i ?? ''}</td>
       {children}
       <td className="pl-2">
         <button onClick={(e) => { e.stopPropagation(); if (!seguidos.has(f.isin)) seguir(f.isin) }} aria-label={seguidos.has(f.isin) ? 'En seguimiento' : 'Añadir a seguimiento'}
-          className={`min-h-7 min-w-7 rounded-sm ${seguidos.has(f.isin) ? 'text-aviso' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
+          className={`min-h-7 min-w-7 rounded-sm ${seguidos.has(f.isin) ? 'text-acento' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
       </td>
     </tr>
   )
@@ -710,7 +733,7 @@ const ConPct = ({ v, p, texto, clase = '' }: { v: number | null; p: number | nul
 function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: string }) {
   if (!p) return <td className="pl-3 text-left text-suave">—</td>
   const v = viejo(p, ultima), m = movimiento(p)
-  const puesto = <><span className="text-[15px] font-bold">{p.puestos.at(-1)}.º</span><span className="text-[12px] text-suave">/{p.de}</span></>
+  const puesto = <><span className="text-[15px]">{p.puestos.at(-1)}.º</span><span className="text-[12px] text-suave">/{p.de}</span></>
   if (v) return (
     <td className="estrecha pl-3 text-left leading-tight text-suave">
       <s>{puesto}</s><span className="block text-[12px] text-baja">del {fechaCorta(v)}</span>
@@ -719,7 +742,7 @@ function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: string }) 
   return (
     <td className="estrecha pl-3 text-left leading-tight">
       {puesto}
-      <span className={`block text-[12px] font-bold ${m == null || m === 0 ? 'text-suave' : m > 0 ? 'text-sube' : 'text-baja'}`}>
+      <span className={`block text-[12px] font-medium ${m == null || m === 0 ? 'text-suave' : m > 0 ? 'text-sube' : 'text-baja'}`}>
         {m == null ? 'sin mes' : m > 0 ? `▲ ${m}` : m < 0 ? `▼ ${-m}` : '= igual'}
         <span className="sr-only">{m == null ? '' : m > 0 ? ' puestos ganados en un mes' : m < 0 ? ' puestos perdidos en un mes' : ' en un mes'}</span>
       </span>
@@ -731,12 +754,12 @@ function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: string }) 
 function MovilMovimiento({ p }: { p: Puestos | undefined }) {
   const m = p ? movimiento(p) : null
   if (!m) return null
-  return <span className={`estrecha ml-1.5 text-[13px] font-bold sm:hidden ${m > 0 ? 'text-sube' : 'text-baja'}`}>{m > 0 ? `▲${m}` : `▼${-m}`}</span>
+  return <span className={`estrecha ml-1.5 text-[13px] font-medium sm:hidden ${m > 0 ? 'text-sube' : 'text-baja'}`}>{m > 0 ? `▲${m}` : `▼${-m}`}</span>
 }
 
-function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[] }) {
+function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean }) {
   const cab = { orden, setOrden }
-  const cols = columnas.map((k) => COLS[k])
+  const cols = columnas.map((k) => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k]))
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[50rem] whitespace-nowrap text-right text-[13px] tabular">
@@ -746,14 +769,14 @@ function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setO
             <th className="pb-1.5 pl-3 text-left font-normal">Fondo</th>
             {cols.map((c, i) => c.orden
               ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} clase={c.izq ? 'text-left' : ''} {...cab} />
-              : <th key={i} className="pb-1.5 pl-3 text-left font-normal" title={c.titulo}>{c === COLS.puesto && cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
+              : <th key={i} className="pb-1.5 pl-3 text-left font-normal" title={c.titulo}>{c.texto === COLS.puesto.texto && cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
             <th className="relative w-8"><span className="sr-only">Seguir</span></th>
           </tr>
         </thead>
         <tbody>
           {filas.map((f, i) => (
             <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} extra={<>
+              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
                 {f.nota != null && <span className="estrecha ml-1.5 text-[15px] font-extrabold sm:hidden">· {Math.round(f.nota)}</span>}
                 <MovilMovimiento p={jornada.puestos.get(f.isin)} />
                 {f.solo3a && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
@@ -769,7 +792,7 @@ function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setO
 }
 
 /** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). */
-function TablaMonetarios({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setOrden, jornada }: PropsTabla) {
+function TablaMonetarios({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
   const cab = { orden, setOrden }
   const c = (f: Puntuado, k: string) => [cifraDe(f, k), percentilDe(f, k)] as const
   return (
@@ -800,7 +823,7 @@ function TablaMonetarios({ filas, sel, setSel, seguidos, seguir, conCategoria, o
             const [neg, pNeg] = c(f, '12m|meses_negativos')
             return (
               <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} />
+                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} />
                 {(['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const).map((k) => {
                   const [v, p] = c(f, k)
                   return <ConPct key={k} v={v} p={p} texto={pct(v, 2, false)} clase={k === '3m|rentabilidad' ? 'font-medium' : ''} />
