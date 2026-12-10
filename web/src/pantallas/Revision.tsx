@@ -44,11 +44,14 @@ function porFondo(d: Datos): Fondo[] {
   return [...m.values()].sort((a, b) => b.nuevas.length - a.nuevas.length || n(b) - n(a) || peso(b) - peso(a))
 }
 
+const AYUDA_NUEVA = 'Señal que la semana anterior no tenía (solo Nota baja y Empeora: el TER y las correlaciones no se guardan por semana). Salen también los fondos fuera de la banda de rebalanceo y las novedades (gestor, flujos, patrimonio).'
+
 /** Revisión semanal: los fondos de mis carteras con algo pendiente (señal, fuera de banda o novedad; las señales nuevas primero),
  *  por qué y sus mejores alternativas. */
 export default function Revision() {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState('')
+  const [seguidos, setSeguidos] = useState<Set<string>>(() => new Set())
   useEffect(() => { revisar().then(setDatos).catch((e: Error) => setError(e.message)) }, [])
 
   if (!datos) return error ? <Fallo>No se ha podido hacer la revisión: {error}</Fallo>
@@ -61,7 +64,7 @@ export default function Revision() {
   const semana = fondos.map((f) => f.nota?.fecha).filter(Boolean).sort().at(-1)
   const tinta = tintas(datos.carteras.map((c) => c.cartera.id))
   const valor = (clave: string) => datos.umbrales.find((u) => u.clave === clave)?.valor
-  const seguir = (isin: string) => q.seguir(isin).catch((e: Error) => setError(e.message))
+  const seguir = (isin: string) => q.seguir(isin).then(() => setSeguidos((x) => new Set(x).add(isin))).catch((e: Error) => setError(e.message))
 
   return (
     <div className="space-y-6">
@@ -76,11 +79,8 @@ export default function Revision() {
           {resueltos > 0 && <> · <Num className="text-sube">{resueltos}</Num> ya sin señal</>}
           <span className="text-suave"> · {fondos.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}</span>
         </p>
-        <p className="max-w-[75ch] text-[13px] text-suave">
-          Nota de la semana con los pesos por defecto, sin Diversificación; el percentil, en su categoría (azul el mejor cuarto, rojo el peor) y la flecha, lo que ha cambiado desde la semana anterior.
-          {' '}<Marca>Nueva</Marca> es una señal que la semana anterior no tenía; solo se comparan Nota baja y Empeora, porque el TER y las correlaciones no se guardan por semana.
-          {' '}También salen los fondos fuera de la banda de rebalanceo (si la cartera rebalancea por bandas) y las novedades de los fondos (gestor, flujos, patrimonio).
-          {' '}Alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}.
+        <p className="text-[13px] text-suave">
+          Nota con pesos por defecto, sin Diversificación · flecha: cambio desde la semana anterior · alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}
         </p>
       </div>
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
@@ -89,7 +89,7 @@ export default function Revision() {
 
       {marcados.length > 0 && (
         <ol className="border-b border-borde">
-          {marcados.map((f) => <Marcado key={f.fondo.isin} f={f} tinta={tinta} seguir={seguir} />)}
+          {marcados.map((f) => <Marcado key={f.fondo.isin} f={f} tinta={tinta} seguir={seguir} seguidos={seguidos} />)}
         </ol>
       )}
 
@@ -127,8 +127,8 @@ export default function Revision() {
 const Num = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
   <span className={`cifra text-[19px] leading-none ${className}`}>{children}</span>
 
-const Marca = ({ children }: { children: React.ReactNode }) =>
-  <span className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-bold tracking-[0.06em] text-aviso uppercase">{children}</span>
+const Marca = ({ children, titulo }: { children: React.ReactNode; titulo?: string }) =>
+  <span title={titulo} className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-bold tracking-[0.06em] text-aviso uppercase">{children}</span>
 
 function Carteras({ en, tinta }: { en: EnCartera[]; tinta: Map<number, string> }) {
   return (
@@ -161,10 +161,13 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
   )
 }
 
-function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; seguir: (isin: string) => void }) {
+function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, string>; seguir: (isin: string) => void; seguidos: Set<string> }) {
   const [todas, setTodas] = useState(false)
   const alts = todas ? f.alternativas : f.alternativas.slice(0, 1)
   const ter = f.fondo.ter == null ? null : Number(f.fondo.ter)
+  // diferencia con el fondo actual: más nota y menos TER son mejora
+  const color = (v: number) => (v > 0 ? 'text-sube' : v < 0 ? 'text-baja' : 'text-suave')
+  const signo = (v: number) => (v > 0 ? '+' : '')
   return (
     <li className="grid gap-x-10 gap-y-4 border-t border-borde py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="min-w-0 space-y-3">
@@ -184,7 +187,7 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
             <li key={`${s.titulo}${s.texto}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
               <span className="flex items-baseline gap-2">
                 <span className="estrecha text-[14px] font-bold tracking-[0.02em] text-aviso uppercase">{s.titulo}</span>
-                {s.nueva && <Marca>Nueva</Marca>}
+                {s.nueva && <Marca titulo={AYUDA_NUEVA}>Nueva</Marca>}
               </span>
               <span className="max-w-[70ch]">{s.texto}</span>
             </li>
@@ -205,7 +208,10 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
                     <span className="cifra shrink-0 text-[19px] leading-none">{Math.round(a.nota)}</span>
                   </div>
                   <p className="text-[13px] text-suave">
-                    TER {a.ter == null ? '—' : `${cifra(a.ter)} %`} · correlación {a.c == null ? '—' : cifra(a.c)} · {a.myinvestor ? <span className="text-sube">en MyInvestor</span> : 'no está en MyInvestor'}
+                    {f.nota && a.ter != null && ter != null
+                      ? <><span className={color(Math.round(a.nota - f.nota.nota))}>{signo(Math.round(a.nota - f.nota.nota))}{Math.round(a.nota - f.nota.nota)} de nota</span>
+                        {' · '}<span className={color(ter - a.ter)}>{signo(a.ter - ter)}{cifra(a.ter - ter)} pts de TER</span></>
+                      : <>TER {a.ter == null ? '—' : `${cifra(a.ter)} %`}</>} · correlación {a.c == null ? '—' : cifra(a.c)} · {a.myinvestor ? <span className="text-sube">en MyInvestor</span> : 'no está en MyInvestor'}
                   </p>
                   <p className="flex flex-wrap gap-x-4 text-[13px]">
                     {f.en.map(({ cartera }) => (
@@ -213,7 +219,9 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
                         probar en {f.en.length > 1 ? cartera.nombre : 'la cartera'}
                       </a>
                     ))}
-                    <button onClick={() => seguir(a.isin)} className="text-suave hover:text-acento">+ seguir</button>
+                    {seguidos.has(a.isin)
+                      ? <button disabled className="text-acento">★ siguiendo</button>
+                      : <button onClick={() => seguir(a.isin)} className="text-suave hover:text-acento">+ seguir</button>}
                   </p>
                 </li>
               ))}
