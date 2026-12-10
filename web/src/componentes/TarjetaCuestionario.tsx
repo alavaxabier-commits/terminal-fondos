@@ -3,7 +3,7 @@ import { dato, PREGUNTAS, respuesta, type Cuestionario, type Frente } from '../c
 import Tarjeta from './Tarjeta'
 
 const GRUPOS: [Frente, string][] = [['índice', 'Frente a su índice (puro, sin comisiones)'], ['categoría', 'Frente a su categoría'], ['fondo', 'El propio fondo']]
-const COLOR = { 'sí': 'text-sube', 'a medias': 'text-aviso', 'no': 'text-baja' } as const
+export const COLOR = { 'sí': 'text-sube', 'a medias': 'text-aviso', 'no': 'text-baja' } as const
 
 /** Las nueve preguntas de la nota 1–100: respuesta, la cifra que la contesta y los puntos que da. */
 export default function TarjetaCuestionario({ c, valor, percentil, patrimonio }: {

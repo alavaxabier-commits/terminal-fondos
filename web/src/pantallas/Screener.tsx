@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
-import { aPesosTipo, BLOQUES, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
+import { aPesosTipo, BLOQUES, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
 import { cifraDe, COLUMNAS, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
 import Percentil from '../componentes/Percentil'
 import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
 import Tarjeta from '../componentes/Tarjeta'
-import TarjetaFondo from '../componentes/TarjetaFondo'
+import TarjetaFondo, { type VistaFicha } from '../componentes/TarjetaFondo'
 import type { Senal } from '../calculo/senales'
 import { revisar } from '../datos/revision'
 import { useTeclasLista } from '../componentes/teclas'
@@ -36,7 +36,7 @@ const COLOR_BLOQUE: Record<Bloque, string> = {
 
 // Lo elegido se guarda en la pestaña (sessionStorage) para encontrarlo igual al volver de una ficha.
 const CLAVE = 'screener'
-type Guardado = { pesos: PesosTipo; tipoPesos: GrupoPesos; filtros: Filtros; modo: Modo; carteraId: number | ''; excluirSuyos: boolean; sel: string | null; mostrar: number; orden: Orden; plazo: Plazo | ''; y: number }
+type Guardado = { pesos: PesosTipo; tipoPesos: GrupoPesos; filtros: Filtros; modo: Modo; carteraId: number | ''; excluirSuyos: boolean; sel: string | null; abierta: boolean; vista: VistaFicha; mostrar: number; orden: Orden; plazo: Plazo | ''; y: number }
 const textoRango = (m: MetricaRango, x: Rango) => {
   const [, nombre, u] = METRICAS_RANGO.find(([k]) => k === m)!
   const n = (v: number) => cifra(v, m === 'sharpe' ? 2 : 1)
@@ -108,6 +108,9 @@ export default function Screener() {
   const [expo, setExpo] = useState<Record<string, ExpoFondo> | null>(null)
   const [avisoDiv, setAvisoDiv] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(g.sel ?? null)
+  // la ficha del elegido, abierta en la tabla bajo su fila; plazo del gráfico y origen de las alternativas, iguales para todos
+  const [abierta, setAbierta] = useState(g.abierta ?? false)
+  const [vista, setVista] = useState<VistaFicha>(g.vista ?? { rango: 3, alts: 'mi' })
   const [mostrar, setMostrar] = useState(g.mostrar ?? POR_PAGINA)
   const [orden, setOrden] = useState<Orden>(g.orden ?? 'nota')
   const [plazo, setPlazo] = useState<Plazo | ''>(g.plazo ?? '')
@@ -162,7 +165,7 @@ export default function Screener() {
       setAvisoDiv(q.avisoDiversificacion(d.base, isins))
     }).catch(falla)
   }, [carteraId])
-  useEffect(() => escribir({ pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, mostrar, orden, plazo }), [pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, mostrar, orden, plazo])
+  useEffect(() => escribir({ pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, abierta, vista, mostrar, orden, plazo }), [pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, abierta, vista, mostrar, orden, plazo])
   useEffect(() => { if (filtros.gestion === 'indexada') setTipoPesos('indexados'); else if (filtros.tipo) setTipoPesos(filtros.tipo) }, [filtros.tipo, filtros.gestion])
   // reglas de exposición: filas del panel; las que tienen mínimo o máximo filtran y salen en la barra y en las etiquetas
   const reglasExpo = Object.entries(filtros.exposicion ?? {}).filter((e): e is [string, RangoExpo] => e[1] != null)
@@ -238,11 +241,21 @@ export default function Screener() {
   const primera = visibles[0]?.isin
   const sigue = visibles.some((f) => f.isin === sel)
   useEffect(() => { if (primera && !sigue) setSel(primera) }, [primera, sigue])
+  // pulsar una fila la elige y abre su ficha; pulsar la abierta la cierra
+  const pulsar = (i: string) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }
   useTeclasLista(visibles.map((f) => f.isin), sel, setSel, {
     Enter: (i) => { location.hash = `#/fondo/${i}` },
+    Escape: () => { if (!panel) setAbierta(false) }, // con un desplegable abierto, Esc cierra solo el desplegable
     s: (i) => { if (!seguidos.has(i)) seguirFondo(i) },
     b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
   })
+
+  const ficha = elegido && abierta ? (
+    <TarjetaFondo f={elegido} todos={todos} plazo={plazo} colores={COLOR_BLOQUE} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
+      seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
+      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista}
+      elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
+  ) : null
 
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
@@ -568,8 +581,8 @@ export default function Screener() {
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
       {errorJornada && <p role="status" className="text-[13px] text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
 
-      <div className="relative grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_23rem]">
-        {/* Pesos: encima de la ficha, para ver la tabla moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
+      <div className="relative">
+        {/* Pesos: a la derecha, encima de la tabla, para ver la nota moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
         {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[13px]">
@@ -588,8 +601,8 @@ export default function Screener() {
           {listas.map(([titulo, filas]) => (
             <Tarjeta key={titulo} titulo={titulo ? `${titulo} · ${filas.length}` : undefined}>
               {monetarios
-                ? <TablaMonetarios filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} jornada={jornada} sinMI={!!filtros.soloMyinvestor} />
-                : <Tabla filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} pocos={pocos} plazo={plazo} jornada={jornada} cargandoJornada={puestos == null} columnas={columnas} sinMI={!!filtros.soloMyinvestor} notaPropia={notaPropia} />}
+                ? <TablaMonetarios filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} abrir={pulsar} ficha={ficha} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} jornada={jornada} sinMI={!!filtros.soloMyinvestor} />
+                : <Tabla filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} abrir={pulsar} ficha={ficha} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} pocos={pocos} plazo={plazo} jornada={jornada} cargandoJornada={puestos == null} columnas={columnas} sinMI={!!filtros.soloMyinvestor} notaPropia={notaPropia} />}
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-[13px]">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
@@ -599,13 +612,6 @@ export default function Screener() {
             {monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los fondos con menos de 3 años, sin nota.'}
           </p>
         </div>
-        {elegido && (
-          <aside className="lg:sticky lg:top-16 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain">
-            <TarjetaFondo f={elegido} todos={todos} plazo={plazo} colores={COLOR_BLOQUE} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
-              seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
-              elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
-          </aside>
-        )}
       </div>
     </div>
   )
@@ -674,6 +680,7 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
 type PropsTabla = {
   filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; seguir: (i: string) => void; conCategoria: boolean
   orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
+  abrir: (i: string) => void; ficha: React.ReactNode // al pulsar una fila; la ficha abierta del elegido (o null)
 }
 
 /** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
@@ -703,14 +710,17 @@ function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; c
   )
 }
 
-/** Fila de la clasificación: tinte azul claro si es tuyo, contorno azul si está elegida, filete fuerte cada cinco filas. */
-function Fila({ f, i, k, sel, setSel, seguidos, seguir, jornada, children }: { f: Puntuado; i: number | null; k: number; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; seguir: (i: string) => void; jornada: Jornada; children: React.ReactNode }) {
+/** Fila de la clasificación: tinte azul claro si es tuyo, contorno azul si está elegida, filete fuerte cada cinco filas.
+ *  Si está elegida y con la ficha abierta, la ficha va debajo, a todo lo ancho (`columnas`), con el mismo contorno. */
+function Fila({ f, i, k, sel, setSel, abrir, ficha, columnas, seguidos, seguir, jornada, children }: { f: Puntuado; i: number | null; k: number; sel: string | null; setSel: (i: string) => void; abrir: (i: string) => void; ficha: React.ReactNode; columnas: number; seguidos: Set<string>; seguir: (i: string) => void; jornada: Jornada; children: React.ReactNode }) {
   const elegida = sel === f.isin
   const tuyo = jornada.carteras.has(f.isin)
   // lo tuyo sigue en azul claro aunque esté elegido; la selección se marca con el contorno azul
   const fondo = tuyo ? 'bg-tuyo' : elegida ? 'bg-acento/15' : 'hover:bg-borde/30'
+  const abierta = elegida && ficha != null
   return (
-    <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
+    <>
+    <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
       className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-regla/60' : 'border-borde/70'} ${fondo} ${elegida ? 'outline-2 -outline-offset-2 outline-acento' : ''}`}>
       <td className={`estrecha py-2 pl-3 text-left text-[12px] leading-none ${elegida ? 'text-acento' : 'text-suave'}`}>{i ?? ''}</td>
       {children}
@@ -719,6 +729,12 @@ function Fila({ f, i, k, sel, setSel, seguidos, seguir, jornada, children }: { f
           className={`min-h-7 min-w-7 rounded-sm ${seguidos.has(f.isin) ? 'text-acento' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
       </td>
     </tr>
+    {abierta && (
+      <tr>
+        <td colSpan={columnas} className="p-0 shadow-[inset_2px_0_0_var(--color-acento),inset_-2px_0_0_var(--color-acento),inset_0_-2px_0_var(--color-acento)]">{ficha}</td>
+      </tr>
+    )}
+    </>
   )
 }
 
@@ -757,7 +773,7 @@ function MovilMovimiento({ p }: { p: Puestos | undefined }) {
   return <span className={`estrecha ml-1.5 text-[13px] font-medium sm:hidden ${m > 0 ? 'text-sube' : 'text-baja'}`}>{m > 0 ? `▲${m}` : `▼${-m}`}</span>
 }
 
-function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean }) {
+function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean }) {
   const cab = { orden, setOrden }
   const cols = columnas.map((k) => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k]))
   return (
@@ -775,7 +791,7 @@ function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setO
         </thead>
         <tbody>
           {filas.map((f, i) => (
-            <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguir} jornada={jornada}>
+            <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} columnas={cols.length + 3} seguidos={seguidos} seguir={seguir} jornada={jornada}>
               <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
                 {f.nota != null && <span className="estrecha ml-1.5 text-[15px] font-extrabold sm:hidden">· {Math.round(f.nota)}</span>}
                 <MovilMovimiento p={jornada.puestos.get(f.isin)} />
@@ -792,7 +808,7 @@ function Tabla({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setO
 }
 
 /** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). */
-function TablaMonetarios({ filas, sel, setSel, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
+function TablaMonetarios({ filas, sel, setSel, abrir, ficha, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
   const cab = { orden, setOrden }
   const c = (f: Puntuado, k: string) => [cifraDe(f, k), percentilDe(f, k)] as const
   return (
@@ -822,7 +838,7 @@ function TablaMonetarios({ filas, sel, setSel, seguidos, seguir, conCategoria, o
             const [dif, pDif] = c(f, '3m|diferencial_estr')
             const [neg, pNeg] = c(f, '12m|meses_negativos')
             return (
-              <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} seguidos={seguidos} seguir={seguir} jornada={jornada}>
+              <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} columnas={10} seguidos={seguidos} seguir={seguir} jornada={jornada}>
                 <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} />
                 {(['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const).map((k) => {
                   const [v, p] = c(f, k)
