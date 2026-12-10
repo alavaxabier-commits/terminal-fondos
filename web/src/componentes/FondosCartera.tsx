@@ -44,7 +44,7 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
     <section aria-labelledby="t-conjunto">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
-        <span className="text-[12px] text-suave">{antes ? 'con los pesos nuevos, frente a la cartera guardada' : 'también en el Resumen, bajo el gráfico'}</span>
+        {antes && <span className="text-[12px] text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
       </div>
       <div aria-live="polite" className="grid grid-cols-2 border-y border-borde lg:grid-cols-5">
         {celdas.map(([et, v, pie], i) => (
@@ -82,11 +82,11 @@ export function TablaPapel({ filas, calc, coste, editar }: {
             <tr className="rotulo">
               <th className="pb-1.5 text-left font-normal">Fondo</th>
               <th className={th}>Peso</th>
-              <th className={th} title="Peso tras moverse los precios desde el último rebalanceo">Hoy</th>
-              <th className={`${th} text-acento`}>Riesgo que pone</th>
+              <th className={th} title={`Peso tras moverse los precios desde el último rebalanceo${calc?.ultimoRebalanceo ? ` (${calc.ultimoRebalanceo.split('-').reverse().join('/')})` : ''}`}>Hoy</th>
+              <th className={`${th} text-acento`} title="Parte de la volatilidad de la cartera a 3 años que pone cada fondo">Riesgo que pone</th>
               <th className={th} title="Puntos de rentabilidad acumulada a 3 años que pone (suman la de la cartera)">Aporta 3a</th>
-              <th className={th}>Coste que pone</th>
-              <th className={th} title="Correlación media con los demás fondos, ponderada por su peso">Se parece al resto</th>
+              <th className={th} title="Parte del gasto anual de la cartera que pone cada fondo">Coste que pone</th>
+              <th className={th} title="Correlación media con los demás fondos, ponderada por su peso; cerca de 0, diversifica">Se parece al resto</th>
               {editar && <th />}
             </tr>
           </thead>
@@ -138,11 +138,6 @@ export function TablaPapel({ filas, calc, coste, editar }: {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-suave">
-        Hoy: peso tras moverse los precios desde el último rebalanceo{calc?.ultimoRebalanceo ? ` (${calc.ultimoRebalanceo.split('-').reverse().join('/')})` : ''}.
-        Riesgo: parte de la volatilidad de la cartera a 3 años que pone cada fondo. Aporta: puntos de rentabilidad acumulada a 3 años (suman la de la cartera).
-        Coste: parte del gasto anual. Se parece al resto: correlación media con los demás fondos, ponderada por su peso; cerca de 0, diversifica.
-      </p>
     </Tarjeta>
   )
 }

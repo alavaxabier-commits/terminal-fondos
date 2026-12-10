@@ -10,8 +10,9 @@ const BANDAS = CRISIS.map(([, , d, h]) => [d, h] as [string, string])
 
 /** Caída desde el máximo anterior de cada línea (la primera, rellena), con las crisis sombreadas. Arriba, la caída de hoy
  *  (lectura del gráfico) y la peor caída y su recuperación, que vienen de las métricas (`ventana`: '10a'…), como en el resto de la web. */
-export default function Caidas({ lineas, peor, recupera, ventana }: {
-  lineas: { nombre: string; serie: Punto[]; color: string }[]; peor: number | null | undefined; recupera: number | null | undefined; ventana: string | undefined }) {
+export default function Caidas({ lineas, peor, recupera, ventana, pie }: {
+  lineas: { nombre: string; serie: Punto[]; color: string }[]; peor: number | null | undefined; recupera: number | null | undefined; ventana: string | undefined
+  pie?: React.ReactNode }) {
   const series = useMemo(() => lineas.map((l, i) => ({ ...l, serie: caidas(l.serie), relleno: i === 0 })), [lineas])
   if (!series[0]?.serie.length) return null
   const hoy = (i: number) => series[i]?.serie.at(-1)!.valor / 100
@@ -33,6 +34,7 @@ export default function Caidas({ lineas, peor, recupera, ventana }: {
       </dl>
       <Grafico lineas={series} alto="h-56 sm:h-72" bandas={BANDAS} />
       <p className="mt-1 text-[11px] text-suave">Sombreadas, las crisis: {CRISIS.map(([, n]) => n.toLowerCase()).join(', ')}.</p>
+      {pie}
     </Tarjeta>
   )
 }

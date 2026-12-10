@@ -12,8 +12,8 @@ const euros = (v: number) => `${cifra(v, 0)} €`
 const control = 'w-24 rounded-md border border-borde bg-panel px-2 py-1 text-right text-texto outline-none focus:border-acento'
 
 /** Campo de euros o %: vacío o no numérico cuenta como 0. */
-const Numero = ({ etiqueta, valor, cambiar }: { etiqueta: string; valor: number; cambiar: (v: number) => void }) => (
-  <label className="flex items-center gap-2 text-[13px]">
+const Numero = ({ etiqueta, valor, cambiar, ayuda }: { etiqueta: string; valor: number; cambiar: (v: number) => void; ayuda?: string }) => (
+  <label className="flex items-center gap-2 text-[13px]" title={ayuda}>
     <span>{etiqueta}</span>
     <input type="number" min={0} inputMode="decimal" value={valor} onChange={(e) => cambiar(Math.max(0, Number(e.target.value) || 0))} className={control} />
   </label>
@@ -46,14 +46,14 @@ export default function MonteCarlo({ sim }: { sim: Punto[] }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Numero etiqueta="Inicial (€)" valor={inicial} cambiar={setInicial} />
-          <Numero etiqueta="Aportación (€)" valor={aporte} cambiar={setAporte} />
+          <Numero etiqueta="Aportación (€)" valor={aporte} cambiar={setAporte} ayuda="Cada aportación entra al empezar su mes" />
           <label className="flex items-center gap-2 text-[13px]">
             <span>cada</span>
             <select value={cada} onChange={(e) => setCada(+e.target.value)} className="rounded-md border border-borde bg-panel px-2 py-1 text-texto outline-none focus:border-acento">
               {CADA.map(([n, t]) => <option key={n} value={n}>{t}</option>)}
             </select>
           </label>
-          <Numero etiqueta="Sube al año (%)" valor={subida} cambiar={setSubida} />
+          <Numero etiqueta="Sube al año (%)" valor={subida} cambiar={setSubida} ayuda="Aumenta la aportación cada 12 meses (p. ej. con la inflación)" />
         </div>
         <div role="group" aria-label="Horizonte de la simulación" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
           {HORIZONTES.map((n) => (
@@ -71,7 +71,7 @@ export default function MonteCarlo({ sim }: { sim: Punto[] }) {
       <Grafico lineas={lineas} alto="h-64 sm:h-80" />
       <p className="text-[11px] text-suave">
         2.000 futuros en euros, hechos con tramos de 12 meses seguidos de la cartera simulada ({cifra(rends.length, 0)} meses, con su rebalanceo),
-        elegidos al azar. Entre P25 y P75 cae la mitad de los futuros; entre P5 y P95, nueve de cada diez. Cada aportación entra al empezar su mes; la subida anual la aumenta cada 12 meses. Supone que el futuro se parece a esa historia.
+        elegidos al azar. Entre P25 y P75 cae la mitad de los futuros; entre P5 y P95, nueve de cada diez. Supone que el futuro se parece a esa historia.
       </p>
     </div>
   )

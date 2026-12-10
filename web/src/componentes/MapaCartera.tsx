@@ -81,7 +81,7 @@ export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fo
             <span>Mejor · peor que la ref.</span>
             {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-acento">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
           </div>
-          <p className="mt-3 text-[12px] text-suave">Cartera simulada con su rebalanceo desde el {fecha(calc.desde)} hasta el {fecha(calc.hasta)}; la referencia es la elegida en la cabecera (por defecto, la de cada fondo combinada con sus pesos).</p>
+          <p className="mt-3 text-[12px] text-suave">Simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}; referencia: la elegida en la cabecera.</p>
         </div>
         <Detalle refPanel={panel} clave={sel} calc={calc} fondos={fondos} />
       </div>
