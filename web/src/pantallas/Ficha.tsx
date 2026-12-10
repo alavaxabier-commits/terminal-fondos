@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cifra, colorPercentil, fecha, fondoPercentil, hoy, pct } from '../calculo/formato'
+import { cifra, colorPercentil, fecha, fondoPercentil, hoy, millones, pct } from '../calculo/formato'
 import Percentil from '../componentes/Percentil'
 import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
 import { AnoAno } from '../componentes/EstadisticasCartera'
@@ -7,7 +7,7 @@ import type { Composicion } from '../calculo/exposicion'
 import { bloques, grupoPesos, PESOS_TIPO_DEFECTO } from '../calculo/nota'
 import { evolucion, type NotaSemanal } from '../calculo/senales'
 import { cubierta } from '../calculo/screener'
-import { base100, combinar, haceAnos, inicioComun, sinGastos, variacion, type Punto } from '../calculo/series'
+import { base100, combinar, haceAnos, inicioComun, sinGastos, type Punto } from '../calculo/series'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
@@ -143,15 +143,13 @@ export const GRUPOS: [string, string, [string, string][]][] = [
   ]],
 ]
 
-/** Tarjeta «Frente a su categoría» del resumen: cifra y percentil. */
+/** Tarjeta «Frente a su categoría» del resumen: cifra y percentil (la rentabilidad a 3 años y el TER ya van en la franja). */
 const FRENTE: [string, string, (v: number) => string][] = [
   ['Rentabilidad 1 año', '1a|rentabilidad', (v) => pct(v)],
-  ['Rentabilidad 3 años, anual', '3a|rentabilidad', (v) => pct(v)],
   ['Rentabilidad 5 años, anual', '5a|rentabilidad', (v) => pct(v)],
   ['Volatilidad 3 años', '3a|volatilidad', (v) => pct(v, 1, false)],
   ['Máxima caída 3 años', '3a|max_caida', (v) => pct(v)],
   ['Sharpe 3 años', '3a|sharpe', (v) => cifra(v)],
-  ['Gastos (TER)', 'hoy|ter', (v) => `${cifra(v)} %`],
   ['Alfa 3 años', '3a|alfa', (v) => pct(v)],
   ['Diferencia con el índice 3 años', '3a|diferencia_seguimiento', (v) => pct(v)],
   ['Consistencia', 'hist|consistencia', (v) => `${cifra(v, 0)} %`],
@@ -222,11 +220,16 @@ export default function Ficha({ isin }: { isin: string }) {
   const enBandeja = bandeja.some((x) => x.isin === f.isin)
   const llena = !enBandeja && bandeja.length >= MAX_BANDEJA
   const ultimo = datos.serie.at(-1)
-  const dia = datos.serie.length > 1 ? variacion(datos.serie, datos.serie.at(-2)!.fecha) : null
+  // rentabilidad del periodo del gráfico: último valor en base 100 − 100 (fondo y referencia)
+  const rendPeriodo = (i: number) => { const v = lineas[i]?.serie.at(-1)?.valor; return v == null ? null : v / 100 - 1 }
+  const rendFondo = rendPeriodo(0), rendRef = rendPeriodo(1)
+  const desdeHist = f.fecha_lanzamiento ?? datos.serie[0]?.fecha
+  const anosHist = desdeHist ? Math.floor((Date.now() - Date.parse(desdeHist)) / (365.25 * 864e5)) : null
+  const cuest = leerCuestionario(new Map(datos.metricas.filter((x) => x.ventana === 'cuestionario').map((x) => [`cuestionario|${x.nombre}`, Number(x.valor)])))
   const ytd = m.get('ytd|rentabilidad')?.valor ?? null
   const tono = (v: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
   const ultimosAnos = [...anos].reverse().slice(-10) // los 10 últimos años naturales, del más antiguo al más reciente
-  const pieP = (p: number | null | undefined, conCuartil = false) => (p == null ? 'sin percentil' : <span className={colorPercentil(p)}>p{Math.round(p)}{conCuartil && ` · cuartil ${cuartil(p)}`}</span>)
+  const pieP = (p: number | null | undefined) => (p == null ? 'sin percentil' : <Percentil p={p} className="text-[12px]" />)
 
   return (
     <article className="space-y-4">
@@ -237,6 +240,9 @@ export default function Ficha({ isin }: { isin: string }) {
             <Pastilla>{f.categoria ?? 'sin categoría'}</Pastilla>
             <Pastilla className="font-mono">{f.isin}</Pastilla>
             <Pastilla>{f.divisa}{cubierta(f.nombre) && ' cubierta'}</Pastilla>
+            {textoRef && <Pastilla>Ref.: {textoRef}</Pastilla>}
+            {anosHist != null && <Pastilla>{anosHist < 1 ? 'menos de 1 año' : `${anosHist} años`} de historia</Pastilla>}
+            {f.patrimonio_meur != null && <Pastilla>{millones(Number(f.patrimonio_meur))}</Pastilla>}
             {f.gestion && <Pastilla>{f.gestion === 'indexada' ? 'Indexado' : 'Gestión activa'}</Pastilla>}
             {f.distribucion != null && <Pastilla>{f.distribucion ? 'Reparte dividendos' : 'Acumulación'}</Pastilla>}
             {datos.myinvestor.has(f.isin) && <Pastilla className="bg-transparent! border border-acento/60 text-acento">En MyInvestor</Pastilla>}
@@ -253,13 +259,13 @@ export default function Ficha({ isin }: { isin: string }) {
         </div>
       </header>
       <Franja cifras={[
-        { etiqueta: 'Nota', valor: e ? String(Math.round(e.nota)) : '—', pie: e ? <>
-          {e.percentil != null && <>p{Math.round(e.percentil)}</>}
-          {e.periodo != null && <span className={e.periodo >= 0 ? 'text-sube' : 'text-baja'}> · {e.periodo >= 0 ? '+' : ''}{cifra(e.periodo, 0)} en 12 meses</span>}
-        </> : 'fuera del universo o < 3 años' },
-        { etiqueta: 'Este año', valor: ytd == null ? '—' : pct(ytd), clase: ytd == null ? '' : tono(ytd), pie: pieP(m.get('ytd|rentabilidad')?.percentil, true) },
-        ...([['3 años, anual', '3a|rentabilidad', (v: number) => pct(v), true], ['Volatilidad 3 años', '3a|volatilidad', (v: number) => pct(v, 1, false), false],
-          ['Gastos (TER)', 'hoy|ter', (v: number) => `${cifra(v)} %`, false]] as const).map(([et, k, fmt, color]) => {
+        { etiqueta: 'Nota', valor: e ? String(Math.round(e.nota)) : '—', pie: e ? <span title={`Nota de la semana del ${fecha(e.fecha)}`}>
+          {e.percentil != null && <Percentil p={e.percentil} className="text-[12px]" />}
+          {e.semana != null && <span className={e.semana >= 0 ? 'text-sube' : 'text-baja'}> · {e.semana >= 0 ? '+' : ''}{cifra(e.semana, 0)} en la semana</span>}
+        </span> : 'fuera del universo o < 3 años' },
+        { etiqueta: 'Cuestionario', valor: cuest ? String(Math.round(cuest.nota)) : '—', pie: cuest ? 'de 100' : 'sin nota' },
+        { etiqueta: 'Este año', valor: ytd == null ? '—' : pct(ytd), clase: ytd == null ? '' : tono(ytd), pie: pieP(m.get('ytd|rentabilidad')?.percentil) },
+        ...([['3 años, anual', '3a|rentabilidad', (v: number) => pct(v), true], ['Gastos (TER)', 'hoy|ter', (v: number) => `${cifra(v)} %`, false]] as const).map(([et, k, fmt, color]) => {
           const x = m.get(k)
           return { etiqueta: et, valor: x ? fmt(x.valor) : '—', clase: color && x ? tono(x.valor) : '', pie: pieP(x?.percentil) }
         }),
@@ -273,7 +279,6 @@ export default function Ficha({ isin }: { isin: string }) {
       )}
       <p className="text-[13px] text-suave">
         {datos.carteras.length ? <>En {datos.carteras.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="text-texto hover:text-acento">{c.nombre}</a> ({cifra(c.peso, 0)} %)</span>)}</> : 'No está en ninguna cartera.'}
-        {e && <> · nota de la semana del {fecha(e.fecha)}</>}
       </p>
 
       <div role="tablist" aria-label="Secciones de la ficha" className="flex items-end gap-0.5 overflow-x-auto border-b-2 border-texto">
@@ -295,16 +300,18 @@ export default function Ficha({ isin }: { isin: string }) {
                   <span className="text-[12px] text-suave">cambios de gestor y movimientos fuertes de patrimonio</span></div>
                 <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="text-acento hover:underline">{n.tipo === 'gestor' ? 'ver gestión ›' : 'ver patrimonio ›'}</button>} />
               </section>
-            ) : <p className="text-[12px] text-suave">Sin novedades en 12 meses: ningún cambio de gestor ni movimiento fuerte de patrimonio (se registran desde noviembre de 2026).</p>}
-            {/* Arriba, lo que más se mira: el valor en el tiempo y, a su lado, cómo queda frente a su categoría. */}
+            ) : null}
+            {/* Arriba, lo que más se mira: lo que ha rendido y, a su lado, cómo queda frente a su categoría. */}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
               <Tarjeta>
                 <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span className="cifra text-5xl">{ultimo ? `${cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} €` : '—'}</span>
-                    {dia != null && <span className={`rounded-sm px-2 text-[12px] tabular ${tono(dia)} ${dia >= 0 ? 'bg-sube/10' : 'bg-baja/10'}`}>{pct(dia, 2)} último día</span>}
-                    {ytd != null && <span className={`rounded-sm px-2 text-[12px] tabular ${tono(ytd)} ${ytd >= 0 ? 'bg-sube/10' : 'bg-baja/10'}`}>{pct(ytd)} este año</span>}
-                    {ultimo && <span className="text-[12px] text-suave">valor en euros del {fecha(ultimo.fecha)}</span>}
+                  <div>
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className={`cifra text-5xl ${tono(rendFondo)}`}>{pct(rendFondo)}</span>
+                      <span className="text-[14px] text-suave">en {rango === 1 ? '1 año' : `${rango} años`}
+                        {rendRef != null && <> · {lineas[1].nombre} <span className="tabular">{pct(rendRef)}</span></>}</span>
+                    </div>
+                    {ultimo && <p className="text-[12px] text-suave">Valor liquidativo {cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} € · {fecha(ultimo.fecha)}</p>}
                   </div>
                   <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
                     {RANGOS.map(([etiqueta, n]) => (
@@ -314,7 +321,7 @@ export default function Ficha({ isin }: { isin: string }) {
                   </div>
                 </div>
                 {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados de este fondo.</p>}
-                <p className="text-[11px] text-suave">Base 100 en euros, frente a {textoRef ?? 'su referencia'}.{ref.metodo === 'media_categoria' && ' La media de la categoría se usa en las métricas; no se dibuja.'}</p>
+                {ref.metodo === 'media_categoria' && <p className="text-[11px] text-suave">La media de la categoría se usa en las métricas; no se dibuja.</p>}
               </Tarjeta>
               <Tarjeta titulo="Frente a su categoría" extra={<span className="text-[12px] text-suave">percentil · 100 es el mejor</span>}>
                 <dl className="divide-y divide-borde text-[13px]">
@@ -331,52 +338,38 @@ export default function Ficha({ isin }: { isin: string }) {
                 </dl>
               </Tarjeta>
             </div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+              <Tarjeta titulo={`Por qué la nota${b?.solo3a ? ' · con métricas a 3 años' : ''}`}>
+                {b && e ? <TablaNota bloques={b.bloques} pesos={PESOS_TIPO_DEFECTO[grupoPesos(f.categoria, f.gestion === 'indexada')]} nota={e.nota} /> : <p className="text-suave">—</p>}
+                <p className="mt-2 text-[11px] text-suave">Pesos por defecto de su tipo de activo (o de indexados), sin Diversificación. Bloques con las métricas de hoy.</p>
+              </Tarjeta>
+              <TarjetaCuestionario c={cuest} valor={(k) => m.get(k)?.valor} percentil={(k) => m.get(k)?.percentil} patrimonio={f.patrimonio_meur} />
+            </div>
+            <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
+                referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
+          </>
+        )}
+
+        {pestana === 'métricas' && (
+          <>
             {movilesFicha.length > 0 && (
               <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
                 <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesFicha} /></Tarjeta>
                 <Caidas lineas={movilesFicha} peor={m.get(`${plazoCaida}|max_caida`)?.valor} recupera={recup} ventana={plazoCaida} />
               </div>
             )}
-              <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
-                referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
-            <TarjetaCuestionario c={leerCuestionario(new Map(datos.metricas.filter((x) => x.ventana === 'cuestionario').map((x) => [`cuestionario|${x.nombre}`, Number(x.valor)])))}
-              valor={(k) => m.get(k)?.valor} percentil={(k) => m.get(k)?.percentil} patrimonio={f.patrimonio_meur} />
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-              <Tarjeta titulo={`Por qué la nota${b?.solo3a ? ' · con métricas a 3 años' : ''}`}>
-                {b && e ? <TablaNota bloques={b.bloques} pesos={PESOS_TIPO_DEFECTO[grupoPesos(f.categoria, f.gestion === 'indexada')]} nota={e.nota} /> : <p className="text-suave">—</p>}
-                <p className="mt-2 text-[11px] text-suave">Pesos por defecto de su tipo de activo (o de indexados), sin Diversificación (la nota de las señales). Bloques con las métricas de hoy.</p>
-              </Tarjeta>
+            {datos.notas.length > 1 && (
               <Tarjeta titulo="Nota por semana">
-                {datos.notas.length > 1 ? <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: 'acento' }]} alto="h-56" />
-                  : <p className="text-suave">—</p>}
+                <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: 'acento' }]} alto="h-56" />
               </Tarjeta>
-            </div>
-          </>
-        )}
-
-        {pestana === 'métricas' && (
-          <>
-            <section className="grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-lg border border-borde bg-borde sm:grid-cols-3">
-              {([
-                ['Este año', 'ytd|rentabilidad', (v: number) => pct(v), 'Desde el 31 de diciembre.'],
-                ['Consistencia', 'hist|consistencia', (v: number) => `${cifra(v, 0)} %`, 'Periodos de 3 años (uno por semana) en que bate a su referencia.'],
-              ] as const).map(([k, clave, fmt, ayuda]) => {
-                const x = m.get(clave)
-                return (
-                  <div key={k} className="flex flex-col gap-1 bg-panel px-4 py-3">
-                    <span className="text-[12px] text-suave">{k}</span>
-                    <span className="cifra text-3xl tabular">{x ? fmt(x.valor) : '—'}</span>
-                    {x?.percentil != null && <Percentil p={x.percentil} barra />}
-                    <span className="text-[11px] text-suave">{ayuda}</span>
-                  </div>
-                )
-              })}
-              <div className="flex flex-col gap-1 bg-panel px-4 py-3">
-                <span className="text-[12px] text-suave">Recuperación de la peor caída</span>
-                <span className="cifra text-3xl tabular">{recup == null ? '—' : recup < 0 ? 'sin recuperar' : `${cifra(recup, 0)} semanas`}</span>
-                <span className="mt-auto text-[11px] text-suave">Desde el máximo hasta volver a él, en la peor caída de 10 años.</span>
-              </div>
-            </section>
+            )}
+            {m.has('hist|consistencia') && (
+              <section className="flex flex-col gap-1 border border-borde bg-panel px-4 py-3 sm:max-w-xs">
+                <span className="text-[12px] text-suave" title="Periodos de 3 años (uno por semana) en que bate a su referencia.">Consistencia</span>
+                <span className="cifra text-3xl tabular">{cifra(m.get('hist|consistencia')!.valor, 0)} %</span>
+                <Percentil p={m.get('hist|consistencia')!.percentil} barra />
+              </section>
+            )}
 
             {m.has('3m|rentabilidad') && (
               <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-[12px] text-suave">monetario · anualizado, con la serie diaria y neto de gastos</span>}>
@@ -386,7 +379,7 @@ export default function Ficha({ isin }: { isin: string }) {
                     <tbody>
                       {([['rentabilidad', 'Lo que rinde ahora, en % anual', 'Lo ganado en ese tiempo, pasado a un año.'], ['diferencial_estr', 'Frente al €STR', 'Lo que rinde de más sobre el €STR medio de esos meses.']] as const).map(([k, et, ayuda]) => (
                         <tr key={k} className="border-t border-borde/60">
-                          <td className="py-2 pr-4 text-left"><span className="block">{et}</span><span className="block text-[12px] text-suave">{ayuda}</span></td>
+                          <td className="py-2 pr-4 text-left" title={ayuda}>{et}</td>
                           {['1m', '2m', '3m'].map((v) => {
                             const x = m.get(`${v}|${k}`)
                             return <td key={v} className="py-2 pl-4 text-right align-top">{x ? <><span className="block">{pct(x.valor, 2, k !== 'rentabilidad')}</span>{x.percentil != null && <span className="mt-1 block"><Percentil p={x.percentil} barra /></span>}</> : <span className="text-suave">—</span>}</td>
@@ -465,7 +458,7 @@ export default function Ficha({ isin }: { isin: string }) {
                       </div>
                     ))}
                   </dl>
-                ) : <p className="border border-dashed border-borde px-3 py-2 text-[13px] text-suave">Ningún cambio desde que se registran (noviembre de 2026). Cada vez que se refresca la ficha se compara el equipo con el guardado.</p>}
+                ) : <p className="text-[13px] text-suave">Ningún cambio desde noviembre de 2026, cuando se empezó a registrar.</p>}
               </Tarjeta>
             </div>
             <Tarjeta titulo="Patrimonio y flujos">
@@ -476,7 +469,7 @@ export default function Ficha({ isin }: { isin: string }) {
                   const fl = m.get(`${v}|flujo`)?.valor, pc = m.get(`${v}|flujo_pct`)?.valor
                   return (
                     <div key={v} className="border-t-2 border-texto pt-1.5">
-                      <div className="text-[12px] text-suave">{t}</div>
+                      <div className="text-[12px] text-suave" title="Lo que cambia el patrimonio menos lo que explica la rentabilidad del fondo.">{t}</div>
                       <div className={`cifra text-[24px] font-extrabold ${fl == null ? 'text-suave' : Number(fl) >= 0 ? 'text-sube' : 'text-baja'}`}>{fl == null ? '—' : `${Number(fl) > 0 ? '+' : ''}${cifra(Number(fl), 0)} M`}</div>
                       {pc != null && <div className="text-[12px] text-suave">{pct(Number(pc), 1)} del patrimonio</div>}
                     </div>
@@ -485,8 +478,7 @@ export default function Ficha({ isin }: { isin: string }) {
               </div>
               {datos.patrimonio.length > 1
                 ? <Grafico lineas={[{ nombre: 'Patrimonio (M)', serie: datos.patrimonio, color: 'acento' }]} alto="h-56" />
-                : <p className="border border-dashed border-borde px-3 py-2 text-[13px] text-suave">Aún no hay flujos: el patrimonio se guarda desde el {datos.patrimonio[0] ? fecha(datos.patrimonio[0].fecha) : '16-11-2026'}, cada domingo que cambia. El primer flujo saldrá con el segundo dato; los de 3 y 12 meses, cuando haya esa historia.</p>}
-              <p className="mt-2 text-[12px] text-suave">Flujo neto: lo que cambia el patrimonio menos lo que explica la rentabilidad del fondo.</p>
+                : <p className="text-[13px] text-suave">Aún no hay flujos: el patrimonio se guarda desde el {datos.patrimonio[0] ? fecha(datos.patrimonio[0].fecha) : '16/11/2026'}.</p>}
             </Tarjeta>
           </div>
         )}
@@ -513,7 +505,7 @@ export default function Ficha({ isin }: { isin: string }) {
                       <td>{c.distribucion == null ? '—' : c.distribucion ? 'reparte' : 'acumula'}</td>
                       <td className="text-right">{c.ter == null ? '—' : `${cifra(Number(c.ter))} %`}</td>
                       <td className="text-right">{c.inversion_minima == null ? '—' : cifra(Number(c.inversion_minima), 0)}</td>
-                      <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="text-acento" title="Se puede comprar en MyInvestor">●</span> : <span className="text-suave">—</span>}</td>
+                      <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="rounded-sm border border-acento/60 px-1 text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>

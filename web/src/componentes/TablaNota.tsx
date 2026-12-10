@@ -1,10 +1,9 @@
 import { cifra } from '../calculo/formato'
 import { BLOQUES, NOMBRE_BLOQUE, pesosEfectivos, type Bloque, type Pesos } from '../calculo/nota'
 
-/** Por qué una nota: puntuación (0–100), peso efectivo y aportación de cada bloque, y los bloques flojos (< 40). */
+/** Por qué una nota: puntuación (0–100), peso efectivo y aportación de cada bloque; en aviso, los flojos (< 40). */
 export default function TablaNota({ bloques, pesos, nota }: { bloques: Partial<Record<Bloque, number>>; pesos: Pesos; nota: number }) {
   const w = pesosEfectivos(bloques, pesos)
-  const flojos = BLOQUES.filter((k) => w[k] && bloques[k]! < 40).map((k) => `${NOMBRE_BLOQUE[k].toLowerCase()} (${Math.round(bloques[k]!)} de 100)`)
   return (
     <>
       <table className="w-full text-right tabular [&_tr>*+*]:pl-2">
@@ -23,7 +22,6 @@ export default function TablaNota({ bloques, pesos, nota }: { bloques: Partial<R
           <tr className="border-t border-borde text-acento"><td className="py-0.5 text-left">Nota</td><td /><td>100 %</td><td>{cifra(nota, 1)}</td></tr>
         </tbody>
       </table>
-      {flojos.length > 0 && <p className="text-suave">Lo flojo: {flojos.join(', ')}.</p>}
     </>
   )
 }
