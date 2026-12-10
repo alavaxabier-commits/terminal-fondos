@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screener · la fila se abre, segunda vuelta</title>
+<title>Screener · la fila se abre, tercera vuelta</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap">
 <style>
 /* Tokens de web/src/estilos.css (claro y oscuro). Boceto estático: datos reales de Supabase (10 dic 2026), sin interacción. */
@@ -131,30 +131,43 @@ svg text{font-family:var(--sans);font-size:11px;fill:var(--suave)}
 .abierta .dentro>div+div{border-left:1px solid var(--borde);padding-left:24px}
 .abierta .tope{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--borde)}
 
-/* La ficha en la fila (opción 1, segunda vuelta) */
-.abierta .dentro{grid-template-columns:1.6fr 1.05fr 1fr}
+/* La ficha en la fila (opción 1, tercera vuelta) */
+.abierta .dentro{grid-template-columns:1.6fr 1fr 1fr}
+.abierta .dentro>div+div{border-left:0;padding-left:0}
+.abierta .c-nota,.abierta .c-cuest,.abierta .c-alts{border-left:1px solid var(--borde);padding-left:24px}
+/* el gráfico no da altura a la fila: la ponen la nota o el cuestionario, lo que sea más alto, y el gráfico la llena */
+.c-graf{display:flex;flex-direction:column;min-height:0}
+.lienzo{flex:1;position:relative;min-height:170px}
+.lienzo>.cruz-caja{position:absolute;inset:0}
+.c-anos,.c-alts{border-top:1px solid var(--borde);margin-top:16px;padding-top:12px}
+.c-alts{grid-column:2/4}
+.c-alts .alt{grid-template-columns:minmax(0,1fr) 2.2rem 3.6rem minmax(0,16rem)}
+.c-alts .alt small{grid-column:auto;text-align:right;margin-top:0}
 .seg button{border:0;background:none;padding:0 9px;border-radius:2px;color:var(--suave);font-size:11px;cursor:pointer;min-height:20px}
 .seg button:hover{color:var(--texto)}
 .seg button.ya{background:var(--panel);color:var(--texto);box-shadow:0 0 0 1px var(--borde)}
-.ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:4px;align-items:center}
+.ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:6px;align-items:center}
 .ley i{display:inline-block;width:14px;height:9px;margin-right:5px;vertical-align:middle}
 .globo{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--texto);padding:6px 8px;font-size:12px;line-height:1.35;min-width:150px}
 .cambios{margin:0;padding-left:1.1em} .cambios li{margin:2px 0}
+tr.abre{cursor:pointer}
+.vacio{font-size:12.5px;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--borde) 60%,transparent)}
+.vacio button{border:0;background:none;padding:0;color:var(--acento);cursor:pointer;font:inherit;text-decoration:underline}
 </style>
 </head>
 <body>
 <div class="marco">
-  <h1>Screener · la fila se abre, segunda vuelta</h1>
-  <p class="intro">La opción 1 con la ficha redefinida. Mismos datos reales que antes (liga <b>Global Large-Cap Blend Equity</b>, solo MyInvestor, 10 de diciembre de 2026; elegido, <b>Nordea 2 - B+ Enh Glb Dev Eq BP EUR</b>). Los filtros siguen siendo los de hoy. En este boceto sí se pulsa: plazo del gráfico, lectura del sombreado y origen de las alternativas; al pasar el ratón por el gráfico sale la fecha y las cifras.</p>
+  <h1>Screener · la fila se abre, tercera vuelta</h1>
+  <p class="intro">La opción 1 con la ficha redefinida, solo para el Screener (la página del fondo no cambia). Datos reales: liga <b>Global Large-Cap Blend Equity</b>, solo MyInvestor, 10 de diciembre de 2026. Abierto, <b>Robeco QI Global Conservative Eqs B €</b>, que se separa mucho de su índice; pulsa la fila de <b>Nordea 2</b> para ver uno que va casi pegado. Se puede pulsar el plazo del gráfico y el origen de las alternativas; al pasar el ratón por el gráfico sale la fecha y las cifras.</p>
   <section class="propuesta" id="p1">
     <header>
       <h2><b>1</b>Qué cambia en la ficha</h2>
       <ul class="cambios">
-        <li><b>Gráfico frente a su referencia</b> (la del fondo: aquí el MSCI World), en base 100 a 1, 3 o 5 años, con la ventaja en azul y el retraso en rojo. Dos lecturas para elegir: <i>Distancia</i> sombrea el hueco entre las dos líneas; <i>Mes a mes</i> pinta cada mes según lo batió o no en ese mes.</li>
-        <li><b>Debajo, año a año</b>: barras del fondo y del índice por año natural (2026, en lo que va de año) y la diferencia en puntos.</li>
-        <li><b>Alternativas</b> con interruptor <i>MyInvestor / Todo el universo</i>.</li>
+        <li><b>Gráfico frente a su referencia</b> (la del fondo: aquí el MSCI World), en base 100 a 1, 3 o 5 años. Solo se sombrea el hueco entre las dos líneas: azul donde el fondo va por delante, rojo donde va por detrás.</li>
+        <li><b>Arriba, tres columnas de la misma altura</b>: gráfico, por qué la nota y cuestionario. La altura la pone la nota o el cuestionario, lo que sea más alto, y el gráfico la llena.</li>
+        <li><b>Debajo del gráfico, año a año</b>: barras del fondo y del índice por año natural (2026, en lo que va de año) y la diferencia en puntos. A su lado, las <b>alternativas</b>, con interruptor <i>MyInvestor / Todo el universo</i>.</li>
       </ul>
-      <dl><dt>Se queda</dt><dd>Por qué la nota (lo que suma cada bloque) y el cuestionario, en una columna.</dd>
+      <dl><dt>Se queda</dt><dd>Por qué la nota (lo que suma cada bloque) y el cuestionario.</dd>
         <dt>Se va</dt><dd>«Frente a su categoría»: esas cifras ya están en la fila, con su percentil.</dd></dl>
     </header>
     <div class="pantalla"><div class="app" id="m1"></div></div>
@@ -184,19 +197,26 @@ const R = [
  ['ES0184894006','Myinvestor Mundo Desarrolld Y Emrgnt FI','a',.43,6,30,59.1,50,[67,67,63,64,61,60,51,52],15.4,66.2,16.0,80.0,6.2,28.4,13.1,60.8,1.02,85.6,-17.5,56.8,83.7,{co:78.5,pr:44.7,cn:33.3,ri:52.6,re:38,ge:100,ta:100},[]],
 ].map(([isin,nombre,g,ter,srri,pat,nota,cuest,puestos,r1,pr1,r3,pr3,r5,pr5,v3,pv3,sh3,psh3,c3,pc3,pter,bl,carteras]) =>
   ({isin,nombre,idx:g==='i',ter,srri,pat,nota,cuest,puestos,r1,pr1,r3,pr3,r5,pr5,v3,pv3,sh3,psh3,c3,pc3,pter,bl,carteras}))
-const SEL = 'LU1963720757'
+let SEL = 'LU0705780269'
 const CARTERAS = {1:{nombre:'Cartera principal',tinta:'var(--serie1)'},7:{nombre:'Cartera Xabier personal',tinta:'var(--serie2)'}}
-// Ficha del elegido: cifras 1A/3A/5A (valor, percentil), cuestionario (puntos de 9 preguntas), base 100 semanal 3 años del fondo y del MSCI World.
-// Ficha del elegido: cuestionario (puntos de las 9 preguntas), 5 años semanales del fondo y del MSCI World (referencia_serie)
-// y años naturales: fondo de `metrica` (2020…2025 e ytd), índice de los cierres de mes de `referencia_serie`.
+// Fichas que se abren en el boceto (filas 2 y 4): 5 años semanales del fondo en base 100 (valor_liquidativo), años naturales
+// de `metrica` (2026: en lo que va de año), puntos de las 9 preguntas del cuestionario, alternativas (calculo/screener.ts) y cabecera.
+// Referencia de los dos: MSCI World (referencia_serie, semanal y cierres de diciembre).
 const CIERRES = { 2019: 138.0457, 2020: 146.9441, 2021: 192.8090, 2022: 168.3360, 2023: 201.5927, 2024: 255.4721, 2025: 272.9581, 2026: 315.4454 }
-const FONDO_ANO = { 2020: 6.50, 2021: 36.20, 2022: -13.92, 2023: 22.06, 2024: 26.94, 2025: 6.83, 2026: 14.57 }
-const F = {
-  cuest: [10, 10, 10, 5, 25, 10, 10, 5, null],
-  serie: '100.00,98.15,100.37,101.37,100.02,98.37,95.30,93.43,94.72,95.81,93.97,92.40,94.23,93.06,96.36,98.71,98.35,98.29,97.51,96.12,96.64,91.97,92.25,90.40,92.68,92.90,89.95,85.30,87.73,87.29,91.03,90.56,93.55,95.94,95.98,97.74,99.39,98.99,93.83,95.11,91.24,89.35,88.41,89.12,89.60,89.55,91.38,91.46,92.49,92.04,93.65,92.74,91.00,88.65,87.36,87.26,88.79,90.14,89.61,92.19,93.67,93.93,94.25,92.58,93.88,91.56,90.81,90.44,92.78,92.56,93.68,93.60,93.44,92.80,94.40,96.47,96.20,97.34,98.60,99.67,97.82,100.37,99.00,99.43,100.13,102.06,100.77,99.39,97.69,99.36,101.97,101.80,103.16,100.33,100.42,98.44,101.89,98.35,96.40,99.49,99.92,101.62,102.09,103.03,104.64,105.80,106.34,106.51,105.92,107.80,107.81,110.63,111.10,113.53,114.03,115.27,115.35,116.54,115.99,118.69,119.42,117.59,119.17,115.35,117.02,117.48,119.68,120.58,120.01,118.99,120.66,122.97,123.68,124.85,124.72,125.49,123.78,122.31,120.37,118.55,122.86,123.42,124.82,121.26,123.76,124.23,126.32,126.62,128.72,130.57,130.00,126.96,132.86,133.04,136.38,135.53,137.62,137.50,133.42,135.98,136.07,135.14,138.05,138.65,139.86,139.84,139.48,139.51,135.93,129.48,126.31,127.94,127.51,116.86,114.70,116.29,120.16,123.72,124.34,130.67,127.06,129.26,130.73,129.11,128.81,129.96,130.73,131.16,132.27,133.28,132.91,133.88,135.07,135.41,135.74,136.48,137.54,138.60,139.02,140.33,138.71,139.86,142.82,145.19,142.62,142.99,141.19,145.14,145.05,143.52,144.30,145.20,144.74,147.80,148.25,146.05,145.11,146.46,145.17,147.43,147.57,145.61,144.67,140.31,138.14,142.63,145.82,150.61,151.09,151.41,153.54,155.10,157.88,159.43,157.67,158.48,161.33,159.79,161.91,163.90,162.05,162.25,162.73,167.21,167.21,163.94,165.51,166.05,164.05,165.73,168.26,169.27,171.91,168.81,168.46,167.77,163.46,169.22,156.34,164.49,167.10,165.48'.split(',').map(Number),
-  ref: '100.00,98.76,100.40,100.82,99.37,98.50,94.63,95.56,94.99,94.64,93.46,94.19,94.30,92.12,96.96,98.81,98.68,98.73,97.94,95.39,94.55,93.19,92.86,89.94,93.61,92.76,89.79,85.11,88.97,88.25,91.71,91.33,92.87,96.61,97.07,99.26,99.65,96.57,93.33,95.99,92.06,90.32,87.35,88.91,87.70,90.48,92.67,91.24,93.28,92.49,93.71,94.11,91.12,88.57,88.57,88.02,90.23,91.22,90.87,92.82,93.85,94.23,94.25,92.91,94.17,90.02,90.38,90.66,93.24,92.69,93.18,93.39,93.33,93.21,94.10,95.95,96.22,97.64,97.79,98.87,97.27,99.20,97.46,97.97,99.47,101.15,98.93,98.97,97.44,98.83,101.16,100.67,101.57,98.88,98.68,98.89,99.82,96.58,94.63,98.52,99.67,100.59,101.13,103.02,103.91,105.18,105.14,105.41,104.46,106.20,107.26,108.85,110.60,111.88,112.21,113.39,114.36,113.61,113.88,116.83,117.40,116.05,116.42,112.65,115.35,115.38,117.51,118.25,118.20,117.56,119.23,121.12,121.75,121.51,122.70,123.35,121.07,120.45,117.18,117.16,121.12,121.28,122.90,117.60,121.86,122.70,124.05,125.47,126.92,128.68,127.37,125.61,131.35,131.21,134.82,134.46,136.06,135.72,133.55,134.41,135.53,133.99,136.87,136.86,137.75,138.32,138.56,137.33,136.72,128.63,126.09,127.70,125.73,113.38,114.71,114.70,119.34,122.88,123.62,130.07,125.98,127.94,129.26,127.10,126.82,128.74,129.78,130.27,131.40,132.47,131.09,133.29,134.30,134.85,134.54,134.65,136.75,137.74,137.97,139.46,138.16,139.04,141.97,143.65,141.17,141.34,139.42,143.28,143.45,142.01,142.58,143.68,143.13,146.63,147.38,145.04,144.07,145.07,144.13,146.40,146.23,144.25,143.47,139.43,137.70,141.80,144.90,149.55,150.43,151.03,153.70,155.18,157.65,158.79,156.77,157.65,160.46,158.72,161.38,162.53,160.29,160.54,160.74,165.39,165.76,162.55,163.83,164.00,162.41,163.83,166.19,167.02,169.52,166.82,166.43,166.64,162.71,168.41,155.49,163.81,166.22,164.93'.split(',').map(Number),
-  inicio: '2021-12-06',
-  anos: Object.keys(FONDO_ANO).map((a) => [+a, FONDO_ANO[a], 100 * (CIERRES[a] / CIERRES[a - 1] - 1)]),
+const REF = '100.00,98.76,100.40,100.82,99.37,98.50,94.63,95.56,94.99,94.64,93.46,94.19,94.30,92.12,96.96,98.81,98.68,98.73,97.94,95.39,94.55,93.19,92.86,89.94,93.61,92.76,89.79,85.11,88.97,88.25,91.71,91.33,92.87,96.61,97.07,99.26,99.65,96.57,93.33,95.99,92.06,90.32,87.35,88.91,87.70,90.48,92.67,91.24,93.28,92.49,93.71,94.11,91.12,88.57,88.57,88.02,90.23,91.22,90.87,92.82,93.85,94.23,94.25,92.91,94.17,90.02,90.38,90.66,93.24,92.69,93.18,93.39,93.33,93.21,94.10,95.95,96.22,97.64,97.79,98.87,97.27,99.20,97.46,97.97,99.47,101.15,98.93,98.97,97.44,98.83,101.16,100.67,101.57,98.88,98.68,98.89,99.82,96.58,94.63,98.52,99.67,100.59,101.13,103.02,103.91,105.18,105.14,105.41,104.46,106.20,107.26,108.85,110.60,111.88,112.21,113.39,114.36,113.61,113.88,116.83,117.40,116.05,116.42,112.65,115.35,115.38,117.51,118.25,118.20,117.56,119.23,121.12,121.75,121.51,122.70,123.35,121.07,120.45,117.18,117.16,121.12,121.28,122.90,117.60,121.86,122.70,124.05,125.47,126.92,128.68,127.37,125.61,131.35,131.21,134.82,134.46,136.06,135.72,133.55,134.41,135.53,133.99,136.87,136.86,137.75,138.32,138.56,137.33,136.72,128.63,126.09,127.70,125.73,113.38,114.71,114.70,119.34,122.88,123.62,130.07,125.98,127.94,129.26,127.10,126.82,128.74,129.78,130.27,131.40,132.47,131.09,133.29,134.30,134.85,134.54,134.65,136.75,137.74,137.97,139.46,138.16,139.04,141.97,143.65,141.17,141.34,139.42,143.28,143.45,142.01,142.58,143.68,143.13,146.63,147.38,145.04,144.07,145.07,144.13,146.40,146.23,144.25,143.47,139.43,137.70,141.80,144.90,149.55,150.43,151.03,153.70,155.18,157.65,158.79,156.77,157.65,160.46,158.72,161.38,162.53,160.29,160.54,160.74,165.39,165.76,162.55,163.83,164.00,162.41,163.83,166.19,167.02,169.52,166.82,166.43,166.64,162.71,168.41,155.49,163.81,166.22,164.93'.split(',').map(Number)
+const INICIO = '2021-12-06'
+const FICHAS = {
+  LU0705780269: { serie: '100.00,99.01,99.75,100.76,100.38,99.48,97.67,98.57,96.96,97.09,96.84,96.76,98.22,96.57,98.39,100.08,100.44,102.96,102.55,100.74,100.71,99.17,99.60,96.30,99.02,97.49,95.28,91.18,94.59,95.41,97.59,97.55,97.07,99.85,99.35,101.16,103.07,100.71,98.27,99.77,96.89,95.63,93.01,93.96,93.96,95.62,98.34,98.04,96.48,96.68,98.29,98.51,96.55,93.38,94.45,93.37,95.08,93.58,92.71,92.82,92.20,93.95,94.42,93.92,93.77,91.23,89.67,90.38,92.04,92.80,93.06,93.25,92.95,93.06,93.75,94.10,92.88,93.57,93.99,93.23,92.42,93.56,91.45,91.19,93.30,93.83,92.34,93.16,92.81,93.89,94.63,94.38,95.30,93.65,93.18,92.85,93.81,91.73,90.72,92.93,93.24,92.35,92.81,94.38,94.96,93.51,93.88,94.18,94.76,96.06,96.86,97.57,98.65,98.06,98.93,99.85,99.45,99.07,100.02,100.15,100.78,99.22,99.26,98.16,98.74,99.05,100.57,100.51,99.92,99.63,100.56,101.39,101.31,101.15,101.28,101.50,101.01,102.42,100.03,100.99,102.60,102.60,104.77,102.45,104.79,103.64,103.98,105.41,105.84,107.62,105.97,104.67,108.40,108.66,111.73,111.59,111.80,109.77,108.72,108.92,109.59,108.13,110.11,109.63,111.35,112.83,112.20,112.15,113.27,108.01,106.18,106.51,106.27,98.65,99.40,100.05,102.04,104.83,105.62,108.59,106.87,107.71,108.43,106.22,104.74,105.30,105.72,105.23,105.62,106.03,105.75,107.42,107.34,108.01,107.24,107.73,107.93,106.61,106.41,107.11,106.62,107.42,108.85,108.97,109.02,109.64,109.44,110.53,109.78,108.09,108.97,109.04,109.27,111.08,111.30,109.77,109.60,112.62,111.87,113.02,113.69,112.06,112.87,108.76,108.77,111.54,111.86,113.39,113.61,113.74,113.73,115.01,116.81,115.25,115.41,117.86,116.08,116.29,117.30,118.23,118.38,118.98,119.29,120.51,120.00,118.71,119.13,120.21,119.18,119.16,120.29,121.52,122.71,122.71,123.32,123.54,120.92,124.06,117.98,122.67,124.03,123.63', anos: { 2020: -14.78, 2021: 22.73, 2022: -7.34, 2023: 0.87, 2024: 15.44, 2025: 0.18, 2026: 13.51 },
+    cuest: [0, 0, 10, 5, 35, 0, 0, 5, null], ter: '0,01 %', pat: '481 M€',
+    alts: { mi: [], todo: [['SSGA State Street MultiFactor Glb Eq B', 85.2, .07, false, 'Más nota']] } },
+  LU1963720757: { serie: '100.00,98.15,100.37,101.37,100.02,98.37,95.30,93.43,94.72,95.81,93.97,92.40,94.23,93.06,96.36,98.71,98.35,98.29,97.51,96.12,96.64,91.97,92.25,90.40,92.68,92.90,89.95,85.30,87.73,87.29,91.03,90.56,93.55,95.94,95.98,97.74,99.39,98.99,93.83,95.11,91.24,89.35,88.41,89.12,89.60,89.55,91.38,91.46,92.49,92.04,93.65,92.74,91.00,88.65,87.36,87.26,88.79,90.14,89.61,92.19,93.67,93.93,94.25,92.58,93.88,91.56,90.81,90.44,92.78,92.56,93.68,93.60,93.44,92.80,94.40,96.47,96.20,97.34,98.60,99.67,97.82,100.37,99.00,99.43,100.13,102.06,100.77,99.39,97.69,99.36,101.97,101.80,103.16,100.33,100.42,98.44,101.89,98.35,96.40,99.49,99.92,101.62,102.09,103.03,104.64,105.80,106.34,106.51,105.92,107.80,107.81,110.63,111.10,113.53,114.03,115.27,115.35,116.54,115.99,118.69,119.42,117.59,119.17,115.35,117.02,117.48,119.68,120.58,120.01,118.99,120.66,122.97,123.68,124.85,124.72,125.49,123.78,122.31,120.37,118.55,122.86,123.42,124.82,121.26,123.76,124.23,126.32,126.62,128.72,130.57,130.00,126.96,132.86,133.04,136.38,135.53,137.62,137.50,133.42,135.98,136.07,135.14,138.05,138.65,139.86,139.84,139.48,139.51,135.93,129.48,126.31,127.94,127.51,116.86,114.70,116.29,120.16,123.72,124.34,130.67,127.06,129.26,130.73,129.11,128.81,129.96,130.73,131.16,132.27,133.28,132.91,133.88,135.07,135.41,135.74,136.48,137.54,138.60,139.02,140.33,138.71,139.86,142.82,145.19,142.62,142.99,141.19,145.14,145.05,143.52,144.30,145.20,144.74,147.80,148.25,146.05,145.11,146.46,145.17,147.43,147.57,145.61,144.67,140.31,138.14,142.63,145.82,150.61,151.09,151.41,153.54,155.10,157.88,159.43,157.67,158.48,161.33,159.79,161.91,163.90,162.05,162.25,162.73,167.21,167.21,163.94,165.51,166.05,164.05,165.73,168.26,169.27,171.91,168.81,168.46,167.77,163.46,169.22,156.34,164.49,167.10,165.48', anos: { 2020: 6.50, 2021: 36.20, 2022: -13.92, 2023: 22.06, 2024: 26.94, 2025: 6.83, 2026: 14.57 },
+    cuest: [10, 10, 10, 5, 25, 10, 10, 5, null], ter: '0,60 %', pat: '3.678 M€',
+    alts: { mi: [['Robeco QI Global Conservative Eqs B €', 79.7, .01, true, 'Más nota y más barato'], ['GS Gbl EnhIn Sus EQ-I Cap EUR', 73.9, .19, true, 'Nota parecida y 0,41 puntos más barato']],
+      todo: [['SSGA State Street MultiFactor Glb Eq B', 85.2, .07, false, 'Más nota y más barato'], ['JPM Glbl Rsrch Enh Idx Eq I acc EUR', 82.9, .31, false, 'Más nota y más barato'], ['Robeco QI Global Dev Enh Index Eqs I €', 79.9, .38, false, 'Más nota y más barato']] } },
+}
+for (const d of Object.values(FICHAS)) {
+  d.serie = d.serie.split(',').map(Number)
+  d.anos = Object.keys(d.anos).map((a) => [+a, d.anos[a], 100 * (CIERRES[a] / CIERRES[a - 1] - 1)])
 }
 
 // ---------- Formato (como calculo/formato.ts) ----------
@@ -210,7 +230,7 @@ const movTxt = (m) => m > 0 ? `<span class="mov sube">▲ ${m}</span>` : m < 0 ?
 const divisa = (n) => /USD|\$/.test(n) ? 'USD' : /GBP/.test(n) ? 'GBP' : ''
 const tintas = (f) => f.carteras.map((id) => `<i class="tinta" title="En ${CARTERAS[id].nombre}" style="background:${CARTERAS[id].tinta}"></i>`).join('')
 const etiquetas = (f) => (divisa(f.nombre) ? `<span class="eti">${divisa(f.nombre)}</span>` : '') + (f.r5 == null ? '<span class="eti av">3A</span>' : '')
-const sel = R.find((f) => f.isin === SEL)
+let sel = R.find((f) => f.isin === SEL)
 
 // Bloques de la nota (pesos por defecto: activos, nota nueva; indexados, los suyos), colores como COLOR_BLOQUE.
 const FUERTE = 'var(--acento)', FLOJO = 'color-mix(in srgb, var(--acento) 45%, var(--panel))'
@@ -249,83 +269,57 @@ const chrome = () => `
   <div class="resultado"><span>98 fondos de 5.605 · nota mediana 42 (mejor 81) · TER mediano 1,46 % (mínimo 0,01 %) · 3 años +13,6 % mediana</span>
     <span class="der"><span class="btn chico">Columnas ▾</span><span class="btn chico">Leyenda</span></span></div>`
 
-const fechaDe = (i) => new Date(Date.parse(F.inicio) + i * 7 * 864e5)
+const fechaDe = (i) => new Date(Date.parse(INICIO) + i * 7 * 864e5)
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const fechaTxt = (d) => `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`
-// Estado del boceto: plazo del gráfico, lectura del sombreado y de dónde salen las alternativas.
-const E = { plazo: '3A', sombra: 'acumulada', alts: 'mi' }
+// Estado del boceto: plazo del gráfico y de dónde salen las alternativas.
+const E = { plazo: '3A', alts: 'mi' }
 const SEMANAS = { '1A': 52, '3A': 156, '5A': 261 }
 const pon = (k, v) => { E[k] = v; pintar() }
+const D = () => FICHAS[SEL]
 
 /** El tramo del plazo elegido, en base 100 al principio del tramo (fondo y referencia). */
 function tramo() {
-  const i0 = F.serie.length - 1 - SEMANAS[E.plazo], f0 = F.serie[i0], r0 = F.ref[i0]
-  return { i0, f: F.serie.slice(i0).map((v) => 100 * v / f0), r: F.ref.slice(i0).map((v) => 100 * v / r0) }
+  const s = D().serie, i0 = s.length - 1 - SEMANAS[E.plazo], f0 = s[i0], r0 = REF[i0]
+  return { i0, f: s.slice(i0).map((v) => 100 * v / f0), r: REF.slice(i0).map((v) => 100 * v / r0) }
 }
 
-const GW = 560, GH = 210, GL = 32, GB = 20
-/** Fondo frente a su referencia en base 100; sombreado azul donde va por delante y rojo donde va por detrás
- *  («acumulada»: la distancia entre las dos líneas; «mensual»: cada mes, si lo batió o no en ese mes). */
-function grafico() {
-  const { i0, f, r } = tramo(), n = f.length
+// Tamaño del gráfico: el del hueco que le deja la fila (lo mide pintar()); márgenes para los ejes.
+const G = { W: 560, H: 260, L: 32, B: 20, T: 6 }
+function escala(f, r) {
   const all = [...f, ...r], paso = Math.max(...all) - Math.min(...all) > 45 ? 20 : 10
-  const lo = Math.floor(Math.min(...all) / paso) * paso, hi = Math.ceil(Math.max(...all) / paso) * paso
-  const x = (i) => GL + i * (GW - GL - 6) / (n - 1), y = (v) => 6 + (hi - v) * (GH - GB - 6) / (hi - lo)
+  const lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10, n = f.length // ajustado a la decena: no gasta altura
+  return { paso, lo, hi, x: (i) => G.L + i * (G.W - G.L - 6) / (n - 1), y: (v) => G.T + (hi - v) * (G.H - G.B - G.T) / (hi - lo) }
+}
+/** Fondo frente a su referencia en base 100; se sombrea solo el hueco entre las dos líneas:
+ *  azul donde el fondo va por delante, rojo donde va por detrás. */
+function grafico() {
+  const { i0, f, r } = tramo(), n = f.length, { paso, lo, hi, x, y } = escala(f, r)
   const path = (s) => s.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')
   const AZ = 'var(--acento)', RO = 'var(--baja)'
   let g = '', sombra = ''
-  for (let v = lo; v <= hi; v += paso) g += `<line x1="${GL}" x2="${GW}" y1="${y(v)}" y2="${y(v)}" stroke="var(--borde)" ${v === 100 ? '' : 'stroke-dasharray="2 3"'}/><text x="${GL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`
+  for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) g += `<line x1="${G.L}" x2="${G.W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--borde)" ${v === 100 ? '' : 'stroke-dasharray="2 3"'}/><text x="${G.L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`
   for (let i = 1; i < n; i++) {
     const a = fechaDe(i0 + i - 1), b = fechaDe(i0 + i)
     const nuevoAno = a.getUTCFullYear() !== b.getUTCFullYear(), trimestre = a.getUTCMonth() !== b.getUTCMonth() && b.getUTCMonth() % 3 === 0
     if (nuevoAno || (E.plazo === '1A' && trimestre))
-      g += `<line x1="${x(i)}" x2="${x(i)}" y1="${GH - GB}" y2="${GH - GB + 4}" stroke="var(--gris)"/><text x="${x(i)}" y="${GH - 4}" text-anchor="middle">${nuevoAno ? b.getUTCFullYear() : MESES[b.getUTCMonth()]}</text>`
+      g += `<line x1="${x(i)}" x2="${x(i)}" y1="${G.H - G.B}" y2="${G.H - G.B + 4}" stroke="var(--gris)"/><text x="${x(i)}" y="${G.H - 4}" text-anchor="middle">${nuevoAno ? b.getUTCFullYear() : MESES[b.getUTCMonth()]}</text>`
   }
-  if (E.sombra === 'acumulada') {
-    // un cuadrilátero por semana entre las dos líneas; si se cruzan, se parte en el cruce
-    for (let i = 0; i < n - 1; i++) {
-      const d0 = f[i] - r[i], d1 = f[i + 1] - r[i + 1]
-      if (d0 * d1 >= 0) sombra += `<path d="M${x(i)},${y(f[i])}L${x(i + 1)},${y(f[i + 1])}L${x(i + 1)},${y(r[i + 1])}L${x(i)},${y(r[i])}Z" fill="${d0 + d1 >= 0 ? AZ : RO}"/>`
-      else {
-        const t = d0 / (d0 - d1), xc = x(i) + t * (x(i + 1) - x(i)), yc = y(f[i] + t * (f[i + 1] - f[i]))
-        sombra += `<path d="M${x(i)},${y(f[i])}L${xc},${yc}L${x(i)},${y(r[i])}Z" fill="${d0 >= 0 ? AZ : RO}"/><path d="M${xc},${yc}L${x(i + 1)},${y(f[i + 1])}L${x(i + 1)},${y(r[i + 1])}Z" fill="${d1 >= 0 ? AZ : RO}"/>`
-      }
-    }
-    sombra = `<g fill-opacity=".28">${sombra}</g>`
-  } else {
-    // franjas por mes natural: la semana de cierre de cada mes frente a la del mes anterior
-    let ini = 0
-    for (let i = 1; i <= n; i++) {
-      if (i < n && fechaDe(i0 + i).getUTCMonth() === fechaDe(i0 + i - 1).getUTCMonth()) continue
-      const fin = i - 1, rf = f[fin] / f[ini], rr = r[fin] / r[ini]
-      if (fin > ini) sombra += `<rect x="${x(ini)}" y="6" width="${x(fin) - x(ini)}" height="${GH - GB - 6}" fill="${rf >= rr ? AZ : RO}"><title>${MESES[fechaDe(i0 + fin).getUTCMonth()]} ${fechaDe(i0 + fin).getUTCFullYear()}: fondo ${pc(100 * (rf - 1))}, índice ${pc(100 * (rr - 1))}</title></rect>`
-      ini = fin
-    }
-    sombra = `<g fill-opacity=".16">${sombra}</g>`
-  }
-  return `<div class="cruz-caja" style="position:relative">
-    <svg viewBox="0 0 ${GW} ${GH}" width="100%" role="img" aria-label="Fondo frente al MSCI World en base 100, ${E.plazo}" data-n="${n}">${sombra}${g}
-      <path d="${path(r)}" fill="none" stroke="var(--suave)" stroke-width="1.5"/><path d="${path(f)}" fill="none" stroke="var(--acento)" stroke-width="2"/>
-      <g class="cruz" style="display:none"><line y1="6" y2="${GH - GB}" stroke="var(--texto)" stroke-width="1"/><circle r="4" fill="var(--acento)" stroke="var(--panel)" stroke-width="2"/><circle r="4" fill="var(--suave)" stroke="var(--panel)" stroke-width="2"/></g>
-      <rect class="capa" x="${GL}" y="0" width="${GW - GL}" height="${GH - GB}" fill="transparent"/></svg>
-    <div class="globo" style="display:none"></div></div>`
-}
-/** La distancia entre las dos líneas, ampliada: puntos por delante (azul) o por detrás (rojo) del índice desde el inicio del tramo. */
-function franja() {
-  const { f, r } = tramo(), n = f.length, d = f.map((v, i) => v - r[i]), H = 70
-  const pasos = [1, 2, 5, 10, 20], m = pasos.find((p) => p >= Math.max(...d.map(Math.abs))) ?? 50
-  const x = (i) => GL + i * (GW - GL - 6) / (n - 1), y = (v) => 4 + (m - v) * (H - 8) / (2 * m)
-  let a = ''
+  // un cuadrilátero por semana entre las dos líneas; si se cruzan, se parte en el cruce
   for (let i = 0; i < n - 1; i++) {
-    const d0 = d[i], d1 = d[i + 1], col = (v) => (v >= 0 ? 'var(--acento)' : 'var(--baja)')
-    if (d0 * d1 >= 0) a += `<path d="M${x(i)},${y(0)}L${x(i)},${y(d0)}L${x(i + 1)},${y(d1)}L${x(i + 1)},${y(0)}Z" fill="${col(d0 + d1)}"/>`
-    else { const t = d0 / (d0 - d1), xc = x(i) + t * (x(i + 1) - x(i))
-      a += `<path d="M${x(i)},${y(0)}L${x(i)},${y(d0)}L${xc},${y(0)}Z" fill="${col(d0)}"/><path d="M${xc},${y(0)}L${x(i + 1)},${y(d1)}L${x(i + 1)},${y(0)}Z" fill="${col(d1)}"/>` }
+    const d0 = f[i] - r[i], d1 = f[i + 1] - r[i + 1]
+    if (d0 * d1 >= 0) sombra += `<path d="M${x(i)},${y(f[i])}L${x(i + 1)},${y(f[i + 1])}L${x(i + 1)},${y(r[i + 1])}L${x(i)},${y(r[i])}Z" fill="${d0 + d1 >= 0 ? AZ : RO}"/>`
+    else {
+      const t = d0 / (d0 - d1), xc = x(i) + t * (x(i + 1) - x(i)), yc = y(f[i] + t * (f[i + 1] - f[i]))
+      sombra += `<path d="M${x(i)},${y(f[i])}L${xc},${yc}L${x(i)},${y(r[i])}Z" fill="${d0 >= 0 ? AZ : RO}"/><path d="M${xc},${yc}L${x(i + 1)},${y(f[i + 1])}L${x(i + 1)},${y(r[i + 1])}Z" fill="${d1 >= 0 ? AZ : RO}"/>`
+    }
   }
-  return `<svg viewBox="0 0 ${GW} ${H}" width="100%" role="img" aria-label="Puntos por delante o por detrás del índice">
-    <text x="${GL - 6}" y="${y(m) + 8}" text-anchor="end">+${m}</text><text x="${GL - 6}" y="${y(-m)}" text-anchor="end">−${m}</text>
-    <line x1="${GL}" x2="${GW}" y1="${y(m)}" y2="${y(m)}" stroke="var(--borde)" stroke-dasharray="2 3"/><line x1="${GL}" x2="${GW}" y1="${y(-m)}" y2="${y(-m)}" stroke="var(--borde)" stroke-dasharray="2 3"/>
-    <g fill-opacity=".55">${a}</g><line x1="${GL}" x2="${GW}" y1="${y(0)}" y2="${y(0)}" stroke="var(--gris)"/><text x="${GL - 6}" y="${y(0) + 4}" text-anchor="end">0</text></svg>`
+  return `<div class="cruz-caja">
+    <svg viewBox="0 0 ${G.W} ${G.H}" width="${G.W}" height="${G.H}" role="img" aria-label="Fondo frente al MSCI World en base 100, ${E.plazo}"><g fill-opacity=".28">${sombra}</g>${g}
+      <path d="${path(r)}" fill="none" stroke="var(--suave)" stroke-width="1.5"/><path d="${path(f)}" fill="none" stroke="var(--acento)" stroke-width="2"/>
+      <g class="cruz" style="display:none"><line y1="${G.T}" y2="${G.H - G.B}" stroke="var(--texto)" stroke-width="1"/><circle r="4" fill="var(--acento)" stroke="var(--panel)" stroke-width="2"/><circle r="4" fill="var(--suave)" stroke="var(--panel)" stroke-width="2"/></g>
+      <rect class="capa" x="${G.L}" y="0" width="${G.W - G.L}" height="${G.H - G.B}" fill="transparent"/></svg>
+    <div class="globo" style="display:none"></div></div>`
 }
 /** Lo que dice la línea al final del tramo. */
 function resumen() {
@@ -337,21 +331,19 @@ function resumen() {
 /** Cruz al pasar el ratón: fecha y las dos cifras en base 100. */
 function cruz(ev) {
   const svg = ev.currentTarget.ownerSVGElement, caja = svg.parentElement, cruz = svg.querySelector('.cruz'), globo = caja.querySelector('.globo')
-  const { i0, f, r } = tramo(), n = f.length, k = svg.getBoundingClientRect().width / GW
-  const px = (ev.clientX - svg.getBoundingClientRect().left) / k, i = Math.max(0, Math.min(n - 1, Math.round((px - GL) * (n - 1) / (GW - GL - 6))))
-  const all = [...f, ...r], paso = Math.max(...all) - Math.min(...all) > 45 ? 20 : 10, lo = Math.floor(Math.min(...all) / paso) * paso, hi = Math.ceil(Math.max(...all) / paso) * paso
-  const x = GL + i * (GW - GL - 6) / (n - 1), y = (v) => 6 + (hi - v) * (GH - GB - 6) / (hi - lo)
+  const { i0, f, r } = tramo(), n = f.length, { x, y } = escala(f, r)
+  const px = ev.clientX - svg.getBoundingClientRect().left, i = Math.max(0, Math.min(n - 1, Math.round((px - G.L) * (n - 1) / (G.W - G.L - 6))))
   cruz.style.display = ''; const [l, cf, cr] = cruz.children
-  l.setAttribute('x1', x); l.setAttribute('x2', x); cf.setAttribute('cx', x); cf.setAttribute('cy', y(f[i])); cr.setAttribute('cx', x); cr.setAttribute('cy', y(r[i]))
+  l.setAttribute('x1', x(i)); l.setAttribute('x2', x(i)); cf.setAttribute('cx', x(i)); cf.setAttribute('cy', y(f[i])); cr.setAttribute('cx', x(i)); cr.setAttribute('cy', y(r[i]))
   const d = f[i] - r[i]
   globo.innerHTML = `<b>${fechaTxt(fechaDe(i0 + i))}</b><br>Fondo ${num(f[i])} · MSCI World ${num(r[i])}<br><span class="${d >= 0 ? 'pa' : 'pb'}">${d >= 0 ? '+' : ''}${num(d)} puntos</span>`
-  globo.style.display = ''; globo.style.left = `${Math.min(x * k + 12, svg.getBoundingClientRect().width - 170)}px`; globo.style.top = '8px'
+  globo.style.display = ''; globo.style.left = `${Math.min(x(i) + 12, G.W - 170)}px`; globo.style.top = '8px'
 }
 const fuera = (ev) => { const svg = ev.currentTarget.ownerSVGElement; svg.querySelector('.cruz').style.display = 'none'; svg.parentElement.querySelector('.globo').style.display = 'none' }
 
 /** Años naturales: barras del fondo y del índice; debajo, la diferencia en puntos (azul si lo bate, rojo si no). */
 function barras() {
-  const W = 560, H = 190, L = 32, B = 40, anos = F.anos
+  const W = 560, H = 170, L = 32, B = 40, anos = D().anos
   const lo = Math.floor(Math.min(0, ...anos.flatMap(([, a, b]) => [a, b])) / 10) * 10, hi = Math.ceil(Math.max(...anos.flatMap(([, a, b]) => [a, b])) / 10) * 10
   const y = (v) => 6 + (hi - v) * (H - B - 6) / (hi - lo), gw = (W - L) / anos.length, bw = Math.min(20, gw / 3.2)
   let g = ''
@@ -373,59 +365,63 @@ function barras() {
 const porQue = (f) => `<div class="h3">Por qué la nota<span class="nota" style="font-size:24px;color:var(--texto)">${Math.round(f.nota)}</span></div>
   ${aporta(f).map((b) => `<div class="bloque" ${b.v < 40 ? 'style="color:var(--aviso)"' : ''}><span>${b.n}</span><span class="b"><i style="width:${b.v}%;background:${b.c}"></i></span><span style="text-align:right">${Math.round(b.v)}</span><small>+${num(b.pts, 0)}</small></div>`).join('')}
   <p class="suave" style="font-size:11px;margin:6px 0 0">Puntuación de cada bloque (0–100) y lo que suma a la nota.</p>`
-const cuestionario = (f) => { const pts = F.cuest, tot = pts.reduce((s, x) => s + (x ?? 0), 0), pos = PREGUNTAS.reduce((s, [, , m], i) => s + (pts[i] == null ? 0 : m), 0)
+const cuestionario = (f) => { const pts = D().cuest, tot = pts.reduce((s, x) => s + (x ?? 0), 0), pos = PREGUNTAS.reduce((s, [, , m], i) => s + (pts[i] == null ? 0 : m), 0)
   return `<div class="h3">Cuestionario<span><b class="nota" style="font-size:24px;color:var(--texto)">${f.cuest}</b> · ${num(tot, 0)} de ${pos} puntos</span></div>
   ${PREGUNTAS.map(([, t, m], i) => { const [r, c] = respuesta(pts[i], m); return `<div class="preg"><span class="r ${c}">${r.replace('A medias', '½')}</span><span>${t}</span><span class="pt">${pts[i] == null ? 'sin dato' : `${num(pts[i], pts[i] % 1 ? 1 : 0)}/${m}`}</span></div>` }).join('')}` }
 // Alternativas (calculo/screener.ts, alternativas): activos de su categoría con más nota y más baratos, nota parecida y más baratos, o claramente más nota.
-const ALTS = {
-  mi: [['Robeco QI Global Conservative Eqs B €', 79.7, .01, true, 'Más nota y más barato'], ['GS Gbl EnhIn Sus EQ-I Cap EUR', 73.9, .19, true, 'Nota parecida y 0,41 puntos más barato']],
-  todo: [['SSGA State Street MultiFactor Glb Eq B', 85.2, .07, false, 'Más nota y más barato'], ['JPM Glbl Rsrch Enh Idx Eq I acc EUR', 82.9, .31, false, 'Más nota y más barato'], ['Robeco QI Global Dev Enh Index Eqs I €', 79.9, .38, false, 'Más nota y más barato']],
-}
-const alternativas = () => `<div class="h3">Alternativas en su categoría</div><div class="seg" role="group" aria-label="De dónde salen las alternativas" style="margin:-2px 0 6px">
-    <button class="${E.alts === 'mi' ? 'ya' : ''}" aria-pressed="${E.alts === 'mi'}" onclick="pon('alts','mi')">MyInvestor</button><button class="${E.alts === 'todo' ? 'ya' : ''}" aria-pressed="${E.alts === 'todo'}" onclick="pon('alts','todo')">Todo el universo</button></div>
-  ${ALTS[E.alts].map(([n, nota, ter, mi, m]) => `<div class="alt"><span>${n}</span><span class="nota" style="font-size:18px">${Math.round(nota)}</span><span class="suave">${num(ter, 2)} %</span><small>${m} · ${mi ? '<span class="ac">en MyInvestor</span>' : 'no está en MyInvestor'}</small></div>`).join('')}
-  <p class="suave" style="font-size:11px;margin:6px 0 0">Nota · TER. ${E.alts === 'mi' ? 'Solo los que se pueden comprar en MyInvestor.' : 'Todo el universo: también los que no vende MyInvestor (sirven de comparación).'}</p>`
+const alternativas = () => { const lista = D().alts[E.alts]
+  return `<div class="h3">Alternativas en su categoría<span class="seg" role="group" aria-label="De dónde salen las alternativas">
+    <button class="${E.alts === 'mi' ? 'ya' : ''}" aria-pressed="${E.alts === 'mi'}" onclick="pon('alts','mi')">MyInvestor</button><button class="${E.alts === 'todo' ? 'ya' : ''}" aria-pressed="${E.alts === 'todo'}" onclick="pon('alts','todo')">Todo el universo</button></span></div>
+  ${lista.length ? lista.map(([n, nota, ter, mi, m]) => `<div class="alt"><span>${n}</span><span class="nota" style="font-size:18px">${Math.round(nota)}</span><span class="suave">${num(ter, 2)} %</span><small>${m} · ${mi ? '<span class="ac">en MyInvestor</span>' : 'no está en MyInvestor'}</small></div>`).join('')
+    : `<p class="vacio suave">Ninguno en MyInvestor tiene más nota o es más barato en su categoría. <button onclick="pon('alts','todo')">Ver todo el universo</button></p>`}
+  <p class="suave" style="font-size:11px;margin:6px 0 0">Nota · TER. ${E.alts === 'mi' ? 'Solo los que se pueden comprar en MyInvestor.' : 'Todo el universo: también los que no vende MyInvestor (sirven de comparación).'}</p>` }
 const acciones = () => `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="btn pri">★ Seguir</span><span class="btn">+ Comparar</span><span class="btn">Ficha completa →</span></div>`
-const chipsSel = () => `<div class="chips"><span>Global Large-Cap Blend Equity</span><span class="mono" style="font-size:11px">${SEL}</span><span>Gestión activa</span><span>EUR</span><span>TER 0,60 %</span><span>3.678 M€</span><span class="mi">En MyInvestor</span></div>`
+const chipsSel = () => `<div class="chips"><span>Global Large-Cap Blend Equity</span><span class="mono" style="font-size:11px">${SEL}</span><span>Gestión activa</span><span>EUR</span><span>TER ${D().ter}</span><span>${D().pat}</span><span class="mi">En MyInvestor</span></div>`
 
 const conPct = (v, p, txt, cls = '') => `<td class="${v == null ? 'suave' : cls}" style="line-height:1.2">${v == null ? '—' : txt}${v == null ? '' : `<span class="p ${zona(p)}">p${Math.round(p)}</span>`}</td>`
 const celdaPuesto = (f) => `<td class="puesto"><span class="n">${f.puestos[7]}.º</span><span class="de">/154</span>${movTxt(mov(f))}</td>`
 const celdaFondo = (f) => `<td class="izq" style="white-space:normal">${tintas(f)}<span>${f.nombre}</span>${etiquetas(f)}<span class="suave" style="display:block;font-size:12px">${f.idx ? 'Indexado' : 'Gestión activa'}</span></td>`
-const clase = (f, i) => [i && i % 5 === 0 ? 'cinco' : '', f.carteras.length ? 'tuyo' : '', f.isin === SEL ? 'sel' : ''].join(' ')
+const clase = (f, i) => [i && i % 5 === 0 ? 'cinco' : '', f.carteras.length ? 'tuyo' : '', f.isin === SEL ? 'sel' : '', FICHAS[f.isin] ? 'abre' : ''].join(' ')
 
-/** La ficha dentro de la fila: cabecera; gráficos frente a su referencia; nota y cuestionario; alternativas. */
+/** La ficha dentro de la fila. Arriba, gráfico | por qué la nota | cuestionario, a la altura del más alto de los dos últimos;
+ *  debajo del gráfico, año a año, y a su lado las alternativas. */
 const ficha = (f) => `<div class="dentro">
   <div class="tope"><div><div style="font-weight:600;font-size:17px;margin-bottom:4px">${f.nombre}</div>${chipsSel()}</div>${acciones()}</div>
-  <div>
-    <div class="h3">Frente al MSCI World · base 100<span style="display:flex;gap:8px">
-      <span class="seg" role="group" aria-label="Sombreado"><button class="${E.sombra === 'acumulada' ? 'ya' : ''}" onclick="pon('sombra','acumulada')">Distancia</button><button class="${E.sombra === 'mensual' ? 'ya' : ''}" onclick="pon('sombra','mensual')">Mes a mes</button></span>
-      <span class="seg" role="group" aria-label="Plazo">${['1A', '3A', '5A'].map((p) => `<button class="${E.plazo === p ? 'ya' : ''}" aria-pressed="${E.plazo === p}" onclick="pon('plazo','${p}')">${p}</button>`).join('')}</span></span></div>
-    ${grafico()}<div class="rotulo" style="font-size:11px;margin:4px 0 0">Puntos por delante o por detrás del índice</div>${franja()}${resumen()}
-    <div class="h3" style="margin-top:18px">Año a año frente al MSCI World<span>debajo, la diferencia en puntos</span></div>
-    ${barras()}
-    <div class="ley"><span><i style="background:var(--acento)"></i>Fondo</span><span><i style="background:var(--gris)"></i>MSCI World</span><span class="suave" style="margin-left:auto">2026: en lo que va de año</span></div>
+  <div class="c-graf">
+    <div class="h3">Frente al MSCI World · base 100<span class="seg" role="group" aria-label="Plazo">${['1A', '3A', '5A'].map((p) => `<button class="${E.plazo === p ? 'ya' : ''}" aria-pressed="${E.plazo === p}" onclick="pon('plazo','${p}')">${p}</button>`).join('')}</span></div>
+    <div class="lienzo"></div>${resumen()}
   </div>
-  <div>${porQue(f)}<div style="margin-top:16px">${cuestionario(f)}</div></div>
-  <div>${alternativas()}<p style="font-size:12.5px;margin:14px 0 0" class="suave">No está en ninguna cartera · no lo sigues</p><p class="suave" style="font-size:11px;margin:10px 0 0">j/k mover · Intro ficha · s seguir · b comparar · Esc cerrar</p></div>
+  <div class="c-nota">${porQue(f)}</div>
+  <div class="c-cuest">${cuestionario(f)}</div>
+  <div class="c-anos"><div class="h3">Año a año frente al MSCI World<span>debajo, la diferencia en puntos</span></div>${barras()}
+    <div class="ley"><span><i style="background:var(--acento)"></i>Fondo</span><span><i style="background:var(--gris)"></i>MSCI World</span><span class="suave" style="margin-left:auto">2026: en lo que va de año</span></div></div>
+  <div class="c-alts">${alternativas()}<p style="font-size:12.5px;margin:14px 0 0" class="suave">No está en ninguna cartera · no lo sigues</p><p class="suave" style="font-size:11px;margin:10px 0 0">j/k mover · Intro ficha · s seguir · b comparar · Esc cerrar</p></div>
 </div>`
 
 function p1() {
-  const filas = R.slice(0, 9).map((f, i) => `<tr class="${clase(f, i)}">
+  const filas = R.slice(0, 9).map((f, i) => `<tr class="${clase(f, i)}" ${FICHAS[f.isin] ? `onclick="abrir('${f.isin}')"` : ''}>
     <td class="izq estrecha ${f.isin === SEL ? 'ac' : 'suave'}" style="font-size:12px">${i + 1}</td>${celdaPuesto(f)}${celdaFondo(f)}
     <td class="izq"><span class="nota">${Math.round(f.nota)}</span></td><td><span class="estrecha" style="font-size:17px">${f.cuest}</span></td>
     ${conPct(f.ter, f.pter, `${num(f.ter, 2)} %`)}${conPct(f.r1, f.pr1, pc(f.r1), tono(f.r1))}${conPct(f.r3, f.pr3, pc(f.r3), tono(f.r3))}${conPct(f.r5, f.pr5, pc(f.r5), tono(f.r5))}
     ${conPct(f.v3, f.pv3, pc(f.v3, 1, false))}${conPct(f.sh3, f.psh3, num(f.sh3, 2))}${conPct(f.c3, f.pc3, pc(f.c3))}<td>${num(f.pat, 0)} M€</td>
-    <td class="seguir">${f.isin === SEL ? '▴' : '▾'}</td></tr>` + (f.isin === SEL ? `<tr class="abierta"><td colspan="14" id="ficha"></td></tr>` : '')).join('')
+    <td class="seguir">${f.isin === SEL ? '▴' : FICHAS[f.isin] ? '▾' : ''}</td></tr>` + (f.isin === SEL ? `<tr class="abierta"><td colspan="14" id="ficha"></td></tr>` : '')).join('')
   return chrome() + `<div class="tarjeta" style="padding:12px 0 4px"><table class="tabla"><thead><tr>
     <th class="izq" style="width:2.6rem">Orden</th><th class="izq">Puesto</th><th class="izq">Fondo</th><th class="izq orden">Nota ↓</th><th>Cuest.</th><th>TER</th><th>Rent. 1A</th><th>Rent. 3A</th><th>Rent. 5A</th><th>Volat. 3A</th><th>Sharpe 3A</th><th>Caída 3A</th><th>Patrim.</th><th></th></tr></thead>
     <tbody>${filas}</tbody></table></div></div>`
 }
+/** Pinta la ficha; el gráfico, después, con el tamaño que le queda en la fila (la ponen la nota o el cuestionario). */
 function pintar() {
   document.getElementById('ficha').innerHTML = ficha(sel)
+  const l = document.querySelector('.lienzo'), { width, height } = l.getBoundingClientRect()
+  G.W = Math.round(width); G.H = Math.round(height)
+  l.innerHTML = grafico()
   for (const c of document.querySelectorAll('.capa')) { c.onmousemove = cruz; c.onmouseleave = fuera }
 }
+function abrir(isin) { SEL = isin; sel = R.find((f) => f.isin === SEL); document.getElementById('m1').innerHTML = p1(); pintar() }
 document.getElementById('m1').innerHTML = p1()
 pintar()
+document.fonts.ready.then(pintar)
+let espera; addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(pintar, 100) })
 </script>
 </body>
 </html>
