@@ -223,6 +223,10 @@ export default function Ficha({ isin }: { isin: string }) {
   // rentabilidad del periodo del gráfico: último valor en base 100 − 100 (fondo y referencia)
   const rendPeriodo = (i: number) => { const v = lineas[i]?.serie.at(-1)?.valor; return v == null ? null : v / 100 - 1 }
   const rendFondo = rendPeriodo(0), rendRef = rendPeriodo(1)
+  // si la serie empieza después del periodo pedido (fondo joven o referencia corta), se dice desde cuándo
+  const inicio = lineas[0]?.serie[0]?.fecha
+  const plazo = !inicio || !ultimo || Date.parse(inicio) - Date.parse(haceAnos(ultimo.fecha, rango)) < 10 * 864e5
+    ? `en ${rango === 1 ? '1 año' : `${rango} años`}` : `desde el ${fecha(inicio)}`
   const desdeHist = f.fecha_lanzamiento ?? datos.serie[0]?.fecha
   const anosHist = desdeHist ? Math.floor((Date.now() - Date.parse(desdeHist)) / (365.25 * 864e5)) : null
   const cuest = leerCuestionario(new Map(datos.metricas.filter((x) => x.ventana === 'cuestionario').map((x) => [`cuestionario|${x.nombre}`, Number(x.valor)])))
@@ -308,7 +312,7 @@ export default function Ficha({ isin }: { isin: string }) {
                   <div>
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className={`cifra text-5xl ${tono(rendFondo)}`}>{pct(rendFondo)}</span>
-                      <span className="text-[14px] text-suave">en {rango === 1 ? '1 año' : `${rango} años`}
+                      <span className="text-[14px] text-suave">{plazo}
                         {rendRef != null && <> · {lineas[1].nombre} <span className="tabular">{pct(rendRef)}</span></>}</span>
                     </div>
                     {ultimo && <p className="text-[12px] text-suave">Valor liquidativo {cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} € · {fecha(ultimo.fecha)}</p>}
