@@ -39,6 +39,8 @@ describe('carteras', () => {
     const ab = [{ serie: a, peso: 50 }, { serie: b, peso: 50 }]
     expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 5 })).toMatchObject({ rebalanceos: 2, ultimoRebalanceo: '2026-01-02' })
     expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 5 }).valor.at(-1)!.valor).toBe(225)
+    // el peso de hoy es el de antes de rebalancear el último día: 75·2 / 225
+    expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 5 }).pesosHoy[0]).toBeCloseTo(2 / 3)
     expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 20 }).valor.at(-1)!.valor).toBe(250)
     expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 20 })).toMatchObject({ rebalanceos: 1, ultimoRebalanceo: '2026-01-02' })
     expect(simularCartera(ab, 'anual').rebalanceos).toBe(1)

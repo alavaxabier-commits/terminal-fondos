@@ -4,6 +4,7 @@ import { cifra, pct } from '../calculo/formato'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
 import type { FondoRevisado } from '../datos/revision'
 import { corto } from './EstadisticasCartera'
+import Percentil from './Percentil'
 import Tarjeta from './Tarjeta'
 
 /** Lo que dice la cartera en conjunto, a 3 años: volatilidad, lo que quita diversificar, quién pone más riesgo,
@@ -43,7 +44,7 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
     <section aria-labelledby="t-conjunto">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
-        <span className="text-[12px] text-suave">{antes ? 'con los pesos nuevos, frente a la cartera guardada' : 'también en el Resumen, bajo el gráfico'}</span>
+        {antes && <span className="text-[12px] text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
       </div>
       <div aria-live="polite" className="grid grid-cols-2 border-y border-borde lg:grid-cols-5">
         {celdas.map(([et, v, pie], i) => (
@@ -81,11 +82,11 @@ export function TablaPapel({ filas, calc, coste, editar }: {
             <tr className="rotulo">
               <th className="pb-1.5 text-left font-normal">Fondo</th>
               <th className={th}>Peso</th>
-              <th className={th} title="Peso tras moverse los precios desde el último rebalanceo">Hoy</th>
-              <th className={`${th} text-acento`}>Riesgo que pone</th>
+              <th className={th} title={`Peso tras moverse los precios desde el último rebalanceo${calc?.ultimoRebalanceo ? ` (${calc.ultimoRebalanceo.split('-').reverse().join('/')})` : ''}`}>Hoy</th>
+              <th className={`${th} text-acento`} title="Parte de la volatilidad de la cartera a 3 años que pone cada fondo">Riesgo que pone</th>
               <th className={th} title="Puntos de rentabilidad acumulada a 3 años que pone (suman la de la cartera)">Aporta 3a</th>
-              <th className={th}>Coste que pone</th>
-              <th className={th} title="Correlación media con los demás fondos, ponderada por su peso">Se parece al resto</th>
+              <th className={th} title="Parte del gasto anual de la cartera que pone cada fondo">Coste que pone</th>
+              <th className={th} title="Correlación media con los demás fondos, ponderada por su peso; cerca de 0, diversifica">Se parece al resto</th>
               {editar && <th />}
             </tr>
           </thead>
@@ -137,11 +138,6 @@ export function TablaPapel({ filas, calc, coste, editar }: {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-suave">
-        Hoy: peso tras moverse los precios desde el último rebalanceo{calc?.ultimoRebalanceo ? ` (${calc.ultimoRebalanceo.split('-').reverse().join('/')})` : ''}.
-        Riesgo: parte de la volatilidad de la cartera a 3 años que pone cada fondo. Aporta: puntos de rentabilidad acumulada a 3 años (suman la de la cartera).
-        Coste: parte del gasto anual. Se parece al resto: correlación media con los demás fondos, ponderada por su peso; cerca de 0, diversifica.
-      </p>
     </Tarjeta>
   )
 }
@@ -207,11 +203,11 @@ export function TablaLiga({ filas, metricas, percentiles, revision, puestos, sem
                     const v = m?.get(`${plazo}|${k}`), pc = p?.get(`${plazo}|${k}`)
                     return (
                       <td key={k} className={`rounded-xs px-2 py-2 ${v == null ? 'rayado text-center text-[11px] text-suave' : fondoP(pc)}`}>
-                        {v == null ? '—' : <span className="flex items-baseline justify-between gap-1"><span className="estrecha text-[16px] font-bold">{fmt(v)}</span>{pc != null && <span className={`text-[11px] ${pc >= 75 ? 'text-acento' : pc < 25 ? 'text-baja' : 'text-suave'}`}>p{Math.round(pc)}</span>}</span>}
+                        {v == null ? '—' : <span className="flex items-baseline justify-between gap-1"><span className="estrecha text-[16px] font-bold">{fmt(v)}</span><Percentil p={pc} /></span>}
                       </td>
                     )
                   }) : <td colSpan={4} className="rayado rounded-xs text-center text-[12px] text-suave">sin historia a {PLAZOS.find(([v]) => v === plazo)![1]}</td>}
-                  <td className="pl-3">{r?.nota ? <><span className="estrecha text-[16px] font-bold">{cifra(r.nota.nota, 1)}</span>{r.nota.percentil != null && <span className="text-[11px] text-suave"> p{Math.round(r.nota.percentil)}</span>}</> : <span className="text-suave">—</span>}</td>
+                  <td className="pl-3">{r?.nota ? <><span className="estrecha text-[16px] font-bold">{cifra(r.nota.nota, 1)}</span><Percentil p={r.nota.percentil} className="ml-1 text-[11px]" /></> : <span className="text-suave">—</span>}</td>
                   <td className="pl-3 text-left whitespace-nowrap"><Once p={puestos.get(f.isin)} semana={semana} /></td>
                   <td className="pl-3 text-left">
                     {r?.senales.map((s) => <a key={s.tipo} href="#/revision" title={s.motivo} className="mr-1 inline-block rounded-sm bg-aviso/15 px-2 text-[11px] text-aviso">{s.tipo}</a>)}

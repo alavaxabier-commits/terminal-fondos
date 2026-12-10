@@ -12,16 +12,12 @@ export default function TarjetaCuestionario({ c, valor, percentil, patrimonio }:
   if (!c) {
     return (
       <Tarjeta titulo="Cuestionario">
-        <p className="text-suave">Sin nota: hace falta 3 años de historia y poder contestar preguntas que valgan al menos 70 puntos (sin índice de referencia, no se puede).</p>
+        <p className="text-suave">Sin nota: hace falta 3 años de historia y un índice de referencia.</p>
       </Tarjeta>
     )
   }
   return (
-    <Tarjeta titulo="Cuestionario" extra={<span className="text-[12px] text-suave">{cifra(c.puntos, 1)} de {cifra(c.posibles, 0)} puntos posibles · métricas a {c.plazo} años</span>}>
-      <div className="mb-3 flex items-baseline gap-2">
-        <span className="cifra text-[34px] font-extrabold leading-none">{Math.round(c.nota)}</span>
-        <span className="text-[13px] text-suave">de 100</span>
-      </div>
+    <Tarjeta titulo="Cuestionario" extra={<span className="text-[12px] text-suave" title="Nota = puntos ÷ puntos de las preguntas con respuesta × 100. Pasa el ratón por una pregunta para ver su regla.">{cifra(c.puntos, 1)} de {cifra(c.posibles, 0)} puntos posibles · métricas a {c.plazo} años</span>}>
       <table className="w-full text-[13px] tabular">
         {GRUPOS.map(([frente, titulo]) => (
           <tbody key={frente}>
@@ -41,7 +37,6 @@ export default function TarjetaCuestionario({ c, valor, percentil, patrimonio }:
           </tbody>
         ))}
       </table>
-      <p className="mt-2 text-[11px] text-suave">Nota = puntos ÷ puntos de las preguntas con respuesta × 100. Pasa el ratón por una pregunta para ver su regla.</p>
     </Tarjeta>
   )
 }

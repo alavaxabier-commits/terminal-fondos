@@ -1,52 +1,70 @@
 import { useEffect, useState } from 'react'
-import { cifra, colorPercentil, fecha } from '../calculo/formato'
+import { cifra, fecha } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
+import { pendientes, type Pendiente } from '../calculo/pendientes'
 import { COMPARABLES, type Senal } from '../calculo/senales'
 import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado, type Revision as Datos } from '../datos/revision'
 import Fallo from '../componentes/Fallo'
+import Percentil from '../componentes/Percentil'
 
 type EnCartera = { cartera: q.Cartera; peso: number }
-/** Un fondo una sola vez, con las carteras en que está; sus señales juntas (las de cada cartera, sin repetir). */
-type Fondo = Omit<FondoRevisado, 'peso'> & { en: EnCartera[]; nuevas: Senal['tipo'][]; resueltas: Senal['tipo'][] }
+/** Un fondo una sola vez, con las carteras en que está; sus señales juntas (las de cada cartera, sin repetir) y lo demás
+ *  pendiente: fuera de banda y novedades (calculo/pendientes.ts). */
+type Fondo = Omit<FondoRevisado, 'peso'> & { en: EnCartera[]; nuevas: Senal['tipo'][]; resueltas: Senal['tipo'][]; otros: Pendiente[] }
 
 function porFondo(d: Datos): Fondo[] {
   const m = new Map<string, Fondo>()
-  for (const { cartera, fondos } of d.carteras) for (const f of fondos) {
-    const x = m.get(f.fondo.isin) ?? { ...f, senales: [], en: [], nuevas: [], resueltas: [] }
-    x.en.push({ cartera, peso: f.peso })
-    // «Redundante» depende de la cartera: si el fondo está en varias, se dice en cuál
-    const propias = f.senales.map((s) => (s.tipo === 'Redundante' ? { ...s, motivo: `${cartera.nombre}: ${s.motivo}` } : s))
-    for (const s of propias) if (!x.senales.some((t) => t.tipo === s.tipo && t.motivo === s.motivo)) x.senales.push(s)
-    m.set(f.fondo.isin, x)
+  for (const c of d.carteras) {
+    const { cartera, fondos } = c
+    const otros = pendientes(c).filter((p) => p.tipo !== 'señal')
+    for (const f of fondos) {
+      const x = m.get(f.fondo.isin) ?? { ...f, senales: [], en: [], nuevas: [], resueltas: [], otros: [] }
+      x.en.push({ cartera, peso: f.peso })
+      // «Redundante» y la banda dependen de la cartera: si el fondo está en varias, se dice en cuál
+      const propias = f.senales.map((s) => (s.tipo === 'Redundante' ? { ...s, motivo: `${cartera.nombre}: ${s.motivo}` } : s))
+      for (const s of propias) if (!x.senales.some((t) => t.tipo === s.tipo && t.motivo === s.motivo)) x.senales.push(s)
+      for (const p of otros.filter((p) => p.isin === f.fondo.isin).map((p) => (p.tipo === 'banda' ? { ...p, texto: `${cartera.nombre}: ${p.texto}` } : p)))
+        if (!x.otros.some((o) => o.titulo === p.titulo && o.texto === p.texto)) x.otros.push(p)
+      m.set(f.fondo.isin, x)
+    }
   }
   for (const x of m.values()) {
-    if (x.en.length === 1) x.senales = x.senales.map((s) => ({ ...s, motivo: s.motivo.replace(`${x.en[0].cartera.nombre}: `, '') }))
+    if (x.en.length === 1) {
+      const sinCartera = (t: string) => t.replace(`${x.en[0].cartera.nombre}: `, '')
+      x.senales = x.senales.map((s) => ({ ...s, motivo: sinCartera(s.motivo) }))
+      x.otros = x.otros.map((o) => ({ ...o, texto: sinCartera(o.texto) }))
+    }
     const tipos = new Set(x.senales.map((s) => s.tipo))
     x.nuevas = [...tipos].filter((t) => COMPARABLES.includes(t) && !x.antes.includes(t))
     x.resueltas = x.antes.filter((t) => !tipos.has(t))
   }
   const peso = (x: Fondo) => x.en.reduce((s, e) => s + e.peso, 0)
-  return [...m.values()].sort((a, b) => b.nuevas.length - a.nuevas.length || b.senales.length - a.senales.length || peso(b) - peso(a))
+  const n = (x: Fondo) => x.senales.length + x.otros.length
+  return [...m.values()].sort((a, b) => b.nuevas.length - a.nuevas.length || n(b) - n(a) || peso(b) - peso(a))
 }
 
-/** Revisión semanal: los fondos de mis carteras con alguna señal (los nuevos primero), por qué y sus mejores alternativas. */
+const AYUDA_NUEVA = 'Señal que la semana anterior no tenía (solo Nota baja y Empeora: el TER y las correlaciones no se guardan por semana). Salen también los fondos fuera de la banda de rebalanceo y las novedades (gestor, flujos, patrimonio).'
+
+/** Revisión semanal: los fondos de mis carteras con algo pendiente (señal, fuera de banda o novedad; las señales nuevas primero),
+ *  por qué y sus mejores alternativas. */
 export default function Revision() {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState('')
+  const [seguidos, setSeguidos] = useState<Set<string>>(() => new Set())
   useEffect(() => { revisar().then(setDatos).catch((e: Error) => setError(e.message)) }, [])
 
   if (!datos) return error ? <Fallo>No se ha podido hacer la revisión: {error}</Fallo>
     : <p className="text-suave">Revisando las carteras (señales, correlaciones y alternativas)…</p>
   const fondos = porFondo(datos)
-  const marcados = fondos.filter((f) => f.senales.length)
-  const sinSenal = fondos.filter((f) => !f.senales.length).sort((a, b) => b.resueltas.length - a.resueltas.length)
+  const marcados = fondos.filter((f) => f.senales.length || f.otros.length)
+  const sinSenal = fondos.filter((f) => !f.senales.length && !f.otros.length).sort((a, b) => b.resueltas.length - a.resueltas.length)
   const nuevas = marcados.reduce((s, f) => s + f.nuevas.length, 0)
   const resueltos = sinSenal.filter((f) => f.resueltas.length).length
   const semana = fondos.map((f) => f.nota?.fecha).filter(Boolean).sort().at(-1)
   const tinta = tintas(datos.carteras.map((c) => c.cartera.id))
   const valor = (clave: string) => datos.umbrales.find((u) => u.clave === clave)?.valor
-  const seguir = (isin: string) => q.seguir(isin).catch((e: Error) => setError(e.message))
+  const seguir = (isin: string) => q.seguir(isin).then(() => setSeguidos((x) => new Set(x).add(isin))).catch((e: Error) => setError(e.message))
 
   return (
     <div className="space-y-6">
@@ -55,16 +73,14 @@ export default function Revision() {
         <p className="text-[15px]">
           {semana ? <>Semana del {fecha(semana)}: </> : null}
           {marcados.length
-            ? <><Num>{marcados.length}</Num> {marcados.length === 1 ? 'fondo' : 'fondos'} con señal
+            ? <><Num>{marcados.length}</Num> {marcados.length === 1 ? 'fondo' : 'fondos'} a revisar
               {nuevas > 0 && <>, <Num className="text-aviso">{nuevas}</Num> {nuevas === 1 ? 'señal nueva' : 'señales nuevas'}</>}</>
             : 'nada que revisar'}
           {resueltos > 0 && <> · <Num className="text-sube">{resueltos}</Num> ya sin señal</>}
           <span className="text-suave"> · {fondos.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}</span>
         </p>
-        <p className="max-w-[75ch] text-[13px] text-suave">
-          Nota de la semana con los pesos por defecto, sin Diversificación; el percentil, en su categoría (azul el mejor cuarto, naranja el peor) y la flecha, lo que ha cambiado desde la semana anterior.
-          {' '}<Marca>Nueva</Marca> es una señal que la semana anterior no tenía; solo se comparan Nota baja y Empeora, porque el TER y las correlaciones no se guardan por semana.
-          {' '}Alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}.
+        <p className="text-[13px] text-suave">
+          Nota con pesos por defecto, sin Diversificación · flecha: cambio desde la semana anterior · alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}
         </p>
       </div>
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
@@ -73,7 +89,7 @@ export default function Revision() {
 
       {marcados.length > 0 && (
         <ol className="border-b border-borde">
-          {marcados.map((f) => <Marcado key={f.fondo.isin} f={f} tinta={tinta} seguir={seguir} />)}
+          {marcados.map((f) => <Marcado key={f.fondo.isin} f={f} tinta={tinta} seguir={seguir} seguidos={seguidos} />)}
         </ol>
       )}
 
@@ -111,8 +127,8 @@ export default function Revision() {
 const Num = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
   <span className={`cifra text-[19px] leading-none ${className}`}>{children}</span>
 
-const Marca = ({ children }: { children: React.ReactNode }) =>
-  <span className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-bold tracking-[0.06em] text-aviso uppercase">{children}</span>
+const Marca = ({ children, titulo }: { children: React.ReactNode; titulo?: string }) =>
+  <span title={titulo} className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-bold tracking-[0.06em] text-aviso uppercase">{children}</span>
 
 function Carteras({ en, tinta }: { en: EnCartera[]; tinta: Map<number, string> }) {
   return (
@@ -135,7 +151,7 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
   return (
     <span className="inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap">
       <span className={`cifra leading-none ${pequena ? 'text-[17px]' : 'text-[28px] font-extrabold'}`}>{Math.round(f.nota.nota)}</span>
-      {f.nota.percentil != null && <span className={`text-[12px] ${colorPercentil(f.nota.percentil)}`}>p{Math.round(f.nota.percentil)}</span>}
+      <Percentil p={f.nota.percentil} className="text-[12px]" />
       {s != null && (s === 0
         ? <span className="text-[12px] text-suave">= <span className="sr-only">igual que la semana anterior</span></span>
         : <span className={`estrecha text-[13px] font-bold ${s > 0 ? 'text-sube' : 'text-baja'}`}>
@@ -145,10 +161,13 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
   )
 }
 
-function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; seguir: (isin: string) => void }) {
+function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, string>; seguir: (isin: string) => void; seguidos: Set<string> }) {
   const [todas, setTodas] = useState(false)
   const alts = todas ? f.alternativas : f.alternativas.slice(0, 1)
   const ter = f.fondo.ter == null ? null : Number(f.fondo.ter)
+  // diferencia con el fondo actual: más nota y menos TER son mejora
+  const color = (v: number) => (v > 0 ? 'text-sube' : v < 0 ? 'text-baja' : 'text-suave')
+  const signo = (v: number) => (v > 0 ? '+' : '')
   return (
     <li className="grid gap-x-10 gap-y-4 border-t border-borde py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="min-w-0 space-y-3">
@@ -163,13 +182,14 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
           <Nota f={f} />
         </div>
         <ul className="space-y-1.5">
-          {f.senales.map((s) => (
-            <li key={`${s.tipo}${s.motivo}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
+          {[...f.senales.map((s) => ({ titulo: s.tipo, texto: s.motivo, nueva: f.nuevas.includes(s.tipo) })),
+            ...f.otros.map((o) => ({ titulo: o.titulo, texto: o.texto, nueva: false }))].map((s) => (
+            <li key={`${s.titulo}${s.texto}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
               <span className="flex items-baseline gap-2">
-                <span className="estrecha text-[14px] font-bold tracking-[0.02em] text-aviso uppercase">{s.tipo}</span>
-                {f.nuevas.includes(s.tipo) && <Marca>Nueva</Marca>}
+                <span className="estrecha text-[14px] font-bold tracking-[0.02em] text-aviso uppercase">{s.titulo}</span>
+                {s.nueva && <Marca titulo={AYUDA_NUEVA}>Nueva</Marca>}
               </span>
-              <span className="max-w-[70ch]">{s.motivo}</span>
+              <span className="max-w-[70ch]">{s.texto}</span>
             </li>
           ))}
         </ul>
@@ -177,7 +197,7 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
 
       <div className="min-w-0">
         {f.alternativas.length === 0
-          ? <p className="text-[13px] text-suave">Sin alternativas en su categoría con estos filtros.</p>
+          ? f.senales.length > 0 && <p className="text-[13px] text-suave">Sin alternativas en su categoría con estos filtros.</p> /* sin señal no se buscan */
           : <>
             <h3 className="rotulo mb-1.5">{f.alternativas.length === 1 ? 'Alternativa' : todas ? 'Alternativas' : 'Mejor alternativa'}</h3>
             <ul className="divide-y divide-borde/60 border-y border-borde">
@@ -188,7 +208,10 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
                     <span className="cifra shrink-0 text-[19px] leading-none">{Math.round(a.nota)}</span>
                   </div>
                   <p className="text-[13px] text-suave">
-                    TER {a.ter == null ? '—' : `${cifra(a.ter)} %`} · correlación {a.c == null ? '—' : cifra(a.c)} · {a.myinvestor ? <span className="text-sube">en MyInvestor</span> : 'no está en MyInvestor'}
+                    {f.nota && a.ter != null && ter != null
+                      ? <><span className={color(Math.round(a.nota - f.nota.nota))}>{signo(Math.round(a.nota - f.nota.nota))}{Math.round(a.nota - f.nota.nota)} de nota</span>
+                        {' · '}<span className={color(ter - a.ter)}>{signo(a.ter - ter)}{cifra(a.ter - ter)} pts de TER</span></>
+                      : <>TER {a.ter == null ? '—' : `${cifra(a.ter)} %`}</>} · correlación {a.c == null ? '—' : cifra(a.c)} · {a.myinvestor ? <span className="text-sube">en MyInvestor</span> : 'no está en MyInvestor'}
                   </p>
                   <p className="flex flex-wrap gap-x-4 text-[13px]">
                     {f.en.map(({ cartera }) => (
@@ -196,7 +219,9 @@ function Marcado({ f, tinta, seguir }: { f: Fondo; tinta: Map<number, string>; s
                         probar en {f.en.length > 1 ? cartera.nombre : 'la cartera'}
                       </a>
                     ))}
-                    <button onClick={() => seguir(a.isin)} className="text-suave hover:text-acento">+ seguir</button>
+                    {seguidos.has(a.isin)
+                      ? <button disabled className="text-acento">★ siguiendo</button>
+                      : <button onClick={() => seguir(a.isin)} className="text-suave hover:text-acento">+ seguir</button>}
                   </p>
                 </li>
               ))}

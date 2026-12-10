@@ -37,7 +37,7 @@ export default function Ajustes({ estado }: { estado: Estado }) {
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
 
       <section className="space-y-3">
-        <h2 className="rotulo">Perfiles del screener</h2>
+        <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Perfiles del screener</h2></div>
         <p className="max-w-[75ch] text-[13px] text-suave">
           Peso de cada bloque de la nota por grupo (cada fondo usa el de su tipo de activo; los indexados, el suyo). Solo cuenta la proporción: se reparten sobre la suma.
           «Por defecto» es el que carga el Screener en una pestaña nueva. Los filtros de cada perfil se cambian en el Screener (guardándolo con el mismo nombre).
@@ -50,7 +50,7 @@ export default function Ajustes({ estado }: { estado: Estado }) {
 
       {grupos.map(([titulo, filas]) => (
         <section key={titulo} className="max-w-3xl space-y-2">
-          <h2 className="rotulo">{titulo}</h2>
+          <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">{titulo}</h2></div>
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[30rem] tabular">
               <tbody>
@@ -75,7 +75,7 @@ export default function Ajustes({ estado }: { estado: Estado }) {
       <EstadoDatos estado={estado} />
 
       <section className="space-y-2">
-        <h2 className="rotulo">Cuenta</h2>
+        <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Cuenta</h2></div>
         <button onClick={() => setContrasena(true)} className="boton">Poner o cambiar la contraseña</button>
       </section>
       {contrasena && <CambiarContrasena cerrar={() => setContrasena(false)} />}
@@ -94,7 +94,7 @@ function EditorPerfil({ p, hecho, falla }: { p: q.Perfil; hecho: () => void; fal
   }
   return (
     <div className="space-y-2 border-t border-borde pt-3">
-      <h3 className="text-[17px] font-semibold">{p.nombre}</h3>
+      <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{p.nombre}</h3>
       <div className="relative overflow-x-auto">
         <table className="tabular text-[13px] [&_td]:py-0.5 [&_tr>*+*]:pl-2">
           <thead className="rotulo">
@@ -137,7 +137,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
   useEffect(() => { q.cuentaFondos().then(setFondos).catch((e: Error) => setFallo(e.message)) }, [])
   return (
     <section className="max-w-3xl space-y-3">
-      <h2 className="rotulo">Estado de los datos</h2>
+      <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Estado de los datos</h2></div>
       {(error || fallo) && <Fallo>No se ha podido leer el estado: {error || fallo}</Fallo>}
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[30rem] tabular [&_tr>*+*]:pl-4">

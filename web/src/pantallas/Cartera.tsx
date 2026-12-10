@@ -9,7 +9,7 @@ import Reparto from '../componentes/Reparto'
 import { AnoAno, corto, costeCartera, Crisis, Juntos } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaLiga, TablaPapel } from '../componentes/FondosCartera'
 import MapaCartera from '../componentes/MapaCartera'
-import { novedades as calcularNovedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
+import { aRevisar as nRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
@@ -29,15 +29,14 @@ import Fallo from '../componentes/Fallo'
 type Linea = { fondo: q.Fondo; peso: number }
 type Borrador = q.CarteraEditable & { fondos: Linea[]; motivo: string }
 
-const PESTANAS = ['resumen', 'fondos', 'métricas', 'exposición', 'cambios'] as const
+const PESTANAS = ['resumen', 'fondos', 'métricas', 'exposición', 'futuro', 'cambios'] as const
 type Pestana = (typeof PESTANAS)[number]
 const RANGOS = [['1A', 1], ['3A', 3], ['5A', 5], ['10A', 10], ['Todo', 0]] as const
 const campo = 'rounded-md border border-borde bg-panel px-2 py-1 text-texto outline-none focus:border-acento'
 const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 
 const REVISION = { diaria: 'cada día', mensual: 'cada mes', trimestral: 'cada trimestre', semestral: 'cada semestre', anual: 'cada año' }
-const textoBandas = (b: Bandas) =>
-  `por bandas de ±${cifra(b.banda, 1)} ${b.tipo === 'relativa' ? '% del peso de cada fondo' : 'puntos'}, revisadas ${REVISION[b.revision]}`
+const textoBandas = (b: Bandas) => `por bandas de ${textoBanda(b)}, revisadas ${REVISION[b.revision]}`
 
 /** Una cartera modelo: fondos y pesos, valor simulado, estadísticas y X-Ray. Se edita aquí y todo se recalcula al momento. */
 export default function Cartera({ id }: { id: number }) {
@@ -55,7 +54,7 @@ export default function Cartera({ id }: { id: number }) {
   const [rango, setRango] = useState(0)
   const [indices, setIndices] = useState<{ id: string; nombre: string }[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
-  const [novedades, setNovedades] = useState<Novedad[]>([])
+  const [aRevisar, setARevisar] = useState<Pendiente[]>([])
 
   async function leer() {
     const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.cambios(id)])
@@ -65,12 +64,10 @@ export default function Cartera({ id }: { id: number }) {
     setGuardada(c)
     setRefFija(c ? await q.refCartera(c.cartera) : null)
     if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch((e: Error) => setError(e.message))
-    revisar([id]).then((r) => setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))).catch((e: Error) => setError(e.message))
-    // novedades de sus fondos (cambios de gestor, flujos, patrimonio), con los umbrales de Revisión, como en Inicio
-    if (c?.fondos.length) q.umbrales().then(async (us) => {
-      const u = umbralesNovedades(us)
-      const desde = new Date(Date.now() - u.novedad_dias * 864e5).toISOString().slice(0, 10)
-      setNovedades(calcularNovedades(await q.datosNovedades(c.fondos.map((f) => f.fondo.isin), desde), u))
+    // señales, banda y novedades de sus fondos: lo pendiente, contado como en Inicio, Revisión y la barra de estado
+    revisar([id]).then((r) => {
+      setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))
+      setARevisar(r.carteras[0] ? pendientes(r.carteras[0]) : [])
     }).catch((e: Error) => setError(e.message))
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
@@ -193,19 +190,26 @@ export default function Cartera({ id }: { id: number }) {
   }
 
   const ter = (f: q.Fondo) => (f.ter == null ? null : Number(f.ter))
+  const filasPapel = lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo) }))
+  const editarPesos = borrador ? {
+    peso: (k: number, v: number) => editar({ fondos: lineas.map((l, j) => (j === k ? { ...l, peso: v } : l)) }),
+    quitar: (k: number) => editar({ fondos: lineas.filter((_, j) => j !== k) }),
+  } : undefined
   const fondosE = conPeso.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), c: datos.get(l.fondo.isin)?.comp ?? null }))
   const coste = costeCartera(fondosE)
   const expo = listos ? exposicion(fondosE.map((f) => ({ peso: f.peso, nombre: f.nombre, c: f.c }))) : null
   const m = calc?.metricas
   const ref = calc?.referencia ?? {}
   const ytd = m?.ytd?.rentabilidad
+  // rentabilidad acumulada del periodo del gráfico: la cartera (0) y su referencia (1), de las mismas series
+  const acum = (i: number) => { const t = grafica[i]?.serie; return t && t.length > 1 ? t.at(-1)!.valor / t[0].valor - 1 : null }
   const pesoHoy = new Map(calc?.fondos.map((f) => [f.isin, f.pesoHoy]))
   const hayCalculo = listos && !sinDatos.length
   const porPeso = [...lineas].sort((x, y) => y.peso - x.peso).map((l) => ({ isin: l.fondo.isin as string | null, nombre: l.fondo.nombre, peso: l.peso, otros: 0 }))
   const principales = porPeso.length > 10
     ? [...porPeso.slice(0, 9), { isin: null, nombre: '', peso: porPeso.slice(9).reduce((t, l) => t + l.peso, 0), otros: porPeso.length - 9 }]
     : porPeso
-  const sinCalculo = !lineas.length ? <p className="text-suave">La cartera no tiene fondos todavía: añádelos en «Fondos».</p>
+  const sinCalculo = !lineas.length ? <p className="text-suave">La cartera no tiene fondos todavía: añádelos con «Editar».</p>
     : !listos ? <p className="text-suave">Cargando precios…</p>
     : sinDatos.length ? <p className="text-suave">Sin precios todavía: {sinDatos.map((l) => l.fondo.nombre).join(', ')}. Se cargan en la próxima descarga (los fondos de una cartera se descargan cada día).</p>
     : <p className="text-suave">Sin historia común suficiente entre los fondos para calcular la cartera.</p>
@@ -233,12 +237,6 @@ export default function Cartera({ id }: { id: number }) {
   const expoRiesgo = hayCalculo && calc && fondosE.every((f) => riesgoDe.get(f.isin) != null)
     ? exposicion(fondosE.map((f) => ({ peso: Math.max(0, riesgoDe.get(f.isin)! * 100), nombre: f.nombre, c: f.c }))) : null
 
-  // «A revisar»: señales de revisión y novedades de sus fondos, en una línea
-  const aRevisar = [
-    ...[...revision.values()].flatMap((r) => r.senales.map((x) => ({ isin: r.fondo.isin, nombre: r.fondo.nombre, titulo: x.tipo, texto: x.motivo }))),
-    ...novedades.map((n) => ({ isin: n.isin, nombre: n.nombre, titulo: n.titulo.toLowerCase(), texto: n.texto })),
-  ]
-
   return (
     <article className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -254,10 +252,15 @@ export default function Cartera({ id }: { id: number }) {
         {!borrador && (
           <div className="flex flex-wrap justify-end gap-2">
             <a href={`#/simular/${id}`} title="Atajo: m" className="boton">Simular cambios</a>
-            <button onClick={() => hacer(duplicar)} disabled={ocupado} className="boton">Duplicar</button>
-            <button onClick={() => hacer(archivar)} disabled={ocupado} className="boton hover:text-baja">Archivar</button>
             <button onClick={() => { setBorrador({ ...guardada.cartera, fondos: guardada.fondos, motivo: '' }); setPestana('fondos') }}
               className="boton-pri">Editar</button>
+            <details className="relative" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
+              <summary aria-label="Más acciones" className="boton cursor-pointer list-none [&::-webkit-details-marker]:hidden">⋯</summary>
+              <div className="absolute right-0 z-10 mt-1 flex w-max flex-col gap-1 border border-borde bg-panel p-1.5">
+                <button onClick={() => hacer(duplicar)} disabled={ocupado} className="boton">Duplicar</button>
+                <button onClick={() => hacer(archivar)} disabled={ocupado} className="boton hover:text-baja">Archivar</button>
+              </div>
+            </details>
           </div>
         )}
       </header>
@@ -266,8 +269,8 @@ export default function Cartera({ id }: { id: number }) {
         <>
           <Franja cifras={[
             { etiqueta: 'Este año', valor: pct(ytd), clase: tono(ytd), pie: ref.ytd?.rentabilidad != null ? `referencia ${pct(ref.ytd.rentabilidad)}` : 'sin referencia' },
-            ...([['3 años, anual', 'rentabilidad', (v: number) => pct(v), true], ['Volatilidad 3 años', 'volatilidad', (v: number) => pct(v, 1, false), false],
-              ['Sharpe 3 años', 'sharpe', (v: number) => cifra(v), false]] as const).map(([et, k, fmt, color]) => {
+            ...([['3 años, anual', 'rentabilidad', (v: number) => pct(v), true], ['Caída máx. 3 años', 'max_caida', (v: number) => pct(v), false],
+              ['Volatilidad 3 años', 'volatilidad', (v: number) => pct(v, 1, false), false]] as const).map(([et, k, fmt, color]) => {
               const v = m?.['3a']?.[k]
               const r = ref['3a']?.[k]
               return { etiqueta: et, valor: v == null ? '—' : fmt(v), clase: color ? tono(v) : '', pie: r == null ? 'sin referencia' : `referencia ${fmt(r)}` }
@@ -281,9 +284,9 @@ export default function Cartera({ id }: { id: number }) {
       )}
       {!borrador && aRevisar.length > 0 && (
         <div role="status" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xs border border-aviso/40 bg-aviso/5 px-3 py-2 text-[13px]">
-          <span className="estrecha font-bold tracking-[0.04em] text-aviso uppercase">▲ {new Set(aRevisar.map((x) => x.isin)).size} a revisar</span>
+          <span className="estrecha font-bold tracking-[0.04em] text-aviso uppercase">▲ {nRevisar(aRevisar)} a revisar</span>
           {aRevisar.slice(0, 3).map((x, i) => (
-            <span key={i} title={x.texto}><a href={`#/fondo/${x.isin}`} className="font-semibold hover:text-acento">{corto(x.nombre)}</a> · {x.titulo}</span>
+            <span key={i} title={x.texto}><a href={`#/fondo/${x.isin}`} className="font-semibold hover:text-acento">{corto(x.nombre)}</a> · {x.titulo.toLowerCase()}</span>
           ))}
           {aRevisar.length > 3 && <span className="text-suave">y {aRevisar.length - 3} más</span>}
           <button onClick={() => setPestana('fondos')} className="ml-auto text-[12px] text-suave hover:text-acento">ver en Fondos →</button>
@@ -296,7 +299,7 @@ export default function Cartera({ id }: { id: number }) {
         <section aria-labelledby="t-editando" className="space-y-3 rounded-sm border-2 border-acento bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="t-editando" className="estrecha text-[17px] font-bold tracking-[0.02em] uppercase">
-              Editando <span className="font-sans text-[13px] font-normal tracking-normal text-suave normal-case">· los pesos se cambian en «Qué pone cada fondo»; las cifras cambian al momento y se guardan al pulsar «Guardar»</span>
+              Editando
             </h2>
             <div className="flex gap-2">
               {guardada.fondos.length > 0
@@ -343,6 +346,7 @@ export default function Cartera({ id }: { id: number }) {
             <input value={borrador.objetivo ?? ''} onChange={(e) => editar({ objetivo: e.target.value })} placeholder="Objetivo (opcional)"
               aria-label="Objetivo" className={`${campo} min-w-0 flex-1`} />
           </div>
+          <TablaPapel filas={filasPapel} calc={hayCalculo ? calc : null} coste={coste} editar={editarPesos} />
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)_14rem]">
             <span className="rotulo">Suma de pesos</span>
             <span aria-hidden="true" className="relative h-3 overflow-hidden rounded-xs bg-borde/55">
@@ -380,9 +384,8 @@ export default function Cartera({ id }: { id: number }) {
                     <>
                       <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
                         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <span className="cifra text-5xl tabular">{cifra(grafica[0]?.serie.at(-1)?.valor, 1)}</span>
-                          {ytd != null && <span className={`rounded-sm px-2 text-[12px] tabular ${tono(ytd)} ${ytd >= 0 ? 'bg-sube/10' : 'bg-baja/10'}`}>{pct(ytd)} este año</span>}
-                          <span className="text-[12px] text-suave">valor simulado, base 100 al inicio del periodo</span>
+                          <span className={`cifra text-5xl tabular ${tono(acum(0))}`}>{pct(acum(0))}</span>
+                          <span className="text-[13px] text-suave">{rango ? `en ${rango} ${rango === 1 ? 'año' : 'años'}` : 'desde el inicio'}{acum(1) != null && ` · referencia ${pct(acum(1))}`}</span>
                         </div>
                         <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
                           {rangos.map(([etiqueta, n]) => (
@@ -393,7 +396,7 @@ export default function Cartera({ id }: { id: number }) {
                       </div>
                       <Grafico lineas={grafica} />
                       <p className="text-[11px] text-suave">
-                        Desde el {fecha(sim[0]?.fecha)}, limitada por {limita && nombreDe(limita.isin)} · {simulacion.rebalanceos} rebalanceos
+                        Base 100 el {fecha(sim[0]?.fecha)}, limitada por {limita && nombreDe(limita.isin)} · {simulacion.rebalanceos} rebalanceos
                         {calc?.referenciaSerie.length ? <> · referencia: {textoRef}{calc.referenciaSerie[0].fecha > sim[0].fecha && `, desde el ${fecha(calc.referenciaSerie[0].fecha)}`}</> : null}.
                       </p>
                     </>
@@ -459,47 +462,31 @@ export default function Cartera({ id }: { id: number }) {
             </Tarjeta>
 
             {calc && <AnoAno metricas={calc.metricas} referencia={calc.referencia} />}
-            {hayCalculo && sim.length > 1 && (
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-                <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesCartera} /></Tarjeta>
-                <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta>
-              </div>
-            )}
             {hayCalculo && sim.length > 1 && calc && (() => {
               const v = ['10a', '5a', '3a', '1a'].find((x) => calc.metricas[x]?.max_caida != null)
-              return <Caidas lineas={movilesCartera} peor={v ? calc.metricas[v].max_caida : null} recupera={calc.metricas['10a']?.recuperacion_semanas} ventana={v} />
+              return <Caidas lineas={movilesCartera} peor={v ? calc.metricas[v].max_caida : null} recupera={calc.metricas['10a']?.recuperacion_semanas} ventana={v} pie={<Crisis calc={calc} />} />
             })()}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-              <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
-                {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
-                {expoRiesgo && (
-                  <p className="mt-3 text-[13px]">
-                    En riesgo: {expoRiesgo.activos.filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
-                    <span className="text-suave"> (la volatilidad que pone cada fondo, repartida según su composición)</span>
-                  </p>
-                )}
-                {expo && (
-                  <p className="mt-2 text-[13px]">
-                    Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
-                      .filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
-                    <span className="text-suave"> (estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros)</span>
-                  </p>
-                )}
-              </Tarjeta>
-              {calc && <Crisis calc={calc} />}
-            </div>
+            <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
+              {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
+              {expoRiesgo && (
+                <p className="mt-3 text-[13px]" title="La volatilidad que pone cada fondo, repartida según su composición">
+                  En riesgo: {expoRiesgo.activos.filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
+                </p>
+              )}
+              {expo && (
+                <p className="mt-2 text-[13px]" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
+                  Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
+                    .filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
+                </p>
+              )}
+            </Tarjeta>
           </>
         )}
 
         {pestana === 'fondos' && (
           <>
             {hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
-            <TablaPapel filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo) }))}
-              calc={hayCalculo ? calc : null} coste={coste}
-              editar={borrador ? {
-                peso: (k, v) => editar({ fondos: lineas.map((l, j) => (j === k ? { ...l, peso: v } : l)) }),
-                quitar: (k) => editar({ fondos: lineas.filter((_, j) => j !== k) }),
-              } : undefined} />
+            {!borrador && <TablaPapel filas={filasPapel} calc={hayCalculo ? calc : null} coste={coste} />}
             {!hayCalculo && lineas.length > 0 && sinCalculo}
             <TablaLiga filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
               metricas={(isin) => datos.get(isin)?.metricas} percentiles={(isin) => datos.get(isin)?.percentiles}
@@ -511,7 +498,10 @@ export default function Cartera({ id }: { id: number }) {
         )}
 
         {pestana === 'métricas' && (hayCalculo && calc
-          ? <MapaCartera calc={calc} fondos={fondosE.map((f) => ({ isin: f.isin, nombre: f.nombre, peso: f.peso, metricas: datos.get(f.isin)?.metricas }))} />
+          ? <>
+            {sim.length > 1 && <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesCartera} /></Tarjeta>}
+            <MapaCartera calc={calc} fondos={fondosE.map((f) => ({ isin: f.isin, nombre: f.nombre, peso: f.peso, metricas: datos.get(f.isin)?.metricas }))} />
+          </>
           : sinCalculo)}
 
         {pestana === 'exposición' && (listos ? (
@@ -522,6 +512,8 @@ export default function Cartera({ id }: { id: number }) {
             })}
           />
         ) : sinCalculo)}
+
+        {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta> : sinCalculo)}
 
         {pestana === 'cambios' && (
           <Tarjeta titulo="Historial de cambios" extra={<span className="text-[12px] text-suave">del más reciente al más antiguo</span>}>

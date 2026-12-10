@@ -65,12 +65,13 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
   )
 }
 
-/** Caída y recuperación en las crisis recientes, frente a la referencia. */
+/** Caída y recuperación en las crisis recientes, frente a la referencia (va dentro de la tarjeta de Caídas). */
 export function Crisis({ calc }: { calc: CalculoCartera }) {
   const crisis = CRISIS.filter(([k]) => calc.crisis[k]?.cartera)
   if (!crisis.length) return null
   return (
-    <Tarjeta titulo="En las crisis" extra={<span className="text-[12px] text-suave">caída desde el máximo del tramo y tiempo hasta volver a él</span>}>
+    <div className="mt-4 border-t border-borde pt-3">
+      <h3 className="rotulo mb-2" title="Caída desde el máximo del tramo y tiempo hasta volver a él">En las crisis</h3>
       <table className="w-full tabular text-[13px]">
         <thead>
           <tr className="text-[11px] text-suave">
@@ -92,7 +93,7 @@ export function Crisis({ calc }: { calc: CalculoCartera }) {
           })}
         </tbody>
       </table>
-    </Tarjeta>
+    </div>
   )
 }
 
@@ -109,7 +110,7 @@ export function Juntos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoE[
         </p>
       )}
       <MatrizCorrelacion nombres={fondos.map((f) => f.nombre)} matriz={calc.correlacion.matriz} />
-      <p className="mt-2 text-[11px] text-suave">Correlación de las rentabilidades semanales de {calc.correlacion.semanas} semanas: por encima de 0,9 es casi el mismo fondo; cerca de 0 o negativa, diversifican.</p>
+      <p className="mt-2 text-[11px] text-suave">Rentabilidades semanales de {calc.correlacion.semanas} semanas; cerca de 0 o negativa, diversifican.</p>
     </Tarjeta>
   )
 }
@@ -167,7 +168,6 @@ export function Solapes({ fondos, titulo = true }: { fondos: { nombre: string; c
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-suave">Parte de cartera que comparten dos fondos: la suma del menor peso de cada posición común.</p>
     </div>
   )
 }

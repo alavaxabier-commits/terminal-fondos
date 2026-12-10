@@ -1,5 +1,7 @@
 // Screener: filtros y nota de cada fondo del universo con los pesos elegidos (sin red).
 import type { FilaScreener } from '../datos/consultas'
+import type { ExpoFondo } from './exposicion'
+import { cifra } from './formato'
 import { bloques, grupoPesos, nota, PLAZOS, tipoActivo, type Bloque, type PesosTipo, type Plazo, type Tipo } from './nota'
 export { TIPOS, tipoActivo, type Tipo } from './nota'
 
@@ -41,6 +43,15 @@ export function grupo(categoria: string | null): string | null {
 export type Filtros = {
   tipo?: Tipo; grupo?: string; categoria?: string; gestion?: 'activa' | 'indexada'; terMax?: number; srriMax?: number; anosMin?: number
   patrimonioMin?: number; divisa?: string; soloMyinvestor?: boolean; rangos?: Partial<Record<MetricaRango, Rango>>
+  exposicion?: Record<string, RangoExpo | undefined>
+}
+/** Regla de exposición: mínimo y máximo en % del fondo (la duración, en años). */
+export type RangoExpo = { min?: number; max?: number }
+export const conLimite = (r: RangoExpo | undefined): r is RangoExpo => r?.min != null || r?.max != null
+export function textoExpo(dim: string, r: RangoExpo): string {
+  const n = (v: number) => cifra(v, Number.isInteger(v) ? 0 : 1)
+  const que = r.min != null && r.max != null ? `${n(r.min)}–${n(r.max)}` : r.min != null ? `≥ ${n(r.min)}` : `≤ ${n(r.max!)}`
+  return `${dim} ${que} ${dim === 'Duración' ? 'años' : '% del fondo'}`
 }
 /** Métricas que se pueden filtrar por rango, con su unidad: rentabilidad, volatilidad y caída en %, la caída en positivo. */
 export const METRICAS_RANGO = [['rentabilidad', 'Rentabilidad anual', '%'], ['volatilidad', 'Volatilidad', '%'], ['sharpe', 'Sharpe', ''], ['max_caida', 'Caída máxima', '%']] as const
@@ -65,7 +76,7 @@ export const cubierta = (nombre: string) => /\b(hdg|hedged?)\b|(^|[\s(])H\d?($|[
 /** Sin gestión conocida, el fondo cuenta como activo (igual que la nota de Python). */
 export const indexada = (f: FilaScreener) => f.gestion === 'indexada'
 
-export function pasa(f: FilaScreener, x: Filtros, hoy: string, excluir: Set<string>): boolean {
+export function pasa(f: FilaScreener, x: Filtros, hoy: string, excluir: Set<string>, expo?: Record<string, ExpoFondo>): boolean {
   if (excluir.has(f.isin)) return false
   if (x.tipo && tipoActivo(f.categoria) !== x.tipo) return false
   if (x.grupo && grupo(f.categoria) !== x.grupo) return false
@@ -82,6 +93,11 @@ export function pasa(f: FilaScreener, x: Filtros, hoy: string, excluir: Set<stri
     if (v == null) return false
     const y = enUnidad(m, v)
     if ((r.min != null && y < r.min) || (r.max != null && y > r.max)) return false
+  }
+  for (const [dim, r] of Object.entries(x.exposicion ?? {})) {
+    if (!conLimite(r)) continue
+    const v = expo?.[f.isin]?.[dim]
+    if (v == null || (r.min != null && v < r.min) || (r.max != null && v > r.max)) return false
   }
   if (x.anosMin != null) {
     const limite = `${+hoy.slice(0, 4) - x.anosMin}${hoy.slice(4, 10)}`

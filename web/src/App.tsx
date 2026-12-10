@@ -2,11 +2,11 @@ import type { Session } from '@supabase/supabase-js'
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { grupo, SUB_FONDOS } from './calculo/ordenes'
 import { estadoDescargas, type Tarea } from './calculo/vigilancia'
-import Bandeja from './componentes/Bandeja'
 import Buscador from './componentes/Buscador'
 import { escribiendo } from './componentes/teclas'
 import { leerTema, ponerTema, type Tema } from './componentes/tema'
-import { rutaCon, useBandeja } from './datos/bandeja'
+import { aRevisar, pendientes } from './calculo/pendientes'
+import { rutaCon, useBandeja, vaciarBandeja } from './datos/bandeja'
 import { carteras as leerCarteras, nuevaCartera, tamanoBase, vigilancia } from './datos/consultas'
 import { revisar, type Revision as DatosRevision } from './datos/revision'
 import { supabase } from './datos/supabase'
@@ -129,7 +129,7 @@ export default function App() {
     <div className="flex min-h-full flex-col">
       {/* Cabecera de liga: cabecera clara a todo el ancho con regla de 2 px; la pantalla actual, subrayada. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 border-b-2 border-regla bg-cabecera text-sobre-cabecera" ref={(el) => {
+      <header className="sticky top-0 z-10 bg-cabecera text-sobre-cabecera" ref={(el) => {
         if (!el) return
         const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`))
         o.observe(el)
@@ -168,7 +168,7 @@ export default function App() {
           </button>
         </div>
         {g !== 'inicio' && (
-          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="border-t border-borde">
+          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="border-t border-sobre-cabecera/15">
             <div className={`pantallas mx-auto flex min-h-9 ${ancho} items-stretch overflow-x-auto px-4 text-[13px]`}>
               {(g === 'fondos'
                 ? SUB_FONDOS.map(([h, t]) => [h, t[0].toUpperCase() + t.slice(1), ruta === h || (h === '#/comparar' && !!comparar)] as const)
@@ -186,14 +186,13 @@ export default function App() {
         )}
       </header>
       <main className={`mx-auto w-full flex-1 space-y-5 px-4 py-5 ${ancho}`}>
-        {!comparar && <Bandeja />}
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
           : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
-      <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} /></Barrera>
+      <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} comparando={comparar ? [] : bandeja} /></Barrera>
       {ayuda && (
         <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
           <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg border border-borde bg-panel p-4">
@@ -219,13 +218,14 @@ const cuando = (ts: string) => {
   return `${d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-/** Barra de estado al pie: descargas (o sus alarmas, que se detallan en Inicio), espacio de la base y fondos a revisar. */
-function BarraEstado({ estado: { descargas, base, revision, error }, ancho }: { estado: Estado; ancho: string }) {
+/** Barra de estado al pie: descargas (o sus alarmas, que se detallan en Inicio), espacio de la base, fondos a revisar y los
+ *  fondos del comparador (fuera de su pantalla, que ya los lista). */
+function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comparando }: { estado: Estado; ancho: string; comparando: { isin: string }[] }) {
   const mal = descargas?.some((t) => t.alarmas.length || t.atrasada)
   const ultima = descargas?.reduce((m, t) => (t.ts > m ? t.ts : m), '')
   const uso = base ? mb(base.total) / LIMITE_MB : 0
   const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, naranja desde el 90 %
-  const aRevisar = revision?.carteras.reduce((n, c) => n + c.fondos.filter((f) => f.senales.length).length, 0) ?? 0
+  const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
     <footer className="sticky bottom-0 z-10 border-t border-borde bg-panel text-[12px] text-suave">
       <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1`}>
@@ -237,7 +237,13 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho }: { 
           base <span className={tono}>{mb(base.total)}</span>/{LIMITE_MB} MB
         </span>
       )}
-      {aRevisar > 0 && <a href="#/revision" className="text-aviso hover:underline">▲ {aRevisar} a revisar</a>}
+      {nRevisar > 0 && <a href="#/revision" className="text-aviso hover:underline">▲ {nRevisar} a revisar</a>}
+      {comparando.length > 0 && (
+        <span className="flex items-center gap-2">
+          <a href={`#/comparar/${comparando.map((f) => f.isin).join(',')}`} className="text-acento hover:underline">Comparando {comparando.length} ›</a>
+          <button onClick={vaciarBandeja} aria-label="Vaciar el comparador" className="hover:text-baja">vaciar</button>
+        </span>
+      )}
       {error && <span className="text-baja" title={error}>▲ estado sin leer</span>}
       <span className="ml-auto hidden sm:inline">/ órdenes · j/k mover · ? ayuda</span>
       </div>
