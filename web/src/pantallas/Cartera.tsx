@@ -269,7 +269,7 @@ export default function Cartera({ id }: { id: number }) {
         <>
           <Franja cifras={[
             { etiqueta: 'Este año', valor: pct(ytd), clase: tono(ytd), pie: ref.ytd?.rentabilidad != null ? `referencia ${pct(ref.ytd.rentabilidad)}` : 'sin referencia' },
-            ...([['3 años, anual', 'rentabilidad', (v: number) => pct(v), true], ['Caída máx. 3 años', 'max_caida', (v: number) => pct(v), true],
+            ...([['3 años, anual', 'rentabilidad', (v: number) => pct(v), true], ['Caída máx. 3 años', 'max_caida', (v: number) => pct(v), false],
               ['Volatilidad 3 años', 'volatilidad', (v: number) => pct(v, 1, false), false]] as const).map(([et, k, fmt, color]) => {
               const v = m?.['3a']?.[k]
               const r = ref['3a']?.[k]
