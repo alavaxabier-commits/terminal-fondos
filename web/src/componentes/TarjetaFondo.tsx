@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
-import { BLOQUES, grupoPesos, NOMBRE_BLOQUE, pesosEfectivos, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
+import { BLOQUES, grupoPesos, pesosEfectivos, queMide, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
 import { alternativas, cifraDe, cubierta, type Puntuado } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
 import { base100, distancia, haceAnos, type Punto } from '../calculo/series'
@@ -10,7 +10,7 @@ import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
 import Grafico from './Grafico'
 import GraficoDistancia from './GraficoDistancia'
-import ComoSeCalcula from './ComoSeCalcula'
+import { NombreBloque } from './TablaNota'
 import Cargando from './Cargando'
 
 export type Cats = Awaited<ReturnType<typeof q.categoriasReferencia>>
@@ -47,7 +47,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 
 /** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
  *  no dice. Bajo la cabecera, las cifras que la tabla esconde mientras está abierta (`kpis`). Luego, en dos columnas: el fondo
- *  frente a su referencia junto a por qué la nota (el gráfico toma la altura de la nota); cómo se calcula junto a año a año; y
+ *  frente a su referencia junto a por qué la nota (el gráfico toma la altura de la nota; cada bloque, al pulsarlo, dice qué mide); año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
 export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, kpis, cerrar }: {
@@ -82,6 +82,8 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
   const periodo = corto ? `Desde ${MESES[+d!.desde.slice(5, 7) - 1]} ${d!.desde.slice(0, 4)}` : `${vista.rango}A`
   const refAnos = useMemo(() => (extra?.refMeses ? anosDeMeses(rendMeses(extra.refMeses), hoy()) : null), [extra])
   const w = pesosEfectivos(f.bloques, pesos)
+  const texto = queMide(grupoPesos(f.categoria, f.gestion === 'indexada'))
+  const [abierto, setAbierto] = useState<Bloque | null>(null) // el bloque cuya explicación se ve
   const alts = alternativas(f, vista.alts === 'mi' ? todos.filter((x) => x.myinvestor) : todos, monetario)
 
   // monetarios: lo que rinde ahora y el €STR de cada periodo (rentabilidad − diferencial), en la misma escala
@@ -181,28 +183,24 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
           {f.nota == null ? <p className="text-suave">{plazo ? `Menos de ${anos(plazo)} de historial: no tiene nota a ese plazo.` : 'Menos de 3 años de historial: no tiene nota.'}</p> : (
             <>
               {BLOQUES.filter((k) => f.bloques[k] != null).map((k) => (
-                <div key={k} className={`grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)_1.75rem_2rem] items-center gap-2 ${f.bloques[k]! < 40 ? 'text-aviso' : ''}`}>
-                  <span className="truncate">{NOMBRE_BLOQUE[k]}</span>
+                <Fragment key={k}>
+                <div className={`grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)_1.75rem_2rem] items-center gap-2 ${f.bloques[k]! < 40 ? 'text-aviso' : ''}`}>
+                  <NombreBloque k={k} texto={texto[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} className="truncate" />
                   <span className="relative h-1.5 overflow-hidden rounded-sm bg-borde/60"><span className="mueve absolute inset-y-0 left-0 rounded-sm" style={{ width: `${f.bloques[k]}%`, background: colores[k] }} /></span>
                   <span className="text-right tabular">{Math.round(f.bloques[k]!)}</span>
                   <span className="text-right text-[11px] tabular text-suave">{w[k] ? `+${cifra(w[k]! * f.bloques[k]!, 0)}` : ''}</span>
                 </div>
+                {abierto === k && <p className="pb-1 text-[12px] text-suave">{texto[k]}</p>}
+                </Fragment>
               ))}
-              <p className="text-[11px] text-suave">Puntuación de cada bloque (0–100) y lo que suma a la nota. En ámbar, los flojos (menos de 40).{f.solo3a && ' Menos de 5 años: métricas a 3.'}{notaPropia && ` ${TU_NOTA}.`}</p>
+              <p className="text-[11px] text-suave">Puntuación de cada bloque (0–100) y lo que suma a la nota. En ámbar, los flojos (menos de 40). Pulsa un bloque para ver qué mide.{f.solo3a && ' Menos de 5 años: métricas a 3.'}{notaPropia && ` ${TU_NOTA}.`}</p>
             </>
           )}
           {pocos > 0 && <p className="text-[12px] text-aviso">Su categoría solo tiene {pocos} fondos en el universo: la nota dice poco.</p>}
         </div>
       )}
 
-      {!monetario && f.nota != null && (
-        <div className="min-w-0 border-t border-borde pt-3">
-          <h3 className={titulo}>Cómo se calcula</h3>
-          <ComoSeCalcula grupo={grupoPesos(f.categoria, f.gestion === 'indexada')} bloques={f.bloques} plazo={plazo ? anos(plazo) : undefined} />
-        </div>
-      )}
-
-      <div className={`min-w-0 border-t border-borde pt-3 ${!monetario && f.nota != null ? 'sm:border-l sm:pl-6' : 'sm:col-span-2'}`}>
+      <div className="min-w-0 border-t border-borde pt-3 sm:col-span-2">
         <div className="mb-2">
           <h3 className={titulo}>Año a año{conRef ? ` frente a ${nombreRef}` : ''}</h3>
           {conRef && <p className="text-[11px] text-suave">Debajo, la diferencia en puntos.</p>}

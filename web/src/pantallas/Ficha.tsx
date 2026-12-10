@@ -14,7 +14,6 @@ import Grafico from '../componentes/Grafico'
 import Moviles from '../componentes/Moviles'
 import Caidas from '../componentes/Caidas'
 import TablaNota from '../componentes/TablaNota'
-import ComoSeCalcula from '../componentes/ComoSeCalcula'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
 import { alternar, MAX_BANDEJA, useBandeja } from '../datos/bandeja'
@@ -339,13 +338,12 @@ export default function Ficha({ isin }: { isin: string }) {
                 </dl>
               </Tarjeta>
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-              <Tarjeta titulo={`Por qué la nota${b?.solo3a ? ' · con métricas a 3 años' : ''}`}>
-                {b && e ? <TablaNota bloques={b.bloques} pesos={PESOS_TIPO_DEFECTO[grupoPesos(f.categoria, f.gestion === 'indexada')]} nota={e.nota} /> : <p className="text-suave">—</p>}
-                <p className="mt-2 text-[11px] text-suave">Pesos por defecto de su tipo de activo (o de indexados), sin Diversificación. Bloques con las métricas de hoy.</p>
-              </Tarjeta>
-              {b && <Tarjeta titulo="Cómo se calcula"><ComoSeCalcula grupo={grupoPesos(f.categoria, f.gestion === 'indexada')} bloques={b.bloques} /></Tarjeta>}
-            </div>
+            <Tarjeta titulo={`Por qué la nota${b?.solo3a ? ' · con métricas a 3 años' : ''}`}>
+              <div className="max-w-2xl">
+                {b && e ? <TablaNota bloques={b.bloques} pesos={PESOS_TIPO_DEFECTO[grupoPesos(f.categoria, f.gestion === 'indexada')]} nota={e.nota} grupo={grupoPesos(f.categoria, f.gestion === 'indexada')} /> : <p className="text-suave">—</p>}
+                <p className="mt-2 text-[11px] text-suave">Pesos por defecto de su tipo de activo (o de indexados), sin Diversificación. Bloques con las métricas de hoy. Pulsa un bloque para ver qué mide.</p>
+              </div>
+            </Tarjeta>
             <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
                 referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
           </>
