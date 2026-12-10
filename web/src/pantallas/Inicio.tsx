@@ -119,7 +119,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   const cs = Array.isArray(carteras) ? carteras : []
   const tinta = tintas(cs.map((c) => c.id))
   const ultimoDato = [...resumenes.values()].flatMap((r) => (r && !(r instanceof Error) ? [r.ultimo] : [])).sort().at(-1)
-  const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0 // como en la barra de estado
+  const nRevisar = new Map(revision?.carteras.map((rc) => [rc.cartera.id, aRevisar(pendientes(rc))])) // fondos de cada cartera, como en la barra de estado
   const nueva = () => nuevaCartera().then((id) => (location.hash = `#/cartera/${id}`)).catch((e: Error) => setError(e.message))
 
   return (
@@ -128,14 +128,13 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
       {errorEstado && <p className="text-baja">No se ha podido leer el estado (descargas, base o revisión): {errorEstado}</p>}
       {error && <p className="text-baja">No se ha podido crear la cartera: {error}</p>}
       {descargas && <AlarmasDescargas tareas={descargas} />}
-      {nRevisar > 0 && <p><a href="#/revision" className="font-medium text-aviso hover:underline">▲ {nRevisar} {nRevisar === 1 ? 'fondo' : 'fondos'} de tus carteras que revisar ›</a></p>}
 
       {!carteras ? <Cargando />
         : carteras instanceof Error ? <LeerFallo e={carteras} />
         : !carteras.length ? <p className="text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento hover:underline">+ nueva cartera</button></p>
         : (
           <div className="grid gap-x-8 gap-y-6 md:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))]">
-            {carteras.map((c) => <ColumnaCartera key={c.id} c={c} r={resumenes.get(c.id)} cargada={resumenes.has(c.id)} tinta={tinta.get(c.id)}
+            {carteras.map((c) => <ColumnaCartera key={c.id} c={c} r={resumenes.get(c.id)} cargada={resumenes.has(c.id)} tinta={tinta.get(c.id)} revisar={nRevisar.get(c.id) ?? 0}
               referencia={c.referencia ? `ref. ${indices.get(c.referencia) ?? c.referencia}` : 'ref. de sus fondos'} />)}
           </div>
         )}
@@ -160,21 +159,22 @@ const textoRebalanceo = (c: Cartera) => c.rebalanceo === 'bandas' ? `Bandas ${te
 
 /** Una cartera en su columna: la cifra del año frente a su referencia, la línea del último año y cinco cifras.
  *  Se calcula por su cuenta: mientras tanto, o si falla, lo dice ella. */
-function ColumnaCartera({ c, r, cargada, tinta, referencia }: { c: Cartera; r: ResumenCartera | null | Error | undefined; cargada: boolean; tinta?: string; referencia: string }) {
+function ColumnaCartera({ c, r, cargada, tinta, referencia, revisar }: { c: Cartera; r: ResumenCartera | null | Error | undefined; cargada: boolean; tinta?: string; referencia: string; revisar: number }) {
   const ok = r && !(r instanceof Error) ? r : null
   return (
     <section className="min-w-0 border-t-2 border-regla pt-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <a href={`#/cartera/${c.id}`} className="estrecha flex items-center gap-2 text-[17px] font-bold uppercase leading-tight tracking-[0.02em] hover:text-acento"><Cuadro tinta={tinta} />{c.nombre}</a>
-        <span className="text-[12px] text-suave">{textoRebalanceo(c)}{ok ? ` · ${nFondos(ok.n)}` : ''}</span>
+        <span className="text-[12px] text-suave">{textoRebalanceo(c)}{ok ? ` · ${nFondos(ok.n)}` : ''}
+          {revisar > 0 && <> · <a href="#/revision" className="font-medium text-aviso hover:underline">▲ {revisar} a revisar</a></>}</span>
       </div>
       {!ok ? (
         <div className="py-3 text-suave">{!cargada ? 'Calculando…' : r instanceof Error ? <LeerFallo e={r} />
           : <>Sin fondos o sin datos suficientes. <a href={`#/cartera/${c.id}`} className="text-acento hover:underline">Añadir fondos ›</a></>}</div>
       ) : (<>
         <div className="mt-2 flex items-end gap-3">
-          <span className={`cifra text-[44px] leading-none ${tono(ok.año)}`}>{pct(ok.año)}</span>
-          <span className="text-[13px] leading-snug text-suave">en el año<br />{referencia}{ok.añoRef != null && ` ${pct(ok.añoRef)}`}</span>
+          <span className={`cifra shrink-0 whitespace-nowrap text-[44px] leading-none ${tono(ok.año)}`}>{pct(ok.año)}</span>
+          <span className="min-w-0 text-[13px] leading-snug text-suave">en el año<br />{referencia}{ok.añoRef != null && ` ${pct(ok.añoRef)}`}</span>
         </div>
         <Mini valores={ok.linea} referencia={ok.lineaRef} color={tinta} className="mt-3 h-16 w-full" />
         <p className="mt-0.5 text-[12px] text-suave">Último año: cartera {pct(ok.ultimoAno)}{ok.ultimoAnoRef != null && `, referencia ${pct(ok.ultimoAnoRef)}`}</p>
