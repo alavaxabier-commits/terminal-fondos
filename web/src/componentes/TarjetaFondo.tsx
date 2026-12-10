@@ -46,14 +46,15 @@ const titulo = 'text-[12px] font-medium text-suave'
 const segmento = (on: boolean) => `rounded-sm px-2.5 ${on ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
-/** Ficha del fondo elegido en el Screener, abierta en la tabla bajo su fila: lo que la fila no dice. Arriba, tres columnas de
- *  la misma altura (la pone la nota o el cuestionario, lo que sea más alto, y el gráfico la llena): el fondo frente a su
- *  referencia, por qué la nota y el cuestionario. Debajo del gráfico, año a año; a su lado, las alternativas de su
- *  categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al €STR en lugar de la nota. */
-export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista }: {
+/** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
+ *  no dice. Bajo la cabecera, las cifras que la tabla esconde mientras está abierta (`kpis`). Luego, en dos columnas: el fondo
+ *  frente a su referencia junto a por qué la nota (el gráfico toma la altura de la nota); el cuestionario junto a año a año; y
+ *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
+ *  €STR en lugar de la nota. */
+export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, kpis, cerrar }: {
   f: Puntuado; todos: Puntuado[]; plazo: Plazo | ''; colores: Record<Bloque, string>; monetario: boolean; cats: Cats | null
   seguido: boolean; seguir: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number; notaPropia?: boolean
-  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void
+  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; kpis?: React.ReactNode; cerrar: () => void
 }) {
   const [extra, setExtra] = useState<Extra | null>(null)
   const [anosFondo, setAnosFondo] = useState<Record<string, number> | null>(null)
@@ -72,7 +73,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
   }, [f.isin, cats]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tam = 'min-h-8 px-2.5 text-[12.5px]'
-  const columna = 'min-w-0 border-t border-borde pt-3 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0'
+  const columna = 'min-w-0 border-t border-borde pt-3 sm:border-t-0 sm:border-l sm:pl-6 sm:pt-0' // la de la derecha, junto al gráfico
   const nombreRef = extra?.nombreRef || 'su referencia'
   const d = useMemo(() => (extra ? distancia(extra.serie, extra.ref, vista.rango) : null), [extra, vista.rango])
   const conRef = !!d && d.ref.length > 0
@@ -94,11 +95,14 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
   const maxR = Math.max(...rinde.flatMap((x) => [x.r ?? 0, x.estr ?? 0]), r12 ?? 0) * 1.08 || 1
 
   return (
-    <section aria-label={`Ficha de ${f.nombre}`} className="grid gap-x-6 gap-y-4 bg-panel p-4 text-left text-[13px] whitespace-normal lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
-      {/* Cabecera: nombre, datos y acciones; debajo, sus carteras, si lo sigues y sus señales. */}
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-borde pb-3 lg:col-span-3">
-        <div className="min-w-0 space-y-1.5">
-          <h2 className="text-lg font-semibold leading-tight tracking-tight"><a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a></h2>
+    <section aria-label={`Ficha de ${f.nombre}`} className="grid gap-x-6 gap-y-4 bg-panel p-4 text-left text-[13px] whitespace-normal sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      {/* Cabecera: nombre (y cerrar), datos, las cifras que esconde la tabla con las acciones al lado y, debajo, sus carteras,
+          si lo sigues y sus señales. */}
+      <div className="min-w-0 space-y-1.5 border-b border-borde pb-3 sm:col-span-2">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg font-semibold leading-tight tracking-tight"><a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a></h2>
+            <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-1 -mt-1 min-h-7 min-w-7 shrink-0 text-suave hover:text-texto">✕</button>
+          </div>
           <div className="flex flex-wrap gap-1 text-[11px] text-suave">
             {f.categoria && <span className="rounded-sm bg-borde/50 px-2">{f.categoria}</span>}
             <span className="rounded-sm bg-borde/50 px-2 font-mono">{f.isin}</span>
@@ -108,6 +112,16 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
             {f.patrimonio_meur != null && <span className="rounded-sm bg-borde/50 px-2">{cifra(f.patrimonio_meur, 0)} M€</span>}
             {f.myinvestor && <span className="rounded-sm border border-acento/60 px-2 text-acento">En MyInvestor</span>}
           </div>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            {kpis}
+            <div className="ml-auto flex flex-wrap gap-1.5">
+              <button onClick={seguir} disabled={seguido} className={`boton-pri ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
+              <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
+                title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
+                className={`boton ${tam} ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
+              <a href={`#/fondo/${f.isin}`} className={`boton ${tam}`}>Ficha completa →</a>
+            </div>
+          </div>
           <p className="text-[12.5px]">
             {extra == null ? <span className="text-suave">…</span> : extra.carteras.length
               ? <>En {extra.carteras.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="hover:text-acento">{c.nombre}</a> ({cifra(c.peso, 0)} %)</span>)}</>
@@ -115,17 +129,9 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
             <span className="text-suave"> · </span>{seguido ? <span className="text-acento">★ en seguimiento</span> : <span className="text-suave">no lo sigues</span>}
           </p>
           {senales.map((s) => <p key={s.tipo} className="text-[12.5px] text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button onClick={seguir} disabled={seguido} className={`boton-pri ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
-          <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
-            title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
-            className={`boton ${tam} ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-          <a href={`#/fondo/${f.isin}`} className={`boton ${tam}`}>Ficha completa →</a>
-        </div>
       </div>
 
-      {/* El gráfico no da altura a la fila: la llena (caja relativa, gráfico absoluto). En pantallas estrechas, la suya. */}
+      {/* El gráfico no da altura a la fila: la llena (caja relativa, gráfico absoluto), que la pone la nota. En el móvil, la suya. */}
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className={titulo}>Frente a {nombreRef} · base 100</h3>
@@ -133,7 +139,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
             {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className={segmento(vista.rango === n)}>{n}A</button>)}
           </div>
         </div>
-        <div className="relative min-h-56 flex-1 lg:min-h-44">
+        <div className="relative min-h-56 flex-1 sm:min-h-44">
           {extra == null ? <Cargando /> : d ? <GraficoDistancia fechas={d.fechas} fondo={d.fondo} ref={d.ref} nombreRef={nombreRef} />
             : <p className="text-suave">Sin valores descargados.</p>}
         </div>
@@ -191,7 +197,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         </div>
       )}
 
-      <div className={`${columna} flex flex-col`}>
+      <div className="flex min-w-0 flex-col border-t border-borde pt-3">
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
           <h3 className={titulo}>Cuestionario</h3>
           {cu && <span className="text-[11px] text-suave" title="Nota = puntos ÷ puntos de las preguntas con respuesta × 100. Pasa el ratón por una pregunta para ver su regla.">
@@ -209,15 +215,15 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         })}
       </div>
 
-      <div className="min-w-0 border-t border-borde pt-3">
-        <div className="mb-2 flex items-baseline justify-between gap-2">
+      <div className="min-w-0 border-t border-borde pt-3 sm:border-l sm:pl-6">
+        <div className="mb-2">
           <h3 className={titulo}>Año a año{conRef ? ` frente a ${nombreRef}` : ''}</h3>
-          {conRef && <span className="text-[11px] text-suave">debajo, la diferencia en puntos</span>}
+          {conRef && <p className="text-[11px] text-suave">Debajo, la diferencia en puntos.</p>}
         </div>
         <AnoAAno fondo={anosFondo} ref={conRef ? refAnos : null} nombreRef={nombreRef} />
       </div>
 
-      <div className="min-w-0 border-t border-borde pt-3 lg:col-span-2 lg:border-l lg:pl-6">
+      <div className="min-w-0 border-t border-borde pt-3 sm:col-span-2">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <h3 className={titulo}>Alternativas en su categoría</h3>
           <div role="group" aria-label="De dónde salen las alternativas" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[11px]">

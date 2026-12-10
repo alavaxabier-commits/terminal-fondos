@@ -123,7 +123,7 @@ export default function App() {
   const cartera = ruta.match(/^#\/cartera\/(\d+)$/)?.[1]
   const simular = ruta.match(/^#\/simular\/(\d+)(?:\/([A-Z0-9]{12})\/([A-Z0-9]{12}))?$/)
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
-  // el Screener tiene muchas columnas y la ficha se abre bajo la fila: usa hasta 96 rem (cabecera, contenido y pie, alineados)
+  // el Screener tiene muchas columnas y, con la ficha abierta, tabla y ficha lado a lado: usa hasta 96 rem (cabecera, contenido y pie, alineados)
   const ancho = ruta === '#/screener' ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">

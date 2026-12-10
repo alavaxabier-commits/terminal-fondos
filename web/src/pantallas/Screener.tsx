@@ -82,10 +82,23 @@ const COLS: Record<string, Col> = {
   mneg: { texto: 'Meses < 0', orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
     celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} clase={cifraDe(f, '12m|meses_negativos') ? 'text-baja' : ''} /> },
 }
+const colDe = (k: string, notaPropia: boolean): Col => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k])
 const COLS_DEFECTO = ['puesto', 'nota', 'cuest', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|sharpe']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
 const leerColumnas = (): string[] => {
   try { const c = JSON.parse(localStorage.getItem('screener-columnas') ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
+}
+
+// Con la ficha abierta en una pantalla ancha, tabla y ficha van lado a lado; en las estrechas, la ficha se abre bajo su fila.
+const ANCHA = '(min-width: 80rem)'
+function useAncha() {
+  const [ancha, setAncha] = useState(() => matchMedia(ANCHA).matches)
+  useEffect(() => {
+    const m = matchMedia(ANCHA), cambia = () => setAncha(m.matches)
+    m.addEventListener('change', cambia)
+    return () => m.removeEventListener('change', cambia)
+  }, [])
+  return ancha
 }
 
 /** Screener: el universo ordenado por la nota (bloques de 0 a 100 calculados en Python, pesos ajustables), con filtros y perfiles. */
@@ -250,12 +263,25 @@ export default function Screener() {
     b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
   })
 
+  // lado a lado, la tabla se queda con las cuatro primeras columnas elegidas (sin el puesto) y las demás pasan a la ficha;
+  // en los monetarios, lo que esconde (último mes, 2 y 12 meses) ya está en «Lo que rinde ahora» de la ficha
+  const ancha = useAncha()
+  const lado = ancha && !!elegido && abierta
+  const colsTabla = lado ? columnas.filter((k) => k !== 'puesto').slice(0, 4) : columnas
+  const ocultas = monetarios ? [] : columnas.filter((k) => !colsTabla.includes(k))
+  const kpis = elegido && ocultas.length > 0 && (
+    <table aria-label="Cifras que la tabla esconde con la ficha abierta" className="-ml-3 text-right text-[13px] tabular">
+      <thead className="rotulo"><tr>{ocultas.map((k) => <th key={k} className={`pb-0.5 pl-3 font-normal ${colDe(k, notaPropia).izq ? 'text-left' : ''}`} title={colDe(k, notaPropia).titulo}>{colDe(k, notaPropia).texto}</th>)}</tr></thead>
+      <tbody><tr>{ocultas.map((k) => <Fragment key={k}>{colDe(k, notaPropia).celda(elegido, { jornada, plazo })}</Fragment>)}</tr></tbody>
+    </table>
+  )
   const ficha = elegido && abierta ? (
     <TarjetaFondo f={elegido} todos={todos} plazo={plazo} colores={COLOR_BLOQUE} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
       seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
-      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista}
+      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} kpis={kpis || undefined} cerrar={() => setAbierta(false)}
       elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
+  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, compacta: lado, seguidos, seguir: seguirFondo, conCategoria: !filtros.categoria, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
 
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
@@ -521,13 +547,13 @@ export default function Screener() {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-3xl! sm:text-4xl!">Screener</h1>
-        <p className="text-[13px] text-suave">{monetarios ? 'Vista monetarios: rendimiento reciente.' : 'Nota de 0 a 100 de cada fondo frente a los de su categoría.'}</p>
-      </header>
+      {/* Sin título a la vista (la pestaña de arriba ya dice Screener): la altura, para la tabla. */}
+      <h1 className="sr-only">Screener</h1>
 
-      {/* Pestañas de liga: el tipo de activo (solo aquí). */}
-      <div role="group" aria-label="Tipo de activo" className="flex gap-0.5 overflow-x-auto border-b-2 border-regla">
+      {/* Pestañas de liga (el tipo de activo, solo aquí) y, a su derecha, el grupo del tipo elegido (región o estilo, tipo de
+          bono, perfil), siempre a la vista. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5 border-b-2 border-regla">
+      <div role="group" aria-label="Tipo de activo" className="flex min-w-0 gap-0.5 overflow-x-auto">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
           <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categoria: undefined })}
             className={`estrecha whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[15px] font-bold uppercase ${filtros.tipo === t ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
@@ -535,10 +561,8 @@ export default function Screener() {
           </button>
         ))}
       </div>
-
-      {/* Segundo nivel de la liga: el grupo del tipo elegido (región o estilo, tipo de bono, perfil), siempre a la vista. */}
       {filtros.tipo && grupos(filtros.tipo).length > 0 && (
-        <div role="group" aria-label={NOMBRE_GRUPO[filtros.tipo]} className="-mt-2 flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label={NOMBRE_GRUPO[filtros.tipo]} className="flex flex-wrap items-center gap-1.5 pb-1.5">
           <span className="rotulo mr-1">{NOMBRE_GRUPO[filtros.tipo]}</span>
           <Opcion on={!filtros.grupo} onClick={() => filtrar({ grupo: undefined, categoria: undefined })}>todos</Opcion>
           {grupos(filtros.tipo).filter((g) => porGrupo.get(g)).map((g) => (
@@ -548,8 +572,10 @@ export default function Screener() {
           ))}
         </div>
       )}
+      </div>
 
-      {/* Filtros y nota: un botón por desplegable con lo que tiene puesto, en dos grupos con su rótulo. */}
+      {/* Filtros y nota: un botón por desplegable con lo que tiene puesto, en dos grupos con su rótulo; detrás, los filtros
+          activos (al lado de «Nota» cuando cabe). */}
       <div role="toolbar" aria-label="Filtros y pesos" className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {BARRA.map(([rotulo, ks]) => (
           <div key={rotulo} role="group" aria-label={rotulo} className="flex flex-wrap items-center gap-1.5">
@@ -566,17 +592,17 @@ export default function Screener() {
             ))}
           </div>
         ))}
+        {activos.length > 0 && (
+          <div role="group" aria-label="Filtros activos" className="flex flex-wrap items-center gap-1.5 text-[12px]">
+            {activos.map(([, texto, quitar], i) => (
+              <button key={i} onClick={quitar} aria-label={`Quitar ${texto}`} className="rounded-sm border border-acento/30 bg-acento/10 px-2 py-0.5 text-acento hover:border-acento">
+                {texto} <span aria-hidden="true">✕</span>
+              </button>
+            ))}
+            <button onClick={quitarTodos} className="px-1 text-suave hover:text-texto">Quitar filtros</button>
+          </div>
+        )}
       </div>
-      {activos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-          {activos.map(([, texto, quitar], i) => (
-            <button key={i} onClick={quitar} aria-label={`Quitar ${texto}`} className="rounded-sm border border-acento/30 bg-acento/10 px-2 py-0.5 text-acento hover:border-acento">
-              {texto} <span aria-hidden="true">✕</span>
-            </button>
-          ))}
-          <button onClick={quitarTodos} className="px-1 text-suave hover:text-texto">Quitar filtros</button>
-        </div>
-      )}
       {avisoDiv && <p role="status" className="text-[13px] text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
       {errorJornada && <p role="status" className="text-[13px] text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
@@ -598,11 +624,15 @@ export default function Screener() {
               <Leyenda monetarios={monetarios} />
             </div>
           </div>
+          {/* Con la ficha abierta en pantalla ancha: la tabla, estrecha, a la izquierda; la ficha, fija a la derecha y con su
+              propio desplazamiento, para ver a la vez las filas y el fondo elegido. */}
+          <div className={lado ? 'grid grid-cols-[minmax(0,3fr)_minmax(0,4fr)] items-start gap-6' : ''}>
+          <div className="min-w-0 space-y-4">
           {listas.map(([titulo, filas]) => (
             <Tarjeta key={titulo} titulo={titulo ? `${titulo} · ${filas.length}` : undefined}>
               {monetarios
-                ? <TablaMonetarios filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} abrir={pulsar} ficha={ficha} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} jornada={jornada} sinMI={!!filtros.soloMyinvestor} />
-                : <Tabla filas={filas.slice(0, mostrar)} sel={sel} setSel={setSel} abrir={pulsar} ficha={ficha} seguidos={seguidos} seguir={seguirFondo} conCategoria={!filtros.categoria} orden={ordenEf} setOrden={setOrden} pocos={pocos} plazo={plazo} jornada={jornada} cargandoJornada={puestos == null} columnas={columnas} sinMI={!!filtros.soloMyinvestor} notaPropia={notaPropia} />}
+                ? <TablaMonetarios filas={filas.slice(0, mostrar)} {...deTabla} />
+                : <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={colsTabla} notaPropia={notaPropia} />}
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-[13px]">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
@@ -611,6 +641,11 @@ export default function Screener() {
           <p className="text-[12px] text-suave">
             {monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los fondos con menos de 3 años, sin nota.'}
           </p>
+          </div>
+          {lado && (
+            <aside className="sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-var(--alto-cabecera,48px)-2.75rem)] overflow-y-auto border-2 border-acento">{ficha}</aside>
+          )}
+          </div>
         </div>
       </div>
     </div>
@@ -680,7 +715,9 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
 type PropsTabla = {
   filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; seguir: (i: string) => void; conCategoria: boolean
   orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
-  abrir: (i: string) => void; ficha: React.ReactNode // al pulsar una fila; la ficha abierta del elegido (o null)
+  abrir: (i: string) => void // al pulsar una fila
+  ficha: React.ReactNode; abierta: boolean // la ficha bajo la fila elegida (o null si va al lado); si está abierta, aquí o al lado
+  compacta: boolean // ficha al lado: pocas columnas y nombres en una línea
 }
 
 /** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
@@ -694,9 +731,9 @@ function Cabecera({ o, texto, titulo, orden, setOrden, clase = '' }: { o: Orden;
 }
 
 /** Nombre, etiquetas y categoría de un fondo en la lista. */
-function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada; sinMI: boolean }) {
+function CeldaFondo({ f, conCategoria, extra, jornada, sinMI, compacta }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada; sinMI: boolean; compacta: boolean }) {
   return (
-    <td className="whitespace-normal py-2 pl-3 text-left">
+    <td className={`py-2 pl-3 text-left ${compacta ? 'w-full max-w-0 truncate' : 'whitespace-normal'}`} title={compacta ? f.nombre : undefined}>
       {jornada.carteras.get(f.isin)?.map((c) => (
         <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img"
           className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: jornada.tinta.get(c.id) }} />
@@ -705,23 +742,24 @@ function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; c
       {f.myinvestor && !sinMI && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
       {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-[11px] text-suave">{f.divisa}{cubierta(f.nombre) && ' cubierta'}</span>}
       {extra}
-      {conCategoria && <span className="block text-[12px] text-suave">{f.categoria}</span>}
+      {conCategoria && <span className={`block text-[12px] text-suave ${compacta ? 'truncate' : ''}`}>{f.categoria}</span>}
     </td>
   )
 }
 
 /** Fila de la clasificación: tinte azul claro si es tuyo, contorno azul si está elegida, filete fuerte cada cinco filas.
- *  Si está elegida y con la ficha abierta, la ficha va debajo, a todo lo ancho (`columnas`), con el mismo contorno. */
-function Fila({ f, i, k, sel, setSel, abrir, ficha, columnas, seguidos, seguir, jornada, children }: { f: Puntuado; i: number | null; k: number; sel: string | null; setSel: (i: string) => void; abrir: (i: string) => void; ficha: React.ReactNode; columnas: number; seguidos: Set<string>; seguir: (i: string) => void; jornada: Jornada; children: React.ReactNode }) {
+ *  Si está elegida y la ficha va bajo la fila (pantallas estrechas), va debajo, a todo lo ancho (`columnas`), con el mismo contorno. */
+function Fila({ f, i, k, sel, setSel, abrir, ficha, abierta: hayFicha, columnas, seguidos, seguir, jornada, children }: { f: Puntuado; i: number | null; k: number; sel: string | null; setSel: (i: string) => void; abrir: (i: string) => void; ficha: React.ReactNode; abierta: boolean; columnas: number; seguidos: Set<string>; seguir: (i: string) => void; jornada: Jornada; children: React.ReactNode }) {
   const elegida = sel === f.isin
   const tuyo = jornada.carteras.has(f.isin)
   // lo tuyo sigue en azul claro aunque esté elegido; la selección se marca con el contorno azul
   const fondo = tuyo ? 'bg-tuyo' : elegida ? 'bg-acento/15' : 'hover:bg-borde/30'
-  const abierta = elegida && ficha != null
+  const abierta = elegida && hayFicha
   return (
     <>
+    {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
     <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
-      className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-regla/60' : 'border-borde/70'} ${fondo} ${elegida ? 'outline-2 -outline-offset-2 outline-acento' : ''}`}>
+      className={`scroll-mt-[calc(var(--alto-cabecera,48px)+2.5rem)] scroll-mb-10 cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-regla/60' : 'border-borde/70'} ${fondo} ${elegida ? 'outline-2 -outline-offset-2 outline-acento' : ''}`}>
       <td className={`estrecha py-2 pl-3 text-left text-[12px] leading-none ${elegida ? 'text-acento' : 'text-suave'}`}>{i ?? ''}</td>
       {children}
       <td className="pl-2">
@@ -729,7 +767,7 @@ function Fila({ f, i, k, sel, setSel, abrir, ficha, columnas, seguidos, seguir, 
           className={`min-h-7 min-w-7 rounded-sm ${seguidos.has(f.isin) ? 'text-acento' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
       </td>
     </tr>
-    {abierta && (
+    {elegida && ficha != null && (
       <tr>
         <td colSpan={columnas} className="p-0 shadow-[inset_2px_0_0_var(--color-acento),inset_-2px_0_0_var(--color-acento),inset_0_-2px_0_var(--color-acento)]">{ficha}</td>
       </tr>
@@ -773,13 +811,14 @@ function MovilMovimiento({ p }: { p: Puestos | undefined }) {
   return <span className={`estrecha ml-1.5 text-[13px] font-medium sm:hidden ${m > 0 ? 'text-sube' : 'text-baja'}`}>{m > 0 ? `▲${m}` : `▼${-m}`}</span>
 }
 
-function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean }) {
+// En pantallas anchas la tabla no se desplaza de lado, para que su cabecera se quede pegada al bajar.
+function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean }) {
   const cab = { orden, setOrden }
-  const cols = columnas.map((k) => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k]))
+  const cols = columnas.map((k) => colDe(k, notaPropia))
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[50rem] whitespace-nowrap text-right text-[13px] tabular">
-        <thead className="rotulo">
+    <div className="overflow-x-auto lg:overflow-x-visible">
+      <table className={`w-full whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
+        <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
             <th className="pb-1.5 pl-3 text-left font-normal">Fondo</th>
@@ -791,8 +830,8 @@ function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, seguir, conCategori
         </thead>
         <tbody>
           {filas.map((f, i) => (
-            <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} columnas={cols.length + 3} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
+            <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={cols.length + 3} seguidos={seguidos} seguir={seguir} jornada={jornada}>
+              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} compacta={compacta} extra={<>
                 {f.nota != null && <span className="estrecha ml-1.5 text-[15px] font-extrabold sm:hidden">· {Math.round(f.nota)}</span>}
                 <MovilMovimiento p={jornada.puestos.get(f.isin)} />
                 {f.solo3a && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
@@ -807,27 +846,31 @@ function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, seguir, conCategori
   )
 }
 
-/** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). */
-function TablaMonetarios({ filas, sel, setSel, abrir, ficha, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
+/** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). Con la ficha al lado
+ *  (`compacta`), sin último mes, 2 ni 12 meses: la ficha los enseña en «Lo que rinde ahora». */
+function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
   const cab = { orden, setOrden }
   const c = (f: Puntuado, k: string) => [cifraDe(f, k), percentilDe(f, k)] as const
+  const rinde = compacta ? ['3m|rentabilidad'] as const : ['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[50rem] whitespace-nowrap text-right text-[13px] tabular">
-        <thead className="rotulo">
-          <tr className="text-[11px]">
-            <th colSpan={2} />
-            <th colSpan={3} className="border-b border-borde pb-1 pl-3 text-center font-normal">Lo que rinde ahora, en % anual</th>
-            <th colSpan={5} />
-          </tr>
+    <div className="overflow-x-auto lg:overflow-x-visible">
+      <table className={`w-full whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
+        <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
+          {!compacta && (
+            <tr className="text-[11px]">
+              <th colSpan={2} />
+              <th colSpan={3} className="border-b border-borde pb-1 pl-3 text-center font-normal">Lo que rinde ahora, en % anual</th>
+              <th colSpan={5} />
+            </tr>
+          )}
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
             <th className="pb-1.5 pl-3 text-left font-normal">Fondo</th>
-            <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />
-            <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />
+            {!compacta && <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />}
+            {!compacta && <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />}
             <Cabecera o="m3" texto="3 meses" titulo="Lo que ha ganado en los últimos 3 meses, pasado a un año (% anual)" {...cab} />
             <Cabecera o="dif" texto="vs €STR" titulo="3 meses: puntos que rinde por encima (o por debajo) del €STR medio de esos 3 meses" {...cab} />
-            <Cabecera o="m12" texto="12 meses" titulo="Lo que ha ganado de verdad en los últimos 12 meses" {...cab} />
+            {!compacta && <Cabecera o="m12" texto="12 meses" titulo="Lo que ha ganado de verdad en los últimos 12 meses" {...cab} />}
             <Cabecera o="mneg" texto="Meses < 0" titulo="Meses naturales en pérdidas en los últimos 12; un monetario no debería tener ninguno" {...cab} />
             <Cabecera o="ter" texto="TER" {...cab} />
             <th className="relative w-8"><span className="sr-only">Seguir</span></th>
@@ -838,14 +881,14 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, seguidos, seguir, c
             const [dif, pDif] = c(f, '3m|diferencial_estr')
             const [neg, pNeg] = c(f, '12m|meses_negativos')
             return (
-              <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} columnas={10} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} />
-                {(['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const).map((k) => {
+              <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={10} seguidos={seguidos} seguir={seguir} jornada={jornada}>
+                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} compacta={compacta} />
+                {rinde.map((k) => {
                   const [v, p] = c(f, k)
                   return <ConPct key={k} v={v} p={p} texto={pct(v, 2, false)} clase={k === '3m|rentabilidad' ? 'font-medium' : ''} />
                 })}
                 <ConPct v={dif} p={pDif} texto={pct(dif, 2)} clase={tono(dif)} />
-                <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} />
+                {!compacta && <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} />}
                 <ConPct v={neg} p={pNeg} texto={cifra(neg, 0)} clase={neg ? 'text-baja' : ''} />
                 <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td>
               </Fila>
