@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screener · la fila se abre, segunda vuelta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Tokens de web/src/estilos.css (claro y oscuro). Boceto estático: datos reales de Supabase (10 dic 2026), sin interacción. */
+:root{--fondo:#f3f2ec;--panel:#fbfaf6;--borde:#dcdad1;--texto:#141414;--suave:#5c5a53;--acento:#1d4f9f;--sobre-acento:#fff;--sube:#2b6a3f;--baja:#b0352a;--aviso:#85600f;--gris:#8a887f;--cabecera:#141414;--sobre-cabecera:#f3f2ec;--once:#f0c23a;--tuyo:#fbefc6;--tinte-alta:#d7e2f4;--tinte-baja:#f5dbd5;--serie1:#5e82c5;--serie2:#c48225;
+  --sans:"Barlow",ui-sans-serif,system-ui,sans-serif;--estrecha:"Barlow Condensed","Barlow",ui-sans-serif,system-ui,sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
+:root[data-tema="oscuro"]{--fondo:#111214;--panel:#1a1b1e;--borde:#2d2e33;--texto:#ecebe6;--suave:#a3a199;--acento:#86aef0;--sobre-acento:#111214;--sube:#7cc39f;--baja:#ee8f80;--aviso:#e0b85c;--gris:#6a6962;--cabecera:#26282e;--sobre-cabecera:#ecebe6;--once:#e2b52e;--tuyo:#41340a;--tinte-alta:#1d2a43;--tinte-baja:#3b231d;--serie1:#678ccf;--serie2:#b47308;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.estrecha{font-family:var(--estrecha);font-variant-numeric:tabular-nums}
+.rotulo{font-family:var(--estrecha);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.suave{color:var(--suave)} .sube{color:var(--sube)} .baja{color:var(--baja)} .aviso{color:var(--aviso)} .ac{color:var(--acento)}
+.pa{color:var(--acento)} .pb{color:var(--baja)} .pm{color:var(--suave)}
+.ta{background:var(--tinte-alta)} .tb{background:var(--tinte-baja)}
+.mono{font-family:var(--mono);font-size:12px}
+
+/* Marco de la página de propuestas */
+.marco{max-width:1480px;margin:0 auto;padding:28px 20px 64px}
+.marco>h1{font-family:var(--estrecha);font-weight:800;font-size:36px;line-height:1.05;text-transform:uppercase;margin:0 0 6px}
+.intro{color:var(--suave);max-width:86ch;margin:0}
+.indice{position:sticky;top:0;z-index:5;display:flex;gap:2px;margin:20px 0 0;padding:8px 0;background:var(--fondo);border-bottom:2px solid var(--texto)}
+.indice a{font-family:var(--estrecha);font-weight:700;font-size:15px;text-transform:uppercase;padding:6px 14px;background:color-mix(in srgb,var(--borde) 60%,transparent)}
+.indice a:hover{background:var(--borde)}
+.indice button{margin-left:auto;border:1px solid var(--borde);background:var(--panel);padding:4px 10px;border-radius:2px;cursor:pointer}
+.propuesta{margin-top:44px;scroll-margin-top:60px}
+.propuesta>header{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 40px;border-bottom:2px solid var(--texto);padding-bottom:12px;margin-bottom:14px}
+.propuesta>header h2{grid-column:1/-1;font-family:var(--estrecha);font-weight:800;font-size:30px;line-height:1.05;text-transform:uppercase;margin:0}
+.propuesta>header h2 b{color:var(--suave);font-weight:700;margin-right:10px}
+.propuesta>header p{margin:0;max-width:70ch}
+.propuesta dl{margin:0;display:grid;grid-template-columns:5.5rem 1fr;gap:4px 12px;font-size:13px}
+.propuesta dt{font-family:var(--estrecha);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--suave);font-size:12px;padding-top:2px}
+.propuesta dd{margin:0}
+.pantalla{overflow-x:auto;border:1px solid var(--borde)}
+.app{min-width:1340px;background:var(--fondo)}
+
+/* Cabecera de la app */
+.cab{background:var(--cabecera);color:var(--sobre-cabecera)}
+.cab .fila{display:flex;align-items:center;gap:20px;min-height:48px;padding:0 16px}
+.marca{font-family:var(--estrecha);font-weight:800;font-size:19px;text-transform:uppercase;letter-spacing:.01em}
+.cab nav{display:flex;align-self:stretch}
+.cab nav a{display:flex;align-items:center;padding:0 12px;opacity:.75;font-size:14px}
+.cab nav a.ya{opacity:1;font-weight:600;box-shadow:inset 0 -3px 0 var(--once)}
+.busca{flex:1;max-width:420px;border:1px solid color-mix(in srgb,var(--sobre-cabecera) 25%,transparent);border-radius:2px;padding:5px 10px;font-size:13px;opacity:.7}
+.cab .der{margin-left:auto;display:flex;gap:18px;font-size:13px;opacity:.75}
+.sub{border-top:1px solid color-mix(in srgb,var(--sobre-cabecera) 15%,transparent);display:flex;min-height:36px;padding:0 16px;font-size:13px}
+.sub a{display:flex;align-items:center;padding:0 12px;opacity:.65}
+.sub a.ya{opacity:1;font-weight:600;box-shadow:inset 0 -2px 0 var(--once)}
+.main{padding:20px 16px 28px}
+.main h1{font-family:var(--estrecha);font-weight:800;font-size:2.25rem;line-height:1.05;text-transform:uppercase;margin:0}
+.lema{font-size:13px;color:var(--suave);margin:4px 0 16px}
+
+/* Filtros (sin cambios: los de hoy) */
+.tipos{display:flex;gap:2px;border-bottom:2px solid var(--texto)}
+.tipos span{font-family:var(--estrecha);font-weight:700;font-size:15px;text-transform:uppercase;padding:6px 14px 4px;background:color-mix(in srgb,var(--borde) 60%,transparent)}
+.tipos span.ya{background:var(--texto);color:var(--fondo)}
+.grupos{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.op{border-radius:2px;padding:2px 10px;font-size:12px;background:color-mix(in srgb,var(--borde) 50%,transparent)}
+.op.ya{background:var(--acento);color:var(--sobre-acento)}
+.op i{font-style:normal;opacity:.6}
+.barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:16px}
+.barra>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.desp{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--borde);background:var(--panel);border-radius:2px;font-size:13px;max-width:16rem}
+.desp span:first-child{opacity:.8} .desp b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .desp em{font-style:normal;font-size:10px}
+.desp.puesto{border-color:color-mix(in srgb,var(--acento) 30%,transparent);background:color-mix(in srgb,var(--acento) 10%,transparent);color:var(--acento)}
+.activos{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:12px;align-items:center}
+.activos span{border:1px solid color-mix(in srgb,var(--acento) 30%,transparent);background:color-mix(in srgb,var(--acento) 10%,transparent);color:var(--acento);border-radius:2px;padding:1px 8px}
+.resultado{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:13px;margin:18px 0 10px}
+.resultado .der{display:flex;gap:12px;font-size:12px;color:var(--suave)}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid var(--borde);background:var(--panel);border-radius:2px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.btn.chico{min-height:26px;padding:0 8px;font-size:12px}
+
+/* Tabla (la clasificación) */
+table{border-collapse:collapse;width:100%}
+.tabla{font-size:13px;text-align:right;white-space:nowrap}
+.tabla th{font-family:var(--estrecha);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--suave);padding:0 0 6px 12px}
+.tabla th.izq,.tabla td.izq{text-align:left}
+.tabla th.orden{color:var(--acento)}
+.tabla td{padding:8px 0 8px 12px;border-top:1px solid color-mix(in srgb,var(--borde) 70%,transparent);vertical-align:middle}
+.tabla tr.cinco td{border-top-color:color-mix(in srgb,var(--texto) 60%,transparent)}
+.tabla tr.tuyo td{background:var(--tuyo)}
+.tabla tr.sel td{background:color-mix(in srgb,var(--acento) 14%,var(--panel));box-shadow:inset 0 2px 0 var(--acento),inset 0 -2px 0 var(--acento)}
+.tabla tr.sel td:first-child{box-shadow:inset 2px 2px 0 var(--acento),inset 0 -2px 0 var(--acento)}
+.tabla tr.sel td:last-child{box-shadow:inset -2px 2px 0 var(--acento),inset 0 -2px 0 var(--acento)}
+.nota{font-family:var(--estrecha);font-weight:800;font-size:21px;line-height:1}
+.puesto{font-family:var(--estrecha);line-height:1.15;text-align:left}
+.puesto .n{font-size:15px;font-weight:700} .puesto .de{font-size:12px;color:var(--suave)}
+.mov{display:block;font-family:var(--estrecha);font-size:12px;font-weight:600}
+.p{display:block;font-size:11px;line-height:1.1}
+.tinta{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:0}
+.eti{margin-left:6px;border-radius:2px;padding:0 5px;font-size:11px;vertical-align:1px;background:color-mix(in srgb,var(--borde) 60%,transparent);color:var(--suave)}
+.eti.av{background:color-mix(in srgb,var(--aviso) 15%,transparent);color:var(--aviso)}
+.seguir{color:var(--suave);width:28px;text-align:center}
+.tarjeta{background:var(--panel);border:1px solid var(--borde);border-radius:3px;padding:16px}
+
+/* Piezas de ficha */
+.h3{font-family:var(--estrecha);font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--suave);margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.h3 span{font-family:var(--sans);text-transform:none;letter-spacing:0;font-weight:400;font-size:11.5px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;color:var(--suave)}
+.chips span{border-radius:2px;background:color-mix(in srgb,var(--borde) 50%,transparent);padding:0 8px}
+.chips .mi{background:none;border:1px solid color-mix(in srgb,var(--acento) 60%,transparent);color:var(--acento)}
+.bloque{display:grid;grid-template-columns:8.6rem minmax(2.5rem,1fr) 1.8rem 2.4rem;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.bloque .b{position:relative;height:6px;border-radius:2px;background:color-mix(in srgb,var(--borde) 60%,transparent);overflow:hidden}
+.bloque .b i{position:absolute;inset:0 auto 0 0;border-radius:2px}
+.bloque>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bloque small{color:var(--suave);font-size:11px;text-align:right}
+.preg{display:grid;grid-template-columns:1.6rem minmax(0,1fr) 3rem;gap:6px;font-size:12.5px;padding:3px 0;border-top:1px solid color-mix(in srgb,var(--borde) 60%,transparent);align-items:baseline}
+.preg:first-of-type{border-top:0}
+.preg.larga{grid-template-columns:4.4rem minmax(0,1fr) 3rem}
+.preg .r{font-family:var(--estrecha);font-weight:700;font-size:12px}
+.preg .pt{text-align:right;color:var(--suave)}
+.alt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:baseline;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--borde) 60%,transparent);font-size:12.5px}
+.alt:first-of-type{border-top:0}
+.alt small{grid-column:1/-1;color:var(--suave);font-size:11px;margin-top:-4px}
+.seg{display:inline-flex;gap:2px;border-radius:2px;background:color-mix(in srgb,var(--borde) 50%,transparent);padding:2px;font-size:11px}
+.seg b{font-weight:400;padding:0 9px;border-radius:2px;color:var(--suave)}
+.seg b.ya{background:var(--panel);color:var(--texto);box-shadow:0 0 0 1px var(--borde)}
+svg text{font-family:var(--sans);font-size:11px;fill:var(--suave)}
+
+/* 1 · la fila se abre */
+.abierta>td{padding:0!important;border-top:0!important;background:var(--panel)!important;box-shadow:inset 2px 0 0 var(--acento),inset -2px 0 0 var(--acento),inset 0 -2px 0 var(--acento)!important;text-align:left;white-space:normal}
+.abierta .dentro{padding:14px 16px 16px;display:grid;grid-template-columns:1.3fr 1.1fr 1.15fr .95fr;gap:0 24px}
+.abierta .dentro>div{min-width:0}
+.abierta .dentro>div+div{border-left:1px solid var(--borde);padding-left:24px}
+.abierta .tope{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--borde)}
+
+/* La ficha en la fila (opción 1, segunda vuelta) */
+.abierta .dentro{grid-template-columns:1.6fr 1.05fr 1fr}
+.seg button{border:0;background:none;padding:0 9px;border-radius:2px;color:var(--suave);font-size:11px;cursor:pointer;min-height:20px}
+.seg button:hover{color:var(--texto)}
+.seg button.ya{background:var(--panel);color:var(--texto);box-shadow:0 0 0 1px var(--borde)}
+.ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:4px;align-items:center}
+.ley i{display:inline-block;width:14px;height:9px;margin-right:5px;vertical-align:middle}
+.globo{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--texto);padding:6px 8px;font-size:12px;line-height:1.35;min-width:150px}
+.cambios{margin:0;padding-left:1.1em} .cambios li{margin:2px 0}
+</style>
+</head>
+<body>
+<div class="marco">
+  <h1>Screener · la fila se abre, segunda vuelta</h1>
+  <p class="intro">La opción 1 con la ficha redefinida. Mismos datos reales que antes (liga <b>Global Large-Cap Blend Equity</b>, solo MyInvestor, 10 de diciembre de 2026; elegido, <b>Nordea 2 - B+ Enh Glb Dev Eq BP EUR</b>). Los filtros siguen siendo los de hoy. En este boceto sí se pulsa: plazo del gráfico, lectura del sombreado y origen de las alternativas; al pasar el ratón por el gráfico sale la fecha y las cifras.</p>
+  <section class="propuesta" id="p1">
+    <header>
+      <h2><b>1</b>Qué cambia en la ficha</h2>
+      <ul class="cambios">
+        <li><b>Gráfico frente a su referencia</b> (la del fondo: aquí el MSCI World), en base 100 a 1, 3 o 5 años, con la ventaja en azul y el retraso en rojo. Dos lecturas para elegir: <i>Distancia</i> sombrea el hueco entre las dos líneas; <i>Mes a mes</i> pinta cada mes según lo batió o no en ese mes.</li>
+        <li><b>Debajo, año a año</b>: barras del fondo y del índice por año natural (2026, en lo que va de año) y la diferencia en puntos.</li>
+        <li><b>Alternativas</b> con interruptor <i>MyInvestor / Todo el universo</i>.</li>
+      </ul>
+      <dl><dt>Se queda</dt><dd>Por qué la nota (lo que suma cada bloque) y el cuestionario, en una columna.</dd>
+        <dt>Se va</dt><dd>«Frente a su categoría»: esas cifras ya están en la fila, con su percentil.</dd></dl>
+    </header>
+    <div class="pantalla"><div class="app" id="m1"></div></div>
+  </section>
+</div>
+<script>
+// ---------- Datos reales (Supabase, 10 dic 2026) ----------
+// [isin, nombre, gestión, TER, SRRI, patrimonio M€, nota, cuestionario, puestos 8 semanas, r1,p, r3,p, r5,p, vol3,p, sharpe3,p, caída3,p, pTER, bloques, carteras]
+const R = [
+ ['IE00BYX5NX33','Fidelity MSCI World Index EUR P Acc','i',.12,5,3159,80.5,61,[9,5,5,5,4,9,4,4],16.0,78.8,16.0,78.6,10.7,84.5,13.9,35.7,.95,73.0,-18.2,44.4,96.0,{co:75,pr:70,cn:85,ri:80,re:80},[7]],
+ ['LU0705780269','Robeco QI Global Conservative Eqs B €','a',.01,5,481,79.7,58,[5,7,7,7,5,6,7,6],14.4,53.7,9.8,17.6,4.5,14.7,10.3,99.2,.69,33.6,-12.9,92.8,99.3,{co:99.5,pr:91.4,cn:16.6,ri:58.2,re:24.6,ge:100,ta:100},[]],
+ ['IE00BD0NCM55','iShares Dev Wld Idx (IE) D Acc EUR','i',.12,5,25984,79.0,63,[6,4,4,4,3,22,2,7],16.0,80.3,16.0,81.0,10.7,84.5,13.9,38.9,.96,74.6,-18.2,46.0,96.0,{co:75,pr:85,cn:80,ri:80,re:80},[1]],
+ ['LU1963720757','Nordea 2 - B+ Enh Glb Dev Eq BP EUR','a',.60,5,3678,76.8,89,[10,10,12,11,10,11,10,10],15.3,64.0,16.1,81.6,11.0,89.9,13.4,52.8,1.00,82.4,-18.0,51.2,76.7,{co:70,pr:71.7,cn:86,ri:81.2,re:80.1,ge:100,ta:100},[]],
+ ['LU2349459045','GS Gbl EnhIn Sus EQ-I Cap EUR','a',.19,5,313,73.9,75,[13,15,10,10,16,17,17,17],15.4,66.9,15.6,72.8,10.0,75.2,13.9,40.0,.93,69.6,-17.8,52.8,91.9,{co:90.5,pr:57.2,cn:30.4,ri:70.5,re:72.6,ge:100,ta:100},[]],
+ ['IE00BYX5NK04','Fidelity MSCI World Index USD P Acc','i',.12,6,3159,73.6,66,[18,31,27,31,24,30,31,18],15.6,71.3,16.0,79.2,10.7,85.3,14.0,32.8,.95,72.8,-19.0,31.2,96.3,{co:76.9,pr:72.3,cn:72.3,ri:88.9,re:88.9},[]],
+ ['IE00B03HCZ61','Vanguard Global Stock Index Inv EUR Acc','i',.18,5,20522,72.8,37,[20,11,20,14,17,6,11,20],15.9,77.9,16.0,78.4,10.6,83.5,13.9,38.4,.96,73.6,-18.2,44.8,93.0,{co:50,pr:77.8,cn:83.4,ri:66.7,re:66.7},[]],
+ ['IE00BD0NCN62','iShares Dev Wld Idx (IE) D Acc USD','i',.12,6,22008,72.0,61,[21,29,32,32,28,32,32,21],15.6,71.5,16.0,81.0,10.7,86.4,14.1,31.7,.95,73.0,-18.9,31.7,96.0,{co:75,pr:75,cn:70,ri:90,re:90},[]],
+ ['IE00BFG1TM61','iShares Dev Wld Scrn Idx (IE) Ins Acc €','i',.17,5,3798,69.1,53,[29,20,21,20,20,27,20,27],14.6,56.2,16.0,80.2,10.7,84.5,14.6,21.4,.91,65.1,-19.1,26.2,93.8,{co:57.1,pr:40,cn:80,ri:50,re:80},[]],
+ ['IE00B62C5H76','iShares Dev Wld Idx (IE) Instl Acc GBP','i',.16,5,22008,67.7,42,[27,25,18,23,23,33,29,30],15.3,62.8,15.8,75.4,10.6,83.6,13.9,39.7,.95,71.4,-18.3,42.9,94.5,{co:60.7,pr:75,cn:70,ri:60,re:70},[]],
+ ['IE00B03HD191','Vanguard Glb Stk Idx € Acc','i',.18,5,20522,67.5,42,[24,24,25,24,31,29,23,31],15.6,71.5,15.9,76.2,10.5,81.8,13.9,37.3,.95,72.2,-18.2,45.2,92.6,{co:50,pr:75,cn:75,ri:60,re:60},[]],
+ ['IE00BYZ8K175','iShares Dev Wld Scrn Idx (IE) D Acc$','i',.15,6,3798,64.9,47,[32,46,34,44,48,45,43,33],14.5,54.7,16.1,82.5,10.8,86.4,14.7,18.3,.92,65.1,-19.8,15.9,95.2,{co:67.9,pr:25,cn:70,ri:70,re:90},[]],
+ ['IE00B03HD209','Vanguard Glb Stk Idx $ Acc','i',.18,6,20522,64.5,47,[35,64,57,62,56,57,62,35],15.5,70.1,16.0,78.6,10.6,84.5,14.0,33.3,.95,73.0,-18.9,31.7,92.6,{co:50,pr:75,cn:70,ri:75,re:80},[]],
+ ['LU0705782398','Robeco QI Global Conservative Eqs D €','a',1.01,5,481,63.2,45,[44,42,44,39,39,39,41,39],17.9,89.8,13.9,55.6,8.6,60.9,10.0,99.2,1.13,93.7,-12.0,95.2,54.8,{co:49.5,pr:93.1,cn:31.9,ri:91.4,re:58.9,ge:100,ta:100},[]],
+ ['LU2596603519','GS Global Fut Ecnmc Sec Eq Ptf R $ Acc','a',.89,6,1321,60.7,56,[50,44,51,49,45,44,45,47],25.7,97.8,20.2,97.6,null,null,17.7,1.6,.99,79.4,-24.2,1.6,60.3,{co:55.5,pr:26.4,cn:89.1,ri:49.3,re:92.1,ge:100,ta:100},[]],
+ ['LU2596603436','GS Global Fut Ecnmc Sec Eq Ptf R $ Inc','a',.88,6,1321,60.6,56,[51,43,52,49,44,46,44,48],25.6,97.8,20.0,97.6,null,null,17.8,.8,.97,76.0,-24.2,1.6,62.6,{co:56,pr:25.9,cn:88.5,ri:47.4,re:91.7,ge:100,ta:100},[]],
+ ['LU0845340131','Pictet - Quest Global Sust Eq P EUR','a',1.17,5,1060,60.3,55,[48,48,48,48,46,48,48,49],16.4,83.1,14.0,56.0,9.6,72.5,11.2,95.2,1.01,84.8,-16.2,78.4,45.2,{co:41.5,pr:83.9,cn:46,ri:89.2,re:69,ge:100,ta:100},[]],
+ ['ES0184894006','Myinvestor Mundo Desarrolld Y Emrgnt FI','a',.43,6,30,59.1,50,[67,67,63,64,61,60,51,52],15.4,66.2,16.0,80.0,6.2,28.4,13.1,60.8,1.02,85.6,-17.5,56.8,83.7,{co:78.5,pr:44.7,cn:33.3,ri:52.6,re:38,ge:100,ta:100},[]],
+].map(([isin,nombre,g,ter,srri,pat,nota,cuest,puestos,r1,pr1,r3,pr3,r5,pr5,v3,pv3,sh3,psh3,c3,pc3,pter,bl,carteras]) =>
+  ({isin,nombre,idx:g==='i',ter,srri,pat,nota,cuest,puestos,r1,pr1,r3,pr3,r5,pr5,v3,pv3,sh3,psh3,c3,pc3,pter,bl,carteras}))
+const SEL = 'LU1963720757'
+const CARTERAS = {1:{nombre:'Cartera principal',tinta:'var(--serie1)'},7:{nombre:'Cartera Xabier personal',tinta:'var(--serie2)'}}
+// Ficha del elegido: cifras 1A/3A/5A (valor, percentil), cuestionario (puntos de 9 preguntas), base 100 semanal 3 años del fondo y del MSCI World.
+// Ficha del elegido: cuestionario (puntos de las 9 preguntas), 5 años semanales del fondo y del MSCI World (referencia_serie)
+// y años naturales: fondo de `metrica` (2020…2025 e ytd), índice de los cierres de mes de `referencia_serie`.
+const CIERRES = { 2019: 138.0457, 2020: 146.9441, 2021: 192.8090, 2022: 168.3360, 2023: 201.5927, 2024: 255.4721, 2025: 272.9581, 2026: 315.4454 }
+const FONDO_ANO = { 2020: 6.50, 2021: 36.20, 2022: -13.92, 2023: 22.06, 2024: 26.94, 2025: 6.83, 2026: 14.57 }
+const F = {
+  cuest: [10, 10, 10, 5, 25, 10, 10, 5, null],
+  serie: '100.00,98.15,100.37,101.37,100.02,98.37,95.30,93.43,94.72,95.81,93.97,92.40,94.23,93.06,96.36,98.71,98.35,98.29,97.51,96.12,96.64,91.97,92.25,90.40,92.68,92.90,89.95,85.30,87.73,87.29,91.03,90.56,93.55,95.94,95.98,97.74,99.39,98.99,93.83,95.11,91.24,89.35,88.41,89.12,89.60,89.55,91.38,91.46,92.49,92.04,93.65,92.74,91.00,88.65,87.36,87.26,88.79,90.14,89.61,92.19,93.67,93.93,94.25,92.58,93.88,91.56,90.81,90.44,92.78,92.56,93.68,93.60,93.44,92.80,94.40,96.47,96.20,97.34,98.60,99.67,97.82,100.37,99.00,99.43,100.13,102.06,100.77,99.39,97.69,99.36,101.97,101.80,103.16,100.33,100.42,98.44,101.89,98.35,96.40,99.49,99.92,101.62,102.09,103.03,104.64,105.80,106.34,106.51,105.92,107.80,107.81,110.63,111.10,113.53,114.03,115.27,115.35,116.54,115.99,118.69,119.42,117.59,119.17,115.35,117.02,117.48,119.68,120.58,120.01,118.99,120.66,122.97,123.68,124.85,124.72,125.49,123.78,122.31,120.37,118.55,122.86,123.42,124.82,121.26,123.76,124.23,126.32,126.62,128.72,130.57,130.00,126.96,132.86,133.04,136.38,135.53,137.62,137.50,133.42,135.98,136.07,135.14,138.05,138.65,139.86,139.84,139.48,139.51,135.93,129.48,126.31,127.94,127.51,116.86,114.70,116.29,120.16,123.72,124.34,130.67,127.06,129.26,130.73,129.11,128.81,129.96,130.73,131.16,132.27,133.28,132.91,133.88,135.07,135.41,135.74,136.48,137.54,138.60,139.02,140.33,138.71,139.86,142.82,145.19,142.62,142.99,141.19,145.14,145.05,143.52,144.30,145.20,144.74,147.80,148.25,146.05,145.11,146.46,145.17,147.43,147.57,145.61,144.67,140.31,138.14,142.63,145.82,150.61,151.09,151.41,153.54,155.10,157.88,159.43,157.67,158.48,161.33,159.79,161.91,163.90,162.05,162.25,162.73,167.21,167.21,163.94,165.51,166.05,164.05,165.73,168.26,169.27,171.91,168.81,168.46,167.77,163.46,169.22,156.34,164.49,167.10,165.48'.split(',').map(Number),
+  ref: '100.00,98.76,100.40,100.82,99.37,98.50,94.63,95.56,94.99,94.64,93.46,94.19,94.30,92.12,96.96,98.81,98.68,98.73,97.94,95.39,94.55,93.19,92.86,89.94,93.61,92.76,89.79,85.11,88.97,88.25,91.71,91.33,92.87,96.61,97.07,99.26,99.65,96.57,93.33,95.99,92.06,90.32,87.35,88.91,87.70,90.48,92.67,91.24,93.28,92.49,93.71,94.11,91.12,88.57,88.57,88.02,90.23,91.22,90.87,92.82,93.85,94.23,94.25,92.91,94.17,90.02,90.38,90.66,93.24,92.69,93.18,93.39,93.33,93.21,94.10,95.95,96.22,97.64,97.79,98.87,97.27,99.20,97.46,97.97,99.47,101.15,98.93,98.97,97.44,98.83,101.16,100.67,101.57,98.88,98.68,98.89,99.82,96.58,94.63,98.52,99.67,100.59,101.13,103.02,103.91,105.18,105.14,105.41,104.46,106.20,107.26,108.85,110.60,111.88,112.21,113.39,114.36,113.61,113.88,116.83,117.40,116.05,116.42,112.65,115.35,115.38,117.51,118.25,118.20,117.56,119.23,121.12,121.75,121.51,122.70,123.35,121.07,120.45,117.18,117.16,121.12,121.28,122.90,117.60,121.86,122.70,124.05,125.47,126.92,128.68,127.37,125.61,131.35,131.21,134.82,134.46,136.06,135.72,133.55,134.41,135.53,133.99,136.87,136.86,137.75,138.32,138.56,137.33,136.72,128.63,126.09,127.70,125.73,113.38,114.71,114.70,119.34,122.88,123.62,130.07,125.98,127.94,129.26,127.10,126.82,128.74,129.78,130.27,131.40,132.47,131.09,133.29,134.30,134.85,134.54,134.65,136.75,137.74,137.97,139.46,138.16,139.04,141.97,143.65,141.17,141.34,139.42,143.28,143.45,142.01,142.58,143.68,143.13,146.63,147.38,145.04,144.07,145.07,144.13,146.40,146.23,144.25,143.47,139.43,137.70,141.80,144.90,149.55,150.43,151.03,153.70,155.18,157.65,158.79,156.77,157.65,160.46,158.72,161.38,162.53,160.29,160.54,160.74,165.39,165.76,162.55,163.83,164.00,162.41,163.83,166.19,167.02,169.52,166.82,166.43,166.64,162.71,168.41,155.49,163.81,166.22,164.93'.split(',').map(Number),
+  inicio: '2021-12-06',
+  anos: Object.keys(FONDO_ANO).map((a) => [+a, FONDO_ANO[a], 100 * (CIERRES[a] / CIERRES[a - 1] - 1)]),
+}
+
+// ---------- Formato (como calculo/formato.ts) ----------
+const num = (v, d = 1) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v)
+const pc = (v, d = 1, signo = true) => v == null ? '—' : `${signo && v > 0 ? '+' : ''}${num(v, d)} %`
+const zona = (p) => p == null ? '' : p >= 75 ? 'pa' : p < 25 ? 'pb' : 'pm'
+const tinte = (p) => p == null ? '' : p >= 75 ? 'ta' : p < 25 ? 'tb' : ''
+const tono = (v) => v == null ? 'suave' : v >= 0 ? 'sube' : 'baja'
+const mov = (f) => f.puestos[3] - f.puestos[7]
+const movTxt = (m) => m > 0 ? `<span class="mov sube">▲ ${m}</span>` : m < 0 ? `<span class="mov baja">▼ ${-m}</span>` : '<span class="mov suave">= igual</span>'
+const divisa = (n) => /USD|\$/.test(n) ? 'USD' : /GBP/.test(n) ? 'GBP' : ''
+const tintas = (f) => f.carteras.map((id) => `<i class="tinta" title="En ${CARTERAS[id].nombre}" style="background:${CARTERAS[id].tinta}"></i>`).join('')
+const etiquetas = (f) => (divisa(f.nombre) ? `<span class="eti">${divisa(f.nombre)}</span>` : '') + (f.r5 == null ? '<span class="eti av">3A</span>' : '')
+const sel = R.find((f) => f.isin === SEL)
+
+// Bloques de la nota (pesos por defecto: activos, nota nueva; indexados, los suyos), colores como COLOR_BLOQUE.
+const FUERTE = 'var(--acento)', FLOJO = 'color-mix(in srgb, var(--acento) 45%, var(--panel))'
+const BLOQUES = [['co','Coste',FUERTE],['pr','Protección en caídas',FLOJO],['cn','Consistencia',FUERTE],['ri','Riesgo',FLOJO],['re','Rentabilidad',FUERTE],['ge','Estabilidad del gestor',FLOJO],['ta','Tamaño y flujos',FUERTE]]
+const PESOS = { a: {co:45,pr:20,cn:15,ri:5,re:5,ge:5,ta:5}, i: {co:30,pr:10,cn:60,ri:0,re:0,ge:0,ta:0} }
+const aporta = (f) => { const w = PESOS[f.idx ? 'i' : 'a'], ks = BLOQUES.filter(([k]) => f.bl[k] != null && w[k]), tot = ks.reduce((s, [k]) => s + w[k], 0)
+  return ks.map(([k, n, c]) => ({ k, n, c, v: f.bl[k], w: w[k] / tot, pts: f.bl[k] * w[k] / tot })) }
+
+const PREGUNTAS = [['índice','¿Bate a su índice después de gastos?',10],['índice','¿Lo bate de forma consistente?',10],['índice','¿Cae menos que el índice cuando baja el mercado?',10],['índice','¿Su peor caída fue menor que la del índice?',5],['categoría','¿Es barato para su categoría?',35],['categoría','¿Rinde bien para el riesgo que asume?',10],['categoría','¿Es regular año tras año?',10],['fondo','¿Tiene tamaño suficiente?',5],['fondo','¿Tiene un equipo gestor estable?',5]]
+const respuesta = (pt, max) => pt == null ? ['—','suave'] : pt >= max ? ['Sí','pa'] : pt > 0 ? ['A medias','pm'] : ['No','pb']
+
+// ---------- Piezas comunes ----------
+const chrome = () => `
+<div class="cab"><div class="fila"><span class="marca">Terminal de fondos</span>
+  <nav><a>Inicio</a><a class="ya">Fondos</a><a>Carteras</a></nav>
+  <span class="busca">Buscar fondo, ISIN u orden…  ⌘K</span>
+  <span class="der"><span>☾</span><span>Ajustes</span><span>Salir</span></span></div>
+  <div class="sub"><a class="ya">Screener</a><a>Seguimiento</a><a>Comparar</a><a>Mercado</a></div></div>
+<div class="main">
+  <h1>Screener</h1><p class="lema">Nota de 0 a 100 de cada fondo frente a los de su categoría.</p>
+  <div class="tipos"><span>Todos</span><span class="ya">Renta variable</span><span>Renta fija</span><span>Mixto</span><span>Monetario</span><span>Otros</span></div>
+  <div class="grupos"><span class="rotulo" style="margin-right:4px">Región o estilo</span><span class="op">Todos</span><span class="op ya">Global <i>527</i></span><span class="op">EE. UU. <i>244</i></span><span class="op">Europa <i>543</i></span><span class="op">Japón <i>72</i></span><span class="op">Asia y Pacífico <i>252</i></span><span class="op">Emergentes <i>194</i></span><span class="op">Sectoriales y temáticos <i>391</i></span><span class="op">Resto <i>310</i></span></div>
+  <div class="barra">
+    <div><span class="rotulo">Filtrar</span>
+      <span class="desp puesto"><span>Categoría</span><b>Global Large-Cap Blend Equity</b><em>▾</em></span>
+      <span class="desp"><span>Coste y riesgo</span><b>sin límites</b><em>▾</em></span>
+      <span class="desp"><span>Métricas</span><b>sin rangos</b><em>▾</em></span>
+      <span class="desp"><span>Exposición</span><b>sin límites</b><em>▾</em></span>
+      <span class="desp puesto"><span>Dónde</span><b>solo MyInvestor</b><em>▾</em></span></div>
+    <div><span class="rotulo">Nota</span>
+      <span class="desp"><span>Perfil</span><b>2 guardados</b><em>▾</em></span>
+      <span class="desp"><span>Pesos</span><b>auto · coste 45 %</b><em>▾</em></span>
+      <span class="desp"><span>Cartera</span><b>ninguna</b><em>▾</em></span></div>
+  </div>
+  <div class="activos"><span>renta variable ✕</span><span>global ✕</span><span>Global Large-Cap Blend Equity ✕</span><span>Solo MyInvestor ✕</span><span class="suave" style="border:0;background:none">Quitar filtros</span></div>
+  <div class="resultado"><span>98 fondos de 5.605 · nota mediana 42 (mejor 81) · TER mediano 1,46 % (mínimo 0,01 %) · 3 años +13,6 % mediana</span>
+    <span class="der"><span class="btn chico">Columnas ▾</span><span class="btn chico">Leyenda</span></span></div>`
+
+const fechaDe = (i) => new Date(Date.parse(F.inicio) + i * 7 * 864e5)
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const fechaTxt = (d) => `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+// Estado del boceto: plazo del gráfico, lectura del sombreado y de dónde salen las alternativas.
+const E = { plazo: '3A', sombra: 'acumulada', alts: 'mi' }
+const SEMANAS = { '1A': 52, '3A': 156, '5A': 261 }
+const pon = (k, v) => { E[k] = v; pintar() }
+
+/** El tramo del plazo elegido, en base 100 al principio del tramo (fondo y referencia). */
+function tramo() {
+  const i0 = F.serie.length - 1 - SEMANAS[E.plazo], f0 = F.serie[i0], r0 = F.ref[i0]
+  return { i0, f: F.serie.slice(i0).map((v) => 100 * v / f0), r: F.ref.slice(i0).map((v) => 100 * v / r0) }
+}
+
+const GW = 560, GH = 210, GL = 32, GB = 20
+/** Fondo frente a su referencia en base 100; sombreado azul donde va por delante y rojo donde va por detrás
+ *  («acumulada»: la distancia entre las dos líneas; «mensual»: cada mes, si lo batió o no en ese mes). */
+function grafico() {
+  const { i0, f, r } = tramo(), n = f.length
+  const all = [...f, ...r], paso = Math.max(...all) - Math.min(...all) > 45 ? 20 : 10
+  const lo = Math.floor(Math.min(...all) / paso) * paso, hi = Math.ceil(Math.max(...all) / paso) * paso
+  const x = (i) => GL + i * (GW - GL - 6) / (n - 1), y = (v) => 6 + (hi - v) * (GH - GB - 6) / (hi - lo)
+  const path = (s) => s.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')
+  const AZ = 'var(--acento)', RO = 'var(--baja)'
+  let g = '', sombra = ''
+  for (let v = lo; v <= hi; v += paso) g += `<line x1="${GL}" x2="${GW}" y1="${y(v)}" y2="${y(v)}" stroke="var(--borde)" ${v === 100 ? '' : 'stroke-dasharray="2 3"'}/><text x="${GL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`
+  for (let i = 1; i < n; i++) {
+    const a = fechaDe(i0 + i - 1), b = fechaDe(i0 + i)
+    const nuevoAno = a.getUTCFullYear() !== b.getUTCFullYear(), trimestre = a.getUTCMonth() !== b.getUTCMonth() && b.getUTCMonth() % 3 === 0
+    if (nuevoAno || (E.plazo === '1A' && trimestre))
+      g += `<line x1="${x(i)}" x2="${x(i)}" y1="${GH - GB}" y2="${GH - GB + 4}" stroke="var(--gris)"/><text x="${x(i)}" y="${GH - 4}" text-anchor="middle">${nuevoAno ? b.getUTCFullYear() : MESES[b.getUTCMonth()]}</text>`
+  }
+  if (E.sombra === 'acumulada') {
+    // un cuadrilátero por semana entre las dos líneas; si se cruzan, se parte en el cruce
+    for (let i = 0; i < n - 1; i++) {
+      const d0 = f[i] - r[i], d1 = f[i + 1] - r[i + 1]
+      if (d0 * d1 >= 0) sombra += `<path d="M${x(i)},${y(f[i])}L${x(i + 1)},${y(f[i + 1])}L${x(i + 1)},${y(r[i + 1])}L${x(i)},${y(r[i])}Z" fill="${d0 + d1 >= 0 ? AZ : RO}"/>`
+      else {
+        const t = d0 / (d0 - d1), xc = x(i) + t * (x(i + 1) - x(i)), yc = y(f[i] + t * (f[i + 1] - f[i]))
+        sombra += `<path d="M${x(i)},${y(f[i])}L${xc},${yc}L${x(i)},${y(r[i])}Z" fill="${d0 >= 0 ? AZ : RO}"/><path d="M${xc},${yc}L${x(i + 1)},${y(f[i + 1])}L${x(i + 1)},${y(r[i + 1])}Z" fill="${d1 >= 0 ? AZ : RO}"/>`
+      }
+    }
+    sombra = `<g fill-opacity=".28">${sombra}</g>`
+  } else {
+    // franjas por mes natural: la semana de cierre de cada mes frente a la del mes anterior
+    let ini = 0
+    for (let i = 1; i <= n; i++) {
+      if (i < n && fechaDe(i0 + i).getUTCMonth() === fechaDe(i0 + i - 1).getUTCMonth()) continue
+      const fin = i - 1, rf = f[fin] / f[ini], rr = r[fin] / r[ini]
+      if (fin > ini) sombra += `<rect x="${x(ini)}" y="6" width="${x(fin) - x(ini)}" height="${GH - GB - 6}" fill="${rf >= rr ? AZ : RO}"><title>${MESES[fechaDe(i0 + fin).getUTCMonth()]} ${fechaDe(i0 + fin).getUTCFullYear()}: fondo ${pc(100 * (rf - 1))}, índice ${pc(100 * (rr - 1))}</title></rect>`
+      ini = fin
+    }
+    sombra = `<g fill-opacity=".16">${sombra}</g>`
+  }
+  return `<div class="cruz-caja" style="position:relative">
+    <svg viewBox="0 0 ${GW} ${GH}" width="100%" role="img" aria-label="Fondo frente al MSCI World en base 100, ${E.plazo}" data-n="${n}">${sombra}${g}
+      <path d="${path(r)}" fill="none" stroke="var(--suave)" stroke-width="1.5"/><path d="${path(f)}" fill="none" stroke="var(--acento)" stroke-width="2"/>
+      <g class="cruz" style="display:none"><line y1="6" y2="${GH - GB}" stroke="var(--texto)" stroke-width="1"/><circle r="4" fill="var(--acento)" stroke="var(--panel)" stroke-width="2"/><circle r="4" fill="var(--suave)" stroke="var(--panel)" stroke-width="2"/></g>
+      <rect class="capa" x="${GL}" y="0" width="${GW - GL}" height="${GH - GB}" fill="transparent"/></svg>
+    <div class="globo" style="display:none"></div></div>`
+}
+/** La distancia entre las dos líneas, ampliada: puntos por delante (azul) o por detrás (rojo) del índice desde el inicio del tramo. */
+function franja() {
+  const { f, r } = tramo(), n = f.length, d = f.map((v, i) => v - r[i]), H = 70
+  const pasos = [1, 2, 5, 10, 20], m = pasos.find((p) => p >= Math.max(...d.map(Math.abs))) ?? 50
+  const x = (i) => GL + i * (GW - GL - 6) / (n - 1), y = (v) => 4 + (m - v) * (H - 8) / (2 * m)
+  let a = ''
+  for (let i = 0; i < n - 1; i++) {
+    const d0 = d[i], d1 = d[i + 1], col = (v) => (v >= 0 ? 'var(--acento)' : 'var(--baja)')
+    if (d0 * d1 >= 0) a += `<path d="M${x(i)},${y(0)}L${x(i)},${y(d0)}L${x(i + 1)},${y(d1)}L${x(i + 1)},${y(0)}Z" fill="${col(d0 + d1)}"/>`
+    else { const t = d0 / (d0 - d1), xc = x(i) + t * (x(i + 1) - x(i))
+      a += `<path d="M${x(i)},${y(0)}L${x(i)},${y(d0)}L${xc},${y(0)}Z" fill="${col(d0)}"/><path d="M${xc},${y(0)}L${x(i + 1)},${y(d1)}L${x(i + 1)},${y(0)}Z" fill="${col(d1)}"/>` }
+  }
+  return `<svg viewBox="0 0 ${GW} ${H}" width="100%" role="img" aria-label="Puntos por delante o por detrás del índice">
+    <text x="${GL - 6}" y="${y(m) + 8}" text-anchor="end">+${m}</text><text x="${GL - 6}" y="${y(-m)}" text-anchor="end">−${m}</text>
+    <line x1="${GL}" x2="${GW}" y1="${y(m)}" y2="${y(m)}" stroke="var(--borde)" stroke-dasharray="2 3"/><line x1="${GL}" x2="${GW}" y1="${y(-m)}" y2="${y(-m)}" stroke="var(--borde)" stroke-dasharray="2 3"/>
+    <g fill-opacity=".55">${a}</g><line x1="${GL}" x2="${GW}" y1="${y(0)}" y2="${y(0)}" stroke="var(--gris)"/><text x="${GL - 6}" y="${y(0) + 4}" text-anchor="end">0</text></svg>`
+}
+/** Lo que dice la línea al final del tramo. */
+function resumen() {
+  const { f, r } = tramo(), d = f.at(-1) - r.at(-1)
+  return `<div class="ley"><span><i style="background:var(--acento);height:3px"></i>Fondo <b>${pc(f.at(-1) - 100)}</b></span><span><i style="background:var(--suave);height:2px"></i>MSCI World <b>${pc(r.at(-1) - 100)}</b></span>
+    <span><i style="background:var(--acento);opacity:.35;height:9px"></i>por delante</span><span><i style="background:var(--baja);opacity:.35;height:9px"></i>por detrás</span>
+    <span style="margin-left:auto">${E.plazo}: <b class="${d >= 0 ? 'pa' : 'pb'}">${d >= 0 ? '+' : ''}${num(d)} puntos</b> frente al índice</span></div>`
+}
+/** Cruz al pasar el ratón: fecha y las dos cifras en base 100. */
+function cruz(ev) {
+  const svg = ev.currentTarget.ownerSVGElement, caja = svg.parentElement, cruz = svg.querySelector('.cruz'), globo = caja.querySelector('.globo')
+  const { i0, f, r } = tramo(), n = f.length, k = svg.getBoundingClientRect().width / GW
+  const px = (ev.clientX - svg.getBoundingClientRect().left) / k, i = Math.max(0, Math.min(n - 1, Math.round((px - GL) * (n - 1) / (GW - GL - 6))))
+  const all = [...f, ...r], paso = Math.max(...all) - Math.min(...all) > 45 ? 20 : 10, lo = Math.floor(Math.min(...all) / paso) * paso, hi = Math.ceil(Math.max(...all) / paso) * paso
+  const x = GL + i * (GW - GL - 6) / (n - 1), y = (v) => 6 + (hi - v) * (GH - GB - 6) / (hi - lo)
+  cruz.style.display = ''; const [l, cf, cr] = cruz.children
+  l.setAttribute('x1', x); l.setAttribute('x2', x); cf.setAttribute('cx', x); cf.setAttribute('cy', y(f[i])); cr.setAttribute('cx', x); cr.setAttribute('cy', y(r[i]))
+  const d = f[i] - r[i]
+  globo.innerHTML = `<b>${fechaTxt(fechaDe(i0 + i))}</b><br>Fondo ${num(f[i])} · MSCI World ${num(r[i])}<br><span class="${d >= 0 ? 'pa' : 'pb'}">${d >= 0 ? '+' : ''}${num(d)} puntos</span>`
+  globo.style.display = ''; globo.style.left = `${Math.min(x * k + 12, svg.getBoundingClientRect().width - 170)}px`; globo.style.top = '8px'
+}
+const fuera = (ev) => { const svg = ev.currentTarget.ownerSVGElement; svg.querySelector('.cruz').style.display = 'none'; svg.parentElement.querySelector('.globo').style.display = 'none' }
+
+/** Años naturales: barras del fondo y del índice; debajo, la diferencia en puntos (azul si lo bate, rojo si no). */
+function barras() {
+  const W = 560, H = 190, L = 32, B = 40, anos = F.anos
+  const lo = Math.floor(Math.min(0, ...anos.flatMap(([, a, b]) => [a, b])) / 10) * 10, hi = Math.ceil(Math.max(...anos.flatMap(([, a, b]) => [a, b])) / 10) * 10
+  const y = (v) => 6 + (hi - v) * (H - B - 6) / (hi - lo), gw = (W - L) / anos.length, bw = Math.min(20, gw / 3.2)
+  let g = ''
+  for (let v = lo; v <= hi; v += 10) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? 'var(--gris)' : 'var(--borde)'}" ${v === 0 ? '' : 'stroke-dasharray="2 3"'}/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v} %</text>`
+  const barra = (cx, v, color) => { const y0 = y(0), y1 = y(v), top = Math.min(y0, y1), h = Math.max(1, Math.abs(y1 - y0)), r = 2
+    // esquinas redondeadas solo en el extremo del dato; la base, recta sobre el cero
+    return v >= 0 ? `<path d="M${cx},${y0}V${top + r}q0,-${r} ${r},-${r}H${cx + bw - r}q${r},0 ${r},${r}V${y0}Z" fill="${color}"/>`
+      : `<path d="M${cx},${y0}V${top + h - r}q0,${r} ${r},${r}H${cx + bw - r}q${r},0 ${r},-${r}V${y0}Z" fill="${color}"/>` }
+  anos.forEach(([ano, fo, ix], k) => {
+    const c = L + gw * k + gw / 2, d = fo - ix
+    g += `<g class="ano"><title>${ano}: fondo ${pc(fo)}, MSCI World ${pc(ix)} (${d >= 0 ? '+' : ''}${num(d)} puntos)</title><rect x="${c - gw / 2}" y="0" width="${gw}" height="${H}" fill="transparent"/>
+      ${barra(c - bw - 1, fo, 'var(--acento)')}${barra(c + 1, ix, 'var(--gris)')}
+      <text x="${c}" y="${H - B + 16}" text-anchor="middle" style="fill:var(--texto)">${ano}</text>
+      <text x="${c}" y="${H - 6}" text-anchor="middle" class="${Math.abs(d) < .05 ? 'pm' : d > 0 ? 'pa' : 'pb'}" style="fill:currentColor;font-weight:600">${Math.abs(d) < .05 ? '0,0' : `${d > 0 ? '+' : ''}${num(d)}`}</text></g>`
+  })
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Rentabilidad por años naturales del fondo y del MSCI World">${g}</svg>`
+}
+
+const porQue = (f) => `<div class="h3">Por qué la nota<span class="nota" style="font-size:24px;color:var(--texto)">${Math.round(f.nota)}</span></div>
+  ${aporta(f).map((b) => `<div class="bloque" ${b.v < 40 ? 'style="color:var(--aviso)"' : ''}><span>${b.n}</span><span class="b"><i style="width:${b.v}%;background:${b.c}"></i></span><span style="text-align:right">${Math.round(b.v)}</span><small>+${num(b.pts, 0)}</small></div>`).join('')}
+  <p class="suave" style="font-size:11px;margin:6px 0 0">Puntuación de cada bloque (0–100) y lo que suma a la nota.</p>`
+const cuestionario = (f) => { const pts = F.cuest, tot = pts.reduce((s, x) => s + (x ?? 0), 0), pos = PREGUNTAS.reduce((s, [, , m], i) => s + (pts[i] == null ? 0 : m), 0)
+  return `<div class="h3">Cuestionario<span><b class="nota" style="font-size:24px;color:var(--texto)">${f.cuest}</b> · ${num(tot, 0)} de ${pos} puntos</span></div>
+  ${PREGUNTAS.map(([, t, m], i) => { const [r, c] = respuesta(pts[i], m); return `<div class="preg"><span class="r ${c}">${r.replace('A medias', '½')}</span><span>${t}</span><span class="pt">${pts[i] == null ? 'sin dato' : `${num(pts[i], pts[i] % 1 ? 1 : 0)}/${m}`}</span></div>` }).join('')}` }
+// Alternativas (calculo/screener.ts, alternativas): activos de su categoría con más nota y más baratos, nota parecida y más baratos, o claramente más nota.
+const ALTS = {
+  mi: [['Robeco QI Global Conservative Eqs B €', 79.7, .01, true, 'Más nota y más barato'], ['GS Gbl EnhIn Sus EQ-I Cap EUR', 73.9, .19, true, 'Nota parecida y 0,41 puntos más barato']],
+  todo: [['SSGA State Street MultiFactor Glb Eq B', 85.2, .07, false, 'Más nota y más barato'], ['JPM Glbl Rsrch Enh Idx Eq I acc EUR', 82.9, .31, false, 'Más nota y más barato'], ['Robeco QI Global Dev Enh Index Eqs I €', 79.9, .38, false, 'Más nota y más barato']],
+}
+const alternativas = () => `<div class="h3">Alternativas en su categoría</div><div class="seg" role="group" aria-label="De dónde salen las alternativas" style="margin:-2px 0 6px">
+    <button class="${E.alts === 'mi' ? 'ya' : ''}" aria-pressed="${E.alts === 'mi'}" onclick="pon('alts','mi')">MyInvestor</button><button class="${E.alts === 'todo' ? 'ya' : ''}" aria-pressed="${E.alts === 'todo'}" onclick="pon('alts','todo')">Todo el universo</button></div>
+  ${ALTS[E.alts].map(([n, nota, ter, mi, m]) => `<div class="alt"><span>${n}</span><span class="nota" style="font-size:18px">${Math.round(nota)}</span><span class="suave">${num(ter, 2)} %</span><small>${m} · ${mi ? '<span class="ac">en MyInvestor</span>' : 'no está en MyInvestor'}</small></div>`).join('')}
+  <p class="suave" style="font-size:11px;margin:6px 0 0">Nota · TER. ${E.alts === 'mi' ? 'Solo los que se pueden comprar en MyInvestor.' : 'Todo el universo: también los que no vende MyInvestor (sirven de comparación).'}</p>`
+const acciones = () => `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="btn pri">★ Seguir</span><span class="btn">+ Comparar</span><span class="btn">Ficha completa →</span></div>`
+const chipsSel = () => `<div class="chips"><span>Global Large-Cap Blend Equity</span><span class="mono" style="font-size:11px">${SEL}</span><span>Gestión activa</span><span>EUR</span><span>TER 0,60 %</span><span>3.678 M€</span><span class="mi">En MyInvestor</span></div>`
+
+const conPct = (v, p, txt, cls = '') => `<td class="${v == null ? 'suave' : cls}" style="line-height:1.2">${v == null ? '—' : txt}${v == null ? '' : `<span class="p ${zona(p)}">p${Math.round(p)}</span>`}</td>`
+const celdaPuesto = (f) => `<td class="puesto"><span class="n">${f.puestos[7]}.º</span><span class="de">/154</span>${movTxt(mov(f))}</td>`
+const celdaFondo = (f) => `<td class="izq" style="white-space:normal">${tintas(f)}<span>${f.nombre}</span>${etiquetas(f)}<span class="suave" style="display:block;font-size:12px">${f.idx ? 'Indexado' : 'Gestión activa'}</span></td>`
+const clase = (f, i) => [i && i % 5 === 0 ? 'cinco' : '', f.carteras.length ? 'tuyo' : '', f.isin === SEL ? 'sel' : ''].join(' ')
+
+/** La ficha dentro de la fila: cabecera; gráficos frente a su referencia; nota y cuestionario; alternativas. */
+const ficha = (f) => `<div class="dentro">
+  <div class="tope"><div><div style="font-weight:600;font-size:17px;margin-bottom:4px">${f.nombre}</div>${chipsSel()}</div>${acciones()}</div>
+  <div>
+    <div class="h3">Frente al MSCI World · base 100<span style="display:flex;gap:8px">
+      <span class="seg" role="group" aria-label="Sombreado"><button class="${E.sombra === 'acumulada' ? 'ya' : ''}" onclick="pon('sombra','acumulada')">Distancia</button><button class="${E.sombra === 'mensual' ? 'ya' : ''}" onclick="pon('sombra','mensual')">Mes a mes</button></span>
+      <span class="seg" role="group" aria-label="Plazo">${['1A', '3A', '5A'].map((p) => `<button class="${E.plazo === p ? 'ya' : ''}" aria-pressed="${E.plazo === p}" onclick="pon('plazo','${p}')">${p}</button>`).join('')}</span></span></div>
+    ${grafico()}<div class="rotulo" style="font-size:11px;margin:4px 0 0">Puntos por delante o por detrás del índice</div>${franja()}${resumen()}
+    <div class="h3" style="margin-top:18px">Año a año frente al MSCI World<span>debajo, la diferencia en puntos</span></div>
+    ${barras()}
+    <div class="ley"><span><i style="background:var(--acento)"></i>Fondo</span><span><i style="background:var(--gris)"></i>MSCI World</span><span class="suave" style="margin-left:auto">2026: en lo que va de año</span></div>
+  </div>
+  <div>${porQue(f)}<div style="margin-top:16px">${cuestionario(f)}</div></div>
+  <div>${alternativas()}<p style="font-size:12.5px;margin:14px 0 0" class="suave">No está en ninguna cartera · no lo sigues</p><p class="suave" style="font-size:11px;margin:10px 0 0">j/k mover · Intro ficha · s seguir · b comparar · Esc cerrar</p></div>
+</div>`
+
+function p1() {
+  const filas = R.slice(0, 9).map((f, i) => `<tr class="${clase(f, i)}">
+    <td class="izq estrecha ${f.isin === SEL ? 'ac' : 'suave'}" style="font-size:12px">${i + 1}</td>${celdaPuesto(f)}${celdaFondo(f)}
+    <td class="izq"><span class="nota">${Math.round(f.nota)}</span></td><td><span class="estrecha" style="font-size:17px">${f.cuest}</span></td>
+    ${conPct(f.ter, f.pter, `${num(f.ter, 2)} %`)}${conPct(f.r1, f.pr1, pc(f.r1), tono(f.r1))}${conPct(f.r3, f.pr3, pc(f.r3), tono(f.r3))}${conPct(f.r5, f.pr5, pc(f.r5), tono(f.r5))}
+    ${conPct(f.v3, f.pv3, pc(f.v3, 1, false))}${conPct(f.sh3, f.psh3, num(f.sh3, 2))}${conPct(f.c3, f.pc3, pc(f.c3))}<td>${num(f.pat, 0)} M€</td>
+    <td class="seguir">${f.isin === SEL ? '▴' : '▾'}</td></tr>` + (f.isin === SEL ? `<tr class="abierta"><td colspan="14" id="ficha"></td></tr>` : '')).join('')
+  return chrome() + `<div class="tarjeta" style="padding:12px 0 4px"><table class="tabla"><thead><tr>
+    <th class="izq" style="width:2.6rem">Orden</th><th class="izq">Puesto</th><th class="izq">Fondo</th><th class="izq orden">Nota ↓</th><th>Cuest.</th><th>TER</th><th>Rent. 1A</th><th>Rent. 3A</th><th>Rent. 5A</th><th>Volat. 3A</th><th>Sharpe 3A</th><th>Caída 3A</th><th>Patrim.</th><th></th></tr></thead>
+    <tbody>${filas}</tbody></table></div></div>`
+}
+function pintar() {
+  document.getElementById('ficha').innerHTML = ficha(sel)
+  for (const c of document.querySelectorAll('.capa')) { c.onmousemove = cruz; c.onmouseleave = fuera }
+}
+document.getElementById('m1').innerHTML = p1()
+pintar()
+</script>
+</body>
+</html>
