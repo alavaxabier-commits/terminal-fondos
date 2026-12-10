@@ -3,8 +3,10 @@ import { calcularCartera, cambiosCartera, type CalculoCartera, type RefSerie } f
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
 import { base100 } from '../calculo/series'
+import { evolucion, type NotaSemanal } from '../calculo/senales'
 import Buscador from '../componentes/Buscador'
-import { Titulo } from '../componentes/Exposicion'
+import Franja from '../componentes/Franja'
+import Tarjeta from '../componentes/Tarjeta'
 import Grafico from '../componentes/Grafico'
 import * as q from '../datos/consultas'
 import { cargarFondo, type DatosFondo } from '../datos/series'
@@ -41,6 +43,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [notas, setNotas] = useState<Map<string, number>>(new Map()) // ISIN → nota de la semana
 
   useEffect(() => {
     Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), entra ? q.fondo(entra) : null])
@@ -73,6 +76,16 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
       .catch((e: Error) => setError(e.message))
     return () => { vigente = false }
   }, [cats, faltan.map((f) => f.isin).join()]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isins = fondos.map((f) => f.isin).join()
+  useEffect(() => {
+    if (!isins) return
+    q.notasDe(isins.split(',')).then((ns) => {
+      const por = new Map<string, NotaSemanal[]>()
+      for (const n of ns) por.set(n.isin, [...(por.get(n.isin) ?? []), n])
+      setNotas(new Map([...por].flatMap(([i, l]) => { const e = evolucion(l); return e ? [[i, e.nota] as const] : [] })))
+    }).catch(() => {}) // la nota es accesoria
+  }, [isins])
 
   const actual: Pesos = useMemo(() => new Map(guardada?.fondos.map((l) => [l.fondo.isin, l.peso])), [guardada])
   const listos = fondos.length > 0 && fondos.every((f) => datos.has(f.isin))
@@ -122,24 +135,38 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     } catch (e) { setError((e as Error).message) } finally { setOcupado(false) }
   }
 
-  const fila = (n: string, va: string, vb: string, mejor: boolean | null) => (
+  // Diferencia propuesta − actual: en puntos (x100) si es un porcentaje, a secas si no.
+  const dif = (x: number | null | undefined, y: number | null | undefined, escala = 100, dec = 1, unidad = ' pts') =>
+    x == null || y == null || Number.isNaN(x) || Number.isNaN(y) || Math.abs(y - x) * escala < 0.5 * 10 ** -dec ? '—' : `${y > x ? '+' : '−'}${cifra(Math.abs(y - x) * escala, dec)}${unidad}`
+  const fila = (n: string, va: string, vb: string, mejor: boolean | null, d = '—') => (
     <tr key={n} className="border-b border-borde/50">
       <td className="py-1 text-left">{n}</td>
       <td className="text-suave">{va}</td>
-      <td className={mejor == null ? '' : mejor ? 'text-sube' : 'text-baja'}>{vb}</td>
+      <td>{vb}</td>
+      <td className={mejor == null ? 'text-suave' : mejor ? 'text-sube' : 'text-baja'}>{d}</td>
     </tr>
   )
   const compara = (x: number | null | undefined, y: number | null | undefined, signo: 1 | -1) =>
     x == null || y == null || Math.abs(x - y) < 1e-9 ? null : (y - x) * signo > 0
 
+  // Veredicto a 3 años: propuesta − actual, en verde si mejora y en rojo si empeora.
+  const color = (mejor: boolean | null) => (mejor == null ? 'text-suave' : mejor ? 'text-sube' : 'text-baja')
+  const m3 = (x: typeof a, k: string) => x?.calc?.metricas['3a']?.[k]
+  const veredicto = a && b ? [
+    ...([['Rentabilidad anual', 'rentabilidad', 1], ['Caída máxima', 'max_caida', 1], ['Volatilidad', 'volatilidad', -1]] as const).map(([etiqueta, k, signo]) => (
+      { etiqueta, valor: dif(m3(a, k), m3(b, k)), clase: color(compara(m3(a, k), m3(b, k), signo)), pie: `propuesta ${pct(m3(b, k), 1, k !== 'volatilidad')}` })),
+    { etiqueta: 'Coste anual', valor: dif(ter(actual), ter(propuesta), 1, 2), clase: color(compara(ter(actual), ter(propuesta), -1)), pie: `propuesta ${pct((ter(propuesta) ?? NaN) / 100, 2, false)}` },
+  ] : null
+
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-3xl! sm:text-4xl!">Simulador · <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a></h1>
-        <p className="text-suave">La cartera guardada frente a la propuesta, las dos con rebalanceo {reb === 'bandas' ? 'por bandas' : reb}. Nada se guarda hasta pulsar «aplicar».</p>
+        <p className="text-suave">La cartera guardada frente a la propuesta, las dos con rebalanceo {reb === 'bandas' ? 'por bandas' : reb}. Nada se guarda hasta pulsar «Aplicar a la cartera».</p>
       </header>
 
-      <section className="overflow-x-auto">
+      <Tarjeta titulo="Pesos">
+        <div className="overflow-x-auto">
         <table className="w-full min-w-[36rem] text-right tabular [&_tr>*+*]:pl-3">
           <thead className="rotulo">
             <tr className="border-b border-borde">
@@ -151,7 +178,10 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
               const pa = actual.get(f.isin) ?? 0, pb = propuesta.get(f.isin) ?? 0
               return (
                 <tr key={f.isin} className={`border-b border-borde/50 ${pa !== pb ? 'bg-aviso/5' : ''}`}>
-                  <td className="py-1 text-left"><a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a></td>
+                  <td className="py-1 text-left">
+                    <a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a>
+                    <span className="ml-2 text-[12px] text-suave">{f.ter != null && `TER ${cifra(Number(f.ter))} %`}{notas.has(f.isin) && ` · nota ${Math.round(notas.get(f.isin)!)}`}</span>
+                  </td>
                   <td className="text-suave">{pa ? pct(pa / 100, 1, false) : '—'}</td>
                   <td>
                     <input type="number" min={0} max={100} step={0.5} value={pb} aria-label={`Peso propuesto de ${f.nombre}`}
@@ -171,60 +201,60 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
             </tr>
           </tbody>
         </table>
-      </section>
+        </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+        {veredicto && <div className="my-4"><Franja cifras={veredicto} /></div>}
+
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Buscador texto="añadir fondo a la propuesta: nombre o ISIN"
           onElegir={(f) => { if (!fondos.some((x) => x.isin === f.isin)) { setFondos((fs) => [...fs, f]); cambia(f.isin, 0) } }} />
         <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial si se aplica)"
           aria-label="Motivo del cambio" className="flex-1 border border-borde bg-panel px-2 py-1 outline-none focus:border-acento" />
         <button onClick={aplicar} disabled={ocupado || igual || Math.abs(total - 100) >= 0.01 || [...propuesta.values()].some((x) => x < 0)}
-          className="min-h-9 border border-acento px-3 text-acento disabled:border-borde disabled:text-suave">aplicar</button>
-      </div>
-      {Math.abs(total - 100) >= 0.01 && <p className="text-aviso">Los pesos de la propuesta suman {cifra(total, 1)} %: se simula igual (repartidos en proporción), pero para aplicarla tienen que sumar 100 %.</p>}
+          className="boton-pri">Aplicar a la cartera</button>
+        </div>
+        {Math.abs(total - 100) >= 0.01 && <p className="mt-2 text-aviso">Los pesos de la propuesta suman {cifra(total, 1)} %: se simula igual (repartidos en proporción), pero para aplicarla tienen que sumar 100 %.</p>}
+      </Tarjeta>
 
       {!listos ? <p className="text-suave">Cargando precios…</p> : !a || !b ? <p className="text-suave">Algún fondo no tiene precios todavía.</p> : (
         <>
-          <section>
-            <Titulo>Backtest (base 100)</Titulo>
+          <Tarjeta titulo="Backtest (base 100)">
             <p className="mb-2 text-suave">Desde {fecha(desde)}, el primer día con datos de las dos.</p>
             <Grafico lineas={lineas} />
-          </section>
+          </Tarjeta>
 
           <section className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             {VENTANAS.map(([v, t]) => (
-              <div key={v} className="overflow-x-auto">
-                <Titulo>{t}</Titulo>
+              <Tarjeta key={v} titulo={t} className="overflow-x-auto">
                 <table className="w-full text-right tabular whitespace-nowrap [&_tr>*+*]:pl-3">
                   <thead className="rotulo">
-                    <tr className="border-b border-borde"><th className="py-1" /><th className="font-normal">Actual</th><th className="font-normal">Propuesta</th></tr>
+                    <tr className="border-b border-borde"><th className="py-1" /><th className="font-normal">Actual</th><th className="font-normal">Propuesta</th><th className="font-normal">Diferencia</th></tr>
                   </thead>
                   <tbody>
                     {CIFRAS.map(([n, k, f, s]) => {
                       const x = a.calc?.metricas[v]?.[k], y = b.calc?.metricas[v]?.[k]
-                      return fila(n, f(x), f(y), compara(x, y, s))
+                      return fila(n, f(x), f(y), compara(x, y, s), dif(x, y, k === 'sharpe' ? 1 : 100, k === 'sharpe' ? 2 : 1, k === 'sharpe' ? '' : ' pts'))
                     })}
                   </tbody>
                 </table>
-              </div>
+              </Tarjeta>
             ))}
-            <div className="overflow-x-auto">
-              <Titulo>Coste y diversificación</Titulo>
+            <Tarjeta titulo="Coste y diversificación" className="overflow-x-auto">
               <table className="w-full text-right tabular whitespace-nowrap [&_tr>*+*]:pl-3">
                 <thead className="rotulo">
-                  <tr className="border-b border-borde"><th className="py-1" /><th className="font-normal">Actual</th><th className="font-normal">Propuesta</th></tr>
+                  <tr className="border-b border-borde"><th className="py-1" /><th className="font-normal">Actual</th><th className="font-normal">Propuesta</th><th className="font-normal">Diferencia</th></tr>
                 </thead>
                 <tbody>
-                  {fila('Coste anual (TER)', pct((ter(actual) ?? NaN) / 100, 2, false), pct((ter(propuesta) ?? NaN) / 100, 2, false), compara(ter(actual), ter(propuesta), -1))}
-                  {fila('Correlación media entre fondos', cifra(correlacionMedia(a.calc)), cifra(correlacionMedia(b.calc)), compara(correlacionMedia(a.calc), correlacionMedia(b.calc), -1))}
+                  {fila('Coste anual (TER)', pct((ter(actual) ?? NaN) / 100, 2, false), pct((ter(propuesta) ?? NaN) / 100, 2, false), compara(ter(actual), ter(propuesta), -1), dif(ter(actual), ter(propuesta), 1, 2))}
+                  {fila('Correlación media entre fondos', cifra(correlacionMedia(a.calc)), cifra(correlacionMedia(b.calc)), compara(correlacionMedia(a.calc), correlacionMedia(b.calc), -1), dif(correlacionMedia(a.calc), correlacionMedia(b.calc), 1, 2, ''))}
                   {(() => {
                     const q3 = (x: CalculoCartera | null) => x?.volatilidadMedia != null && x.metricas['3a']?.volatilidad != null ? x.volatilidadMedia - x.metricas['3a'].volatilidad : null
-                    return fila('Volatilidad que quita diversificar (3A)', pct(q3(a.calc), 1, false), pct(q3(b.calc), 1, false), compara(q3(a.calc), q3(b.calc), 1))
+                    return fila('Volatilidad que quita diversificar (3A)', pct(q3(a.calc), 1, false), pct(q3(b.calc), 1, false), compara(q3(a.calc), q3(b.calc), 1), dif(q3(a.calc), q3(b.calc)))
                   })()}
                   {fila('Simulada desde', fecha(a.calc?.desde), fecha(b.calc?.desde), null)}
                 </tbody>
               </table>
-            </div>
+            </Tarjeta>
           </section>
           <p className="text-suave">En verde, lo que mejora la propuesta; en rojo, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
         </>
