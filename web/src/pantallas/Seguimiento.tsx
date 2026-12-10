@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { cifra, fecha, millones, pct } from '../calculo/formato'
 import { cubierta, TIPOS, tipoActivo, type Tipo } from '../calculo/screener'
 import { evolucion, type NotaSemanal, type Senal } from '../calculo/senales'
+import { tintas } from '../calculo/jornada'
 import { variacion } from '../calculo/series'
 import DetalleFondo, { type CifraPanel } from '../componentes/DetalleFondo'
 import type { Cats } from '../componentes/TarjetaFondo'
@@ -60,6 +61,10 @@ export default function Seguimiento() {
   const [met, setMet] = useState<Map<string, q.Metrica>>(new Map())
   const [desdeAlta, setDesdeAlta] = useState<Map<string, number | null>>(new Map())
   const [cats, setCats] = useState<Cats | null>(null)
+  const [enCarteras, setEnCarteras] = useState<Map<string, { id: number; nombre: string }[]>>(new Map())
+  const [tinta, setTinta] = useState<Map<number, string>>(new Map())
+  // orden de las tablas: por defecto |semana| y nota; al pulsar una cabecera, esa cifra (más es mejor salvo TER y volatilidad)
+  const [orden, setOrden] = useState<{ k: string; asc: boolean } | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [quitando, setQuitando] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -67,6 +72,8 @@ export default function Seguimiento() {
 
   useEffect(() => {
     q.categoriasReferencia().then(setCats).catch(falla)
+    q.fondosEnCarteras().then(setEnCarteras).catch(falla)
+    q.carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)))).catch(falla)
     q.seguidos().then(async (f) => {
       setFilas(f)
       const isins = f.map((x) => x.isin)
@@ -93,8 +100,14 @@ export default function Seguimiento() {
   }
 
   const categoria = (f: Fila) => f.fondo.categoria ?? 'Sin categoría'
-  const grupos = TIPOS.map((t) => [t, (filas ?? []).filter((f) => tipoActivo(f.fondo.categoria) === t)
-    .sort((a, b) => categoria(a).localeCompare(categoria(b), 'es') || a.fondo.nombre.localeCompare(b.fondo.nombre, 'es'))] as const)
+  const valor = (f: Fila, k: string) => k === 'nota' ? notas.get(f.isin)?.nota : k === 'semana' ? notas.get(f.isin)?.semana : k === 'alta' ? desdeAlta.get(f.isin) : met.get(`${f.isin}|${k}`)?.valor
+  const comparar = (a: Fila, b: Fila) => {
+    const [x, y] = orden ? [valor(a, orden.k), valor(b, orden.k)] : [Math.abs(valor(a, 'semana') ?? 0), Math.abs(valor(b, 'semana') ?? 0)]
+    if (orden && (x == null || y == null)) return x == null ? (y == null ? 0 : 1) : -1 // sin dato, al final
+    const d = orden ? (orden.asc ? 1 : -1) * ((x as number) - (y as number)) : (y as number) - (x as number)
+    return d || (valor(b, 'nota') ?? 0) - (valor(a, 'nota') ?? 0) || categoria(a).localeCompare(categoria(b), 'es') || a.fondo.nombre.localeCompare(b.fondo.nombre, 'es')
+  }
+  const grupos = TIPOS.map((t) => [t, (filas ?? []).filter((f) => tipoActivo(f.fondo.categoria) === t).sort(comparar)] as const)
     .filter(([, fs]) => fs.length)
   const visibles = grupos.flatMap(([, fs]) => fs)
   // sin selección (o si deja de verse), la primera fila
@@ -112,18 +125,30 @@ export default function Seguimiento() {
   const elegido = visibles.find((f) => f.isin === sel)
   const monetarioElegido = elegido && tipoActivo(elegido.fondo.categoria) === 'monetario'
 
+  const cab = (k: string, texto: string, titulo?: string, clase = 'font-normal') => {
+    const asc = orden?.k === k ? orden.asc : false
+    return (
+      <th className={`pb-1.5 pl-3 ${clase}`} title={titulo} aria-sort={orden?.k === k ? (asc ? 'ascending' : 'descending') : 'none'}>
+        <button onClick={() => setOrden({ k, asc: orden?.k === k ? !orden.asc : k.endsWith('|ter') || k.endsWith('|volatilidad') })}
+          className={`min-h-6 ${orden?.k === k ? 'text-acento' : 'hover:text-texto'}`}>{texto}{orden?.k === k ? (asc ? ' ↑' : ' ↓') : ''}</button>
+      </th>
+    )
+  }
   const tabla = (fs: readonly Fila[], monetario: boolean) => {
     const cols = monetario ? COLUMNAS_MONETARIO : COLUMNAS
     return (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[52rem] table-fixed text-right text-[13px] tabular">
-          <colgroup><col />{!monetario && <col className="w-[5.5rem]" />}{cols.map(([k]) => <col key={k} className="w-[4.75rem]" />)}<col className="w-[5.25rem]" /></colgroup>
+          <colgroup><col />{!monetario && <><col className="w-[5.5rem]" /><col className="w-[4.5rem]" /></>}{cols.map(([k]) => <col key={k} className="w-[4.75rem]" />)}<col className="w-[5.25rem]" /></colgroup>
           <thead className="rotulo">
             <tr>
               <th className="pb-1.5 pl-2 text-left font-normal">Fondo</th>
-              {!monetario && <th className="pb-1.5 pl-3 text-left font-normal" title="Nota del lunes y, en pequeño, su percentil en su categoría (100 = mejor)">Nota</th>}
-              {cols.map(([k, t, explica]) => <th key={k} className="pb-1.5 pl-3 font-normal" title={explica}>{t}</th>)}
-              <th className="pb-1.5 pr-2 pl-3 font-normal" title="Rentabilidad desde el día que empezaste a seguirlo">Desde alta</th>
+              {!monetario && <>
+                {cab('nota', 'Nota', 'Nota del lunes y, en pequeño, su percentil en su categoría (100 = mejor)', 'text-left font-normal')}
+                {cab('semana', 'Semana', 'Cambio de la nota en la semana')}
+              </>}
+              {cols.map(([k, t, explica]) => <Fragment key={k}>{cab(k, t, explica)}</Fragment>)}
+              {cab('alta', 'Desde alta', 'Rentabilidad desde el día que empezaste a seguirlo', 'pr-2 font-normal')}
             </tr>
           </thead>
           <tbody>
@@ -134,13 +159,18 @@ export default function Seguimiento() {
                 <tr key={f.isin} data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
                   className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-texto/60' : 'border-borde/70'} ${elegida ? 'bg-acento/15 outline-2 -outline-offset-2 outline-acento' : 'hover:bg-borde/30'}`}>
                   <td className="py-2 pr-2 pl-2 text-left">
+                    {enCarteras.get(f.isin)?.map((c) => (
+                      <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img"
+                        className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: tinta.get(c.id) }} />
+                    ))}
                     <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.fondo.nombre}</a>
                     {f.myinvestor && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
                     {(f.fondo.divisa !== 'EUR' || cubierta(f.fondo.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-[10px] text-suave">{f.fondo.divisa}{cubierta(f.fondo.nombre) && ' cubierta'}</span>}
                     {senales.get(f.isin)?.map((s) => <span key={s.tipo} title={s.motivo} className="ml-1.5 inline-block rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] whitespace-nowrap text-aviso">{s.tipo}</span>)}
                     <span className="block text-[12px] text-suave">{categoria(f)}</span>
+                    {f.nota && <span className="block truncate text-[12px] text-suave" title={f.nota}>{f.nota}</span>}
                   </td>
-                  {!monetario && <CeldaNota n={notas.get(f.isin)} ultimo={ultimoLunes} />}
+                  {!monetario && <><CeldaNota n={notas.get(f.isin)} ultimo={ultimoLunes} /><CeldaSemana v={notas.get(f.isin)?.semana} /></>}
                   {cols.map(([c, , , formato, signo]) => {
                     const x = m(f.isin, c)
                     return <td key={c} className={`pl-3 leading-tight ${x == null ? 'text-suave' : signo ? tono(x.valor) : ''}`}>
@@ -194,9 +224,15 @@ export default function Seguimiento() {
           )}
         </div>
       )}
-      <p className="max-w-[75ch] text-[12px] text-suave">Nota y percentil del último lunes, con los pesos por defecto de cada tipo de activo: no cambian con los pesos del Screener. Cifras en euros, de las métricas del fondo; rentabilidades a 3 y 5 años, anualizadas. Debajo de cada cifra, su percentil en la categoría (100 = mejor): azul el mejor cuarto, rojo el peor. Tu nota se guarda al salir del campo.</p>
+      <p className="max-w-[75ch] text-[12px] text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): azul el mejor cuarto, rojo el peor. Tu nota se guarda al salir del campo.</p>
     </div>
   )
+}
+
+/** Cambio de la nota en la semana, redondeado. */
+function CeldaSemana({ v }: { v: number | null | undefined }) {
+  const n = v == null ? null : Math.round(v)
+  return <td className={`pl-3 ${n == null || n === 0 ? 'text-suave' : n > 0 ? 'text-sube' : 'text-baja'}`}>{n == null ? '—' : n === 0 ? '=' : `${n > 0 ? '▲' : '▼'} ${Math.abs(n)}`}</td>
 }
 
 /** Nota grande y percentil pequeño; tachada con su fecha si no es del último lunes. */
