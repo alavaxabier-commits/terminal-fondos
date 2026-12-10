@@ -34,6 +34,9 @@ export default function Mercado() {
   const tipos = TIPOS.map(([n, c]) => [n, tir.get(c)] as const).filter(([, t]) => t)
   const maxTir = Math.max(...tipos.map(([, t]) => t!.tir), 1)
   const liga = d.liga.filter((l) => l.r1a != null)
+  const puesto = new Map(liga.map((l, i) => [l.categoria, i + 1]))
+  const tuyas = liga.filter((l) => l.tuya)
+  // shortcut: sin flujos por categoría hasta que `metrica` tenga flujo a 3m; entonces se suma en fondos.mercado() y va debajo de la liga
 
   return (
     <div className="space-y-9">
@@ -43,7 +46,7 @@ export default function Mercado() {
       </div>
 
       <section aria-labelledby="t-ano" className="space-y-4">
-        <Titulo id="t-ano" texto="El año en grande" nota="Último año" />
+        <Titulo id="t-ano" texto="Últimos 12 meses" />
         <div className="grid grid-cols-2 gap-px border border-borde bg-borde lg:grid-cols-4">
           <Cifra etiqueta="Bolsa mundial (MSCI World)" v={pct(r1a('msci-world'))} clase={tono(r1a('msci-world'))} pie={`cubierta a euros, ${pct(r1a('msci-world-h'))}`} />
           <Cifra etiqueta="Bonos en euros (Euro Aggregate)" v={pct(r1a('bbg-euro-agg'))} clase={tono(r1a('bbg-euro-agg'))} pie={`3 años, ${pct(ind.get('bbg-euro-agg')?.r3a)} al año`} />
@@ -72,7 +75,7 @@ export default function Mercado() {
       </section>
 
       <section aria-labelledby="t-indices" className="space-y-3">
-        <Titulo id="t-indices" texto="Índices" nota="3 años, anual" />
+        <Titulo id="t-indices" texto="Índices" nota="Año natural, 12 meses y 3 años (anual)" />
         <div className="grid gap-6 lg:grid-cols-2">
           <TablaIndices titulo="Bolsa" filas={d.indices.filter((i) => !OTROS.has(i.id))} />
           <TablaIndices titulo="Renta fija y materias primas" filas={d.indices.filter((i) => OTROS.has(i.id))} />
@@ -80,30 +83,23 @@ export default function Mercado() {
       </section>
 
       <section aria-labelledby="t-liga" className="space-y-3">
-        <Titulo id="t-liga" texto="Liga de categorías" nota="Mediana de la categoría · 15 fondos o más · ordenada a 1 año" />
+        <Titulo id="t-liga" texto="Liga de categorías" nota="Mediana de la categoría · 15 fondos o más · año natural, 12 meses y 3 años (anual) · ordenada a 1 año" />
         <div className="grid gap-6 lg:grid-cols-2">
-          <TablaLiga titulo="Arriba" filas={liga.slice(0, 10)} desde={1} />
-          <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} desde={liga.length} bajando />
+          <TablaLiga titulo="Arriba" filas={liga.slice(0, 10)} puesto={puesto} />
+          <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} puesto={puesto} />
         </div>
+        {tuyas.length > 0 && <TablaLiga titulo="Tus ligas" filas={tuyas} puesto={puesto} total={liga.length} />}
         <p className="text-[12px] text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En amarillo, categorías con fondos de tus carteras.</p>
       </section>
 
-      <section aria-labelledby="t-flujos" className="space-y-3">
-        <Titulo id="t-flujos" texto="Flujos por categoría" nota="Entradas y salidas netas a 3 meses" />
-        <div className="border border-dashed border-borde p-5">
-          <p className="font-semibold">Todavía no hay historia suficiente</p>
-          {/* shortcut: aviso fijo; cuando `metrica` tenga `flujo` a 3m, se suma por categoría en fondos.mercado() y se pinta aquí */}
-          <p className="mt-1 text-[13px] text-suave">El patrimonio de cada fondo se guarda cada domingo desde el 16/11/2026. Los flujos a 3 meses salen a partir de mediados de febrero de 2027.</p>
-        </div>
-      </section>
     </div>
   )
 }
 
-const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota: string }) => (
+const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota?: string }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-texto pb-1">
     <h2 id={id} className="estrecha text-[22px] font-extrabold uppercase leading-tight">{texto}</h2>
-    <span className="text-[12px] text-suave">{nota}</span>
+    {nota && <span className="text-[12px] text-suave">{nota}</span>}
   </div>
 )
 
@@ -158,15 +154,25 @@ function TablaIndices({ titulo, filas }: { titulo: string; filas: Fila[] }) {
   )
 }
 
-function TablaLiga({ titulo, filas, desde, bajando = false }: { titulo: string; filas: Datos['liga']; desde: number; bajando?: boolean }) {
+/** Al pulsar una categoría, el Screener abre filtrado por ella (sus filtros de tipo y grupo se quitan para no chocar). */
+const verEnScreener = (categoria: string) => {
+  let g: { filtros?: Record<string, unknown> } = {}
+  try { g = JSON.parse(sessionStorage.getItem('screener') ?? '{}') } catch { /* sin guardado: se empieza de cero */ }
+  const filtros: Record<string, unknown> = { ...g.filtros, categoria }
+  delete filtros.tipo
+  delete filtros.grupo
+  sessionStorage.setItem('screener', JSON.stringify({ ...g, filtros }))
+}
+
+function TablaLiga({ titulo, filas, puesto, total }: { titulo: string; filas: Datos['liga']; puesto: Map<string, number>; total?: number }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full whitespace-nowrap">
-        <thead><tr><th className={`${th} w-8 text-left!`}>#</th><th className={`${th} text-left!`}>{titulo}</th><th className={th}>Fondos</th><th className={th}>Año</th><th className={th}>1 año</th><th className={th}>3 años</th></tr></thead>
-        <tbody>{filas.map((l, k) => (
+        <thead><tr><th className={`${th} text-left!`}>#</th><th className={`${th} text-left!`}>{titulo}</th><th className={th}>Fondos</th><th className={th}>Año</th><th className={th}>1 año</th><th className={th}>3 años</th></tr></thead>
+        <tbody>{filas.map((l) => (
           <tr key={l.categoria}>
-            <td className={`${td} cifra text-left!`}>{bajando ? desde - k : desde + k}</td>
-            <td className={`${td} text-left! ${l.tuya ? 'bg-tuyo' : ''}`}>{l.categoria}</td>
+            <td className={`${td} cifra text-left!`}>{total ? `${puesto.get(l.categoria)} de ${total}` : puesto.get(l.categoria)}</td>
+            <td className={`${td} text-left! ${l.tuya ? 'bg-tuyo' : ''}`}><a href="#/screener" onClick={() => verEnScreener(l.categoria)} className="hover:text-acento">{l.categoria}</a></td>
             <td className={`${td} text-suave`}>{l.n}</td>
             <td className={td}>{pct(l.ytd)}</td>
             <td className={`${td} ${tono(l.r1a)}`}>{pct(l.r1a)}</td>
