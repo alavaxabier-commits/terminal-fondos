@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
-import { leer as leerCuestionario, PREGUNTAS, respuesta } from '../calculo/cuestionario'
 import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
-import { BLOQUES, NOMBRE_BLOQUE, pesosEfectivos, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
+import { BLOQUES, grupoPesos, NOMBRE_BLOQUE, pesosEfectivos, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
 import { alternativas, cifraDe, cubierta, type Puntuado } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
 import { base100, distancia, haceAnos, type Punto } from '../calculo/series'
@@ -11,7 +10,7 @@ import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
 import Grafico from './Grafico'
 import GraficoDistancia from './GraficoDistancia'
-import { COLOR as COLOR_RESPUESTA } from './TarjetaCuestionario'
+import ComoSeCalcula from './ComoSeCalcula'
 import Cargando from './Cargando'
 
 export type Cats = Awaited<ReturnType<typeof q.categoriasReferencia>>
@@ -48,7 +47,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 
 /** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
  *  no dice. Bajo la cabecera, las cifras que la tabla esconde mientras está abierta (`kpis`). Luego, en dos columnas: el fondo
- *  frente a su referencia junto a por qué la nota (el gráfico toma la altura de la nota); el cuestionario junto a año a año; y
+ *  frente a su referencia junto a por qué la nota (el gráfico toma la altura de la nota); cómo se calcula junto a año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
 export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, kpis, cerrar }: {
@@ -82,7 +81,6 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
   const corto = d && extra?.serie.length && Date.parse(d.desde) - Date.parse(haceAnos(extra.serie.at(-1)!.fecha, vista.rango)) > 10 * 864e5
   const periodo = corto ? `Desde ${MESES[+d!.desde.slice(5, 7) - 1]} ${d!.desde.slice(0, 4)}` : `${vista.rango}A`
   const refAnos = useMemo(() => (extra?.refMeses ? anosDeMeses(rendMeses(extra.refMeses), hoy()) : null), [extra])
-  const cu = leerCuestionario(f.cuestionario)
   const w = pesosEfectivos(f.bloques, pesos)
   const alts = alternativas(f, vista.alts === 'mi' ? todos.filter((x) => x.myinvestor) : todos, monetario)
 
@@ -197,25 +195,14 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         </div>
       )}
 
-      <div className="flex min-w-0 flex-col border-t border-borde pt-3">
-        <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <h3 className={titulo}>Cuestionario</h3>
-          {cu && <span className="text-[11px] text-suave" title="Nota = puntos ÷ puntos de las preguntas con respuesta × 100. Pasa el ratón por una pregunta para ver su regla.">
-            <span className="cifra mr-1.5 text-2xl leading-none text-texto tabular">{Math.round(cu.nota)}</span>{cifra(cu.puntos, cu.puntos % 1 ? 1 : 0)} de {cifra(cu.posibles, 0)} puntos</span>}
+      {!monetario && f.nota != null && (
+        <div className="min-w-0 border-t border-borde pt-3">
+          <h3 className={titulo}>Cómo se calcula</h3>
+          <ComoSeCalcula grupo={grupoPesos(f.categoria, f.gestion === 'indexada')} bloques={f.bloques} plazo={plazo ? anos(plazo) : undefined} />
         </div>
-        {!cu ? <p className="text-suave">Sin nota: hace falta 3 años de historia y un índice de referencia.</p> : PREGUNTAS.map((p) => {
-          const pts = cu.puntosDe[p.clave], r = respuesta(p, pts)
-          return (
-            <div key={p.clave} title={p.regla} className={`grid grid-cols-[1.4rem_minmax(0,1fr)_auto] items-baseline gap-2 border-t border-borde/50 py-1 first-of-type:border-t-0 ${r ? '' : 'text-suave'}`}>
-              <span className={`estrecha text-[12px] font-bold ${r ? COLOR_RESPUESTA[r] : ''}`}>{r === 'sí' ? 'Sí' : r === 'no' ? 'No' : r === 'a medias' ? '½' : '—'}</span>
-              <span>{p.texto}</span>
-              <span className="text-right tabular text-suave">{pts == null ? 'sin dato' : `${cifra(pts, pts % 1 ? 1 : 0)}/${p.max}`}</span>
-            </div>
-          )
-        })}
-      </div>
+      )}
 
-      <div className="min-w-0 border-t border-borde pt-3 sm:border-l sm:pl-6">
+      <div className={`min-w-0 border-t border-borde pt-3 ${!monetario && f.nota != null ? 'sm:border-l sm:pl-6' : 'sm:col-span-2'}`}>
         <div className="mb-2">
           <h3 className={titulo}>Año a año{conRef ? ` frente a ${nombreRef}` : ''}</h3>
           {conRef && <p className="text-[11px] text-suave">Debajo, la diferencia en puntos.</p>}

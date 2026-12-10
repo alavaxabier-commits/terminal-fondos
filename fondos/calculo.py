@@ -121,7 +121,7 @@ def por_gestion(fondos: dict[str, dict], clave=lambda f: f['categoria']):
 
 
 def percentiles_nota(resultados: dict[str, dict], fondos: dict[str, dict]) -> dict[str, dict]:
-    """Percentiles en la categoría para los bloques de la nota y el cuestionario, con activos e indexados por separado
+    """Percentiles en la categoría para los bloques de la nota, con activos e indexados por separado
     (`por_gestion`). Los que se enseñan (`metrica.percentil`) siguen con toda la categoría, como Morningstar."""
     return solo_con_cobertura(percentiles_categoria(resultados, fondos, *por_gestion(fondos)), resultados, fondos,
                               ('hoy', 'tir_neta'))
@@ -202,19 +202,6 @@ def notas_nuevas(resultados: dict[str, dict], fondos: dict[str, dict], pct_cat: 
             if None in b and (n := m.ponderar(b[None][0], m.PESOS_NOTA_NUEVA)) is not None}
 
 
-def filas_cuestionario(resultados: dict[str, dict], fondos: dict[str, dict], pct: dict[str, dict]) -> list[tuple]:
-    """Filas de metrica con el cuestionario de cada fondo del universo (ventana 'cuestionario': p1…p9 con sus puntos,
-    puntos, posibles, plazo y nota; sin percentil)."""
-    filas = []
-    for isin, pc in pct.items():
-        f = fondos[isin]
-        c = m.cuestionario(resultados.get(isin, {}), pc, m.tipo_activo(f.get('categoria')), f.get('gestion') == 'indexada',
-                           f.get('patrimonio_meur'), f.get('gestor_veterano'))
-        if c:
-            filas += [(isin, 'cuestionario', k, x, None) for k, x in c.items()]
-    return filas
-
-
 def diversificacion(rend: dict[str, dict], fondos: dict[str, dict], carteras: dict[int, list[str]]) -> list[tuple]:
     """Para cada cartera, (cartera_id, isin, correlación media con sus fondos, percentil de 1 − correlación en la
     categoría) de cada fondo del universo: el bloque Diversificación del screener."""
@@ -275,7 +262,6 @@ def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], 
             filas.append((isin, ventana, nombre, float(valor), pct.get(isin, {}).get((ventana, nombre))))
     for isin, por in bloques.items():
         filas += filas_nota(isin, por)
-    filas += filas_cuestionario(resultados, fondos, pct_n)
     # las referencias, también de cierre a cierre de mes (y el mes en curso, para el año en curso), para las carteras (que se calculan en la web)
     ref_mes, _ = referencias(fondos, {i: m.mensuales_con_curso(v) for i, v in en_eur.items()},
                              datos['indices'], datos['categorias'], m.tasa_mensual(datos['estr']), 12)

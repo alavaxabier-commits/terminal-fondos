@@ -61,8 +61,6 @@ const COLS: Record<string, Col> = {
       {f.nota == null ? <span className="text-[12px] text-suave">{x.plazo ? `sin ${anos(x.plazo)}` : 'sin historial'}</span>
         : <span className="cifra text-[21px] font-extrabold leading-none">{Math.round(f.nota)}</span>}
     </td>) },
-  cuest: { texto: 'Cuest.', orden: 'cuest', titulo: 'Nota del cuestionario (1–100): nueve preguntas frente a su índice puro, su categoría y el propio fondo',
-    celda: (f) => <td className="pl-3">{f.cuestionario?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-[17px]">{Math.round(f.cuestionario.nota)}</span>}</td> },
   ter: { texto: 'TER', orden: 'ter', celda: (f) => <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td> },
   srri: { texto: 'SRRI', orden: 'srri', celda: (f) => <td className="pl-3">{f.srri ?? <span className="text-suave">—</span>}</td> },
   patrimonio: { texto: 'Patrim.', orden: 'patrimonio', titulo: 'Patrimonio del fondo, en millones de euros',
@@ -83,7 +81,7 @@ const COLS: Record<string, Col> = {
     celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} clase={cifraDe(f, '12m|meses_negativos') ? 'text-baja' : ''} /> },
 }
 const colDe = (k: string, notaPropia: boolean): Col => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k])
-const COLS_DEFECTO = ['puesto', 'nota', 'cuest', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|sharpe']
+const COLS_DEFECTO = ['puesto', 'nota', 'ter', '3a|max_caida', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|sharpe']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
 const leerColumnas = (): string[] => {
   try { const c = JSON.parse(localStorage.getItem('screener-columnas') ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
@@ -474,7 +472,7 @@ export default function Screener() {
         {columnas.map((k, i) => (
           <Campo key={i} etiqueta={`Columna ${i + 3}`}>
             <select value={k} onChange={(e) => setColumnas((c) => c.map((x, j) => (j === i ? e.target.value : x)))} className={`${control} max-w-48`}>
-              {Object.entries(COLS).map(([id, c]) => <option key={id} value={id}>{c.titulo && !['puesto', 'cuest'].includes(id) ? c.titulo : c.texto}</option>)}
+              {Object.entries(COLS).map(([id, c]) => <option key={id} value={id}>{c.titulo && id !== 'puesto' ? c.titulo : c.texto}</option>)}
             </select>
           </Campo>
         ))}

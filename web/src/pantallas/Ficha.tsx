@@ -14,8 +14,7 @@ import Grafico from '../componentes/Grafico'
 import Moviles from '../componentes/Moviles'
 import Caidas from '../componentes/Caidas'
 import TablaNota from '../componentes/TablaNota'
-import TarjetaCuestionario from '../componentes/TarjetaCuestionario'
-import { leer as leerCuestionario } from '../calculo/cuestionario'
+import ComoSeCalcula from '../componentes/ComoSeCalcula'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
 import { alternar, MAX_BANDEJA, useBandeja } from '../datos/bandeja'
@@ -229,7 +228,6 @@ export default function Ficha({ isin }: { isin: string }) {
     ? `en ${rango === 1 ? '1 año' : `${rango} años`}` : `desde el ${fecha(inicio)}`
   const desdeHist = f.fecha_lanzamiento ?? datos.serie[0]?.fecha
   const anosHist = desdeHist ? Math.floor((Date.now() - Date.parse(desdeHist)) / (365.25 * 864e5)) : null
-  const cuest = leerCuestionario(new Map(datos.metricas.filter((x) => x.ventana === 'cuestionario').map((x) => [`cuestionario|${x.nombre}`, Number(x.valor)])))
   const ytd = m.get('ytd|rentabilidad')?.valor ?? null
   const tono = (v: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
   const ultimosAnos = [...anos].reverse().slice(-10) // los 10 últimos años naturales, del más antiguo al más reciente
@@ -267,9 +265,8 @@ export default function Ficha({ isin }: { isin: string }) {
           {e.percentil != null && <Percentil p={e.percentil} className="text-[12px]" />}
           {e.semana != null && <span className={e.semana >= 0 ? 'text-sube' : 'text-baja'}> · {e.semana >= 0 ? '+' : ''}{cifra(e.semana, 0)} en la semana</span>}
         </span> : 'fuera del universo o < 3 años' },
-        { etiqueta: 'Cuestionario', valor: cuest ? String(Math.round(cuest.nota)) : '—', pie: cuest ? 'de 100' : 'sin nota' },
         { etiqueta: 'Este año', valor: ytd == null ? '—' : pct(ytd), clase: ytd == null ? '' : tono(ytd), pie: pieP(m.get('ytd|rentabilidad')?.percentil) },
-        ...([['3 años, anual', '3a|rentabilidad', (v: number) => pct(v), true], ['Gastos (TER)', 'hoy|ter', (v: number) => `${cifra(v)} %`, false]] as const).map(([et, k, fmt, color]) => {
+        ...([['3 años, anual', '3a|rentabilidad', (v: number) => pct(v), true], ['Caída máxima, 3 años', '3a|max_caida', (v: number) => pct(v), false], ['Gastos (TER)', 'hoy|ter', (v: number) => `${cifra(v)} %`, false]] as const).map(([et, k, fmt, color]) => {
           const x = m.get(k)
           return { etiqueta: et, valor: x ? fmt(x.valor) : '—', clase: color && x ? tono(x.valor) : '', pie: pieP(x?.percentil) }
         }),
@@ -347,7 +344,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 {b && e ? <TablaNota bloques={b.bloques} pesos={PESOS_TIPO_DEFECTO[grupoPesos(f.categoria, f.gestion === 'indexada')]} nota={e.nota} /> : <p className="text-suave">—</p>}
                 <p className="mt-2 text-[11px] text-suave">Pesos por defecto de su tipo de activo (o de indexados), sin Diversificación. Bloques con las métricas de hoy.</p>
               </Tarjeta>
-              <TarjetaCuestionario c={cuest} valor={(k) => m.get(k)?.valor} percentil={(k) => m.get(k)?.percentil} patrimonio={f.patrimonio_meur} />
+              {b && <Tarjeta titulo="Cómo se calcula"><ComoSeCalcula grupo={grupoPesos(f.categoria, f.gestion === 'indexada')} bloques={b.bloques} /></Tarjeta>}
             </div>
             <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
                 referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
