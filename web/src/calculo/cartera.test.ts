@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularCartera, cambiosCartera, lecturaRiesgo, montecarlo, rendMensuales, type CalculoCartera } from './cartera'
+import { calcularCartera, cambiosCartera, lecturaRiesgo, montecarlo, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
 import caso from './caso_metricas.json'
 import { semanal } from './metricas'
 
@@ -23,6 +23,8 @@ describe('calcularCartera', () => {
     const cierre = (a: string) => b.filter((p) => p.fecha < a).at(-1)!.valor
     expect(c.referencia!['2023'].rentabilidad).toBeCloseTo(cierre('2024') / cierre('2023') - 1, 9)
     expect(c.crisis.covid.cartera![0]).toBeLessThan(-0.2)
+    // la caída de cada fondo en cada crisis: B es la serie de la referencia, así que cae lo mismo que ella
+    expect(c.fondos[1].crisis.covid).toEqual(c.crisis.covid.referencia)
   })
 
   it('aportaciones que suman la acumulada y riesgo que suma 100 %', () => {
@@ -101,5 +103,17 @@ describe('montecarlo', () => {
   it('meses de una serie diaria, sin el mes en curso', () => {
     const s = puntos([['2026-01-15', 100], ['2026-01-31', 100], ['2026-02-27', 110], ['2026-03-31', 99], ['2026-04-10', 120]])
     expect(rendMensuales(s).map((x) => +x.toFixed(4))).toEqual([0.1, -0.1])
+  })
+})
+
+describe('repartoMeses', () => {
+  it('cuenta cada mes en su tramo de 1 punto y lleva los extremos al primero y al último', () => {
+    const t = repartoMeses([0.004, 0.015, -0.002, -0.09, 0.2], 6)
+    expect(t).toHaveLength(12)
+    expect(t[0]).toEqual({ desde: -6, n: 1 }) // −9 %
+    expect(t.find((x) => x.desde === -1)!.n).toBe(1) // −0,2 %
+    expect(t.find((x) => x.desde === 0)!.n).toBe(1)
+    expect(t.find((x) => x.desde === 1)!.n).toBe(1)
+    expect(t[11]).toEqual({ desde: 5, n: 1 }) // +20 %
   })
 })

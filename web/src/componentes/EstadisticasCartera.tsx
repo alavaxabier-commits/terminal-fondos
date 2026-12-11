@@ -2,7 +2,7 @@ import type { Composicion } from '../calculo/exposicion'
 import { solapamiento } from '../calculo/exposicion'
 import { cifra, pct } from '../calculo/formato'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
-import { CRISIS, type Metricas } from '../calculo/metricas'
+import type { Metricas } from '../calculo/metricas'
 import { Titulo } from './Exposicion'
 import Tarjeta from './Tarjeta'
 
@@ -62,38 +62,6 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
         })}
       </ol>
     </Tarjeta>
-  )
-}
-
-/** Caída y recuperación en las crisis recientes, frente a la referencia (va dentro de la tarjeta de Caídas). */
-export function Crisis({ calc }: { calc: CalculoCartera }) {
-  const crisis = CRISIS.filter(([k]) => calc.crisis[k]?.cartera)
-  if (!crisis.length) return null
-  return (
-    <div className="mt-4 border-t border-borde pt-3">
-      <h3 className="rotulo mb-2" title="Caída desde el máximo del tramo y tiempo hasta volver a él">En las crisis</h3>
-      <table className="w-full tabular text-[13px]">
-        <thead>
-          <tr className="text-[11px] text-suave">
-            <th className="pb-1 text-left font-normal" /><th className="pb-1 text-right font-normal">Caída</th>
-            <th className="pb-1 pl-3 text-right font-normal">Recupera</th><th className="pb-1 pl-3 text-right font-normal">Referencia</th>
-          </tr>
-        </thead>
-        <tbody>
-          {crisis.map(([k, n]) => {
-            const c = calc.crisis[k]
-            return (
-              <tr key={k} className="border-t border-borde/60">
-                <td className="py-1.5 text-left">{n}</td>
-                <td className="text-right text-baja">{c?.cartera ? pct(c.cartera[0]) : '—'}</td>
-                <td className="pl-3 text-right">{c?.cartera ? meses(c.cartera[1]) : '—'}</td>
-                <td className="pl-3 text-right text-suave">{c?.referencia ? `${pct(c.referencia[0])} · ${meses(c.referencia[1])}` : '—'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
   )
 }
 

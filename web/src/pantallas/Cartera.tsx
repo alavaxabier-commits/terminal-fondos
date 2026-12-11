@@ -6,15 +6,13 @@ import { divisas, exposicion } from '../calculo/exposicion'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
-import { AnoAno, corto, costeCartera, Crisis, Juntos } from '../componentes/EstadisticasCartera'
+import { AnoAno, corto, costeCartera, Juntos } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaLiga, TablaPapel } from '../componentes/FondosCartera'
-import MapaCartera from '../componentes/MapaCartera'
+import MetricasCartera from '../componentes/MapaCartera'
 import { aRevisar as nRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
-import Moviles from '../componentes/Moviles'
-import Caidas from '../componentes/Caidas'
 import MonteCarlo from '../componentes/MonteCarlo'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
@@ -495,14 +493,8 @@ export default function Cartera({ id }: { id: number }) {
         )}
 
         {pestana === 'métricas' && (hayCalculo && calc
-          ? <>
-            {sim.length > 1 && <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesCartera} /></Tarjeta>}
-            <MapaCartera calc={calc} fondos={fondosE.map((f) => ({ isin: f.isin, nombre: f.nombre, peso: f.peso, metricas: datos.get(f.isin)?.metricas }))} />
-            {sim.length > 1 && (() => {
-              const v = ['10a', '5a', '3a', '1a'].find((x) => calc.metricas[x]?.max_caida != null)
-              return <Caidas lineas={movilesCartera} peor={v ? calc.metricas[v].max_caida : null} recupera={calc.metricas['10a']?.recuperacion_semanas} ventana={v} pie={<Crisis calc={calc} />} />
-            })()}
-          </>
+          ? <MetricasCartera calc={calc} lineas={movilesCartera} sim={sim} textoRef={textoRef}
+            fondos={fondosE.map((f) => ({ isin: f.isin, nombre: f.nombre, peso: f.peso, metricas: datos.get(f.isin)?.metricas }))} />
           : sinCalculo)}
 
         {pestana === 'exposición' && (listos ? (

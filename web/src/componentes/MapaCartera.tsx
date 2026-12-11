@@ -1,8 +1,15 @@
-import { useRef, useState } from 'react'
-import type { CalculoCartera } from '../calculo/cartera'
-import { fecha } from '../calculo/formato'
+import { useState } from 'react'
+import { rendMensuales, repartoMeses, type CalculoCartera } from '../calculo/cartera'
+import { cifra, fecha, pct } from '../calculo/formato'
+import { CRISIS } from '../calculo/metricas'
+import type { Punto } from '../calculo/series'
 import { FILAS, GRUPOS } from '../pantallas/Ficha'
-import { corto } from './EstadisticasCartera'
+import Caidas from './Caidas'
+import Dispersion from './Dispersion'
+import { Selector } from './EnCategoria'
+import { corto, meses } from './EstadisticasCartera'
+import Moviles from './Moviles'
+import Tarjeta from './Tarjeta'
 
 const PLAZOS = [['1a', '1 año'], ['3a', '3 años'], ['5a', '5 años'], ['10a', '10 años']] as const
 // Como en nucleo/metricas.py: dónde menos es mejor y qué no tiene mejor ni peor.
@@ -20,18 +27,89 @@ const fondoCelda = (f: 1 | 0 | -1 | null) => (f == null ? 'bg-panel ring-1 ring-
 
 type FondoMapa = { isin: string; nombre: string; peso: number; metricas: Map<string, number> | undefined }
 
-/** Pestaña Métricas de la cartera: un mapa métrica × plazo con la cifra de la cartera y la de su referencia (el color dice si es
- *  mejor o peor) y, al lado, la celda elegida con la cartera, la referencia y cada uno de sus fondos en una misma escala. */
-export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fondos: FondoMapa[] }) {
+type Linea = { nombre: string; serie: Punto[]; color: string }
+
+/** Pestaña Métricas de la cartera, como la de la ficha pero frente a su referencia y a sus propios fondos: con un plazo, la
+ *  dispersión rentabilidad/volatilidad y su lectura; cada cifra en un mapa métrica × plazo (al pulsar una, debajo, la cartera,
+ *  la referencia y sus fondos en una misma escala); rentabilidad móvil y caídas; las crisis, también fondo a fondo, y los meses
+ *  buenos y malos. `lineas`: la cartera y su referencia (las series enteras), `sim`: el valor simulado. */
+export default function MetricasCartera({ calc, fondos, lineas, sim, textoRef }: { calc: CalculoCartera; fondos: FondoMapa[]; lineas: Linea[]; sim: Punto[]; textoRef: string }) {
+  const m = calc.metricas
+  const plazos = PLAZOS.filter(([v]) => m[v])
+  const [plazo, setPlazo] = useState<string>(plazos.some(([v]) => v === '3a') ? '3a' : plazos[0]?.[0] ?? '1a')
+  if (!plazos.length) return <p className="text-suave">Sin historia suficiente para las métricas (hace falta al menos un año).</p>
+  const v = ['10a', '5a', '3a', '1a'].find((x) => m[x]?.max_caida != null)
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-suave">Frente a su referencia ({textoRef}) y a sus {fondos.length} fondos. Simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}.</p>
+        <div className="flex items-center gap-2">
+          <span className="text-[12px] text-suave">Plazo</span>
+          <Selector opciones={plazos.map(([x]) => [x, x.toUpperCase()])} valor={plazo} cambiar={setPlazo} etiqueta="Plazo de las métricas" />
+        </div>
+      </div>
+      <Riesgo calc={calc} fondos={fondos} plazo={plazo} />
+      <Tarjeta titulo="Cada cifra frente a la referencia">
+        <Mapa calc={calc} fondos={fondos} elegirPlazo={setPlazo} />
+      </Tarjeta>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-2">
+        <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={lineas} /></Tarjeta>
+        {sim.length > 1 && <Caidas lineas={lineas} peor={v ? m[v].max_caida : null} recupera={m['10a']?.recuperacion_semanas} ventana={v} />}
+      </div>
+      <CrisisFondos calc={calc} fondos={fondos} />
+      <Meses sim={sim} />
+    </div>
+  )
+}
+
+/** Dispersión rentabilidad / volatilidad del plazo con la cartera, la referencia y los fondos, y su lectura al lado. */
+function Riesgo({ calc, fondos, plazo }: { calc: CalculoCartera; fondos: FondoMapa[]; plazo: string }) {
+  const c = calc.metricas[plazo], r = calc.referencia?.[plazo]
+  const deFondos = fondos.map((f) => ({ ...f, y: f.metricas?.get(`${plazo}|rentabilidad`), x: f.metricas?.get(`${plazo}|volatilidad`) }))
+    .filter((f): f is FondoMapa & { x: number; y: number } => f.x != null && f.y != null)
+  // la cartera y la referencia primero: si los nombres se pisan, se quedan los suyos
+  const puntos = [
+    ...(c?.volatilidad != null && c.rentabilidad != null ? [{ nombre: 'Cartera', x: c.volatilidad * 100, y: c.rentabilidad * 100, color: 'acento' }] : []),
+    ...(r?.volatilidad != null && r.rentabilidad != null ? [{ nombre: 'Referencia', x: r.volatilidad * 100, y: r.rentabilidad * 100, color: 'texto' }] : []),
+    ...deFondos.map((f) => ({ nombre: corto(f.nombre), x: f.x * 100, y: f.y * 100, color: 'gris' })),
+  ]
+  // la media de los fondos con sus pesos: lo que daría la cartera si sus fondos se movieran a la vez
+  const todos = deFondos.length === fondos.length && deFondos.length > 0, total = deFondos.reduce((s, f) => s + f.peso, 0) || 1
+  const media = (k: 'x' | 'y') => deFondos.reduce((s, f) => s + (f.peso * f[k]) / total, 0)
+  const porY = [...deFondos].sort((a, b) => b.y - a.y), porX = [...deFondos].sort((a, b) => a.x - b.x)
+  const texto = PLAZOS.find(([x]) => x === plazo)?.[1]
+  return (
+    <Tarjeta titulo={`Rentabilidad y volatilidad · ${texto}`}>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {puntos.length ? <Dispersion puntos={puntos} /> : <p className="text-suave">Sin cifras a este plazo.</p>}
+        <ul className="space-y-2 text-[13px]">
+          {c?.rentabilidad != null && c.volatilidad != null && (
+            <li><strong>La cartera</strong>: {pct(c.rentabilidad)} al año con {pct(c.volatilidad, 1, false)} de volatilidad
+              {r?.rentabilidad != null && r.volatilidad != null && <>; la referencia, {pct(r.rentabilidad)} con {pct(r.volatilidad, 1, false)}</>}.</li>
+          )}
+          {todos && c?.volatilidad != null && (
+            <li>La media de sus fondos, con sus pesos, da {pct(media('y'))} con {pct(media('x'), 1, false)}: diversificar quita
+              {' '}<strong>{cifra((media('x') - c.volatilidad) * 100, 1)} puntos</strong> de volatilidad.</li>
+          )}
+          {porY.length > 1 && <li>El más rentable, {corto(porY[0].nombre)} ({pct(porY[0].y)}); el menos, {corto(porY.at(-1)!.nombre)} ({pct(porY.at(-1)!.y)}).</li>}
+          {porX.length > 1 && <li>El más estable, {corto(porX[0].nombre)} ({pct(porX[0].x, 1, false)}); el que más se mueve, {corto(porX.at(-1)!.nombre)} ({pct(porX.at(-1)!.x, 1, false)}).</li>}
+          {!todos && deFondos.length < fondos.length && <li className="text-suave">Los fondos sin historia a este plazo no salen.</li>}
+        </ul>
+      </div>
+    </Tarjeta>
+  )
+}
+
+/** Métrica × plazo con la cifra de la cartera y la de su referencia (el color dice si es mejor o peor); al pulsar una cifra se
+ *  abre debajo de su fila con la cartera, la referencia y cada fondo, y el plazo de arriba pasa a ser el suyo. */
+function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: FondoMapa[]; elegirPlazo: (v: string) => void }) {
   const m = calc.metricas, ref = calc.referencia ?? {}
   const filas = GRUPOS.map(([grupo, ayuda, claves]) => ({ grupo, ayuda, claves: claves.filter(([k]) => FILAS.some(([x]) => x === k) && PLAZOS.some(([v]) => m[v]?.[k] != null)) }))
     .filter((g) => g.claves.length)
-  const [sel, setSel] = useState(m['3a']?.volatilidad != null ? '3a|volatilidad' : `${PLAZOS.find(([v]) => m[v])?.[0] ?? '1a'}|rentabilidad`)
-  const panel = useRef<HTMLElement>(null)
-  if (!filas.length) return <p className="text-suave">Sin historia suficiente para las métricas (hace falta al menos un año).</p>
+  const [sel, setSel] = useState<string | null>(null)
   const elegir = (k: string) => {
-    setSel(k)
-    if (matchMedia('(max-width: 1023px)').matches) panel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    setSel(sel === k ? null : k)
+    if (sel !== k) elegirPlazo(k.split('|')[0])
   }
   const totales = PLAZOS.map(([v]) => {
     const fs = filas.flatMap((g) => g.claves.map(([k]) => (m[v]?.[k] == null ? null : frente(k, m[v][k], ref[v]?.[k])))).filter((x) => x != null)
@@ -44,10 +122,9 @@ export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fo
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-xs bg-tinte-alta align-[-2px]" />mejor que la referencia</li>
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-xs bg-borde/45 align-[-2px]" />parecida (menos de un 5 % de diferencia)</li>
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 rounded-xs bg-tinte-baja align-[-2px]" />peor</li>
-        <li>· pulsa una cifra: al lado, la cartera, la referencia y sus fondos</li>
+        <li>· pulsa una cifra: debajo, la cartera, la referencia y sus fondos</li>
       </ul>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
-        <div className="flex flex-col gap-[3px]">
+      <div className="flex flex-col gap-[3px]">
           <div className={`${fila} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
             <span className="rotulo">Métrica</span>
             {PLAZOS.map(([v, t]) => <span key={v} className="rotulo text-center">{t}</span>)}
@@ -59,13 +136,14 @@ export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fo
                 <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
               </h3>
               {g.claves.map(([k]) => (
-                <div key={k} className={fila}>
+                <div key={k} className="flex flex-col gap-[3px]">
+                <div className={fila}>
                   <span className="self-center pr-2 text-[13px] leading-tight">{etiqueta(k)[1]}</span>
                   {PLAZOS.map(([v, t]) => {
                     const c = m[v]?.[k], r = ref[v]?.[k], clave = `${v}|${k}`, fmt = etiqueta(k)[2]
                     if (c == null) return <span key={v} className="rayado grid min-h-11 place-items-center text-[11px] text-suave">{m[v] ? '—' : 'sin historia común'}</span>
                     return (
-                      <button key={v} onClick={() => elegir(clave)} aria-pressed={sel === clave}
+                      <button key={v} onClick={() => elegir(clave)} aria-expanded={sel === clave} aria-controls={sel === clave ? 'detalle-cartera' : undefined}
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
                         className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2 ${fondoCelda(frente(k, c, r))} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
                         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
@@ -74,6 +152,8 @@ export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fo
                     )
                   })}
                 </div>
+                {sel?.endsWith(`|${k}`) && <Detalle clave={sel} calc={calc} fondos={fondos} cerrar={() => setSel(null)} />}
+                </div>
               ))}
             </section>
           ))}
@@ -81,15 +161,12 @@ export default function MapaCartera({ calc, fondos }: { calc: CalculoCartera; fo
             <span>Mejor · peor que la ref.</span>
             {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-acento">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
           </div>
-          <p className="mt-3 text-[12px] text-suave">Simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}; referencia: la elegida en la cabecera.</p>
-        </div>
-        <Detalle refPanel={panel} clave={sel} calc={calc} fondos={fondos} />
       </div>
     </div>
   )
 }
 
-function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<HTMLElement | null>; clave: string; calc: CalculoCartera; fondos: FondoMapa[] }) {
+function Detalle({ clave, calc, fondos, cerrar }: { clave: string; calc: CalculoCartera; fondos: FondoMapa[]; cerrar: () => void }) {
   const [v, k] = clave.split('|'), c = calc.metricas[v]?.[k]
   if (c == null) return null
   const [, nombre, fmt] = etiqueta(k), r = calc.referencia?.[v]?.[k], f = frente(k, c, r), inv = MENOS.has(k), neutra = NEUTRAS.has(k)
@@ -105,9 +182,12 @@ function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<
   for (const x of [...deFondos].sort((a, b) => a.v - b.v)) { n = ult != null && Math.abs(x.v - ult) / (hi - lo) < 0.05 ? Math.min(n + 1, 2) : 0; nivel.set(x.n, n); ult = x.v }
   const orden = [...deFondos].sort((a, b) => (inv ? a.v - b.v : b.v - a.v))
   return (
-    <aside ref={refPanel} aria-live="polite" className="order-first border border-borde bg-panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
-      <p className="text-[12px] text-suave">{PLAZOS.find(([x]) => x === v)?.[1]}</p>
-      <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre}</h3>
+    <div id="detalle-cartera" aria-live="polite" className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-2 border border-borde bg-panel px-4 py-3 sm:ml-[calc(13rem+3px)] lg:grid-cols-2">
+      <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre} · {PLAZOS.find(([x]) => x === v)?.[1]}</h3>
+        <button onClick={cerrar} className="shrink-0 text-[12px] text-suave hover:text-texto" aria-label="Cerrar el detalle">Cerrar ✕</button>
+      </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
         <span className="cifra text-[40px] leading-none font-extrabold">{fmt(c)}</span>
         <span className={`font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-acento' : f < 0 ? 'text-baja' : 'text-suave'}`}>
@@ -128,7 +208,9 @@ function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<
       <div className="flex justify-between gap-2 text-[11px] text-suave">
         <span>{neutra ? 'menos' : 'peor'}</span><span>● cartera · ┃ referencia · números: sus fondos</span><span>{neutra ? 'más' : 'mejor'}</span>
       </div>
-      <ol className="mt-3 text-[13px]">
+      </div>
+      <div>
+      <ol className="text-[13px]">
         {orden.map((x) => (
           <li key={x.isin} className="grid grid-cols-[1.4rem_minmax(0,1fr)_auto_auto] items-baseline gap-2 border-t border-borde/60 py-1">
             <span className="grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-gris text-[10px] font-bold text-suave">{x.n}</span>
@@ -144,6 +226,69 @@ function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<
           {deFondos.length < fondos.length && ' Los fondos sin historia a este plazo no salen.'}
         </p>
       )}
-    </aside>
+      </div>
+    </div>
+  )
+}
+
+/** Caída de la cartera, de su referencia y de cada fondo en las crisis recientes, con lo que tardó en recuperarse cada uno. */
+function CrisisFondos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoMapa[] }) {
+  const crisis = CRISIS.filter(([k]) => calc.crisis[k]?.cartera)
+  if (!crisis.length) return null
+  const deFondo = new Map(calc.fondos.map((f) => [f.isin, f.crisis]))
+  const celda = (x: [number, number] | null | undefined, clase = '', key?: string) => (x
+    ? <td key={key} className={`pl-4 text-right whitespace-nowrap ${clase}`}>{pct(x[0])}<span className="block text-[11px] text-suave">{meses(x[1])}</span></td>
+    : <td key={key} className="pl-4 text-right text-suave">—</td>)
+  return (
+    <Tarjeta titulo="En las crisis" extra={<span className="text-[12px] text-suave">caída desde el máximo del tramo y tiempo hasta volver a él</span>}>
+      <div className="overflow-x-auto">
+        <table className="w-full tabular text-[13px]">
+          <thead>
+            <tr className="text-left align-bottom text-[11px] text-suave">
+              <th className="pb-1 font-normal" />
+              <th className="pb-1 pl-4 text-right font-semibold text-texto">Cartera</th>
+              <th className="pb-1 pl-4 text-right font-normal">Referencia</th>
+              {fondos.map((f) => <th key={f.isin} title={f.nombre} className="max-w-28 pb-1 pl-4 text-right font-normal">{corto(f.nombre)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {crisis.map(([k, n]) => (
+              <tr key={k} className="border-t border-borde/60 align-top">
+                <td className="py-1.5 pr-2 whitespace-nowrap">{n}</td>
+                {celda(calc.crisis[k].cartera, 'font-semibold')}
+                {celda(calc.crisis[k].referencia)}
+                {fondos.map((f) => celda(deFondo.get(f.isin)?.[k], '', f.isin))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] text-suave">«—»: sin historia en ese tramo. La cartera se simula desde que todos sus fondos tienen valores.</p>
+    </Tarjeta>
+  )
+}
+
+/** Meses buenos y malos: cuántos meses de la cartera cayeron en cada tramo de 1 punto. */
+function Meses({ sim }: { sim: Punto[] }) {
+  const rends = rendMensuales(sim)
+  if (rends.length < 12) return null
+  const tramos = repartoMeses(rends), alto = Math.max(...tramos.map((t) => t.n))
+  const positivos = rends.filter((r) => r > 0).length
+  return (
+    <Tarjeta titulo="Meses buenos y malos" extra={<span className="text-[12px] text-suave">{rends.length} meses</span>}>
+      <p className="mb-3 text-[13px]">{positivos} de {rends.length} meses en positivo ({pct(positivos / rends.length, 0, false)}). Mejor mes {pct(Math.max(...rends))}; peor, {pct(Math.min(...rends))}.</p>
+      <div className="grid grid-cols-12 items-end gap-1" role="img" aria-label={`Reparto de los meses: ${tramos.map((t) => `${t.n} entre ${t.desde} y ${t.desde + 1} %`).join(', ')}`}>
+        {tramos.map((t) => (
+          <div key={t.desde} className="flex flex-col items-center gap-0.5">
+            <span className="text-[11px] text-suave tabular">{t.n || ''}</span>
+            <span className={`mueve w-full ${t.desde < 0 ? 'bg-baja' : 'bg-sube'}`} style={{ height: `${(t.n / (alto || 1)) * 96}px` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-12 gap-1 border-t border-regla pt-1 text-center text-[11px] text-suave tabular">
+        {tramos.map((t, i) => <span key={t.desde}>{i === 0 ? `< ${t.desde + 1}` : i === tramos.length - 1 ? `> ${t.desde}` : t.desde > 0 ? `+${t.desde}` : t.desde}</span>)}
+      </div>
+      <p className="mt-1 text-[11px] text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); naranja, meses en negativo.</p>
+    </Tarjeta>
   )
 }
