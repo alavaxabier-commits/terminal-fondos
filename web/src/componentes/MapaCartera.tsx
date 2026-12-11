@@ -50,18 +50,15 @@ export default function MetricasCartera({ calc, fondos, lineas, sim, textoRef }:
         </div>
       </div>
       <Riesgo calc={calc} fondos={fondos} plazo={plazo} />
-      {/* En pantallas anchas, a la derecha de la tabla lo que cabe estrecho; si no, debajo. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 xl:grid-cols-[52rem_minmax(0,1fr)]">
-        <Tarjeta titulo="Cada cifra frente a la referencia">
-          <Mapa calc={calc} fondos={fondos} elegirPlazo={setPlazo} />
-        </Tarjeta>
-        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)]">
-          <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={lineas} /></Tarjeta>
-          {sim.length > 1 && <Caidas lineas={lineas} peor={v ? m[v].max_caida : null} recupera={m['10a']?.recuperacion_semanas} ventana={v} />}
-          <Meses sim={sim} />
-        </div>
+      <Tarjeta titulo="Cada cifra frente a la referencia">
+        <Mapa calc={calc} fondos={fondos} elegirPlazo={setPlazo} />
+      </Tarjeta>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-2">
+        <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={lineas} /></Tarjeta>
+        {sim.length > 1 && <Caidas lineas={lineas} peor={v ? m[v].max_caida : null} recupera={m['10a']?.recuperacion_semanas} ventana={v} />}
       </div>
       <CrisisFondos calc={calc} fondos={fondos} />
+      <Meses sim={sim} />
     </div>
   )
 }
