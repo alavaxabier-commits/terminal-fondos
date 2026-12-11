@@ -62,38 +62,55 @@ export default function MetricasCartera({ calc, fondos, lineas, sim, textoRef }:
   )
 }
 
-/** Dispersión rentabilidad / volatilidad del plazo con la cartera, la referencia y los fondos, y su lectura al lado. */
+// Lo que puede ir en cada eje de la dispersión: nombre del eje, cómo se lee y qué fondo sale mejor y peor (`alto`: más es mejor).
+const EJES = {
+  rentabilidad: { eje: { nombre: 'Rentabilidad anual', corto: 'rentabilidad', pct: true }, fmt: (v: number) => pct(v), mejor: 'El más rentable', peor: 'el menos', alto: true },
+  volatilidad: { eje: { nombre: 'Volatilidad (menos es mejor)', corto: 'volatilidad', pct: true }, fmt: (v: number) => pct(v, 1, false), mejor: 'El más estable', peor: 'el que más se mueve', alto: false },
+  max_caida: { eje: { nombre: 'Caída máxima (más cerca de 0, mejor)', corto: 'caída máxima', pct: true }, fmt: (v: number) => pct(v), mejor: 'El que menos cayó', peor: 'el que más', alto: true },
+  sharpe: { eje: { nombre: 'Sharpe', corto: 'Sharpe', pct: false }, fmt: (v: number) => cifra(v), mejor: 'El de mejor Sharpe', peor: 'el de peor', alto: true },
+}
+type Clave = keyof typeof EJES
+const CRUCES: [Clave, Clave, string][] = [['rentabilidad', 'volatilidad', 'Rentab. / volatilidad'], ['rentabilidad', 'max_caida', 'Rentab. / caída'], ['sharpe', 'max_caida', 'Sharpe / caída']]
+
+/** Dispersión del plazo con la cartera, la referencia y los fondos (rentabilidad, Sharpe, volatilidad y caída, cruzadas de
+ *  dos en dos, como en la ficha) y su lectura al lado. */
 function Riesgo({ calc, fondos, plazo }: { calc: CalculoCartera; fondos: FondoMapa[]; plazo: string }) {
+  const [cruce, setCruce] = useState(0)
+  const [ky, kx] = CRUCES[cruce], ex = EJES[kx], ey = EJES[ky]
   const c = calc.metricas[plazo], r = calc.referencia?.[plazo]
-  const deFondos = fondos.map((f) => ({ ...f, y: f.metricas?.get(`${plazo}|rentabilidad`), x: f.metricas?.get(`${plazo}|volatilidad`) }))
+  const deFondos = fondos.map((f) => ({ ...f, y: f.metricas?.get(`${plazo}|${ky}`), x: f.metricas?.get(`${plazo}|${kx}`) }))
     .filter((f): f is FondoMapa & { x: number; y: number } => f.x != null && f.y != null)
+  const a = (v: number, e: { eje: { pct: boolean } }) => (e.eje.pct ? v * 100 : v)
   // la cartera y la referencia primero: si los nombres se pisan, se quedan los suyos
   const puntos = [
-    ...(c?.volatilidad != null && c.rentabilidad != null ? [{ nombre: 'Cartera', x: c.volatilidad * 100, y: c.rentabilidad * 100, color: 'acento' }] : []),
-    ...(r?.volatilidad != null && r.rentabilidad != null ? [{ nombre: 'Referencia', x: r.volatilidad * 100, y: r.rentabilidad * 100, color: 'texto' }] : []),
-    ...deFondos.map((f) => ({ nombre: corto(f.nombre), x: f.x * 100, y: f.y * 100, color: 'gris' })),
+    ...(c?.[kx] != null && c[ky] != null ? [{ nombre: 'Cartera', x: a(c[kx], ex), y: a(c[ky], ey), color: 'acento' }] : []),
+    ...(r?.[kx] != null && r[ky] != null ? [{ nombre: 'Referencia', x: a(r[kx], ex), y: a(r[ky], ey), color: 'texto' }] : []),
+    ...deFondos.map((f) => ({ nombre: corto(f.nombre), x: a(f.x, ex), y: a(f.y, ey), color: 'gris' })),
   ]
   // la media de los fondos con sus pesos: lo que daría la cartera si sus fondos se movieran a la vez
-  const todos = deFondos.length === fondos.length && deFondos.length > 0, total = deFondos.reduce((s, f) => s + f.peso, 0) || 1
-  const media = (k: 'x' | 'y') => deFondos.reduce((s, f) => s + (f.peso * f[k]) / total, 0)
-  const porY = [...deFondos].sort((a, b) => b.y - a.y), porX = [...deFondos].sort((a, b) => a.x - b.x)
-  const texto = PLAZOS.find(([x]) => x === plazo)?.[1]
+  const vols = fondos.map((f) => f.metricas?.get(`${plazo}|volatilidad`)), total = fondos.reduce((s, f) => s + f.peso, 0) || 1
+  const volMedia = vols.every((v) => v != null) && fondos.length ? fondos.reduce((s, f, i) => s + (f.peso * vols[i]!) / total, 0) : null
+  const extremos = (k: 'x' | 'y', e: (typeof EJES)[Clave]) => {
+    const o = [...deFondos].sort((p, q) => (e.alto ? q[k] - p[k] : p[k] - q[k]))
+    return o.length > 1 && <li key={k}>{e.mejor}, {corto(o[0].nombre)} ({e.fmt(o[0][k])}); {e.peor}, {corto(o.at(-1)!.nombre)} ({e.fmt(o.at(-1)![k])}).</li>
+  }
   return (
-    <Tarjeta titulo={`Rentabilidad y volatilidad · ${texto}`}>
+    <Tarjeta titulo={`Rentabilidad y riesgo · ${PLAZOS.find(([x]) => x === plazo)?.[1]}`}
+      extra={<Selector opciones={CRUCES.map(([, , t], i) => [String(i), t])} valor={String(cruce)} cambiar={(v) => setCruce(Number(v))} etiqueta="Qué se cruza en el gráfico" />}>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {puntos.length ? <Dispersion puntos={puntos} /> : <p className="text-suave">Sin cifras a este plazo.</p>}
+        {puntos.length ? <Dispersion puntos={puntos} x={ex.eje} y={ey.eje} /> : <p className="text-suave">Sin cifras a este plazo.</p>}
         <ul className="space-y-2 text-[13px]">
-          {c?.rentabilidad != null && c.volatilidad != null && (
-            <li><strong>La cartera</strong>: {pct(c.rentabilidad)} al año con {pct(c.volatilidad, 1, false)} de volatilidad
-              {r?.rentabilidad != null && r.volatilidad != null && <>; la referencia, {pct(r.rentabilidad)} con {pct(r.volatilidad, 1, false)}</>}.</li>
+          {c?.[ky] != null && c[kx] != null && (
+            <li><strong>La cartera</strong>: {ey.eje.corto} {ey.fmt(c[ky])} y {ex.eje.corto} {ex.fmt(c[kx])}
+              {r?.[ky] != null && r[kx] != null && <>; la referencia, {ey.fmt(r[ky])} y {ex.fmt(r[kx])}</>}.</li>
           )}
-          {todos && c?.volatilidad != null && (
-            <li>La media de sus fondos, con sus pesos, da {pct(media('y'))} con {pct(media('x'), 1, false)}: diversificar quita
-              {' '}<strong>{cifra((media('x') - c.volatilidad) * 100, 1)} puntos</strong> de volatilidad.</li>
+          {volMedia != null && c?.volatilidad != null && (
+            <li>La volatilidad media de sus fondos, con sus pesos, es {pct(volMedia, 1, false)}: diversificar quita
+              {' '}<strong>{cifra((volMedia - c.volatilidad) * 100, 1)} puntos</strong>.</li>
           )}
-          {porY.length > 1 && <li>El más rentable, {corto(porY[0].nombre)} ({pct(porY[0].y)}); el menos, {corto(porY.at(-1)!.nombre)} ({pct(porY.at(-1)!.y)}).</li>}
-          {porX.length > 1 && <li>El más estable, {corto(porX[0].nombre)} ({pct(porX[0].x, 1, false)}); el que más se mueve, {corto(porX.at(-1)!.nombre)} ({pct(porX.at(-1)!.x, 1, false)}).</li>}
-          {!todos && deFondos.length < fondos.length && <li className="text-suave">Los fondos sin historia a este plazo no salen.</li>}
+          {extremos('y', ey)}
+          {extremos('x', ex)}
+          {deFondos.length < fondos.length && <li className="text-suave">Los fondos sin historia a este plazo no salen.</li>}
         </ul>
       </div>
     </Tarjeta>
