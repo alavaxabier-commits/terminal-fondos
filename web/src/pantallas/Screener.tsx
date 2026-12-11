@@ -89,8 +89,8 @@ const leerColumnas = (): string[] => {
   try { const c = JSON.parse(localStorage.getItem(CLAVE_COLS) ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
 }
 
-// Con la ficha abierta en una pantalla ancha, tabla y ficha van lado a lado; en las estrechas, la ficha se abre bajo su fila.
-const ANCHA = '(min-width: 80rem)'
+// En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las estrechas, se abre bajo su fila.
+const ANCHA = '(min-width: 88rem)' // la tabla entera (unos 65rem) y al menos 20rem de ficha
 function useAncha() {
   const [ancha, setAncha] = useState(() => matchMedia(ANCHA).matches)
   useEffect(() => {
@@ -263,22 +263,12 @@ export default function Screener() {
     b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
   })
 
-  // lado a lado, la tabla se queda con las cuatro primeras columnas elegidas (sin el puesto) y las demás pasan a la ficha;
-  // en los monetarios, lo que esconde (último mes, 2 y 12 meses) ya está en «Lo que rinde ahora» de la ficha
   const ancha = useAncha()
-  const lado = ancha && !!elegido && abierta
-  const colsTabla = lado ? columnas.filter((k) => k !== 'puesto').slice(0, 4) : columnas
-  const ocultas = monetarios ? [] : columnas.filter((k) => !colsTabla.includes(k))
-  const kpis = elegido && ocultas.length > 0 && (
-    <table aria-label="Cifras que la tabla esconde con la ficha abierta" className="-ml-3 text-right text-[13px] tabular">
-      <thead className="rotulo"><tr>{ocultas.map((k) => <th key={k} className={`pb-0.5 pl-3 font-normal ${colDe(k, notaPropia).izq ? 'text-left' : ''}`} title={colDe(k, notaPropia).titulo}>{colDe(k, notaPropia).texto}</th>)}</tr></thead>
-      <tbody><tr>{ocultas.map((k) => <Fragment key={k}>{colDe(k, notaPropia).celda(elegido, { jornada, plazo })}</Fragment>)}</tr></tbody>
-    </table>
-  )
-  const ficha = elegido && abierta ? (
+  const lado = ancha && !!elegido
+  const ficha = elegido && (abierta || lado) ? (
     <TarjetaFondo f={elegido} todos={todos} plazo={plazo} colores={COLOR_BLOQUE} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
       seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
-      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} kpis={kpis || undefined} cerrar={() => setAbierta(false)}
+      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
       elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
   const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, compacta: lado, seguidos, seguir: seguirFondo, conCategoria: !filtros.categoria, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
@@ -624,15 +614,15 @@ export default function Screener() {
               <Leyenda monetarios={monetarios} />
             </div>
           </div>
-          {/* Con la ficha abierta en pantalla ancha: la tabla, estrecha, a la izquierda; la ficha, fija a la derecha y con su
-              propio desplazamiento, para ver a la vez las filas y el fondo elegido. */}
-          <div className={lado ? 'grid grid-cols-[minmax(0,3fr)_minmax(0,4fr)] items-start gap-6' : ''}>
+          {/* En pantalla ancha: la tabla, a su ancho, a la izquierda; la ficha, en el hueco que deja, fija y con su propio
+              desplazamiento, para ver a la vez las filas y el fondo elegido. */}
+          <div className={lado ? 'grid grid-cols-[auto_minmax(20rem,1fr)] items-start gap-6' : ''}>
           <div className="min-w-0 space-y-4">
           {listas.map(([titulo, filas]) => (
             <Tarjeta key={titulo} titulo={titulo ? `${titulo} · ${filas.length}` : undefined}>
               {monetarios
                 ? <TablaMonetarios filas={filas.slice(0, mostrar)} {...deTabla} />
-                : <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={colsTabla} notaPropia={notaPropia} />}
+                : <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={columnas} notaPropia={notaPropia} />}
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-[13px]">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
@@ -717,7 +707,7 @@ type PropsTabla = {
   orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
   abrir: (i: string) => void // al pulsar una fila
   ficha: React.ReactNode; abierta: boolean // la ficha bajo la fila elegida (o null si va al lado); si está abierta, aquí o al lado
-  compacta: boolean // ficha al lado: pocas columnas y nombres en una línea
+  compacta: boolean // ficha al lado: nombres más estrechos y, en los monetarios, menos columnas
 }
 
 /** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
@@ -731,9 +721,9 @@ function Cabecera({ o, texto, titulo, orden, setOrden, clase = '' }: { o: Orden;
 }
 
 /** Nombre, etiquetas y categoría de un fondo en la lista. */
-function CeldaFondo({ f, conCategoria, extra, jornada, sinMI, compacta }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada; sinMI: boolean; compacta: boolean }) {
+function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada; sinMI: boolean }) {
   return (
-    <td className={`py-2 pl-3 text-left ${compacta ? 'w-full max-w-0 truncate' : 'whitespace-normal'}`} title={compacta ? f.nombre : undefined}>
+    <td className="py-2 pl-3 text-left whitespace-normal">
       {jornada.carteras.get(f.isin)?.map((c) => (
         <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img"
           className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: jornada.tinta.get(c.id) }} />
@@ -742,7 +732,7 @@ function CeldaFondo({ f, conCategoria, extra, jornada, sinMI, compacta }: { f: P
       {f.myinvestor && !sinMI && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
       {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-[11px] text-suave">{f.divisa}{cubierta(f.nombre) && ' cubierta'}</span>}
       {extra}
-      {conCategoria && <span className={`block text-[12px] text-suave ${compacta ? 'truncate' : ''}`}>{f.categoria}</span>}
+      {conCategoria && <span className="block text-[12px] text-suave">{f.categoria}</span>}
     </td>
   )
 }
@@ -817,11 +807,11 @@ function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, 
   const cols = columnas.map((k) => colDe(k, notaPropia))
   return (
     <div className="overflow-x-auto lg:overflow-x-visible">
-      <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? 'w-full' : 'min-w-[50rem]'}`}>
+      <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
         <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
-            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? '' : 'w-[22rem]'}`}>Fondo</th>
+            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? 'w-[16rem]' : 'w-[22rem]'}`}>Fondo</th>
             {cols.map((c, i) => c.orden
               ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} clase={c.izq ? 'text-left' : ''} {...cab} />
               : <th key={i} className="pb-1.5 pl-3 text-left font-normal" title={c.titulo}>{c.texto === COLS.puesto.texto && cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
@@ -831,7 +821,7 @@ function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, 
         <tbody>
           {filas.map((f, i) => (
             <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={cols.length + 3} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} compacta={compacta} extra={<>
+              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
                 {f.nota != null && <span className="estrecha ml-1.5 text-[15px] font-extrabold sm:hidden">· {Math.round(f.nota)}</span>}
                 <MovilMovimiento p={jornada.puestos.get(f.isin)} />
                 {f.solo3a && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
@@ -854,7 +844,7 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, 
   const rinde = compacta ? ['3m|rentabilidad'] as const : ['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const
   return (
     <div className="overflow-x-auto lg:overflow-x-visible">
-      <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? 'w-full' : 'min-w-[50rem]'}`}>
+      <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
         <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
           {!compacta && (
             <tr className="text-[11px]">
@@ -865,7 +855,7 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, 
           )}
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
-            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? '' : 'w-[22rem]'}`}>Fondo</th>
+            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? 'w-[16rem]' : 'w-[22rem]'}`}>Fondo</th>
             {!compacta && <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />}
             {!compacta && <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />}
             <Cabecera o="m3" texto="3 meses" titulo="Lo que ha ganado en los últimos 3 meses, pasado a un año (% anual)" {...cab} />
@@ -882,7 +872,7 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, 
             const [neg, pNeg] = c(f, '12m|meses_negativos')
             return (
               <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={10} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} compacta={compacta} />
+                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} />
                 {rinde.map((k) => {
                   const [v, p] = c(f, k)
                   return <ConPct key={k} v={v} p={p} texto={pct(v, 2, false)} clase={k === '3m|rentabilidad' ? 'font-medium' : ''} />

@@ -46,14 +46,14 @@ const segmento = (on: boolean) => `rounded-sm px-2.5 ${on ? 'bg-panel text-texto
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
- *  no dice. Bajo la cabecera, las cifras que la tabla esconde mientras está abierta (`kpis`). Luego, en dos columnas: el fondo
+ *  no dice. Bajo la cabecera, en dos columnas si caben (según el ancho de la ficha, no de la pantalla): el fondo
  *  frente a su referencia junto a por qué la nota (el gráfico toma la altura de la nota; cada bloque, al pulsarlo, dice qué mide); año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
-export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, kpis, cerrar }: {
+export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, cerrar }: {
   f: Puntuado; todos: Puntuado[]; plazo: Plazo | ''; colores: Record<Bloque, string>; monetario: boolean; cats: Cats | null
   seguido: boolean; seguir: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number; notaPropia?: boolean
-  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; kpis?: React.ReactNode; cerrar: () => void
+  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; cerrar?: () => void // sin él, la ficha no se cierra (al lado de la tabla, siempre está)
 }) {
   const [extra, setExtra] = useState<Extra | null>(null)
   const [anosFondo, setAnosFondo] = useState<Record<string, number> | null>(null)
@@ -72,7 +72,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
   }, [f.isin, cats]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tam = 'min-h-8 px-2.5 text-[12.5px]'
-  const columna = 'min-w-0 border-t border-borde pt-3 sm:border-t-0 sm:border-l sm:pl-6 sm:pt-0' // la de la derecha, junto al gráfico
+  const columna = 'min-w-0 border-t border-borde pt-3 @2xl:border-t-0 @2xl:border-l @2xl:pl-6 @2xl:pt-0' // la de la derecha, junto al gráfico
   const nombreRef = extra?.nombreRef || 'su referencia'
   const d = useMemo(() => (extra ? distancia(extra.serie, extra.ref, vista.rango) : null), [extra, vista.rango])
   const conRef = !!d && d.ref.length > 0
@@ -95,13 +95,13 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
   const maxR = Math.max(...rinde.flatMap((x) => [x.r ?? 0, x.estr ?? 0]), r12 ?? 0) * 1.08 || 1
 
   return (
-    <section aria-label={`Ficha de ${f.nombre}`} className="grid gap-x-6 gap-y-4 bg-panel p-4 text-left text-[13px] whitespace-normal sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      {/* Cabecera: nombre (y cerrar), datos, las cifras que esconde la tabla con las acciones al lado y, debajo, sus carteras,
+    <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="grid gap-x-6 gap-y-4 bg-panel p-4 text-left text-[13px] whitespace-normal @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      {/* Cabecera: nombre (y cerrar), datos, las acciones y, debajo, sus carteras,
           si lo sigues y sus señales. */}
-      <div className="min-w-0 space-y-1.5 border-b border-borde pb-3 sm:col-span-2">
+      <div className="min-w-0 space-y-1.5 border-b border-borde pb-3 @2xl:col-span-2">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-lg font-semibold leading-tight tracking-tight"><a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a></h2>
-            <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-1 -mt-1 min-h-7 min-w-7 shrink-0 text-suave hover:text-texto">✕</button>
+            {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-1 -mt-1 min-h-7 min-w-7 shrink-0 text-suave hover:text-texto">✕</button>}
           </div>
           <div className="flex flex-wrap gap-1 text-[11px] text-suave">
             {f.categoria && <span className="rounded-sm bg-borde/50 px-2">{f.categoria}</span>}
@@ -113,7 +113,6 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
             {f.myinvestor && <span className="rounded-sm border border-acento/60 px-2 text-acento">En MyInvestor</span>}
           </div>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            {kpis}
             <div className="ml-auto flex flex-wrap gap-1.5">
               <button onClick={seguir} disabled={seguido} className={`boton-pri ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
               <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
@@ -139,7 +138,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
             {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className={segmento(vista.rango === n)}>{n}A</button>)}
           </div>
         </div>
-        <div className="relative min-h-56 flex-1 sm:min-h-44">
+        <div className="relative min-h-56 flex-1 @2xl:min-h-44">
           {extra == null ? <Cargando /> : d ? <GraficoDistancia fechas={d.fechas} fondo={d.fondo} ref={d.ref} nombreRef={nombreRef} />
             : <p className="text-suave">Sin valores descargados.</p>}
         </div>
@@ -200,7 +199,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         </div>
       )}
 
-      <div className="min-w-0 border-t border-borde pt-3 sm:col-span-2">
+      <div className="min-w-0 border-t border-borde pt-3 @2xl:col-span-2">
         <div className="mb-2">
           <h3 className={titulo}>Año a año{conRef ? ` frente a ${nombreRef}` : ''}</h3>
           {conRef && <p className="text-[11px] text-suave">Debajo, la diferencia en puntos.</p>}
@@ -208,7 +207,7 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         <AnoAAno fondo={anosFondo} ref={conRef ? refAnos : null} nombreRef={nombreRef} />
       </div>
 
-      <div className="min-w-0 border-t border-borde pt-3 sm:col-span-2">
+      <div className="min-w-0 border-t border-borde pt-3 @2xl:col-span-2">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <h3 className={titulo}>Alternativas en su categoría</h3>
           <div role="group" aria-label="De dónde salen las alternativas" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[11px]">
@@ -220,11 +219,11 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
         {alts.length ? (
           <ul className="divide-y divide-borde/60">
             {alts.map(({ f: a, motivo }) => (
-              <li key={a.isin} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-baseline gap-x-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_4rem_minmax(0,15rem)]">
+              <li key={a.isin} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-baseline gap-x-3 py-1.5 @2xl:grid-cols-[minmax(0,1fr)_auto_4rem_minmax(0,15rem)]">
                 <button onClick={() => elegir(a.isin)} className="truncate text-left hover:text-acento">{a.nombre}</button>
                 <span className="min-w-10 text-right tabular">{monetario ? pct(cifraDe(a, '3m|rentabilidad'), 2, false) : <span className="cifra text-lg leading-none">{Math.round(a.nota!)}</span>}</span>
                 <span className="text-right tabular text-suave">{a.ter == null ? '—' : `${cifra(a.ter)} %`}</span>
-                <span className="col-span-3 text-[11px] text-suave sm:col-span-1 sm:text-right">{motivo} · {a.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</span>
+                <span className="col-span-3 text-[11px] text-suave @2xl:col-span-1 @2xl:text-right">{motivo} · {a.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</span>
               </li>
             ))}
           </ul>
@@ -235,9 +234,9 @@ export default function TarjetaFondo({ f, todos, plazo, colores, monetario, cats
           </p>
         )}
         <p className="mt-1 text-[11px] text-suave">{monetario ? '3 meses' : 'Nota'} · TER. {vista.alts === 'mi' ? 'Solo los que se pueden comprar en MyInvestor.' : 'También los que no vende MyInvestor: sirven de comparación.'}</p>
-        <p className="mt-3 text-[11px] text-suave">j/k mover · Intro ficha completa{seguido ? '' : ' · s seguir'} · b comparar · Esc cerrar</p>
+        <p className="mt-3 text-[11px] text-suave">j/k mover · Intro ficha completa{seguido ? '' : ' · s seguir'} · b comparar{cerrar ? ' · Esc cerrar' : ''}</p>
       </div>
-    </section>
+    </section></div>
   )
 }
 
