@@ -33,7 +33,8 @@ export default function EnCategoria({ fondo, m, dist, lado }: Props) {
   const [cat, setCat] = useState<{ plazo: string; fondos: q.FondoCategoria[] } | null>(null)
   const [mios, setMios] = useState<Map<string, string>>(new Map())
   const [fallo, setFallo] = useState(false)
-  const [abierta, setAbierta] = useState<string | null>(null)
+  // la celda elegida: su detalle va a la derecha de la tabla (arriba en el móvil); de entrada, la rentabilidad a 3 años
+  const [abierta, setAbierta] = useState<string | null>(() => ['3a', '1a', '5a', '10a'].map((v) => `${v}|rentabilidad`).find((k) => m.has(k)) ?? null)
   const conCategoria = fondo.en_universo && !!fondo.categoria && dist != null
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function EnCategoria({ fondo, m, dist, lado }: Props) {
   // Al abrir una celda, el gráfico se pone en su plazo y cruza su métrica con la volatilidad.
   const abrir = (v: string, k: string) => {
     const c = clave(v, k)
-    setAbierta(abierta === c ? null : c)
+    setAbierta(c)
     if (abierta === c || !conCategoria) return
     if (k !== 'consistencia') setPlazo(v)
     setCruce(k === 'volatilidad' ? { y: 'rentabilidad', x: 'volatilidad' } : { y: k, x: 'volatilidad' })
@@ -83,7 +84,7 @@ export default function EnCategoria({ fondo, m, dist, lado }: Props) {
       {/* En pantallas anchas, lo que va con la tabla (`lado`) a su derecha; si no, debajo. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 xl:grid-cols-[52rem_minmax(0,1fr)]">
       <Tarjeta titulo="Cada cifra en su categoría">
-        <p className="mb-2 text-[12px] text-suave">El sombreado es el percentil en su categoría: verde azulado, el mejor 25 % (▲); coral, el peor 25 % (▼).{conCategoria && ' Al pulsar una cifra se abre debajo cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
+        <p className="mb-2 text-[12px] text-suave">El sombreado es el percentil en su categoría: verde azulado, el mejor 25 % (▲); coral, el peor 25 % (▼).{conCategoria && ' Al pulsar una cifra, a la derecha, cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
         <Mapa m={m} dist={dist} filas={filas} abierta={abierta} abrir={abrir} />
       </Tarjeta>
       {lado && <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)]">{lado}</div>}
@@ -106,18 +107,23 @@ export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: (re
 type Filas = { grupo: string; ayuda: string; claves: string[] }[]
 const FILA = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
 
-/** Métrica × plazo, con columnas estrechas para que cifra y percentil se lean juntos; cada celda, con su percentil en color, despliega debajo de su fila el detalle. */
+/** Métrica × plazo, con columnas estrechas para que cifra y percentil se lean juntos; al lado, el detalle de la celda elegida. */
 function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; dist: q.Distribucion | null; filas: Filas; abierta: string | null; abrir: (v: string, k: string) => void }) {
   const totales = PLAZOS.map(([v]) => {
     const ps = filas.flatMap((g) => g.claves.filter((k) => k !== 'consistencia').map((k) => m.get(clave(v, k))?.percentil)).filter((p): p is number => p != null).map(Number)
     return { alta: ps.filter((p) => p >= 75).length, baja: ps.filter((p) => p < 25).length }
   })
+  const panel = useRef<HTMLElement>(null)
+  const elegir = (v: string, k: string) => {
+    abrir(v, k)
+    if (matchMedia('(max-width: 1023px)').matches) panel.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
   const celda = (v: string, k: string, extra = '') => {
     const c = clave(v, k), x = m.get(c), { nombre, fmt } = info(k), t = PLAZOS.find(([w]) => w === v)?.[1] ?? 'histórica'
     if (!x) return <span key={v} className={`rayado grid min-h-10 place-items-center text-[11px] text-suave ${extra}`}>{dist?.has(c) ? 'sin historia' : '—'}</span>
     const p = x.percentil == null ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : ''
     return (
-      <button key={v} onClick={() => abrir(v, k)} aria-expanded={abierta === c} aria-controls={abierta === c ? 'detalle-metrica' : undefined}
+      <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
         className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2.5 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(Number(x.valor))}</span>
@@ -126,7 +132,8 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
     )
   }
   return (
-    <div className="flex max-w-[52rem] flex-col gap-[3px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,52rem)_22rem]">
+    <div className="flex flex-col gap-[3px]">
       {/* La cabecera de los plazos baja con la tabla, justo bajo la cabecera de la web (--alto-cabecera, de App). */}
       <div className={`${FILA} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
         <span className="rotulo">Métrica</span>
@@ -138,18 +145,12 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
             <span className="estrecha text-[15px] font-bold uppercase tracking-[0.02em]">{g.grupo}</span>
             <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
           </h3>
-          {g.claves.map((k) => {
-            const abiertaAqui = abierta != null && (k === 'consistencia' ? abierta === 'hist|consistencia' : abierta.endsWith(`|${k}`) && !abierta.startsWith('hist|'))
-            return (
-              <div key={k} className="flex flex-col gap-[3px]">
-                <div className={FILA}>
-                  <span className="self-center pr-2 text-[13px] leading-tight" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
-                  {k === 'consistencia' ? celda('hist', k, 'col-span-4') : PLAZOS.map(([v]) => celda(v, k))}
-                </div>
-                {abiertaAqui && <Detalle clave={abierta!} m={m} dist={dist} cerrar={() => abrir(abierta!.split('|')[0], k)} />}
-              </div>
-            )
-          })}
+          {g.claves.map((k) => (
+            <div key={k} className={FILA}>
+              <span className="self-center pr-2 text-[13px] leading-tight" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
+              {k === 'consistencia' ? celda('hist', k, 'col-span-4') : PLAZOS.map(([v]) => celda(v, k))}
+            </div>
+          ))}
         </section>
       ))}
       <div className={`${FILA} mt-2 border-t border-borde pt-1.5 text-[12px] text-suave`}>
@@ -157,29 +158,35 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
         {totales.map((t, i) => <span key={i} className="text-center tabular"><span className="text-sube">{t.alta}</span> · <span className="text-baja">{t.baja}</span></span>)}
       </div>
     </div>
+    {abierta && <Detalle refPanel={panel} clave={abierta} m={m} dist={dist} />}
+    </div>
   )
 }
 
-function Detalle({ clave: c, m, dist, cerrar }: { clave: string; m: Map<string, q.Metrica>; dist: q.Distribucion | null; cerrar: () => void }) {
+/** La celda elegida frente a su categoría: a la derecha de la tabla, fija al bajar; en el móvil, encima. */
+function Detalle({ refPanel, clave: c, m, dist }: { refPanel: React.RefObject<HTMLElement | null>; clave: string; m: Map<string, q.Metrica>; dist: q.Distribucion | null }) {
   const x = m.get(c)
   if (!x) return null
   const [v, k] = c.split('|'), { nombre, ayuda, fmt } = info(k)
   const p = x.percentil == null ? null : Number(x.percentil), valor = Number(x.valor), d = dist?.get(c)
   const [a, b] = MENOS.has(k) ? [3, 1] : [1, 3]
   return (
-    <div id="detalle-metrica" aria-live="polite" className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-3 border border-borde bg-panel px-4 py-3 sm:ml-[calc(13rem+3px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <aside ref={refPanel} id="detalle-metrica" aria-live="polite" className="order-first flex flex-col gap-3 border border-borde bg-panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
       <div>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[13px]"><strong>{nombre} · {PLAZOS.find(([w]) => w === v)?.[1] ?? 'histórica'}: {fmt(valor)}</strong>{' '}
-            <span className={`font-semibold ${colorPercentil(p)}`}>{p != null ? `mejor que el ${Math.round(p)} % de su categoría` : NEUTRAS.has(k) ? 'sin mejor ni peor' : 'sin percentil'}</span></p>
-          <button onClick={cerrar} className="shrink-0 text-[12px] text-suave hover:text-texto" aria-label="Cerrar el detalle">Cerrar ✕</button>
-        </div>
+        <p className="text-[12px] text-suave">{PLAZOS.find(([w]) => w === v)?.[1] ?? 'Histórica'}</p>
+        <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre}</h3>
         {ayuda && <p className="text-[12px] text-suave">{ayuda}</p>}
-        <p className="mt-1 text-[13px]">{d ? `En su categoría (${d.n} fondos), la mediana es ${fmt(d.cuantiles[2])} y la mitad central va de ${fmt(d.cuantiles[a])} a ${fmt(d.cuantiles[b])}.`
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
+          <span className="cifra text-[34px] leading-none">{fmt(valor)}</span>
+          <span className={`text-[13px] font-semibold ${colorPercentil(p)}`}>{p != null ? `mejor que el ${Math.round(p)} % de su categoría` : NEUTRAS.has(k) ? 'sin mejor ni peor' : 'sin percentil'}</span>
+        </div>
+      </div>
+      <div>
+        <p className="text-[13px]">{d ? `En su categoría (${d.n} fondos), la mediana es ${fmt(d.cuantiles[2])} y la mitad central va de ${fmt(d.cuantiles[a])} a ${fmt(d.cuantiles[b])}.`
           : 'Sin datos de su categoría para comparar (fondo fuera del universo o sin categoría).'}</p>
       </div>
       {d && (
-        <div className="self-center">
+        <div>
           <Tira q={d.cuantiles} v={valor} k={k} />
           <div className="flex justify-between text-[11px] text-suave">
             <span>{NEUTRAS.has(k) ? 'menos' : `10 % peor · ${fmt(d.cuantiles[MENOS.has(k) ? 4 : 0])}`}</span><span>mediana {fmt(d.cuantiles[2])}</span>
@@ -187,7 +194,7 @@ function Detalle({ clave: c, m, dist, cerrar }: { clave: string; m: Map<string, 
           </div>
         </div>
       )}
-    </div>
+    </aside>
   )
 }
 

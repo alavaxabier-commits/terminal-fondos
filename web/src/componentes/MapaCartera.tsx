@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { rendMensuales, repartoMeses, type CalculoCartera } from '../calculo/cartera'
 import { cifra, fecha, pct } from '../calculo/formato'
 import { CRISIS } from '../calculo/metricas'
@@ -121,16 +121,18 @@ function Riesgo({ calc, fondos, plazo }: { calc: CalculoCartera; fondos: FondoMa
   )
 }
 
-/** Métrica × plazo con la cifra de la cartera y la de su referencia (el color dice si es mejor o peor); al pulsar una cifra se
- *  abre debajo de su fila con la cartera, la referencia y cada fondo, y el plazo de arriba pasa a ser el suyo. */
+/** Métrica × plazo con la cifra de la cartera y la de su referencia (el color dice si es mejor o peor); al lado, la cifra
+ *  elegida con la cartera, la referencia y cada fondo; al pulsar una, el plazo de arriba pasa a ser el suyo. */
 function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: FondoMapa[]; elegirPlazo: (v: string) => void }) {
   const m = calc.metricas, ref = calc.referencia ?? {}
   const filas = GRUPOS.map(([grupo, ayuda, claves]) => ({ grupo, ayuda, claves: claves.filter(([k]) => FILAS.some(([x]) => x === k) && PLAZOS.some(([v]) => m[v]?.[k] != null)) }))
     .filter((g) => g.claves.length)
-  const [sel, setSel] = useState<string | null>(null)
+  const [sel, setSel] = useState(m['3a']?.volatilidad != null ? '3a|volatilidad' : `${PLAZOS.find(([v]) => m[v])?.[0] ?? '1a'}|rentabilidad`)
+  const panel = useRef<HTMLElement>(null)
   const elegir = (k: string) => {
-    setSel(sel === k ? null : k)
+    setSel(k)
     if (sel !== k) elegirPlazo(k.split('|')[0])
+    if (matchMedia('(max-width: 1023px)').matches) panel.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   const totales = PLAZOS.map(([v]) => {
     const fs = filas.flatMap((g) => g.claves.map(([k]) => (m[v]?.[k] == null ? null : frente(k, m[v][k], ref[v]?.[k])))).filter((x) => x != null)
@@ -143,9 +145,10 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-tinte-sube align-[-2px]" />▲ mejor que la referencia</li>
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-panel ring-1 ring-borde align-[-2px]" />parecida (menos de un 5 % de diferencia)</li>
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-tinte-baja align-[-2px]" />▼ peor</li>
-        <li>· pulsa una cifra: debajo, la cartera, la referencia y sus fondos</li>
+        <li>· pulsa una cifra: al lado, la cartera, la referencia y sus fondos</li>
       </ul>
-      <div className="flex max-w-[52rem] flex-col gap-[3px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,52rem)_22rem]">
+      <div className="flex flex-col gap-[3px]">
           <div className={`${fila} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
             <span className="rotulo">Métrica</span>
             {PLAZOS.map(([v, t]) => <span key={v} className="rotulo text-center">{t}</span>)}
@@ -157,14 +160,13 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
                 <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
               </h3>
               {g.claves.map(([k]) => (
-                <div key={k} className="flex flex-col gap-[3px]">
-                <div className={fila}>
+                <div key={k} className={fila}>
                   <span className="self-center pr-2 text-[13px] leading-tight">{etiqueta(k)[1]}</span>
                   {PLAZOS.map(([v, t]) => {
                     const c = m[v]?.[k], r = ref[v]?.[k], clave = `${v}|${k}`, fmt = etiqueta(k)[2]
                     if (c == null) return <span key={v} className="rayado grid min-h-11 place-items-center text-[11px] text-suave">{m[v] ? '—' : 'sin historia común'}</span>
                     return (
-                      <button key={v} onClick={() => elegir(clave)} aria-expanded={sel === clave} aria-controls={sel === clave ? 'detalle-cartera' : undefined}
+                      <button key={v} onClick={() => elegir(clave)} aria-pressed={sel === clave} aria-controls="detalle-cartera"
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
                         className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2 ${marcaRef(frente(k, c, r))[2]} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
                         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
@@ -172,8 +174,6 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
                       </button>
                     )
                   })}
-                </div>
-                {sel?.endsWith(`|${k}`) && <Detalle clave={sel} calc={calc} fondos={fondos} cerrar={() => setSel(null)} />}
                 </div>
               ))}
             </section>
@@ -183,11 +183,14 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
             {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-sube">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
           </div>
       </div>
+      <Detalle refPanel={panel} clave={sel} calc={calc} fondos={fondos} />
+      </div>
     </div>
   )
 }
 
-function Detalle({ clave, calc, fondos, cerrar }: { clave: string; calc: CalculoCartera; fondos: FondoMapa[]; cerrar: () => void }) {
+/** La cifra elegida: la cartera, la referencia y sus fondos en una misma escala; a la derecha de la tabla, fija al bajar; en el móvil, encima. */
+function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<HTMLElement | null>; clave: string; calc: CalculoCartera; fondos: FondoMapa[] }) {
   const [v, k] = clave.split('|'), c = calc.metricas[v]?.[k]
   if (c == null) return null
   const [, nombre, fmt] = etiqueta(k), r = calc.referencia?.[v]?.[k], f = frente(k, c, r), inv = MENOS.has(k), neutra = NEUTRAS.has(k)
@@ -203,15 +206,13 @@ function Detalle({ clave, calc, fondos, cerrar }: { clave: string; calc: Calculo
   for (const x of [...deFondos].sort((a, b) => a.v - b.v)) { n = ult != null && Math.abs(x.v - ult) / (hi - lo) < 0.05 ? Math.min(n + 1, 2) : 0; nivel.set(x.n, n); ult = x.v }
   const orden = [...deFondos].sort((a, b) => (inv ? a.v - b.v : b.v - a.v))
   return (
-    <div id="detalle-cartera" aria-live="polite" className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-2 border border-borde bg-panel px-4 py-3 sm:ml-[calc(13rem+3px)] lg:grid-cols-2">
+    <aside ref={refPanel} id="detalle-cartera" aria-live="polite" className="order-first flex flex-col gap-3 border border-borde bg-panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
       <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre} · {PLAZOS.find(([x]) => x === v)?.[1]}</h3>
-        <button onClick={cerrar} className="shrink-0 text-[12px] text-suave hover:text-texto" aria-label="Cerrar el detalle">Cerrar ✕</button>
-      </div>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-        <span className="cifra text-[40px] leading-none font-extrabold">{fmt(c)}</span>
-        <span className={`font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-sube' : f < 0 ? 'text-baja' : 'text-suave'}`}>
+      <p className="text-[12px] text-suave">{PLAZOS.find(([x]) => x === v)?.[1]}</p>
+      <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre}</h3>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
+        <span className="cifra text-[34px] leading-none">{fmt(c)}</span>
+        <span className={`text-[13px] font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-sube' : f < 0 ? 'text-baja' : 'text-suave'}`}>
           {r == null ? 'sin referencia' : `${f == null ? 'frente a' : f > 0 ? 'mejor que' : f < 0 ? 'peor que' : 'parecida a'} la referencia (${fmt(r)})`}
         </span>
       </div>
@@ -227,8 +228,9 @@ function Detalle({ clave, calc, fondos, cerrar }: { clave: string; calc: Calculo
         <span className="mueve absolute top-[31px] -ml-2 h-4 w-4 rounded-full bg-acento shadow-[0_0_0_2px_var(--color-panel)]" style={{ left: pos(c) }} />
       </div>
       <div className="flex justify-between gap-2 text-[11px] text-suave">
-        <span>{neutra ? 'menos' : 'peor'}</span><span>● cartera · ┃ referencia · números: sus fondos</span><span>{neutra ? 'más' : 'mejor'}</span>
+        <span>{neutra ? 'menos' : 'peor'}</span><span>{neutra ? 'más' : 'mejor'}</span>
       </div>
+      <p className="text-[11px] text-suave">● cartera · ┃ referencia · números: sus fondos</p>
       </div>
       <div>
       <ol className="text-[13px]">
@@ -248,7 +250,7 @@ function Detalle({ clave, calc, fondos, cerrar }: { clave: string; calc: Calculo
         </p>
       )}
       </div>
-    </div>
+    </aside>
   )
 }
 
