@@ -9,7 +9,7 @@ import Reparto from '../componentes/Reparto'
 import { AnoAno, corto, costeCartera, Crisis, Juntos } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaLiga, TablaPapel } from '../componentes/FondosCartera'
 import MapaCartera from '../componentes/MapaCartera'
-import { aRevisar as nRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
+import { textoBanda } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
@@ -54,7 +54,6 @@ export default function Cartera({ id }: { id: number }) {
   const [rango, setRango] = useState(0)
   const [indices, setIndices] = useState<{ id: string; nombre: string }[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
-  const [aRevisar, setARevisar] = useState<Pendiente[]>([])
 
   async function leer() {
     const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.cambios(id)])
@@ -64,10 +63,9 @@ export default function Cartera({ id }: { id: number }) {
     setGuardada(c)
     setRefFija(c ? await q.refCartera(c.cartera) : null)
     if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch((e: Error) => setError(e.message))
-    // señales, banda y novedades de sus fondos: lo pendiente, contado como en Inicio, Revisión y la barra de estado
+    // señales de sus fondos: el punto junto a cada uno; el detalle, en Revisión
     revisar([id]).then((r) => {
       setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))
-      setARevisar(r.carteras[0] ? pendientes(r.carteras[0]) : [])
     }).catch((e: Error) => setError(e.message))
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
@@ -281,16 +279,6 @@ export default function Cartera({ id }: { id: number }) {
             Simulada desde el {fecha(calc.desde)} hasta el {fecha(calc.hasta)}{calc.ultimoRebalanceo && ` · último rebalanceo ${fecha(calc.ultimoRebalanceo)}`}
           </p>
         </>
-      )}
-      {!borrador && aRevisar.length > 0 && (
-        <div role="status" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xs border border-aviso/40 bg-aviso/5 px-3 py-2 text-[13px]">
-          <span className="estrecha font-bold tracking-[0.04em] text-aviso uppercase">▲ {nRevisar(aRevisar)} a revisar</span>
-          {aRevisar.slice(0, 3).map((x, i) => (
-            <span key={i} title={x.texto}><a href={`#/fondo/${x.isin}`} className="font-semibold hover:text-acento">{corto(x.nombre)}</a> · {x.titulo.toLowerCase()}</span>
-          ))}
-          {aRevisar.length > 3 && <span className="text-suave">y {aRevisar.length - 3} más</span>}
-          <button onClick={() => setPestana('fondos')} className="ml-auto text-[12px] text-suave hover:text-acento">ver en Fondos →</button>
-        </div>
       )}
       {!borrador && Math.abs(suma - 100) > 0.01 && <p className="text-baja">Los pesos suman {cifra(suma, 1)} %, no 100 %.</p>}
       {!borrador && avisoDiv && <p role="status" className="text-[13px] text-aviso">{avisoDiv}</p>}
