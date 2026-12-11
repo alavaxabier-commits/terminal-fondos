@@ -6,10 +6,10 @@ import { divisas, exposicion } from '../calculo/exposicion'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
-import { AnoAno, corto, costeCartera, Juntos } from '../componentes/EstadisticasCartera'
+import { AnoAno, costeCartera, Juntos } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaLiga, TablaPapel } from '../componentes/FondosCartera'
 import MetricasCartera from '../componentes/MapaCartera'
-import { aRevisar as nRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
+import { textoBanda } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
@@ -52,7 +52,6 @@ export default function Cartera({ id }: { id: number }) {
   const [rango, setRango] = useState(0)
   const [indices, setIndices] = useState<{ id: string; nombre: string }[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
-  const [aRevisar, setARevisar] = useState<Pendiente[]>([])
 
   async function leer() {
     const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.cambios(id)])
@@ -62,10 +61,9 @@ export default function Cartera({ id }: { id: number }) {
     setGuardada(c)
     setRefFija(c ? await q.refCartera(c.cartera) : null)
     if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch((e: Error) => setError(e.message))
-    // señales, banda y novedades de sus fondos: lo pendiente, contado como en Inicio, Revisión y la barra de estado
+    // señales de sus fondos: el punto junto a cada uno; el detalle, en Revisión
     revisar([id]).then((r) => {
       setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))
-      setARevisar(r.carteras[0] ? pendientes(r.carteras[0]) : [])
     }).catch((e: Error) => setError(e.message))
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
@@ -368,27 +366,8 @@ export default function Cartera({ id }: { id: number }) {
       <div id="panel-cartera" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-            {/* Columna, como en la ficha: lo que hay que revisar, los fondos y los datos de la cartera. */}
+            {/* Columna, como en la ficha: los fondos (● con señales; el detalle, en Revisión) y los datos de la cartera. */}
             <aside className="space-y-5 lg:border-r lg:border-borde lg:pr-6">
-              <Tarjeta titulo="Estado">
-                {aRevisar.length ? (
-                  <>
-                    <div className="flex items-end gap-3">
-                      <span className="cifra text-6xl leading-[0.85] text-aviso">{nRevisar(aRevisar)}</span>
-                      <span className="text-[12px] text-suave">a revisar</span>
-                    </div>
-                    <ul className="mt-3 text-[12px]">
-                      {aRevisar.slice(0, 5).map((x, i) => (
-                        <li key={i} title={x.texto} className="border-t border-borde py-1">
-                          <span aria-hidden="true" className="text-aviso">● </span><a href={`#/fondo/${x.isin}`} className="hover:text-acento">{corto(x.nombre)}</a> · {x.titulo.toLowerCase()}
-                        </li>
-                      ))}
-                    </ul>
-                    <button onClick={() => setPestana('fondos')} className="mt-1 text-[12px] text-suave hover:text-acento">
-                      {aRevisar.length > 5 ? `y ${aRevisar.length - 5} más, en Fondos →` : 'ver en Fondos →'}</button>
-                  </>
-                ) : <p className="text-[13px] text-suave">Nada a revisar: ni señales, ni fondos fuera de banda, ni novedades.</p>}
-              </Tarjeta>
               {lineas.length > 0 && (
                 <Tarjeta titulo="Fondos" extra={<button onClick={() => setPestana('fondos')} className="text-[12px] text-suave hover:text-acento">Ver todos →</button>}>
                   <ul className="space-y-3">
