@@ -21,7 +21,7 @@ export function conjunto(calc: CalculoCartera | null, coste: number | null, fond
   }
 }
 
-/** Diferencia con la cartera guardada, en puntos, con su color (mejor en azul). */
+/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde azulado). */
 function Delta({ a, b, menosMejor, decimales = 1, escala = 100 }: { a: number | null; b: number | null | undefined; menosMejor: boolean; decimales?: number; escala?: number }) {
   if (a == null || b == null) return null
   const x = (a - b) * escala
@@ -218,7 +218,7 @@ export function TablaLiga({ filas, metricas, percentiles, revision, puestos, sem
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-suave">Azul: en el mejor 25 % de su categoría; naranja: en el peor 25 % (en volatilidad y caída, mejor es menos). El número pequeño es el percentil.</p>
+      <p className="mt-2 text-[11px] text-suave">Verde azulado: en el mejor 25 % de su categoría; coral: en el peor 25 % (en volatilidad y caída, mejor es menos). El número pequeño es el percentil.</p>
     </Tarjeta>
   )
 }

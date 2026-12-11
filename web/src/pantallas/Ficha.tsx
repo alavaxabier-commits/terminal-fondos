@@ -104,7 +104,7 @@ export const FILAS: [string, string, (v: number) => string][] = [
 
 /** Cuartil en la categoría a partir del percentil (100 = mejor): 1 es el mejor cuarto. */
 export const cuartil = (p: number) => (p >= 75 ? 1 : p >= 50 ? 2 : p >= 25 ? 3 : 4)
-// Mismo lenguaje que el mapa de métricas: tinte azul el mejor cuarto, naranja el peor, neutro en medio. El número va siempre escrito.
+// Mismo lenguaje que el mapa de métricas: tinte verde azulado el mejor cuarto, coral el peor, neutro en medio. El número va siempre escrito.
 function Cuartil({ p }: { p: number | null | undefined }) {
   if (p == null) return <span className="text-suave">—</span>
   return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-[11px] font-medium ${fondoPercentil(p)} ${colorPercentil(p)}`}>
@@ -327,7 +327,7 @@ export default function Ficha({ isin }: { isin: string }) {
                             <div className="grid grid-cols-[8.25rem_minmax(0,1fr)_2rem] items-center gap-2.5 py-1">
                               <NombreBloque k={k} texto={queMideBloque[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} className="truncate" />
                               <span aria-hidden="true" className="relative h-1.5 bg-borde/70">
-                                <span className={`mueve absolute inset-y-0 left-0 ${v >= 75 ? 'bg-acento' : v < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${v}%` }} />
+                                <span className={`mueve absolute inset-y-0 left-0 ${v >= 75 ? 'bg-sube' : v < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${v}%` }} />
                               </span>
                               <span className="cifra text-right">{Math.round(v)}</span>
                             </div>

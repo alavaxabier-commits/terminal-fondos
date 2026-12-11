@@ -233,7 +233,7 @@ function Novedades({ nov, tinta }: { nov: Nov | Error | null; tinta: Map<number,
 
 const hora = (ts: string) => `${fecha(ts)} ${new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 
-/** En naranja, las alarmas y las tareas que no han pasado cuando tocaba (si todo va bien, solo lo dice la barra de estado). */
+/** En coral, las alarmas y las tareas que no han pasado cuando tocaba (si todo va bien, solo lo dice la barra de estado). */
 function AlarmasDescargas({ tareas }: { tareas: Tarea[] }) {
   const mal = tareas.filter((t) => t.alarmas.length || t.atrasada)
   if (!mal.length) return null

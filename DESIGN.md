@@ -1,29 +1,29 @@
 ---
 name: Terminal de fondos
-description: Herramienta personal para elegir fondos y revisar carteras modelo; estilo Nítido (claro) y Noche (oscuro).
+description: Herramienta personal para elegir fondos y revisar carteras modelo; estilo Cobalto: papel de periódico (claro) y terminal medianoche (oscuro).
 colors:
-  fondo: "#ffffff"
-  panel: "#ffffff"
-  borde: "#e3e3e3"
-  regla: "#000000"
-  texto: "#000000"
-  suave: "#4d4d4d"
-  acento: "#0f3fd8"
+  fondo: "#eeede8"
+  panel: "#f3f3f0"
+  borde: "#d4d3cd"
+  regla: "#110f0c"
+  texto: "#110f0c"
+  suave: "#585550"
+  acento: "#244ecc"
   sobre-acento: "#ffffff"
-  sube: "#0f3fd8"
-  baja: "#c2410c"
-  aviso: "#7a6a00"
-  gris: "#8c8c8c"
-  cabecera: "#ffffff"
-  sobre-cabecera: "#000000"
-  tuyo: "#eef2fd"
-  tinte-alta: "#e3e9fb"
-  tinte-baja: "#fdece3"
-  serie1: "#5e82c5"
-  serie2: "#c48225"
-  serie3: "#bb5c84"
-  serie4: "#6f6b64"
-  serie5: "#b0aca3"
+  sube: "#077367"
+  baja: "#c12535"
+  aviso: "#856505"
+  gris: "#8a8984"
+  cabecera: "#eeede8"
+  sobre-cabecera: "#110f0c"
+  tuyo: "#e7effe"
+  tinte-alta: "#caf0e8"
+  tinte-baja: "#ffddd7"
+  serie1: "#4a7ad5"
+  serie2: "#ac7809"
+  serie3: "#b96095"
+  serie4: "#64635f"
+  serie5: "#b2b1ac"
 typography:
   display:
     fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
@@ -99,20 +99,20 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Terminal de fondos
-Colors: primary: acento #0f3fd8; secondary: baja #c2410c; neutral: fondo #ffffff; neutral: texto #000000
+Colors: primary: acento #244ecc; secondary: sube #077367; secondary: baja #c12535; neutral: fondo #eeede8; neutral: texto #110f0c
 Fonts: IBM Plex Sans (display, body); IBM Plex Sans Condensed (headline, title, label); IBM Plex Mono (cifra, codigo)
 Spacing: pantalla 16px, bloque 20px
 Radius: 0 en todo
-North Star: "Nítido"
-Noche (tema oscuro, `data-tema="oscuro"`): fondo #111418, panel #191d23, borde #2a3039, regla #5b6370, texto #e7e9ec, suave #a3aab5, acento #8ab4ff, sube #6fa0f5, baja #e08a52, aviso #e6d070, tuyo #1f2633, tinte-alta #22324f, tinte-baja #43301f. Las series cambian de tono (`estilos.css`).
+North Star: "Cobalto" (papel de día, terminal de noche)
+Medianoche (tema oscuro, `data-tema="oscuro"`): fondo #040814, panel #09101f, borde #1d263a, regla #4b5873, texto #e4e8ef, suave #a7abb3, acento #82a8fe, sube #52d7c1, baja #f87d7c, aviso #f1c961, cabecera #010207, tuyo #182544, tinte-alta #07362f, tinte-baja #47211b. Las series cambian de tono (`estilos.css`).
 Don't:
 - Don't poner rótulos o antetítulos encima de un título.
 - Don't usar sombras, degradados, esquinas redondeadas ni tarjetas con caja. La tarjeta es una regla superior de 2 px (`--color-regla`); la cabecera es clara, con una regla de 2 px debajo. Excepciones funcionales: el anillo del color del panel que recorta los puntos de las tiras y el desvanecido de los bordes de las pantallas de la cabecera en el móvil.
-- Don't usar el acento, el azul de «sube» o el naranja de «baja» como decoración, ni el color como única señal (siempre con signo o ▲ ▼).
+- Don't usar el acento, el verde azulado de «sube» o el coral de «baja» como decoración, ni el color como única señal (siempre con signo o ▲ ▼).
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales, en sans con números tabulares.
 Do:
-- Do usar el acento solo para lo tuyo (cuadrado azul, tinte `tuyo`) y para la acción principal.
-- Do enseñar el percentil con un solo lenguaje: tinte y texto azules en el mejor cuarto (≥ 75), naranjas en el peor (< 25), neutros en medio (`colorPercentil` y `fondoPercentil` en `calculo/formato.ts`).
+- Do usar el acento (azul cobalto) solo para lo tuyo (cuadrado azul, tinte `tuyo`) y para la acción principal; nunca para decir que algo va bien: eso es «sube».
+- Do enseñar el percentil con un solo lenguaje: tinte y texto de «sube» (verde azulado) en el mejor cuarto (≥ 75), de «baja» (coral) en el peor (< 25), neutros en medio (`colorPercentil` y `fondoPercentil` en `calculo/formato.ts`).
 - Do poner a la vista, en una leyenda, lo que dice cada marca de una tabla; el `title` solo repite.
 - Do sacar puesto y movimiento de la nota guardada (`nota_semanal`), y decirlo en la leyenda.
 - Do tachar con su fecha un dato que no es de esta semana.
