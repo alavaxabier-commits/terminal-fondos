@@ -141,8 +141,16 @@ export const GRUPOS: [string, string, [string, string][]][] = [
   ]],
 ]
 
-/** Rentabilidades de la franja del resumen, con su percentil (el resto de cifras está en Métricas). */
-const PLAZOS_FRANJA = [['Este año', 'ytd'], ['1 año', '1a'], ['3 años, anual', '3a'], ['5 años, anual', '5a'], ['10 años, anual', '10a']] as const
+/** Franjas del resumen bajo el gráfico, con su percentil: rentabilidades y, debajo, riesgo y referencia a 3 años
+ *  (etiqueta, ventana|métrica, formato, color por signo). El resto de cifras está en Métricas. */
+type Celda = [string, string, (v: number) => string, boolean]
+const FRANJAS: Celda[][] = [
+  [['Este año', 'ytd|rentabilidad', (v) => pct(v), true], ['1 año', '1a|rentabilidad', (v) => pct(v), true], ['3 años, anual', '3a|rentabilidad', (v) => pct(v), true],
+   ['5 años, anual', '5a|rentabilidad', (v) => pct(v), true], ['10 años, anual', '10a|rentabilidad', (v) => pct(v), true]],
+  [['Volatilidad, 3 años', '3a|volatilidad', (v) => pct(v, 1, false), false], ['Sharpe, 3 años', '3a|sharpe', (v) => cifra(v), false],
+   ['Caída máxima, 3 años', '3a|max_caida', (v) => pct(v), false], ['Frente a la ref., 3 años', '3a|diferencia_seguimiento', (v) => pct(v), true],
+   ['Consistencia', 'hist|consistencia', (v) => `${cifra(v, 0)} %`, false]],
+]
 
 export default function Ficha({ isin }: { isin: string }) {
   const [datos, setDatos] = useState<Datos | null | undefined>(undefined)
@@ -248,7 +256,7 @@ export default function Ficha({ isin }: { isin: string }) {
       </span>)],
   ]
 
-  // en el móvil va al final, después de las pestañas, para no empujar el gráfico hacia abajo
+  // en el resumen va en la columna (en el móvil, al final, para no empujar el gráfico hacia abajo); en la pestaña Fondo, junto a la gestión
   const fichaFondo = (clase: string) => (
     <Tarjeta titulo="El fondo" className={clase}>
       <dl className="text-[13px]">
@@ -262,13 +270,12 @@ export default function Ficha({ isin }: { isin: string }) {
   )
 
   return (
-    <article className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-      {/* Columna fija: lo que es el fondo y lo que pinta para ti, igual en todas las pestañas. */}
-      <aside className="space-y-5 lg:border-r lg:border-borde lg:pr-6">
-        <div className="space-y-1.5">
-          <h1 className="text-[26px]! leading-tight!">{f.nombre}</h1>
-          <p className="font-mono text-[12px] text-suave">{f.isin}</p>
-          {!f.en_universo && <p className="text-[13px] text-aviso">Fuera del universo: sin nota ni percentiles.</p>}
+    <article className="space-y-4">
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-3xl! sm:text-4xl!">{f.nombre}</h1>
+          <p className="text-[13px] text-suave"><span className="font-mono">{f.isin}</span> · {f.categoria ?? 'sin categoría'}
+            {!f.en_universo && <span className="text-aviso"> · fuera del universo: sin nota ni percentiles</span>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={llena} aria-pressed={enBandeja}
@@ -277,53 +284,7 @@ export default function Ficha({ isin }: { isin: string }) {
           <button onClick={seguir} disabled={seguido}
             className="boton-pri">{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
         </div>
-        <Tarjeta titulo={`Nota${b?.solo3a ? ' · con métricas a 3 años' : ''}`}>
-          {e ? (
-            <>
-              <div className="flex items-end gap-3" title={`Nota de la semana del ${fecha(e.fecha)}`}>
-                <span className="cifra text-6xl leading-[0.85]">{Math.round(e.nota)}</span>
-                <span className="text-[12px] text-suave">
-                  {e.percentil != null && <><Percentil p={e.percentil} className="text-[12px]" /> en su categoría</>}
-                  {e.semana != null && <span className={`block ${e.semana >= 0 ? 'text-sube' : 'text-baja'}`}>{e.semana >= 0 ? '▲' : '▼'} {cifra(Math.abs(e.semana), 1)} en la semana</span>}
-                </span>
-              </div>
-              {b && (
-                <ul className="mt-3 text-[12px]">
-                  {BLOQUES.filter((k) => pesos[k] != null).sort((x, y) => pesos[y]! - pesos[x]!).map((k) => {
-                    const v = b.bloques[k]!
-                    return (
-                      <li key={k} className="border-t border-borde">
-                        <div className="grid grid-cols-[8.25rem_minmax(0,1fr)_2rem] items-center gap-2.5 py-1">
-                          <NombreBloque k={k} texto={queMideBloque[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} className="truncate" />
-                          <span aria-hidden="true" className="relative h-1.5 bg-borde/70">
-                            <span className={`mueve absolute inset-y-0 left-0 ${v >= 75 ? 'bg-acento' : v < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${v}%` }} />
-                          </span>
-                          <span className="cifra text-right">{Math.round(v)}</span>
-                        </div>
-                        {abierto === k && <p className="pb-1.5 text-suave">Pesa {cifra(pesos[k]! * 100, 0)} %. {queMideBloque[k]}</p>}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-              <p className="mt-2 text-[11px] text-suave">Cada bloque, de 0 a 100, de más a menos peso en la nota (los de su tipo de activo, sin Diversificación). Pulsa uno para ver qué mide.</p>
-            </>
-          ) : <p className="text-[13px] text-suave">Sin nota: fuera del universo o con menos de 3 años.</p>}
-        </Tarjeta>
-        <Tarjeta titulo="Lo tuyo">
-          <ul className="space-y-1 text-[13px]">
-            {datos.carteras.map((c) => (
-              <li key={c.id}><a href={`#/cartera/${c.id}`} className="flex justify-between gap-3 bg-tuyo px-2 py-1 hover:text-acento">
-                <span><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 bg-acento" />{c.nombre}</span><span className="cifra">{cifra(c.peso, 0)} %</span></a></li>
-            ))}
-            <li className="text-suave">{[datos.carteras.length ? null : 'En ninguna cartera', seguido ? '★ en seguimiento' : 'No está en seguimiento',
-              datos.myinvestor.has(f.isin) ? 'en MyInvestor' : 'no está en MyInvestor'].filter(Boolean).join(' · ')}</li>
-          </ul>
-        </Tarjeta>
-        {fichaFondo('hidden lg:block')}
-      </aside>
-
-      <div className="min-w-0 space-y-4">
+      </header>
       {f.distribucion && (
         <p role="status" className="border border-aviso/45 bg-aviso/5 px-3 py-2 text-[13px]">
           <span className="font-semibold text-aviso">Clase de reparto:</span> el valor liquidativo baja con cada dividendo y aquí no se suma, así que su
@@ -344,7 +305,55 @@ export default function Ficha({ isin }: { isin: string }) {
 
       <div id="panel-ficha" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
-          <>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+            {/* Columna del resumen: la nota y por qué, lo que pinta para ti y los datos del fondo. */}
+            <aside className="space-y-5 lg:border-r lg:border-borde lg:pr-6">
+            <Tarjeta titulo={`Nota${b?.solo3a ? ' · con métricas a 3 años' : ''}`}>
+              {e ? (
+                <>
+                  <div className="flex items-end gap-3" title={`Nota de la semana del ${fecha(e.fecha)}`}>
+                    <span className="cifra text-6xl leading-[0.85]">{Math.round(e.nota)}</span>
+                    <span className="text-[12px] text-suave">
+                      {e.percentil != null && <><Percentil p={e.percentil} className="text-[12px]" /> en su categoría</>}
+                      {e.semana != null && <span className={`block ${e.semana >= 0 ? 'text-sube' : 'text-baja'}`}>{e.semana >= 0 ? '▲' : '▼'} {cifra(Math.abs(e.semana), 1)} en la semana</span>}
+                    </span>
+                  </div>
+                  {b && (
+                    <ul className="mt-3 text-[12px]">
+                      {BLOQUES.filter((k) => pesos[k] != null).sort((x, y) => pesos[y]! - pesos[x]!).map((k) => {
+                        const v = b.bloques[k]!
+                        return (
+                          <li key={k} className="border-t border-borde">
+                            <div className="grid grid-cols-[8.25rem_minmax(0,1fr)_2rem] items-center gap-2.5 py-1">
+                              <NombreBloque k={k} texto={queMideBloque[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} className="truncate" />
+                              <span aria-hidden="true" className="relative h-1.5 bg-borde/70">
+                                <span className={`mueve absolute inset-y-0 left-0 ${v >= 75 ? 'bg-acento' : v < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${v}%` }} />
+                              </span>
+                              <span className="cifra text-right">{Math.round(v)}</span>
+                            </div>
+                            {abierto === k && <p className="pb-1.5 text-suave">Pesa {cifra(pesos[k]! * 100, 0)} %. {queMideBloque[k]}</p>}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  <p className="mt-2 text-[11px] text-suave">Cada bloque, de 0 a 100, de más a menos peso en la nota (los de su tipo de activo, sin Diversificación). Pulsa uno para ver qué mide.</p>
+                </>
+              ) : <p className="text-[13px] text-suave">Sin nota: fuera del universo o con menos de 3 años.</p>}
+            </Tarjeta>
+            <Tarjeta titulo="Lo tuyo">
+              <ul className="space-y-1 text-[13px]">
+                {datos.carteras.map((c) => (
+                  <li key={c.id}><a href={`#/cartera/${c.id}`} className="flex justify-between gap-3 bg-tuyo px-2 py-1 hover:text-acento">
+                    <span><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 bg-acento" />{c.nombre}</span><span className="cifra">{cifra(c.peso, 0)} %</span></a></li>
+                ))}
+                <li className="text-suave">{[datos.carteras.length ? null : 'En ninguna cartera', seguido ? '★ en seguimiento' : 'No está en seguimiento',
+                  datos.myinvestor.has(f.isin) ? 'en MyInvestor' : 'no está en MyInvestor'].filter(Boolean).join(' · ')}</li>
+              </ul>
+            </Tarjeta>
+              {fichaFondo('hidden lg:block')}
+            </aside>
+            <div className="min-w-0 space-y-5">
             {nov.length ? (
               <section aria-label="Novedades" className="border border-aviso/45 bg-aviso/5 px-4 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">Novedades · 12 meses</h2>
@@ -372,13 +381,15 @@ export default function Ficha({ isin }: { isin: string }) {
                 {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados de este fondo.</p>}
                 {ref.metodo === 'media_categoria' && <p className="text-[11px] text-suave">La media de la categoría se usa en las métricas; no se dibuja.</p>}
             </Tarjeta>
-            <Franja cifras={PLAZOS_FRANJA.map(([et, v]) => {
-              const x = m.get(`${v}|rentabilidad`)
-              return { etiqueta: et, valor: x ? pct(x.valor) : '—', clase: x ? tono(x.valor) : '', pie: pieP(x?.percentil) }
-            })} />
+            {FRANJAS.map((fila, i) => <Franja key={i} cifras={fila.map(([et, k, fmt, signo]) => {
+              const x = m.get(k)
+              return { etiqueta: et, valor: x ? fmt(x.valor) : '—', clase: x && signo ? tono(x.valor) : '', pie: pieP(x?.percentil) }
+            })} />)}
             <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
                 referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
-          </>
+            {fichaFondo('lg:hidden')}
+            </div>
+          </div>
         )}
 
         {pestana === 'métricas' && (
@@ -445,6 +456,7 @@ export default function Ficha({ isin }: { isin: string }) {
         {pestana === 'fondo' && (
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
             <div className="space-y-4">
+              {fichaFondo('')}
               <Tarjeta titulo="Gestión">
                 {f.gestores?.length ? (
                   <ul className="divide-y divide-borde">
@@ -521,8 +533,6 @@ export default function Ficha({ isin }: { isin: string }) {
             </div>
           </Tarjeta>
         )}
-      </div>
-      {fichaFondo('lg:hidden')}
       </div>
     </article>
   )
