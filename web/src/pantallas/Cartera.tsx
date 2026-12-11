@@ -7,7 +7,7 @@ import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
 import { AnoAno, costeCartera, Juntos } from '../componentes/EstadisticasCartera'
-import { conjunto, FranjaConjunto, TablaLiga, TablaPapel } from '../componentes/FondosCartera'
+import { conjunto, FranjaConjunto, TablaFondos, TablaPapel } from '../componentes/FondosCartera'
 import MetricasCartera from '../componentes/MapaCartera'
 import { textoBanda } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
@@ -452,10 +452,11 @@ export default function Cartera({ id }: { id: number }) {
 
         {pestana === 'fondos' && (
           <>
-            {hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
-            {!borrador && <TablaPapel filas={filasPapel} calc={hayCalculo ? calc : null} coste={coste} />}
+            {/* la cartera en conjunto ya está en el Resumen: aquí solo al editar, frente a la guardada */}
+            {borrador && hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
             {!hayCalculo && lineas.length > 0 && sinCalculo}
-            <TablaLiga filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
+            <TablaFondos filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
+              calc={hayCalculo ? calc : null} coste={coste} cartera={id}
               metricas={(isin) => datos.get(isin)?.metricas} percentiles={(isin) => datos.get(isin)?.percentiles}
               revision={revision} puestos={puestos} semana={semana} />
             {hayCalculo && calc && (
