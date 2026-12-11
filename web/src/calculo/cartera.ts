@@ -115,6 +115,22 @@ export function rendMensuales(serie: Punto[]): number[] {
   return [...rendMeses(fin).values()]
 }
 
+/** Mejor y peor periodo de `meses` meses seguidos (ventanas móviles de cierre a cierre de mes, sin el mes en curso) y el
+ *  % de ventanas en positivo. Rentabilidad anualizada desde 12 meses. `desde` y `hasta`: primer y último mes (AAAA-MM). */
+export function periodos(serie: Punto[], meses: number) {
+  const fin = new Map<string, number>()
+  for (const p of serie) fin.set(p.fecha.slice(0, 7), p.valor)
+  fin.delete([...fin.keys()].at(-1)!)
+  const ks = [...fin.keys()], vs = [...fin.values()]
+  const v = ks.slice(meses).map((hasta, k) => {
+    const r = vs[k + meses] / vs[k] - 1
+    return { desde: ks[k + 1], hasta, r: meses >= 12 ? (1 + r) ** (12 / meses) - 1 : r }
+  })
+  if (!v.length) return null
+  const orden = [...v].sort((a, b) => a.r - b.r)
+  return { mejor: orden.at(-1)!, peor: orden[0], positivos: v.filter((x) => x.r > 0).length / v.length }
+}
+
 /** Meses buenos y malos: cuántas rentabilidades mensuales caen en cada tramo de 1 punto, de −`tope` a +`tope` %; los de
  *  los extremos recogen todo lo que se pasa. */
 export function repartoMeses(rends: number[], tope = 6): { desde: number; n: number }[] {

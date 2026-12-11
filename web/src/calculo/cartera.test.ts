@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularCartera, cambiosCartera, lecturaRiesgo, montecarlo, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
+import { calcularCartera, cambiosCartera, lecturaRiesgo, montecarlo, periodos, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
 import caso from './caso_metricas.json'
 import { semanal } from './metricas'
 
@@ -115,5 +115,23 @@ describe('repartoMeses', () => {
     expect(t.find((x) => x.desde === 0)!.n).toBe(1)
     expect(t.find((x) => x.desde === 1)!.n).toBe(1)
     expect(t[11]).toEqual({ desde: 5, n: 1 }) // +20 %
+  })
+})
+
+describe('periodos', () => {
+  // cierres de ene a may: 100, 110, 99, 120, 132; junio va a medias y no cuenta
+  const s = puntos([['2024-01-31', 100], ['2024-02-29', 110], ['2024-03-29', 99], ['2024-04-30', 120], ['2024-05-31', 132], ['2024-06-10', 50]])
+  it('mejor, peor y % en positivo de cada ventana', () => {
+    const p = periodos(s, 1)!
+    expect(p.mejor).toEqual({ desde: '2024-04', hasta: '2024-04', r: expect.closeTo(120 / 99 - 1, 9) })
+    expect(p.peor.hasta).toBe('2024-03')
+    expect(p.peor.r).toBeCloseTo(-0.1, 9)
+    expect(p.positivos).toBe(0.75)
+    expect(periodos(s, 2)!.peor).toEqual({ desde: '2024-02', hasta: '2024-03', r: expect.closeTo(-0.01, 9) })
+  })
+  it('anualiza desde 12 meses y sin historia suficiente no da nada', () => {
+    expect(periodos(s, 12)).toBeNull()
+    const largo = Array.from({ length: 26 }, (_, i) => ({ fecha: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-28`, valor: 100 * 1.21 ** (i / 24) }))
+    expect(periodos(largo, 24)!.mejor.r).toBeCloseTo(0.1, 9)
   })
 })

@@ -129,7 +129,7 @@ export default function App() {
     <div className="flex min-h-full flex-col">
       {/* Cabecera de liga: cabecera clara a todo el ancho con regla de 2 px; la pantalla actual, subrayada. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 bg-cabecera text-sobre-cabecera" ref={(el) => {
+      <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
         if (!el) return
         const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`))
         o.observe(el)
@@ -185,7 +185,7 @@ export default function App() {
           </nav>
         )}
       </header>
-      <main className={`mx-auto w-full flex-1 space-y-5 px-4 py-5 ${ancho}`}>
+      <main className={`mx-auto w-full flex-1 space-y-5 px-4 py-5 print:max-w-none print:p-0 ${ancho}`}>
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
@@ -227,7 +227,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
   const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, coral desde el 90 %
   const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
-    <footer className="sticky bottom-0 z-10 border-t border-borde bg-panel text-[12px] text-suave">
+    <footer className="sticky bottom-0 z-10 print:hidden border-t border-borde bg-panel text-[12px] text-suave">
       <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1`}>
       {mal ? <a href="#/" className="text-baja hover:underline">▲ alarmas en las descargas</a>
         : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>

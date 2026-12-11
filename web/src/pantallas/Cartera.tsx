@@ -22,6 +22,7 @@ import { cargarFondo, type DatosFondo } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import { ultimaSemana, type Puestos } from '../calculo/jornada'
 import Fallo from '../componentes/Fallo'
+import Informe from '../componentes/Informe'
 
 type Linea = { fondo: q.Fondo; peso: number }
 type Borrador = q.CarteraEditable & { fondos: Linea[]; motivo: string }
@@ -70,6 +71,7 @@ export default function Cartera({ id }: { id: number }) {
   }
   // el «once»: puesto de cada fondo en su categoría esta semana (si falla, la columna sale vacía)
   const [puestos, setPuestos] = useState<Map<string, Puestos>>(new Map())
+  const [informe, setInforme] = useState(false)
   useEffect(() => { q.puestos().then(setPuestos).catch((e: Error) => setError(`No se han podido leer los puestos de la semana: ${e.message}`)) }, [])
   const semana = useMemo(() => ultimaSemana(puestos.values()), [puestos])
   useEffect(() => {
@@ -250,6 +252,13 @@ export default function Cartera({ id }: { id: number }) {
     </Tarjeta>
   )
 
+  if (informe && hayCalculo && calc && !borrador) {
+    const n = simulacion.rebalanceos
+    return <Informe nombre={cartera.nombre || 'Sin nombre'} objetivo={cartera.objetivo} textoRef={textoRef} calc={calc} sim={sim} fondos={conPeso} coste={coste} expo={expo}
+      rebalanceo={`rebalanceo ${cartera.rebalanceo === 'bandas' ? textoBandas(bandas) : cartera.rebalanceo} (${n} ${n === 1 ? 'vez' : 'veces'})`}
+      divisas={divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))}
+      volver={() => setInforme(false)} />
+  }
   return (
     <article className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -260,6 +269,7 @@ export default function Cartera({ id }: { id: number }) {
         {!borrador && (
           <div className="flex flex-wrap justify-end gap-2">
             <a href={`#/simular/${id}`} title="Atajo: m" className="boton">Simular cambios</a>
+            {hayCalculo && calc && <button onClick={() => setInforme(true)} className="boton">Informe</button>}
             <button onClick={() => { setBorrador({ ...guardada.cartera, fondos: guardada.fondos, motivo: '' }); setPestana('fondos') }}
               className="boton-pri">Editar</button>
             <details className="relative" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
