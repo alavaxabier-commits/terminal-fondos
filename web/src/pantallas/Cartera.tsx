@@ -351,108 +351,103 @@ export default function Cartera({ id }: { id: number }) {
 
       <div id="panel-cartera" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
-          <>
-            {/* Gráfico y fondos en una tarjeta: la lista es lo que dibuja el gráfico (● con señales; el detalle, en Revisión) */}
-            <Tarjeta>
-              <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="min-w-0">
-                  {hayCalculo && sim.length > 1 ? (
-                    <>
-                      <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <span className={`cifra text-5xl tabular ${tono(acum(0))}`}>{pct(acum(0))}</span>
-                          <span className="text-[13px] text-suave">{rango ? `en ${rango} ${rango === 1 ? 'año' : 'años'}` : 'desde el inicio'}{acum(1) != null && ` · referencia ${pct(acum(1))}`}</span>
-                        </div>
-                        <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
-                          {rangos.map(([etiqueta, n]) => (
-                            <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n}
-                              className={`rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{etiqueta}</button>
-                          ))}
-                        </div>
-                      </div>
-                      <Grafico lineas={grafica} />
-                      <p className="text-[11px] text-suave">
-                        Base 100 el {fecha(sim[0]?.fecha)}, limitada por {limita && nombreDe(limita.isin)} · {simulacion.rebalanceos} rebalanceos
-                        {calc?.referenciaSerie.length ? <> · referencia: {textoRef}{calc.referenciaSerie[0].fecha > sim[0].fecha && `, desde el ${fecha(calc.referenciaSerie[0].fecha)}`}</> : null}.
-                      </p>
-                    </>
-                  ) : sinCalculo}
-                </div>
-                {lineas.length > 0 && (
-                  <section aria-labelledby="t-fondos-resumen" className="min-w-0 lg:border-l lg:border-borde lg:pl-6">
-                    <div className="mb-2 flex items-baseline justify-between gap-3">
-                      <h2 id="t-fondos-resumen" className="rotulo">Fondos</h2>
-                      <button onClick={() => setPestana('fondos')} className="text-[12px] text-suave hover:text-acento">Ver todos →</button>
-                    </div>
-                    <table className="w-full table-fixed text-[13px]">
-                      <thead className="sr-only"><tr><th>Fondo</th><th>Peso</th><th>Riesgo</th></tr></thead>
-                      <tbody>
-                        {principales.map(({ isin, nombre, peso, otros }) => {
-                          const r = isin ? revision.get(isin) : undefined
-                          const hoyP = isin ? pesoHoy.get(isin) : undefined
-                          const rg = isin ? riesgoDe.get(isin) : undefined
-                          return (
-                            <tr key={isin ?? 'otros'} className="border-t border-borde first:border-t-0">
-                              <td className="py-1.5 pr-2">
-                                <span className="flex min-w-0 items-baseline gap-1.5">
-                                  {r?.senales.length ? <span className="shrink-0 text-[10px] text-aviso" title={r.senales.map((x) => `${x.tipo}: ${x.motivo}`).join(' · ')} aria-label="Con señales de revisión">●</span> : null}
-                                  {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 truncate hover:text-acento">{nombre}</a>
-                                    : <span className="text-suave">Otros {otros} fondos</span>}
-                                </span>
-                                <span className="relative mt-1 block h-1 rounded-xs bg-borde/60" title={hoyP != null ? `Hoy ${pct(hoyP, 1, false)}` : undefined}>
-                                  <span className={`mueve absolute inset-y-0 left-0 rounded-xs ${isin ? 'bg-acento' : 'bg-suave'}`} style={{ width: `${Math.min(peso, 100)}%` }} />
-                                  {hoyP != null && Math.abs(hoyP * 100 - peso) >= 0.5 && <span className="mueve absolute -top-0.5 h-2 w-0.5 rounded-sm bg-texto" style={{ left: `${Math.min(hoyP * 100, 100)}%` }} />}
-                                </span>
-                              </td>
-                              <td className="w-11 py-1.5 text-right align-top font-semibold tabular">{pct(peso / 100, 0, false)}</td>
-                              <td className="w-12 py-1.5 text-right align-top text-[12px] text-suave tabular">{rg == null ? '' : rg < 0.01 ? '<1 %' : pct(rg, 0, false)}</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                    {calc && <p className="mt-2 text-[11px] text-suave">Barra: peso objetivo · marca: peso de hoy. Cifra gris: riesgo, la parte de la volatilidad de la cartera que pone cada fondo.</p>}
-                  </section>
+          // Como el Resumen de la ficha: a la izquierda qué tiene (fondos y tipo de activo); a la derecha cómo ha ido.
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+            <aside className="space-y-5 lg:border-r lg:border-borde lg:pr-6">
+              {lineas.length > 0 && (
+                <Tarjeta titulo="Fondos" extra={<button onClick={() => setPestana('fondos')} className="text-[12px] text-suave hover:text-acento">Ver todos →</button>}>
+                  <table className="w-full table-fixed text-[13px]">
+                    <thead className="sr-only"><tr><th>Fondo</th><th>Peso</th><th>Riesgo</th></tr></thead>
+                    <tbody>
+                      {principales.map(({ isin, nombre, peso, otros }) => {
+                        const r = isin ? revision.get(isin) : undefined
+                        const hoyP = isin ? pesoHoy.get(isin) : undefined
+                        const rg = isin ? riesgoDe.get(isin) : undefined
+                        return (
+                          <tr key={isin ?? 'otros'} className="border-t border-borde first:border-t-0">
+                            <td className="py-1.5 pr-2">
+                              <span className="flex min-w-0 items-baseline gap-1.5">
+                                {r?.senales.length ? <span className="shrink-0 text-[10px] text-aviso" title={r.senales.map((x) => `${x.tipo}: ${x.motivo}`).join(' · ')} aria-label="Con señales de revisión">●</span> : null}
+                                {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 truncate hover:text-acento">{nombre}</a>
+                                  : <span className="text-suave">Otros {otros} fondos</span>}
+                              </span>
+                              <span className="relative mt-1 block h-1 rounded-xs bg-borde/60" title={hoyP != null ? `Hoy ${pct(hoyP, 1, false)}` : undefined}>
+                                <span className={`mueve absolute inset-y-0 left-0 rounded-xs ${isin ? 'bg-acento' : 'bg-suave'}`} style={{ width: `${Math.min(peso, 100)}%` }} />
+                                {hoyP != null && Math.abs(hoyP * 100 - peso) >= 0.5 && <span className="mueve absolute -top-0.5 h-2 w-0.5 rounded-sm bg-texto" style={{ left: `${Math.min(hoyP * 100, 100)}%` }} />}
+                              </span>
+                            </td>
+                            <td className="w-11 py-1.5 text-right align-top font-semibold tabular">{pct(peso / 100, 0, false)}</td>
+                            <td className="w-12 py-1.5 text-right align-top text-[12px] text-suave tabular">{rg == null ? '' : rg < 0.01 ? '<1 %' : pct(rg, 0, false)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                  {calc && <p className="mt-2 text-[11px] text-suave">Barra: peso objetivo · marca: peso de hoy. Cifra gris: riesgo, la parte de la volatilidad de la cartera que pone cada fondo.</p>}
+                </Tarjeta>
+              )}
+              <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
+                {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
+                {expoRiesgo && (
+                  <p className="mt-3 text-[13px]" title="La volatilidad que pone cada fondo, repartida según su composición">
+                    En riesgo: {expoRiesgo.activos.filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
+                  </p>
                 )}
-              </div>
-            </Tarjeta>
-            {calc && (
-              <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-                <div className="[&>dl+dl]:border-t-0">
-                  <Franja compacta cifras={([['Este año', 'ytd'], ['1 año', '1a'], ['3 años, anual', '3a'], ['5 años, anual', '5a'], ['10 años, anual', '10a']] as const).map(([et, v]) => {
-                    const x = m?.[v]?.rentabilidad, r = ref[v]?.rentabilidad
-                    return { etiqueta: et, valor: pct(x), clase: tono(x), pie: r == null ? 'sin referencia' : `ref. ${pct(r)}` }
-                  })} />
-                  <Franja compacta cifras={[
-                    ...([['Volatilidad, 3 años', 'volatilidad', (v: number) => pct(v, 1, false)], ['Sharpe, 3 años', 'sharpe', (v: number) => cifra(v)],
-                      ['Caída máx., 3 años', 'max_caida', (v: number) => pct(v)]] as const).map(([et, k, fmt]) => {
-                      const v = m?.['3a']?.[k], r = ref['3a']?.[k]
-                      return { etiqueta: et, valor: v == null ? '—' : fmt(v), pie: r == null ? 'sin referencia' : `ref. ${fmt(r)}` }
-                    }),
-                    { etiqueta: 'Diversificar quita', valor: ahora.quita == null ? '—' : `${cifra(ahora.quita * 100, 1)} pts`,
-                      pie: ahora.quita != null && ahora.vol != null ? `fondos ${pct(ahora.vol + ahora.quita, 1, false)} → ${pct(ahora.vol, 1, false)}` : 'de volatilidad, 3 años' },
-                    { etiqueta: 'Coste anual', valor: coste == null ? '—' : pct(coste / 100, 2, false), pie: 'TER ponderado' },
-                  ]} />
-                </div>
-                {/* al lado de las franjas caben 6 años y este año; el resto, en Métricas */}
-                <AnoAno metricas={calc.metricas} referencia={calc.referencia} anos={6} />
-              </div>
-            )}
-            <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
-              {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
-              {expoRiesgo && (
-                <p className="mt-3 text-[13px]" title="La volatilidad que pone cada fondo, repartida según su composición">
-                  En riesgo: {expoRiesgo.activos.filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
-                </p>
+                {expo && (
+                  <p className="mt-2 text-[13px]" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
+                    Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
+                      .filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
+                  </p>
+                )}
+              </Tarjeta>
+            </aside>
+            <div className="min-w-0 space-y-4">
+              <Tarjeta>
+                {hayCalculo && sim.length > 1 ? (
+                  <>
+                    <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <span className={`cifra text-5xl tabular ${tono(acum(0))}`}>{pct(acum(0))}</span>
+                        <span className="text-[13px] text-suave">{rango ? `en ${rango} ${rango === 1 ? 'año' : 'años'}` : 'desde el inicio'}{acum(1) != null && ` · referencia ${pct(acum(1))}`}</span>
+                      </div>
+                      <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
+                        {rangos.map(([etiqueta, n]) => (
+                          <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n}
+                            className={`rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{etiqueta}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <Grafico lineas={grafica} alto="h-52 sm:h-56" />
+                    <p className="text-[11px] text-suave">
+                      Base 100 el {fecha(sim[0]?.fecha)}, limitada por {limita && nombreDe(limita.isin)} · {simulacion.rebalanceos} rebalanceos
+                      {calc?.referenciaSerie.length ? <> · referencia: {textoRef}{calc.referenciaSerie[0].fecha > sim[0].fecha && `, desde el ${fecha(calc.referenciaSerie[0].fecha)}`}</> : null}.
+                    </p>
+                  </>
+                ) : sinCalculo}
+              </Tarjeta>
+              {calc && (
+                <>
+                  <div className="[&>dl+dl]:border-t-0">
+                    <Franja compacta cifras={([['Este año', 'ytd'], ['1 año', '1a'], ['3 años, anual', '3a'], ['5 años, anual', '5a'], ['10 años, anual', '10a']] as const).map(([et, v]) => {
+                      const x = m?.[v]?.rentabilidad, r = ref[v]?.rentabilidad
+                      return { etiqueta: et, valor: pct(x), clase: tono(x), pie: r == null ? 'sin referencia' : `ref. ${pct(r)}` }
+                    })} />
+                    <Franja compacta cifras={[
+                      ...([['Volatilidad, 3 años', 'volatilidad', (v: number) => pct(v, 1, false)], ['Sharpe, 3 años', 'sharpe', (v: number) => cifra(v)],
+                        ['Caída máx., 3 años', 'max_caida', (v: number) => pct(v)]] as const).map(([et, k, fmt]) => {
+                        const v = m?.['3a']?.[k], r = ref['3a']?.[k]
+                        return { etiqueta: et, valor: v == null ? '—' : fmt(v), pie: r == null ? 'sin referencia' : `ref. ${fmt(r)}` }
+                      }),
+                      { etiqueta: 'Diversificar quita', valor: ahora.quita == null ? '—' : `${cifra(ahora.quita * 100, 1)} pts`,
+                        pie: ahora.quita != null && ahora.vol != null ? `fondos ${pct(ahora.vol + ahora.quita, 1, false)} → ${pct(ahora.vol, 1, false)}` : 'de volatilidad, 3 años' },
+                      { etiqueta: 'Coste anual', valor: coste == null ? '—' : pct(coste / 100, 2, false), pie: 'TER ponderado' },
+                    ]} />
+                  </div>
+                  <AnoAno metricas={calc.metricas} referencia={calc.referencia} anos={6} />
+                </>
               )}
-              {expo && (
-                <p className="mt-2 text-[13px]" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
-                  Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
-                    .filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
-                </p>
-              )}
-            </Tarjeta>
-          </>
+            </div>
+          </div>
         )}
 
         {pestana === 'fondos' && (
