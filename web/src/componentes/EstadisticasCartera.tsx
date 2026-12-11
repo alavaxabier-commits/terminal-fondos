@@ -20,10 +20,10 @@ export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
 
 /** Rentabilidad de cada año natural (los 10 últimos y este año) frente a la referencia, en una fila: por año, las dos barras,
  *  la cifra de la cartera (o del fondo), la de la referencia, la diferencia y, si se da, algo más (`pie`, el cuartil en la ficha). */
-export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
-  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode }) {
+export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos: cuantos = 10 }: {
+  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode; anos?: number }) {
   const ref = referencia ?? {}
-  const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-10)
+  const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-cuantos)
   if (m.ytd) anos.push('ytd')
   if (!anos.length) return null
   const c = (a: string) => m[a]?.rentabilidad ?? null
