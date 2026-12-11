@@ -381,10 +381,10 @@ export default function Ficha({ isin }: { isin: string }) {
                 {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados de este fondo.</p>}
                 {ref.metodo === 'media_categoria' && <p className="text-[11px] text-suave">La media de la categoría se usa en las métricas; no se dibuja.</p>}
             </Tarjeta>
-            {FRANJAS.map((fila, i) => <Franja key={i} tamano="text-[21px]" cifras={fila.map(([et, k, fmt, signo]) => {
+            <div className="[&>dl+dl]:border-t-0">{FRANJAS.map((fila, i) => <Franja key={i} compacta cifras={fila.map(([et, k, fmt, signo]) => {
               const x = m.get(k)
               return { etiqueta: et, valor: x ? fmt(x.valor) : '—', clase: x && signo ? tono(x.valor) : '', pie: pieP(x?.percentil) }
-            })} />)}
+            })} />)}</div>
             <AnoAno metricas={Object.fromEntries([...ultimosAnos, ...(ytd != null ? ['ytd'] : [])].map((a) => [a, { rentabilidad: m.get(`${a}|rentabilidad`)!.valor }]))}
                 referencia={datos.refAnos} nombre="fondo" pie={(a) => <span className="mt-0.5 w-9"><Cuartil p={m.get(`${a}|rentabilidad`)?.percentil} /></span>} />
             {fichaFondo('lg:hidden')}
