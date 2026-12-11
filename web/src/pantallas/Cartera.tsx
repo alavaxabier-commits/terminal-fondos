@@ -214,14 +214,12 @@ export default function Cartera({ id }: { id: number }) {
   const refActual = guardada.cartera.referencia
   const textoRef = refActual ? indices.find((i) => i.id === refActual)?.nombre ?? refActual : 'la de cada fondo combinada con sus pesos'
   const selectorRef = (
-    <label className="flex items-center gap-2 rounded-sm bg-borde/50 px-2.5 py-0.5 text-[12px] text-suave">
-      Referencia
-      <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarReferencia(e.target.value || null))}
-        className="bg-transparent text-texto outline-none">
-        <option value="">combinada de los fondos</option>
-        {indices.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}
-      </select>
-    </label>
+    // el ancho lo pone la columna, no el nombre del índice más largo (que se saldría de ella)
+    <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarReferencia(e.target.value || null))} aria-label="Referencia"
+      className="w-full min-w-0 truncate border border-borde bg-panel px-1.5 py-0.5 text-[12px] text-texto outline-none focus:border-acento">
+      <option value="">combinada de los fondos</option>
+      {indices.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}
+    </select>
   )
 
   // Lo que dice la cartera en conjunto (Resumen y Fondos) y, al editar, la guardada para comparar
@@ -245,7 +243,7 @@ export default function Cartera({ id }: { id: number }) {
           ['Simulada', calc ? `del ${fecha(calc.desde)} al ${fecha(calc.hasta)}` : '—'],
         ] as [string, React.ReactNode][]).map(([k, v]) => (
           <div key={k} className="flex items-center justify-between gap-3 border-t border-borde py-1 first:border-t-0">
-            <dt className="shrink-0 text-suave">{k}</dt><dd className="text-right">{v}</dd>
+            <dt className="shrink-0 text-suave">{k}</dt><dd className="min-w-0 text-right">{v}</dd>
           </div>
         ))}
       </dl>
