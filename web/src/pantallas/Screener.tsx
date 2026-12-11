@@ -81,10 +81,12 @@ const COLS: Record<string, Col> = {
     celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} clase={cifraDe(f, '12m|meses_negativos') ? 'text-baja' : ''} /> },
 }
 const colDe = (k: string, notaPropia: boolean): Col => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k])
-const COLS_DEFECTO = ['puesto', 'nota', 'ter', '3a|max_caida', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|sharpe']
+const COLS_DEFECTO = ['puesto', 'nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
+// -2: con el orden nuevo por defecto (rentabilidades antes que el riesgo), se olvida la elección guardada con el anterior
+const CLAVE_COLS = 'screener-columnas-2'
 const leerColumnas = (): string[] => {
-  try { const c = JSON.parse(localStorage.getItem('screener-columnas') ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
+  try { const c = JSON.parse(localStorage.getItem(CLAVE_COLS) ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
 }
 
 // Con la ficha abierta en una pantalla ancha, tabla y ficha van lado a lado; en las estrechas, la ficha se abre bajo su fila.
@@ -127,7 +129,7 @@ export default function Screener() {
   const [plazo, setPlazo] = useState<Plazo | ''>(g.plazo ?? '')
   const [panel, setPanel] = useState<Panel>(null)
   const [columnas, setColumnas] = useState<string[]>(leerColumnas)
-  useEffect(() => { try { localStorage.setItem('screener-columnas', JSON.stringify(columnas)) } catch { /* sin almacenamiento */ } }, [columnas])
+  useEffect(() => { try { localStorage.setItem(CLAVE_COLS, JSON.stringify(columnas)) } catch { /* sin almacenamiento */ } }, [columnas])
   const [cats, setCats] = useState<Awaited<ReturnType<typeof q.categoriasReferencia>> | null>(null)
   const [senales, setSenales] = useState<Map<string, Senal[]>>(new Map())
   const [puestos, setPuestos] = useState<Map<string, Puestos> | null>(null)
@@ -815,11 +817,11 @@ function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, 
   const cols = columnas.map((k) => colDe(k, notaPropia))
   return (
     <div className="overflow-x-auto lg:overflow-x-visible">
-      <table className={`w-full whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
+      <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? 'w-full' : 'min-w-[50rem]'}`}>
         <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
-            <th className="pb-1.5 pl-3 text-left font-normal">Fondo</th>
+            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? '' : 'w-[22rem]'}`}>Fondo</th>
             {cols.map((c, i) => c.orden
               ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} clase={c.izq ? 'text-left' : ''} {...cab} />
               : <th key={i} className="pb-1.5 pl-3 text-left font-normal" title={c.titulo}>{c.texto === COLS.puesto.texto && cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
@@ -852,7 +854,7 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, 
   const rinde = compacta ? ['3m|rentabilidad'] as const : ['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const
   return (
     <div className="overflow-x-auto lg:overflow-x-visible">
-      <table className={`w-full whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
+      <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? 'w-full' : 'min-w-[50rem]'}`}>
         <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
           {!compacta && (
             <tr className="text-[11px]">
@@ -863,7 +865,7 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, 
           )}
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
-            <th className="pb-1.5 pl-3 text-left font-normal">Fondo</th>
+            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? '' : 'w-[22rem]'}`}>Fondo</th>
             {!compacta && <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />}
             {!compacta && <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />}
             <Cabecera o="m3" texto="3 meses" titulo="Lo que ha ganado en los últimos 3 meses, pasado a un año (% anual)" {...cab} />
