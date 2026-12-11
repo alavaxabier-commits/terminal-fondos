@@ -707,7 +707,7 @@ type PropsTabla = {
   orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
   abrir: (i: string) => void // al pulsar una fila
   ficha: React.ReactNode; abierta: boolean // la ficha bajo la fila elegida (o null si va al lado); si está abierta, aquí o al lado
-  compacta: boolean // ficha al lado: nombres más estrechos y, en los monetarios, menos columnas
+  compacta: boolean // ficha al lado: nombres más estrechos
 }
 
 /** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
@@ -836,31 +836,28 @@ function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, 
   )
 }
 
-/** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). Con la ficha al lado
- *  (`compacta`), sin último mes, 2 ni 12 meses: la ficha los enseña en «Lo que rinde ahora». */
+/** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). */
 function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
   const cab = { orden, setOrden }
   const c = (f: Puntuado, k: string) => [cifraDe(f, k), percentilDe(f, k)] as const
-  const rinde = compacta ? ['3m|rentabilidad'] as const : ['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const
+  const rinde = ['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const
   return (
     <div className="overflow-x-auto lg:overflow-x-visible">
       <table className={`whitespace-nowrap text-right text-[13px] tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
         <thead className="rotulo sticky top-(--alto-cabecera,48px) z-[1] bg-fondo shadow-[0_1px_0_var(--color-borde)]">
-          {!compacta && (
-            <tr className="text-[11px]">
-              <th colSpan={2} />
-              <th colSpan={3} className="border-b border-borde pb-1 pl-3 text-center font-normal">Lo que rinde ahora, en % anual</th>
-              <th colSpan={5} />
-            </tr>
-          )}
+          <tr className="text-[11px]">
+            <th colSpan={2} />
+            <th colSpan={3} className="border-b border-borde pb-1 pl-3 text-center font-normal">Lo que rinde ahora, en % anual</th>
+            <th colSpan={5} />
+          </tr>
           <tr>
             <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
             <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? 'w-[16rem]' : 'w-[22rem]'}`}>Fondo</th>
-            {!compacta && <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />}
-            {!compacta && <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />}
+            <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />
+            <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />
             <Cabecera o="m3" texto="3 meses" titulo="Lo que ha ganado en los últimos 3 meses, pasado a un año (% anual)" {...cab} />
             <Cabecera o="dif" texto="vs €STR" titulo="3 meses: puntos que rinde por encima (o por debajo) del €STR medio de esos 3 meses" {...cab} />
-            {!compacta && <Cabecera o="m12" texto="12 meses" titulo="Lo que ha ganado de verdad en los últimos 12 meses" {...cab} />}
+            <Cabecera o="m12" texto="12 meses" titulo="Lo que ha ganado de verdad en los últimos 12 meses" {...cab} />
             <Cabecera o="mneg" texto="Meses < 0" titulo="Meses naturales en pérdidas en los últimos 12; un monetario no debería tener ninguno" {...cab} />
             <Cabecera o="ter" texto="TER" {...cab} />
             <th className="relative w-8"><span className="sr-only">Seguir</span></th>
@@ -878,7 +875,7 @@ function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, 
                   return <ConPct key={k} v={v} p={p} texto={pct(v, 2, false)} clase={k === '3m|rentabilidad' ? 'font-medium' : ''} />
                 })}
                 <ConPct v={dif} p={pDif} texto={pct(dif, 2)} clase={tono(dif)} />
-                {!compacta && <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} />}
+                <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} />
                 <ConPct v={neg} p={pNeg} texto={cifra(neg, 0)} clase={neg ? 'text-baja' : ''} />
                 <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td>
               </Fila>
