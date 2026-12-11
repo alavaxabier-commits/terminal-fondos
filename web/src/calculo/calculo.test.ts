@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { cifra, colorPercentil, fecha, html, millones, pct } from './formato'
 import { simularCartera } from './metricas'
-import { aEur, base100, caidas, combinar, haceAnos, haceDias, inicioComun, lineasCartera, movil, muestra, sinGastos, variacion } from './series'
+import { aEur, base100, caidas, combinar, distancia, haceAnos, haceDias, inicioComun, lineasCartera, movil, muestra, sinGastos, variacion } from './series'
 
 describe('series', () => {
+  it('distancia pone fondo y referencia en las semanas de la referencia, en base 100, desde donde tienen los dos', () => {
+    const serie = [['2025-12-29', 10], ['2026-01-02', 10], ['2026-01-07', 11], ['2026-01-09', 12], ['2026-01-16', 9]].map(([fecha, valor]) => ({ fecha: fecha as string, valor: valor as number }))
+    const ref = [['2026-01-02', 50], ['2026-01-09', 55], ['2026-01-16', 60], ['2026-01-23', 61]].map(([fecha, valor]) => ({ fecha: fecha as string, valor: valor as number }))
+    const d = distancia(serie, ref, 3)!
+    expect(d.fechas).toEqual(['2026-01-02', '2026-01-09', '2026-01-16']) // la semana después del último valor del fondo, fuera
+    expect(d.fondo).toEqual([100, 120, 90])
+    expect(d.ref).toEqual([100, 110, 120])
+    expect(d.desde).toBe('2026-01-02')
+    const diaria = Array.from({ length: 11 }, (_, i) => ({ fecha: `2026-02-${String(i + 1).padStart(2, '0')}`, valor: 10 + i }))
+    expect(distancia(diaria, [], 3)).toMatchObject({ fechas: ['2026-02-01', '2026-02-06', '2026-02-11'], ref: [] }) // sin referencia, el fondo cada cinco
+    expect(distancia([], ref, 3)).toBeNull()
+  })
+
   it('sinGastos devuelve el TER del sustituto: +0,5 % en un año con TER 0,5', () => {
     const s = sinGastos([{ fecha: '2025-01-01', valor: 100 }, { fecha: '2026-01-01', valor: 100 }], 0.5)
     expect(s[0].valor).toBe(100)
@@ -88,7 +101,7 @@ describe('formato', () => {
     expect(cifra(1.234)).toBe('1,23')
     expect(millones(1536.31)).toBe('1536 M€'.replace('1536', new Intl.NumberFormat('es-ES').format(1536)))
     expect(fecha('2026-11-06')).toBe('06/11/2026')
-    expect(colorPercentil(80)).toBe('text-acento')
+    expect(colorPercentil(80)).toBe('text-sube')
     expect(colorPercentil(10)).toBe('text-baja')
   })
 

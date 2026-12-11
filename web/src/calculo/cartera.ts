@@ -19,7 +19,7 @@ export type CalculoCartera = {
   crisis: Record<string, { cartera: [number, number] | null; referencia: [number, number] | null }>
   volatilidadMedia: number | null // media ponderada de las volatilidades a 3 años de los fondos
   correlacion: { semanas: number; matriz: (number | null)[][] } | null
-  fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number> }[]
+  fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number>; crisis: Record<string, [number, number] | null> }[]
 }
 
 function haceAnos(f: string, n: number): string {
@@ -50,7 +50,8 @@ export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, 
   }
   const hasta = sim.valor.at(-1)!.fecha
   const aporta = VENTANAS.map(([v, n]) => [v, contribuciones(sim, haceAnos(hasta, n))] as const)
-  const r = riesgo(fondos.map((f) => rendimientos(semanal(f.serie))), fondos.map((f) => f.peso))
+  const semanales = fondos.map((f) => semanal(f.serie))
+  const r = riesgo(semanales.map(rendimientos), fondos.map((f) => f.peso))
   return {
     desde: sim.valor[0].fecha,
     hasta,
@@ -66,6 +67,7 @@ export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, 
       pesoHoy: sim.pesosHoy[k],
       riesgo: r?.partes[k] ?? null,
       aporta: Object.fromEntries(aporta.filter(([, a]) => a).map(([v, a]) => [v, a![k]])),
+      crisis: Object.fromEntries(CRISIS.map(([c, , d, h]) => [c, caidaEn(semanales[k], d, h)])),
     })),
   }
 }
@@ -111,6 +113,30 @@ export function rendMensuales(serie: Punto[]): number[] {
   for (const p of serie) fin.set(p.fecha.slice(0, 7) + '-01', p.valor)
   fin.delete([...fin.keys()].at(-1)!)
   return [...rendMeses(fin).values()]
+}
+
+/** Mejor y peor periodo de `meses` meses seguidos (ventanas móviles de cierre a cierre de mes, sin el mes en curso) y el
+ *  % de ventanas en positivo. Rentabilidad anualizada desde 12 meses. `desde` y `hasta`: primer y último mes (AAAA-MM). */
+export function periodos(serie: Punto[], meses: number) {
+  const fin = new Map<string, number>()
+  for (const p of serie) fin.set(p.fecha.slice(0, 7), p.valor)
+  fin.delete([...fin.keys()].at(-1)!)
+  const ks = [...fin.keys()], vs = [...fin.values()]
+  const v = ks.slice(meses).map((hasta, k) => {
+    const r = vs[k + meses] / vs[k] - 1
+    return { desde: ks[k + 1], hasta, r: meses >= 12 ? (1 + r) ** (12 / meses) - 1 : r }
+  })
+  if (!v.length) return null
+  const orden = [...v].sort((a, b) => a.r - b.r)
+  return { mejor: orden.at(-1)!, peor: orden[0], positivos: v.filter((x) => x.r > 0).length / v.length }
+}
+
+/** Meses buenos y malos: cuántas rentabilidades mensuales caen en cada tramo de 1 punto, de −`tope` a +`tope` %; los de
+ *  los extremos recogen todo lo que se pasa. */
+export function repartoMeses(rends: number[], tope = 6): { desde: number; n: number }[] {
+  const tramos = Array.from({ length: 2 * tope }, (_, i) => ({ desde: i - tope, n: 0 }))
+  for (const r of rends) tramos[Math.min(2 * tope - 1, Math.max(0, Math.floor(r * 100) + tope))].n++
+  return tramos
 }
 
 /** Montecarlo: `caminos` futuros de `meses` meses hechos con tramos de `bloque` meses seguidos de la historia, elegidos al

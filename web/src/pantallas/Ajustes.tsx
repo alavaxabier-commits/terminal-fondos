@@ -37,7 +37,7 @@ export default function Ajustes({ estado }: { estado: Estado }) {
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
 
       <section className="space-y-3">
-        <div className="mb-1 border-b-2 border-texto pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Perfiles del screener</h2></div>
+        <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Perfiles del screener</h2></div>
         <p className="max-w-[75ch] text-[13px] text-suave">
           Peso de cada bloque de la nota por grupo (cada fondo usa el de su tipo de activo; los indexados, el suyo). Solo cuenta la proporción: se reparten sobre la suma.
           «Por defecto» es el que carga el Screener en una pestaña nueva. Los filtros de cada perfil se cambian en el Screener (guardándolo con el mismo nombre).
@@ -50,7 +50,7 @@ export default function Ajustes({ estado }: { estado: Estado }) {
 
       {grupos.map(([titulo, filas]) => (
         <section key={titulo} className="max-w-3xl space-y-2">
-          <div className="mb-1 border-b-2 border-texto pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">{titulo}</h2></div>
+          <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">{titulo}</h2></div>
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[30rem] tabular">
               <tbody>
@@ -75,7 +75,7 @@ export default function Ajustes({ estado }: { estado: Estado }) {
       <EstadoDatos estado={estado} />
 
       <section className="space-y-2">
-        <div className="mb-1 border-b-2 border-texto pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Cuenta</h2></div>
+        <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Cuenta</h2></div>
         <button onClick={() => setContrasena(true)} className="boton">Poner o cambiar la contraseña</button>
       </section>
       {contrasena && <CambiarContrasena cerrar={() => setContrasena(false)} />}
@@ -137,7 +137,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
   useEffect(() => { q.cuentaFondos().then(setFondos).catch((e: Error) => setFallo(e.message)) }, [])
   return (
     <section className="max-w-3xl space-y-3">
-      <div className="mb-1 border-b-2 border-texto pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Estado de los datos</h2></div>
+      <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">Estado de los datos</h2></div>
       {(error || fallo) && <Fallo>No se ha podido leer el estado: {error || fallo}</Fallo>}
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[30rem] tabular [&_tr>*+*]:pl-4">

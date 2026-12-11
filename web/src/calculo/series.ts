@@ -59,6 +59,25 @@ export function haceAnos(hoy: string, anos: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** Fondo frente a su referencia a `anos` años, en las semanas de la referencia (con el último valor del fondo de cada una)
+ *  y en base 100 al principio; sin referencia, el fondo cada cinco valores. `desde`: dónde empieza de verdad (más tarde
+ *  si el fondo o la referencia tienen menos historia). Ficha del Screener. */
+export function distancia(serie: Punto[], ref: Punto[], anos: number): { fechas: string[]; fondo: number[]; ref: number[]; desde: string } | null {
+  if (!serie.length) return null
+  const ultima = serie.at(-1)!.fecha
+  const desde = [haceAnos(ultima, anos), serie[0].fecha, ref[0]?.fecha ?? ''].sort().at(-1)!
+  const pasos = ref.length ? ref.filter((p) => p.fecha >= desde && p.fecha <= ultima) : serie.filter((p, i) => p.fecha >= desde && i % 5 === 0)
+  const fechas: string[] = [], f: number[] = [], r: number[] = []
+  let j = 0
+  for (const p of pasos) {
+    while (j + 1 < serie.length && serie[j + 1].fecha <= p.fecha) j++
+    if (serie[j].fecha > p.fecha) continue
+    fechas.push(p.fecha); f.push(serie[j].valor); if (ref.length) r.push(p.valor)
+  }
+  if (fechas.length < 2) return null
+  return { fechas, fondo: f.map((v) => (100 * v) / f[0]), ref: r.map((v) => (100 * v) / r[0]), desde: fechas[0] }
+}
+
 /** Fecha ISO de hace `dias` días respecto a `hoy`. */
 export const haceDias = (hoy: string, dias: number) => new Date(Date.parse(hoy + 'T00:00:00Z') - dias * 864e5).toISOString().slice(0, 10)
 

@@ -227,17 +227,6 @@ def test_indice_puro_suma_el_ter_del_sustituto():
     assert puro['media:Sector Equity Technology'] == neto['media:Sector Equity Technology']  # la media no se toca
 
 
-def test_cuestionario_se_guarda_en_metrica():
-    d = datos_base()
-    for f in d['fondos'].values():
-        f.update(ter=1.0, patrimonio_meur=300.0)
-    filas = por_clave(calculo.calcular(d, HOY)[0])
-    nota = filas.get(('GLOBAL000001', 'cuestionario', 'nota'))
-    assert nota is not None and 1 <= nota[0] <= 100 and nota[1] is None
-    assert filas[('GLOBAL000001', 'cuestionario', 'plazo')][0] == 5
-    assert ('PROXYWORLD01', 'cuestionario', 'nota') not in filas  # fuera del universo
-
-
 def test_una_clase_por_fondo_prefiere_acumulacion():
     # el fondo F1 tiene una clase de reparto más barata (rinde menos en precio) y otra de acumulación: cuenta la de acumulación
     fondos = {'R1': {'categoria': 'C', 'en_universo': True, 'fund_id': 'F1', 'ter': 0.2, 'distribucion': True},

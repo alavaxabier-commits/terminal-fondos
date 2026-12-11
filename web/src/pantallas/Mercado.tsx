@@ -89,7 +89,7 @@ export default function Mercado() {
           <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} puesto={puesto} />
         </div>
         {tuyas.length > 0 && <TablaLiga titulo="Tus ligas" filas={tuyas} puesto={puesto} total={liga.length} />}
-        <p className="text-[12px] text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En amarillo, categorías con fondos de tus carteras.</p>
+        <p className="text-[12px] text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En azul claro, categorías con fondos de tus carteras.</p>
       </section>
 
     </div>
@@ -97,7 +97,7 @@ export default function Mercado() {
 }
 
 const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota?: string }) => (
-  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-texto pb-1">
+  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-regla pb-1">
     <h2 id={id} className="estrecha text-[22px] font-extrabold uppercase leading-tight">{texto}</h2>
     {nota && <span className="text-[12px] text-suave">{nota}</span>}
   </div>
@@ -112,8 +112,8 @@ const Cifra = ({ etiqueta, v, clase = '', pie }: { etiqueta: string; v: string; 
 )
 
 const Tarjeta = ({ titulo, pie, children }: { titulo: string; pie: string; children: React.ReactNode }) => (
-  <article className="flex flex-col gap-2.5 rounded-lg border border-borde bg-panel p-4">
-    <h3 className="estrecha text-[17px] font-bold uppercase tracking-wide">{titulo}</h3>
+  <article className="flex flex-col gap-2.5 border-t-2 border-regla pt-3">
+    <h3 className="rotulo">{titulo}</h3>
     <p className="text-[13px] text-suave">{pie}</p>
     {children}
   </article>

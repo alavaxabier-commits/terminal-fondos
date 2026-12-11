@@ -1,60 +1,61 @@
 @import "tailwindcss";
 
-/* Estética «La jornada»: cada categoría es una liga (dirección en .impeccable/surfaces/web-src-app-tsx.md).
-   Papel claro y tinta negra; cabecera negra; azul de liga para la selección y el acento; tintes azul y rojo de liga
-   para lo mejor y lo peor en los mapas de métricas; amarillo («once») solo para los fondos de tus carteras. Barlow para leer, Barlow Condensed pesada para puestos,
-   notas, cifras y rótulos; DM Mono solo para códigos (ISIN). Esquinas casi rectas, filetes en vez de sombras.
-   Verde y rojo apagados solo para subir/bajar (siempre con signo o símbolo); ámbar para avisos. Texto ≥ 4,5:1 en los dos temas.
-   Series (serie1…5): las validadas con dataviz (tinta, ocre, frambuesa y dos grises), sin cambios. */
+/* Estética «Cobalto»: papel de periódico de día y terminal medianoche de noche. Un único azul cobalto de marca, que es también
+   «lo tuyo» (los fondos de tus carteras) y la acción principal; regla de tinta en vez de sombras, esquinas rectas.
+   IBM Plex Sans para leer, Plex Sans Condensed para rótulos y Plex Mono para cifras y códigos (ISIN); las tablas, en sans con números tabulares.
+   Sube en verde azulado y baja en coral, aparte del azul de lo tuyo (nunca solo con color: siempre con signo o símbolo); ámbar para avisos.
+   Texto ≥ 4,5:1 sobre fondo y panel en los dos temas (lo comprueba estilos.test.ts).
+   Series (serie1…5): azul, ocre, rosa y dos grises, validadas con dataviz en los dos temas. */
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-estrecha: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
-  --radius-xs: 1px;
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
-  --color-fondo: #f3f2ec;
-  --color-panel: #fbfaf6;
-  --color-borde: #dcdad1;
-  --color-texto: #141414;
-  --color-suave: #5c5a53;
-  --color-acento: #1d4f9f;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-estrecha: "IBM Plex Sans Condensed", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --color-fondo: #eeede8;
+  --color-panel: #f3f3f0;
+  --color-borde: #d4d3cd;
+  --color-regla: #110f0c;
+  --color-texto: #110f0c;
+  --color-suave: #585550;
+  --color-acento: #244ecc;
   --color-sobre-acento: #ffffff;
-  --color-sube: #2b6a3f;
-  --color-baja: #b0352a;
-  --color-aviso: #85600f;
-  --color-gris: #8a887f;
-  --color-cabecera: #141414;
-  --color-sobre-cabecera: #f3f2ec;
-  --color-once: #f0c23a;
-  --color-sobre-once: #141414;
-  --color-tuyo: #fbefc6;
-  --color-tinte-alta: #d7e2f4;
-  --color-tinte-baja: #f5dbd5;
-  --color-serie1: #5e82c5;
-  --color-serie2: #c48225;
-  --color-serie3: #bb5c84;
-  --color-serie4: #6f6b64;
-  --color-serie5: #b0aca3;
+  --color-sube: #077367;
+  --color-baja: #c12535;
+  --color-aviso: #856505;
+  --color-gris: #8a8984;
+  --color-cabecera: #eeede8;
+  --color-sobre-cabecera: #110f0c;
+  --color-once: #244ecc;
+  --color-sobre-once: #ffffff;
+  --color-tuyo: #e7effe;
+  /* Tintes de las celdas de métricas: sube y baja al 14 % sobre el panel; encima, texto normal (las flechas dicen la zona). */
+  --color-tinte-sube: #d2e1dd;
+  --color-tinte-baja: #ecd6d6;
+  --color-serie1: #4a7ad5;
+  --color-serie2: #ac7809;
+  --color-serie3: #b96095;
+  --color-serie4: #64635f;
+  --color-serie5: #b2b1ac;
 }
-/* Cifra grande: la estrecha pesada de la liga, tabular (dataviz: nada de serifa en las cifras). */
-@utility cifra { font-family: var(--font-estrecha); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+/* Cifra grande: Plex Mono seminegrita, tabular. */
+@utility cifra { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #111214; --color-panel: #1a1b1e; --color-borde: #2d2e33; --color-texto: #ecebe6; --color-suave: #a3a199;
-    --color-acento: #86aef0; --color-sobre-acento: #111214; --color-sube: #7cc39f; --color-baja: #ee8f80; --color-aviso: #e0b85c; --color-gris: #6a6962;
-    --color-cabecera: #26282e; --color-sobre-cabecera: #ecebe6; --color-once: #e2b52e; --color-sobre-once: #141414; --color-tuyo: #41340a;
-    --color-tinte-alta: #1d2a43; --color-tinte-baja: #3b231d;
-    --color-serie1: #678ccf; --color-serie2: #b47308; --color-serie3: #ad5078; --color-serie4: #8a91a0; --color-serie5: #4d5463;
+    --color-fondo: #040814; --color-panel: #09101f; --color-borde: #1d263a; --color-regla: #4b5873; --color-texto: #e4e8ef; --color-suave: #a7abb3;
+    --color-acento: #82a8fe; --color-sobre-acento: #000000; --color-sube: #52d7c1; --color-baja: #f87d7c; --color-aviso: #f1c961; --color-gris: #5b6375;
+    --color-cabecera: #010207; --color-sobre-cabecera: #e4e8ef; --color-once: #82a8fe; --color-sobre-once: #000000; --color-tuyo: #182544; --color-tinte-sube: #132c36; --color-tinte-baja: #2a1f2c;
+    --color-serie1: #5a84d4; --color-serie2: #af7b11; --color-serie3: #c35c9b; --color-serie4: #7d8699; --color-serie5: #454d5e;
     color-scheme: dark;
   }
 
   /* Movimiento: cambios de color en los controles (también con menos movimiento: no desplazan nada); el foco, siempre visible. Lo que pinta el navegador (selección, cursor de texto,
      barras de desplazamiento, casillas y deslizadores) también con la paleta. */
-  button, [role="tab"], a { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s; }
+  button, [role="tab"], a { transition: color 80ms linear, background-color 80ms linear, border-color 80ms linear, box-shadow 80ms linear; }
   :focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
   :root { accent-color: var(--color-acento); caret-color: var(--color-acento); scrollbar-color: var(--color-gris) transparent; }
   a { text-underline-offset: 3px; }
@@ -90,9 +91,9 @@
   &:hover:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 88%, var(--color-texto)); }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
-/* Rótulo de liga: estrecha, mayúsculas y algo de aire (cabeceras de bloque y de tabla). */
-@utility rotulo { font-family: var(--font-estrecha); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-suave); }
-/* Cifra de liga: puestos y notas en la estrecha pesada, con números tabulares. */
+/* Rótulo: estrecha, mayúsculas y algo de aire (cabeceras de bloque y de tabla). */
+@utility rotulo { font-family: var(--font-estrecha); font-weight: 600; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--color-suave); }
+/* Cifra en la estrecha, con números tabulares. */
 @utility estrecha { font-family: var(--font-estrecha); font-variant-numeric: tabular-nums; }
 
 html, body, #raiz { height: 100%; }
@@ -110,7 +111,7 @@ input, select, textarea { font: inherit; }
 ::placeholder { color: var(--color-suave); opacity: 1; }
 .tabular { font-variant-numeric: tabular-nums; }
 /* Fuera de capa a propósito: manda sobre text-lg/font-bold de los h1 de cada pantalla. */
-h1 { font-family: var(--font-estrecha); font-weight: 800; font-size: 2rem; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; text-wrap: balance; }
+h1 { font-family: var(--font-sans); font-weight: 700; font-size: 2rem; line-height: 1.05; letter-spacing: -0.015em; text-transform: none; text-wrap: balance; }
 
 /* Pantallas de la cabecera en el móvil: si no caben, se desvanecen a la derecha para decir que hay más (se desplazan). */
 @media (max-width: 767px) { .pantallas { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
@@ -122,3 +123,9 @@ h1 { font-family: var(--font-estrecha); font-weight: 800; font-size: 2rem; line-
 @keyframes entra-cajon { from { transform: translateX(24px); opacity: 0.6; } }
 .cajon { animation: entra-cajon 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 @media (prefers-reduced-motion: reduce) { .cajon { animation: none; } }
+
+/* Informe de la cartera: hojas A4 sin márgenes del navegador (los pone la hoja), sin el fondo de la página. */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body, #raiz { height: auto; background: var(--color-panel); }
+}
