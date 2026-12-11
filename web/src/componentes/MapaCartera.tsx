@@ -23,8 +23,8 @@ export function frente(k: string, c: number, r: number | null | undefined): 1 | 
   const d = MENOS.has(k) ? r - c : c - r
   return Math.abs(d) < Math.abs(r) * 0.05 ? 0 : d > 0 ? 1 : -1
 }
-// Frente a la referencia, en el texto: ▲ y verde azulado si es mejor, ▼ y coral si es peor.
-const marcaRef = (f: 1 | 0 | -1 | null) => (f == null || f === 0 ? ['text-suave', ''] : f > 0 ? ['font-semibold text-sube', '▲ '] : ['font-semibold text-baja', '▼ '])
+// Frente a la referencia: celda verde azulado y ▲ si es mejor, coral y ▼ si es peor (encima, texto normal, como en la ficha).
+const marcaRef = (f: 1 | 0 | -1 | null) => (f == null || f === 0 ? ['text-suave', '', 'bg-panel'] : f > 0 ? ['font-semibold', '▲ ', 'bg-tinte-sube'] : ['font-semibold', '▼ ', 'bg-tinte-baja'])
 
 type FondoMapa = { isin: string; nombre: string; peso: number; metricas: Map<string, number> | undefined }
 
@@ -133,16 +133,16 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
     const fs = filas.flatMap((g) => g.claves.map(([k]) => (m[v]?.[k] == null ? null : frente(k, m[v][k], ref[v]?.[k])))).filter((x) => x != null)
     return { mejor: fs.filter((x) => x > 0).length, peor: fs.filter((x) => x < 0).length, hay: !!m[v] }
   })
-  const fila = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,1fr))]'
+  const fila = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
   return (
     <div className="space-y-3">
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-suave">
-        <li><span aria-hidden="true" className="font-semibold text-sube">▲ ref.</span> mejor que la referencia</li>
-        <li><span aria-hidden="true">ref.</span> parecida (menos de un 5 % de diferencia)</li>
-        <li><span aria-hidden="true" className="font-semibold text-baja">▼ ref.</span> peor</li>
+        <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-tinte-sube align-[-2px]" />▲ mejor que la referencia</li>
+        <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-panel ring-1 ring-borde align-[-2px]" />parecida (menos de un 5 % de diferencia)</li>
+        <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-tinte-baja align-[-2px]" />▼ peor</li>
         <li>· pulsa una cifra: debajo, la cartera, la referencia y sus fondos</li>
       </ul>
-      <div className="flex flex-col gap-[3px]">
+      <div className="flex max-w-[52rem] flex-col gap-[3px]">
           <div className={`${fila} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
             <span className="rotulo">Métrica</span>
             {PLAZOS.map(([v, t]) => <span key={v} className="rotulo text-center">{t}</span>)}
@@ -163,7 +163,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
                     return (
                       <button key={v} onClick={() => elegir(clave)} aria-expanded={sel === clave} aria-controls={sel === clave ? 'detalle-cartera' : undefined}
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
-                        className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2 border-b border-borde ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
+                        className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2 ${marcaRef(frente(k, c, r))[2]} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
                         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
                         {r != null && <span className={`text-[11px] whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span>ref. {fmt(r)}</span>}
                       </button>

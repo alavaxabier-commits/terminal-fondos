@@ -38,3 +38,6 @@ test('sobre-acento legible sobre el acento', () => { for (const tema of [claro, 
 test('aviso y baja se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.aviso, tema.baja)).toBeGreaterThanOrEqual(15) })
 test('estilo Cobalto: radios a 0 y regla definida', () => { expect(claro.regla).toBe('#110f0c'); expect(oscuro.regla).toBe('#4b5873'); expect(css).toMatch(/--radius-sm:\s*0/) })
 test('lo tuyo y lo que sube se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.acento, tema.sube)).toBeGreaterThanOrEqual(15) })
+test('texto legible sobre los tintes de las métricas', () => {
+  for (const tema of [claro, oscuro]) for (const f of ['tinte-sube', 'tinte-baja']) for (const t of ['texto', 'suave']) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
+})

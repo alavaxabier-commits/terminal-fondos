@@ -81,7 +81,7 @@ export default function EnCategoria({ fondo, m, dist }: Props) {
       )}
 
       <Tarjeta titulo="Cada cifra en su categoría">
-        <p className="mb-2 text-[12px] text-suave">El color es el percentil en su categoría: verde azulado, el mejor 25 %; coral, el peor 25 %.{conCategoria && ' Al pulsar una cifra se abre debajo cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
+        <p className="mb-2 text-[12px] text-suave">El sombreado es el percentil en su categoría: verde azulado, el mejor 25 % (▲); coral, el peor 25 % (▼).{conCategoria && ' Al pulsar una cifra se abre debajo cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
         <Mapa m={m} dist={dist} filas={filas} abierta={abierta} abrir={abrir} />
       </Tarjeta>
     </div>
@@ -100,9 +100,9 @@ export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: (re
 }
 
 type Filas = { grupo: string; ayuda: string; claves: string[] }[]
-const FILA = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,1fr))]'
+const FILA = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
 
-/** Métrica × plazo a todo el ancho; cada celda, con su percentil en color, despliega debajo de su fila el detalle. */
+/** Métrica × plazo, con columnas estrechas para que cifra y percentil se lean juntos; cada celda, con su percentil en color, despliega debajo de su fila el detalle. */
 function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; dist: q.Distribucion | null; filas: Filas; abierta: string | null; abrir: (v: string, k: string) => void }) {
   const totales = PLAZOS.map(([v]) => {
     const ps = filas.flatMap((g) => g.claves.filter((k) => k !== 'consistencia').map((k) => m.get(clave(v, k))?.percentil)).filter((p): p is number => p != null).map(Number)
@@ -111,18 +111,18 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
   const celda = (v: string, k: string, extra = '') => {
     const c = clave(v, k), x = m.get(c), { nombre, fmt } = info(k), t = PLAZOS.find(([w]) => w === v)?.[1] ?? 'histórica'
     if (!x) return <span key={v} className={`rayado grid min-h-10 place-items-center text-[11px] text-suave ${extra}`}>{dist?.has(c) ? 'sin historia' : '—'}</span>
-    const p = x.percentil == null ? null : Number(x.percentil)
+    const p = x.percentil == null ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : ''
     return (
       <button key={v} onClick={() => abrir(v, k)} aria-expanded={abierta === c} aria-controls={abierta === c ? 'detalle-metrica' : undefined}
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
-        className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2.5 border-b border-borde ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
+        className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2.5 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(Number(x.valor))}</span>
-        <Percentil p={p} />
+        <Percentil p={p} className={tinte ? 'text-[11px] text-texto!' : 'text-[11px]'} />
       </button>
     )
   }
   return (
-    <div className="flex flex-col gap-[3px]">
+    <div className="flex max-w-[52rem] flex-col gap-[3px]">
       {/* La cabecera de los plazos baja con la tabla, justo bajo la cabecera de la web (--alto-cabecera, de App). */}
       <div className={`${FILA} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
         <span className="rotulo">Métrica</span>
