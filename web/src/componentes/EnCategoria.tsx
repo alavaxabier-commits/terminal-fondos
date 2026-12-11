@@ -22,11 +22,11 @@ const info = (k: string) => {
 const minus = (s: string) => (/^(Sharpe|Sortino)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1)) // los nombres propios, tal cual
 
 type Cruce = { y: string; x: string }
-type Props = { fondo: q.Fondo; m: Map<string, q.Metrica>; dist: q.Distribucion | null }
+type Props = { fondo: q.Fondo; m: Map<string, q.Metrica>; dist: q.Distribucion | null; lado?: React.ReactNode }
 
 /** Pestaña Métricas de la ficha: dónde está el fondo entre los de su categoría (dispersión y su lectura) y, debajo, cada cifra
  *  en un mapa métrica × plazo; al pulsar una celda, su detalle frente a la categoría y el gráfico en ese plazo y métrica. */
-export default function EnCategoria({ fondo, m, dist }: Props) {
+export default function EnCategoria({ fondo, m, dist, lado }: Props) {
   const plazos = PLAZOS.filter(([v]) => [...m.keys()].some((k) => k.startsWith(`${v}|`)))
   const [plazo, setPlazo] = useState<string>(plazos.some(([v]) => v === '3a') ? '3a' : plazos[0]?.[0] ?? '3a')
   const [cruce, setCruce] = useState<Cruce>({ y: 'rentabilidad', x: 'volatilidad' })
@@ -80,10 +80,14 @@ export default function EnCategoria({ fondo, m, dist }: Props) {
         <Dispersion fondo={fondo} fondos={cat?.plazo === plazo ? cat.fondos : null} fallo={fallo} plazo={plazo} cruce={cruce} setCruce={setCruce} mios={mios} />
       )}
 
+      {/* En pantallas anchas, lo que va con la tabla (`lado`) a su derecha; si no, debajo. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 xl:grid-cols-[52rem_minmax(0,1fr)]">
       <Tarjeta titulo="Cada cifra en su categoría">
         <p className="mb-2 text-[12px] text-suave">El sombreado es el percentil en su categoría: verde azulado, el mejor 25 % (▲); coral, el peor 25 % (▼).{conCategoria && ' Al pulsar una cifra se abre debajo cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
         <Mapa m={m} dist={dist} filas={filas} abierta={abierta} abrir={abrir} />
       </Tarjeta>
+      {lado && <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)]">{lado}</div>}
+      </div>
     </div>
   )
 }

@@ -394,18 +394,17 @@ export default function Ficha({ isin }: { isin: string }) {
 
         {pestana === 'métricas' && (
           <>
-            <EnCategoria fondo={f} m={m} dist={datos.dist} />
-            {movilesFicha.length > 0 && (
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+            <EnCategoria fondo={f} m={m} dist={datos.dist} lado={(movilesFicha.length > 0 || datos.notas.length > 1) && <>
+              {movilesFicha.length > 0 && <>
                 <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesFicha} /></Tarjeta>
                 <Caidas lineas={movilesFicha} peor={m.get(`${plazoCaida}|max_caida`)?.valor} recupera={recup} ventana={plazoCaida} />
-              </div>
-            )}
-            {datos.notas.length > 1 && (
-              <Tarjeta titulo="Nota por semana">
-                <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: 'acento' }]} alto="h-40" />
-              </Tarjeta>
-            )}
+              </>}
+              {datos.notas.length > 1 && (
+                <Tarjeta titulo="Nota por semana">
+                  <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: 'acento' }]} alto="h-40" />
+                </Tarjeta>
+              )}
+            </>} />
 
             {m.has('3m|rentabilidad') && (
               <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-[12px] text-suave">monetario · anualizado, con la serie diaria y neto de gastos</span>}>
