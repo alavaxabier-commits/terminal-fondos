@@ -136,9 +136,12 @@ function Dispersion({ fondo, fondos, fallo, plazo, cruce, setCruce, mios }: {
   fondo: q.Fondo; fondos: q.FondoCategoria[] | null; fallo: boolean; plazo: string; cruce: Cruce; setCruce: (c: Cruce) => void; mios: Map<string, string>
 }) {
   const ix = info(cruce.x), iy = info(cruce.y)
-  const puntos = (fondos ?? []).flatMap((f) => {
+  const [soloMi, setSoloMi] = useState(false)
+  const nMi = (fondos ?? []).filter((f) => f.myinvestor && f.isin !== fondo.isin).length
+  // El fondo que se mira se ve siempre, aunque no se venda en MyInvestor.
+  const puntos = (fondos ?? []).filter((f) => !soloMi || f.myinvestor || f.isin === fondo.isin).flatMap((f) => {
     const x = f.valores.get(clave(plazo, cruce.x)), y = f.valores.get(clave(plazo, cruce.y))
-    return x == null || y == null ? [] : [{ isin: f.isin, nombre: f.nombre, x, y }]
+    return x == null || y == null ? [] : [{ isin: f.isin, nombre: f.nombre, x, y, myinvestor: f.myinvestor }]
   })
   const l = lectura(puntos, fondo.isin, cruce.x, cruce.y)
   const presets = CRUCES.map(([y, x, t]) => [`${y}|${x}`, t] as const)
@@ -149,11 +152,18 @@ function Dispersion({ fondo, fondos, fallo, plazo, cruce, setCruce, mios }: {
   const gana = (k: string) => (sentido(k) === 0 ? 'más alta la' : sentido(k) < 0 ? 'menos' : 'mejor')
   const conMios = puntos.filter((p) => p.isin !== fondo.isin && mios.has(p.isin))
   const titulo = `Dónde está · ${PLAZOS.find(([v]) => v === plazo)?.[1]}`
+  const grupo = soloMi ? 'los de MyInvestor' : 'su categoría'
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <Tarjeta titulo={titulo} extra={<Selector opciones={presets.some(([v]) => v === actual) ? presets : [...presets, [actual, `${iy.nombre} / ${ix.nombre}`]]}
         valor={actual} cambiar={(v) => { const [y, x] = v.split('|'); setCruce({ y, x }) }} etiqueta="Qué cruzar" />}>
+        {fondos && !fallo && (
+          <label className="mb-1 inline-flex cursor-pointer items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={soloMi} onChange={(e) => setSoloMi(e.target.checked)} disabled={!nMi} className="accent-acento" />
+            Solo los que se pueden comprar en MyInvestor <span className="text-suave tabular">({nMi} de {fondos.length - 1})</span>
+          </label>
+        )}
         {fallo ? <p className="text-suave">No se han podido leer los fondos de su categoría.</p>
           : !fondos ? <div className="h-80 animate-pulse bg-borde/30 sm:h-96" />
           : puntos.length < 2 ? <p className="text-suave">No hay datos suficientes de su categoría para este cruce.</p>
@@ -161,14 +171,14 @@ function Dispersion({ fondo, fondos, fallo, plazo, cruce, setCruce, mios }: {
       </Tarjeta>
       <Tarjeta titulo="Lectura">
         {l ? <>
-          <p className="text-[15px] leading-snug font-semibold">{(() => { const t = `${lado(cruce.y, l.ladoY, iy.nombre)} y ${lado(cruce.x, l.ladoX, ix.nombre)} que la mediana de su categoría.`; return t.charAt(0).toUpperCase() + t.slice(1) })()}</p>
-          <p className="mt-2 text-[13px] text-suave">{l.ganaY} de los otros {l.n} fondos tienen {gana(cruce.y)} {minus(iy.nombre)}; {l.ganaAmbos} de ellos, también {gana(cruce.x)} {minus(ix.nombre)}.</p>
+          <p className="text-[15px] leading-snug font-semibold">{(() => { const t = `${lado(cruce.y, l.ladoY, iy.nombre)} y ${lado(cruce.x, l.ladoX, ix.nombre)} que la mediana de ${grupo}.`; return t.charAt(0).toUpperCase() + t.slice(1) })()}</p>
+          <p className="mt-2 text-[13px] text-suave">{l.ganaY} de los otros {l.n} fondos{soloMi ? ' de MyInvestor' : ''} tienen {gana(cruce.y)} {minus(iy.nombre)}; {l.ganaAmbos} de ellos, también {gana(cruce.x)} {minus(ix.nombre)}.</p>
         </> : fondos && !fallo ? <p className="text-[13px] text-suave">Este fondo no tiene las dos cifras a este plazo.</p> : null}
         <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-[13px]">
           <dt aria-hidden="true" className="h-3 w-3 rounded-full bg-acento" /><dd>Este fondo</dd>
           {conMios.length > 0 && <><dt aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-acento" />
             <dd>De tus carteras o en seguimiento: {conMios.map((p) => p.nombre).join(', ')}</dd></>}
-          <dt aria-hidden="true" className="h-3 w-3 rounded-full bg-gris" /><dd>El resto de la categoría</dd>
+          <dt aria-hidden="true" className="h-3 w-3 rounded-full bg-gris" /><dd>{soloMi ? 'El resto de los de MyInvestor' : 'El resto de la categoría'}</dd>
           <dt aria-hidden="true" className="w-3 border-t border-dashed border-suave" /><dd>Medianas</dd>
         </dl>
         <p className="mt-3 text-[12px] text-suave">Al pasar por un punto, su nombre y cifras; al pulsarlo, su ficha.</p>
@@ -177,7 +187,7 @@ function Dispersion({ fondo, fondos, fallo, plazo, cruce, setCruce, mios }: {
   )
 }
 
-type P = { isin: string; nombre: string; x: number; y: number }
+type P = { isin: string; nombre: string; x: number; y: number; myinvestor: boolean }
 function Grafico({ puntos, propio, mios, kx, ky, med }: { puntos: P[]; propio: string; mios: Map<string, string>; kx: string; ky: string; med: [number, number] | null }) {
   const caja = useRef<HTMLDivElement>(null)
   const tema = useCambioTema()
@@ -200,14 +210,14 @@ function Grafico({ puntos, propio, mios, kx, ky, med }: { puntos: P[]; propio: s
     const nombreEje = (k: string, n: string) => `${n}${sentido(k) < 0 ? ' (menos es mejor)' : ''}`
     const eje = (k: string, nombre: string, hueco: number) => ({ type: 'value', name: nombreEje(k, nombre), nameLocation: 'middle', nameGap: hueco, scale: true,
       axisLabel: { formatter: (v: number) => info(k).fmt(v) }, axisLine: { lineStyle: { color: borde } }, splitLine: { lineStyle: { color: borde } } })
-    const dato = (p: P) => ({ value: [p.x, p.y], isin: p.isin, nombre: p.nombre })
+    const dato = (p: P) => ({ value: [p.x, p.y], isin: p.isin, nombre: p.nombre, myinvestor: p.myinvestor })
     const corto = (s: string) => (s.length > 30 ? s.slice(0, 29) + '…' : s)
     g.setOption({
       backgroundColor: 'transparent', animation: false,
       textStyle: { fontFamily: fuente, color: suave },
       grid: { left: 72, right: 24, top: 16, bottom: 48 },
       tooltip: { backgroundColor: panel, borderColor: borde, textStyle: { color: texto, fontFamily: fuente },
-        formatter: (e: { data: { nombre: string; value: number[]; isin: string } }) => `${html(e.data.nombre)}${mios.has(e.data.isin) ? `<br><span style="color:${suave}">${html(mios.get(e.data.isin)!)}</span>` : ''}<br>${html(iy.nombre)} ${iy.fmt(e.data.value[1])} · ${html(minus(ix.nombre))} ${ix.fmt(e.data.value[0])}` },
+        formatter: (e: { data: { nombre: string; value: number[]; isin: string; myinvestor: boolean } }) => `${html(e.data.nombre)}${e.data.myinvestor ? ` <span style="color:${suave}">· MyInvestor</span>` : ''}${mios.has(e.data.isin) ? `<br><span style="color:${suave}">${html(mios.get(e.data.isin)!)}</span>` : ''}<br>${html(iy.nombre)} ${iy.fmt(e.data.value[1])} · ${html(minus(ix.nombre))} ${ix.fmt(e.data.value[0])}` },
       xAxis: eje(kx, ix.nombre, 30),
       yAxis: eje(ky, iy.nombre, 56),
       aria: { enabled: true },

@@ -525,13 +525,15 @@ export async function distribucion(categoria: string): Promise<Distribucion> {
     .map((r) => [`${r.ventana}|${r.nombre}`, { n: r.n, cuantiles: r.cuantiles.map(Number) }]))
 }
 
-export type FondoCategoria = { isin: string; nombre: string; valores: Map<string, number> } // clave 'ventana|nombre'
+export type FondoCategoria = { isin: string; nombre: string; valores: Map<string, number>; myinvestor: boolean } // clave 'ventana|nombre'; myinvestor: alguna clase del fondo se vende allí
 /** Métricas de un plazo (y las históricas) de los fondos de una categoría, una clase por fondo (`unaClasePorFondo`). */
 export async function metricasCategoria(categoria: string, ventana: string, propio: string): Promise<FondoCategoria[]> {
   const { data, error: e } = await supabase.from('fondo').select('isin,nombre,fund_id,distribucion,ter')
     .eq('en_universo', true).eq('categoria', categoria).limit(2000)
   error(e)
-  const clases = unaClasePorFondo(((data ?? []) as Fondo[]).map((f) => ({ ...f, ter: f.ter == null ? null : Number(f.ter) })), propio)
+  const todas = ((data ?? []) as Fondo[]).map((f) => ({ ...f, ter: f.ter == null ? null : Number(f.ter) }))
+  const clases = unaClasePorFondo(todas, propio)
+  const vendidas = enMyinvestor(todas.map((f) => f.isin))
   const valores = new Map(clases.map((c) => [c.isin, new Map<string, number>()]))
   for (let desde = 0; ; desde += 1000) {
     const { data: filas, error: e2 } = await supabase.from('metrica').select('isin,ventana,nombre,valor').in('isin', [...valores.keys()])
@@ -541,7 +543,9 @@ export async function metricasCategoria(categoria: string, ventana: string, prop
       valores.get(r.isin)?.set(`${r.ventana}|${r.nombre}`, Number(r.valor))
     if ((filas ?? []).length < 1000) break
   }
-  return clases.map((c) => ({ isin: c.isin, nombre: c.nombre, valores: valores.get(c.isin)! }))
+  const mi = await vendidas
+  const conMi = new Set(todas.filter((f) => mi.has(f.isin)).map((f) => f.fund_id ?? f.isin))
+  return clases.map((c) => ({ isin: c.isin, nombre: c.nombre, valores: valores.get(c.isin)!, myinvestor: conMi.has(c.fund_id ?? c.isin) }))
 }
 
 export type CambioGestor = { isin: string; fecha: string; entran: string[]; salen: string[] }

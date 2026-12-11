@@ -20,5 +20,7 @@ describe('categoría', () => {
     const p = [{ isin: 'Y', x: 0.13, y: 0.10 }, { isin: 'a', x: 0.10, y: 0.20 }, { isin: 'b', x: 0.15, y: 0.15 }, { isin: 'c', x: 0.12, y: 0.05 }]
     expect(lectura(p, 'Y', 'volatilidad', 'rentabilidad')).toMatchObject({ n: 3, ganaY: 2, ganaAmbos: 1, ladoY: -1, ladoX: -1 })
     expect(lectura(p, 'Z', 'volatilidad', 'rentabilidad')).toBeNull()
+    // Con pocos fondos, el propio no cuenta en la mediana: dos le ganan y uno no, así que queda por debajo.
+    expect(lectura(p, 'Y', 'volatilidad', 'rentabilidad')).toMatchObject({ medY: 0.15, medX: 0.12 })
   })
 })

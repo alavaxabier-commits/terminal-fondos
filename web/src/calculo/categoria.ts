@@ -30,9 +30,10 @@ export type PuntoCat = { isin: string; x: number; y: number }
 export function lectura(puntos: PuntoCat[], propio: string, kx: string, ky: string) {
   const yo = puntos.find((p) => p.isin === propio)
   if (!yo || puntos.length < 2) return null
-  const medX = mediana(puntos.map((p) => p.x)), medY = mediana(puntos.map((p) => p.y))
-  const sx = sentido(kx) || 1, sy = sentido(ky) || 1
+  // Medianas de los demás, sin el fondo: con pocos fondos, contarlo lo deja en su propia mediana.
   const otros = puntos.filter((p) => p.isin !== propio)
+  const medX = mediana(otros.map((p) => p.x)), medY = mediana(otros.map((p) => p.y))
+  const sx = sentido(kx) || 1, sy = sentido(ky) || 1
   const ganaY = otros.filter((p) => sy * (p.y - yo.y) > 0)
   return { medX, medY, n: otros.length, ganaY: ganaY.length, ganaAmbos: ganaY.filter((p) => sx * (p.x - yo.x) > 0).length,
            ladoX: Math.sign(sx * (yo.x - medX)), ladoY: Math.sign(sy * (yo.y - medY)) }
