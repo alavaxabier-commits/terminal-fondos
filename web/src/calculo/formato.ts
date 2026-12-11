@@ -41,7 +41,5 @@ export function colorPercentil(p: number | null | undefined): string {
   if (p < 25) return 'text-baja'
   return 'text-suave'
 }
-/** Filete de 3 px a la izquierda en la zona del percentil (sube el mejor cuarto, baja el peor); en medio, nada. La celda no lleva fondo. */
-export const filetePercentil = (p: number | null | undefined) => (p == null ? '' : p >= 75 ? FILETE_SUBE : p < 25 ? FILETE_BAJA : '')
-export const FILETE_SUBE = 'shadow-[inset_3px_0_0_var(--color-sube)]'
-export const FILETE_BAJA = 'shadow-[inset_3px_0_0_var(--color-baja)]'
+/** Flecha de la zona del percentil: ▲ el mejor cuarto, ▼ el peor, nada en medio (va con colorPercentil). */
+export const flechaPercentil = (p: number) => (p >= 75 ? '▲ ' : p < 25 ? '▼ ' : '')

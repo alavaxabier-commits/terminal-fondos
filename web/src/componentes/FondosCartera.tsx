@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
-import { cifra, filetePercentil, pct } from '../calculo/formato'
+import { cifra, pct } from '../calculo/formato'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
 import type { FondoRevisado } from '../datos/revision'
 import { corto } from './EstadisticasCartera'
@@ -201,7 +201,7 @@ export function TablaLiga({ filas, metricas, percentiles, revision, puestos, sem
                   {hay ? COLUMNAS.map(([k, , fmt]) => {
                     const v = m?.get(`${plazo}|${k}`), pc = p?.get(`${plazo}|${k}`)
                     return (
-                      <td key={k} className={`border-b border-borde px-2 py-2 ${v == null ? 'rayado text-center text-[11px] text-suave' : filetePercentil(pc)}`}>
+                      <td key={k} className={`border-b border-borde px-2 py-2 ${v == null ? 'rayado text-center text-[11px] text-suave' : ''}`}>
                         {v == null ? '—' : <span className="flex items-baseline justify-between gap-1"><span className="estrecha text-[16px] font-bold">{fmt(v)}</span><Percentil p={pc} /></span>}
                       </td>
                     )

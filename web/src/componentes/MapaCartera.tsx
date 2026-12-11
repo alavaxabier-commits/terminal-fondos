@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { rendMensuales, repartoMeses, type CalculoCartera } from '../calculo/cartera'
-import { cifra, fecha, FILETE_BAJA, FILETE_SUBE, pct } from '../calculo/formato'
+import { cifra, fecha, pct } from '../calculo/formato'
 import { CRISIS } from '../calculo/metricas'
 import type { Punto } from '../calculo/series'
 import { FILAS, GRUPOS } from '../pantallas/Ficha'
@@ -23,7 +23,8 @@ export function frente(k: string, c: number, r: number | null | undefined): 1 | 
   const d = MENOS.has(k) ? r - c : c - r
   return Math.abs(d) < Math.abs(r) * 0.05 ? 0 : d > 0 ? 1 : -1
 }
-const fondoCelda = (f: 1 | 0 | -1 | null) => `border-b border-borde ${f == null ? '' : f > 0 ? FILETE_SUBE : f < 0 ? FILETE_BAJA : ''}`
+// Frente a la referencia, en el texto: ▲ y verde azulado si es mejor, ▼ y coral si es peor.
+const marcaRef = (f: 1 | 0 | -1 | null) => (f == null || f === 0 ? ['text-suave', ''] : f > 0 ? ['font-semibold text-sube', '▲ '] : ['font-semibold text-baja', '▼ '])
 
 type FondoMapa = { isin: string; nombre: string; peso: number; metricas: Map<string, number> | undefined }
 
@@ -136,9 +137,9 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
   return (
     <div className="space-y-3">
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-suave">
-        <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-[3px] bg-sube align-[-2px]" />mejor que la referencia</li>
-        <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-[3px] bg-borde align-[-2px]" />parecida (menos de un 5 % de diferencia)</li>
-        <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-[3px] bg-baja align-[-2px]" />peor</li>
+        <li><span aria-hidden="true" className="font-semibold text-sube">▲ ref.</span> mejor que la referencia</li>
+        <li><span aria-hidden="true">ref.</span> parecida (menos de un 5 % de diferencia)</li>
+        <li><span aria-hidden="true" className="font-semibold text-baja">▼ ref.</span> peor</li>
         <li>· pulsa una cifra: debajo, la cartera, la referencia y sus fondos</li>
       </ul>
       <div className="flex flex-col gap-[3px]">
@@ -162,9 +163,9 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
                     return (
                       <button key={v} onClick={() => elegir(clave)} aria-expanded={sel === clave} aria-controls={sel === clave ? 'detalle-cartera' : undefined}
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
-                        className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2 ${fondoCelda(frente(k, c, r))} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
+                        className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2 border-b border-borde ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
                         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
-                        {r != null && <span className="text-[11px] whitespace-nowrap text-suave">ref. {fmt(r)}</span>}
+                        {r != null && <span className={`text-[11px] whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span>ref. {fmt(r)}</span>}
                       </button>
                     )
                   })}

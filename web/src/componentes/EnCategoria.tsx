@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { cifra, colorPercentil, filetePercentil, html } from '../calculo/formato'
+import { cifra, colorPercentil, html } from '../calculo/formato'
+import Percentil from './Percentil'
 import { lectura, MENOS, NEUTRAS, sentido } from '../calculo/categoria'
 import * as q from '../datos/consultas'
 import { FILAS, GRUPOS } from '../pantallas/Ficha'
@@ -114,9 +115,9 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
     return (
       <button key={v} onClick={() => abrir(v, k)} aria-expanded={abierta === c} aria-controls={abierta === c ? 'detalle-metrica' : undefined}
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
-        className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2.5 border-b border-borde ${filetePercentil(p)} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
+        className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-between sm:px-2.5 border-b border-borde ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
         <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(Number(x.valor))}</span>
-        {p != null && <span className={`text-[11px] tabular ${colorPercentil(p)}`}>p{Math.round(p)}</span>}
+        <Percentil p={p} />
       </button>
     )
   }

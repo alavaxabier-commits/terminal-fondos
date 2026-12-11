@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { cifra, colorPercentil, fecha, filetePercentil, hoy, millones, pct } from '../calculo/formato'
+import { cifra, colorPercentil, fecha, hoy, millones, pct } from '../calculo/formato'
 import Percentil from '../componentes/Percentil'
 import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
 import { AnoAno } from '../componentes/EstadisticasCartera'
@@ -104,10 +104,10 @@ export const FILAS: [string, string, (v: number) => string][] = [
 
 /** Cuartil en la categoría a partir del percentil (100 = mejor): 1 es el mejor cuarto. */
 export const cuartil = (p: number) => (p >= 75 ? 1 : p >= 50 ? 2 : p >= 25 ? 3 : 4)
-// Mismo lenguaje que el mapa de métricas: filete verde azulado el mejor cuarto, coral el peor, nada en medio. El número va siempre escrito.
+// Mismo lenguaje que el mapa de métricas: texto verde azulado el mejor cuarto, coral el peor, neutro en medio. El número va siempre escrito.
 function Cuartil({ p }: { p: number | null | undefined }) {
   if (p == null) return <span className="text-suave">—</span>
-  return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-[11px] font-medium ${filetePercentil(p)} ${colorPercentil(p)}`}>
+  return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-[11px] font-medium ${colorPercentil(p)}`}>
     {cuartil(p)}<span className="sr-only">.º cuartil, percentil {Math.round(p)}</span></span>
 }
 export const Pastilla = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
