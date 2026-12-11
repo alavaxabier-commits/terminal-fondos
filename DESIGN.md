@@ -17,8 +17,6 @@ colors:
   cabecera: "#eeede8"
   sobre-cabecera: "#110f0c"
   tuyo: "#e7effe"
-  tinte-alta: "#caf0e8"
-  tinte-baja: "#ffddd7"
   serie1: "#4a7ad5"
   serie2: "#ac7809"
   serie3: "#b96095"
@@ -104,7 +102,7 @@ Fonts: IBM Plex Sans (display, body); IBM Plex Sans Condensed (headline, title, 
 Spacing: pantalla 16px, bloque 20px
 Radius: 0 en todo
 North Star: "Cobalto" (papel de día, terminal de noche)
-Medianoche (tema oscuro, `data-tema="oscuro"`): fondo #040814, panel #09101f, borde #1d263a, regla #4b5873, texto #e4e8ef, suave #a7abb3, acento #82a8fe, sube #52d7c1, baja #f87d7c, aviso #f1c961, cabecera #010207, tuyo #182544, tinte-alta #07362f, tinte-baja #47211b. Las series cambian de tono (`estilos.css`).
+Medianoche (tema oscuro, `data-tema="oscuro"`): fondo #040814, panel #09101f, borde #1d263a, regla #4b5873, texto #e4e8ef, suave #a7abb3, acento #82a8fe, sube #52d7c1, baja #f87d7c, aviso #f1c961, cabecera #010207, tuyo #182544. Las series cambian de tono (`estilos.css`).
 Don't:
 - Don't poner rótulos o antetítulos encima de un título.
 - Don't usar sombras, degradados, esquinas redondeadas ni tarjetas con caja. La tarjeta es una regla superior de 2 px (`--color-regla`); la cabecera es clara, con una regla de 2 px debajo. Excepciones funcionales: el anillo del color del panel que recorta los puntos de las tiras y el desvanecido de los bordes de las pantallas de la cabecera en el móvil.
@@ -112,7 +110,7 @@ Don't:
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales, en sans con números tabulares.
 Do:
 - Do usar el acento (azul cobalto) solo para lo tuyo (cuadrado azul, tinte `tuyo`) y para la acción principal; nunca para decir que algo va bien: eso es «sube».
-- Do enseñar el percentil con un solo lenguaje: tinte y texto de «sube» (verde azulado) en el mejor cuarto (≥ 75), de «baja» (coral) en el peor (< 25), neutros en medio (`colorPercentil` y `fondoPercentil` en `calculo/formato.ts`).
+- Do enseñar el percentil con un solo lenguaje: filete de 3 px a la izquierda y texto de «sube» (verde azulado) en el mejor cuarto (≥ 75), de «baja» (coral) en el peor (< 25), nada en medio; las celdas, sin fondo, separadas por una línea `borde` (`colorPercentil` y `filetePercentil` en `calculo/formato.ts`).
 - Do poner a la vista, en una leyenda, lo que dice cada marca de una tabla; el `title` solo repite.
 - Do sacar puesto y movimiento de la nota guardada (`nota_semanal`), y decirlo en la leyenda.
 - Do tachar con su fecha un dato que no es de esta semana.

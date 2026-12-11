@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
-import { cifra, pct } from '../calculo/formato'
+import { cifra, filetePercentil, pct } from '../calculo/formato'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
 import type { FondoRevisado } from '../datos/revision'
 import { corto } from './EstadisticasCartera'
@@ -155,7 +155,6 @@ function Barra({ v, clase, negrita }: { v: number | null | undefined; clase: str
 const PLAZOS = [['1a', '1 año'], ['3a', '3 años'], ['5a', '5 años'], ['10a', '10 años']] as const
 const COLUMNAS = [['rentabilidad', 'Rentab.', (v: number) => pct(v)], ['volatilidad', 'Volatilidad', (v: number) => pct(v, 1, false)],
   ['max_caida', 'Caída máx.', (v: number) => pct(v)], ['sharpe', 'Sharpe', (v: number) => cifra(v)]] as const
-const fondoP = (p: number | undefined) => (p == null ? 'bg-panel ring-1 ring-inset ring-borde' : p >= 75 ? 'bg-tinte-alta' : p < 25 ? 'bg-tinte-baja' : 'bg-borde/45')
 
 /** Cada fondo por sí solo, frente a los de su categoría: métricas al plazo elegido con su percentil, nota, puesto y señales. */
 export function TablaLiga({ filas, metricas, percentiles, revision, puestos, semana }: {
@@ -202,7 +201,7 @@ export function TablaLiga({ filas, metricas, percentiles, revision, puestos, sem
                   {hay ? COLUMNAS.map(([k, , fmt]) => {
                     const v = m?.get(`${plazo}|${k}`), pc = p?.get(`${plazo}|${k}`)
                     return (
-                      <td key={k} className={`rounded-xs px-2 py-2 ${v == null ? 'rayado text-center text-[11px] text-suave' : fondoP(pc)}`}>
+                      <td key={k} className={`border-b border-borde px-2 py-2 ${v == null ? 'rayado text-center text-[11px] text-suave' : filetePercentil(pc)}`}>
                         {v == null ? '—' : <span className="flex items-baseline justify-between gap-1"><span className="estrecha text-[16px] font-bold">{fmt(v)}</span><Percentil p={pc} /></span>}
                       </td>
                     )

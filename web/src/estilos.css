@@ -31,8 +31,6 @@
   --color-once: #244ecc;
   --color-sobre-once: #ffffff;
   --color-tuyo: #e7effe;
-  --color-tinte-alta: #caf0e8;
-  --color-tinte-baja: #ffddd7;
   --color-serie1: #4a7ad5;
   --color-serie2: #ac7809;
   --color-serie3: #b96095;
@@ -48,7 +46,6 @@
     --color-fondo: #040814; --color-panel: #09101f; --color-borde: #1d263a; --color-regla: #4b5873; --color-texto: #e4e8ef; --color-suave: #a7abb3;
     --color-acento: #82a8fe; --color-sobre-acento: #000000; --color-sube: #52d7c1; --color-baja: #f87d7c; --color-aviso: #f1c961; --color-gris: #5b6375;
     --color-cabecera: #010207; --color-sobre-cabecera: #e4e8ef; --color-once: #82a8fe; --color-sobre-once: #000000; --color-tuyo: #182544;
-    --color-tinte-alta: #07362f; --color-tinte-baja: #47211b;
     --color-serie1: #5a84d4; --color-serie2: #af7b11; --color-serie3: #c35c9b; --color-serie4: #7d8699; --color-serie5: #454d5e;
     color-scheme: dark;
   }
