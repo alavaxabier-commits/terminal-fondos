@@ -176,7 +176,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
           ))}
           <div className={`${fila} mt-2 border-t border-borde pt-1.5 text-[12px] text-suave`}>
             <span>Mejor · peor que la ref.</span>
-            {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-acento">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
+            {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-sube">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
           </div>
       </div>
     </div>
@@ -207,7 +207,7 @@ function Detalle({ clave, calc, fondos, cerrar }: { clave: string; calc: Calculo
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
         <span className="cifra text-[40px] leading-none font-extrabold">{fmt(c)}</span>
-        <span className={`font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-acento' : f < 0 ? 'text-baja' : 'text-suave'}`}>
+        <span className={`font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-sube' : f < 0 ? 'text-baja' : 'text-suave'}`}>
           {r == null ? 'sin referencia' : `${f == null ? 'frente a' : f > 0 ? 'mejor que' : f < 0 ? 'peor que' : 'parecida a'} la referencia (${fmt(r)})`}
         </span>
       </div>
@@ -305,7 +305,7 @@ function Meses({ sim }: { sim: Punto[] }) {
       <div className="mt-1 grid grid-cols-12 gap-1 border-t border-regla pt-1 text-center text-[11px] text-suave tabular">
         {tramos.map((t, i) => <span key={t.desde}>{i === 0 ? `< ${t.desde + 1}` : i === tramos.length - 1 ? `> ${t.desde}` : t.desde > 0 ? `+${t.desde}` : t.desde}</span>)}
       </div>
-      <p className="mt-1 text-[11px] text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); naranja, meses en negativo.</p>
+      <p className="mt-1 text-[11px] text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); coral, meses en negativo.</p>
     </Tarjeta>
   )
 }

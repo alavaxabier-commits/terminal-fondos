@@ -149,7 +149,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const compara = (x: number | null | undefined, y: number | null | undefined, signo: 1 | -1) =>
     x == null || y == null || Math.abs(x - y) < 1e-9 ? null : (y - x) * signo > 0
 
-  // Veredicto a 3 años: propuesta − actual, en azul si mejora y en naranja si empeora.
+  // Veredicto a 3 años: propuesta − actual, en verde azulado si mejora y en coral si empeora.
   const color = (mejor: boolean | null) => (mejor == null ? 'text-suave' : mejor ? 'text-sube' : 'text-baja')
   const m3 = (x: typeof a, k: string) => x?.calc?.metricas['3a']?.[k]
   const veredicto = a && b ? [
@@ -256,7 +256,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
               </table>
             </Tarjeta>
           </section>
-          <p className="text-suave">En azul, lo que mejora la propuesta; en naranja, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
+          <p className="text-suave">En verde azulado, lo que mejora la propuesta; en coral, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
         </>
       )}
     </div>

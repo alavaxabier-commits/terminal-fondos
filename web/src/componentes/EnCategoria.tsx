@@ -80,7 +80,7 @@ export default function EnCategoria({ fondo, m, dist }: Props) {
       )}
 
       <Tarjeta titulo="Cada cifra en su categoría">
-        <p className="mb-2 text-[12px] text-suave">El color es el percentil en su categoría: azul, el mejor 25 %; naranja, el peor 25 %.{conCategoria && ' Al pulsar una cifra se abre debajo cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
+        <p className="mb-2 text-[12px] text-suave">El color es el percentil en su categoría: verde azulado, el mejor 25 %; coral, el peor 25 %.{conCategoria && ' Al pulsar una cifra se abre debajo cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
         <Mapa m={m} dist={dist} filas={filas} abierta={abierta} abrir={abrir} />
       </Tarjeta>
     </div>
@@ -149,7 +149,7 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
       ))}
       <div className={`${FILA} mt-2 border-t border-borde pt-1.5 text-[12px] text-suave`}>
         <span>Mejor 25 % · peor 25 %</span>
-        {totales.map((t, i) => <span key={i} className="text-center tabular"><span className="text-acento">{t.alta}</span> · <span className="text-baja">{t.baja}</span></span>)}
+        {totales.map((t, i) => <span key={i} className="text-center tabular"><span className="text-sube">{t.alta}</span> · <span className="text-baja">{t.baja}</span></span>)}
       </div>
     </div>
   )

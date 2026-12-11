@@ -36,10 +36,11 @@ test('contraste del texto ≥ 4,5:1 en los dos temas', () => {
 })
 test('sobre-acento legible sobre el acento', () => { for (const tema of [claro, oscuro]) expect(contraste(tema['sobre-acento'], tema.acento)).toBeGreaterThanOrEqual(4.5) })
 test('aviso y baja se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.aviso, tema.baja)).toBeGreaterThanOrEqual(15) })
-test('estilo Nítido: radios a 0 y regla definida', () => { expect(claro.regla).toBe('#000000'); expect(oscuro.regla).toBe('#5b6370'); expect(css).toMatch(/--radius-sm:\s*0/) })
+test('estilo Cobalto: radios a 0 y regla definida', () => { expect(claro.regla).toBe('#110f0c'); expect(oscuro.regla).toBe('#4b5873'); expect(css).toMatch(/--radius-sm:\s*0/) })
 test('los tintes de percentil mantienen el texto legible', () => {
   for (const tema of [claro, oscuro]) {
     expect(contraste(tema.baja, tema['tinte-baja'])).toBeGreaterThanOrEqual(4.5)
     for (const t of ['acento', 'sube']) expect(contraste(tema[t], tema['tinte-alta'])).toBeGreaterThanOrEqual(4.5)
   }
 })
+test('lo tuyo y lo que sube se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.acento, tema.sube)).toBeGreaterThanOrEqual(15) })

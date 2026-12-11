@@ -224,7 +224,7 @@ export default function Seguimiento() {
           )}
         </div>
       )}
-      <p className="max-w-[75ch] text-[12px] text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): azul el mejor cuarto, naranja el peor. Tu nota se guarda al salir del campo.</p>
+      <p className="max-w-[75ch] text-[12px] text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, coral el peor. Tu nota se guarda al salir del campo.</p>
     </div>
   )
 }

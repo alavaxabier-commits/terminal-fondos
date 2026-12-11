@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* Estética «Nítido» (con los colores de «Noche» en el tema oscuro): blanco y negro con un único azul de acento, que es también
-   «lo tuyo» (los fondos de tus carteras); regla negra (gris azulado en oscuro) en vez de sombras, esquinas rectas.
+/* Estética «Cobalto»: papel de periódico de día y terminal medianoche de noche. Un único azul cobalto de marca, que es también
+   «lo tuyo» (los fondos de tus carteras) y la acción principal; regla de tinta en vez de sombras, esquinas rectas.
    IBM Plex Sans para leer, Plex Sans Condensed para rótulos y Plex Mono para cifras y códigos (ISIN); las tablas, en sans con números tabulares.
-   Sube en azul y baja en naranja quemado (nunca verde/rojo; siempre con signo o símbolo); ámbar para avisos.
+   Sube en verde azulado y baja en coral, aparte del azul de lo tuyo (nunca solo con color: siempre con signo o símbolo); ámbar para avisos.
    Texto ≥ 4,5:1 sobre fondo y panel en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): las validadas con dataviz, sin cambios. */
+   Series (serie1…5): azul, ocre, rosa y dos grises, validadas con dataviz en los dos temas. */
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-estrecha: "IBM Plex Sans Condensed", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
@@ -14,30 +14,30 @@
   --radius-sm: 0;
   --radius-md: 0;
   --radius-lg: 0;
-  --color-fondo: #ffffff;
-  --color-panel: #ffffff;
-  --color-borde: #e3e3e3;
-  --color-regla: #000000;
-  --color-texto: #000000;
-  --color-suave: #4d4d4d;
-  --color-acento: #0f3fd8;
+  --color-fondo: #eeede8;
+  --color-panel: #f3f3f0;
+  --color-borde: #d4d3cd;
+  --color-regla: #110f0c;
+  --color-texto: #110f0c;
+  --color-suave: #585550;
+  --color-acento: #244ecc;
   --color-sobre-acento: #ffffff;
-  --color-sube: #0f3fd8;
-  --color-baja: #c2410c;
-  --color-aviso: #7a6a00;
-  --color-gris: #8c8c8c;
-  --color-cabecera: #ffffff;
-  --color-sobre-cabecera: #000000;
-  --color-once: #0f3fd8;
+  --color-sube: #077367;
+  --color-baja: #c12535;
+  --color-aviso: #856505;
+  --color-gris: #8a8984;
+  --color-cabecera: #eeede8;
+  --color-sobre-cabecera: #110f0c;
+  --color-once: #244ecc;
   --color-sobre-once: #ffffff;
-  --color-tuyo: #eef2fd;
-  --color-tinte-alta: #e3e9fb;
-  --color-tinte-baja: #fdece3;
-  --color-serie1: #5e82c5;
-  --color-serie2: #c48225;
-  --color-serie3: #bb5c84;
-  --color-serie4: #6f6b64;
-  --color-serie5: #b0aca3;
+  --color-tuyo: #e7effe;
+  --color-tinte-alta: #caf0e8;
+  --color-tinte-baja: #ffddd7;
+  --color-serie1: #4a7ad5;
+  --color-serie2: #ac7809;
+  --color-serie3: #b96095;
+  --color-serie4: #64635f;
+  --color-serie5: #b2b1ac;
 }
 /* Cifra grande: Plex Mono seminegrita, tabular. */
 @utility cifra { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
@@ -45,11 +45,11 @@
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #111418; --color-panel: #191d23; --color-borde: #2a3039; --color-regla: #5b6370; --color-texto: #e7e9ec; --color-suave: #a3aab5;
-    --color-acento: #8ab4ff; --color-sobre-acento: #0b1220; --color-sube: #6fa0f5; --color-baja: #e08a52; --color-aviso: #e6d070; --color-gris: #6b7280;
-    --color-cabecera: #111418; --color-sobre-cabecera: #e7e9ec; --color-once: #8ab4ff; --color-sobre-once: #0b1220; --color-tuyo: #1f2633;
-    --color-tinte-alta: #22324f; --color-tinte-baja: #43301f;
-    --color-serie1: #678ccf; --color-serie2: #b47308; --color-serie3: #ad5078; --color-serie4: #8a91a0; --color-serie5: #4d5463;
+    --color-fondo: #040814; --color-panel: #09101f; --color-borde: #1d263a; --color-regla: #4b5873; --color-texto: #e4e8ef; --color-suave: #a7abb3;
+    --color-acento: #82a8fe; --color-sobre-acento: #000000; --color-sube: #52d7c1; --color-baja: #f87d7c; --color-aviso: #f1c961; --color-gris: #5b6375;
+    --color-cabecera: #010207; --color-sobre-cabecera: #e4e8ef; --color-once: #82a8fe; --color-sobre-once: #000000; --color-tuyo: #182544;
+    --color-tinte-alta: #07362f; --color-tinte-baja: #47211b;
+    --color-serie1: #5a84d4; --color-serie2: #af7b11; --color-serie3: #c35c9b; --color-serie4: #7d8699; --color-serie5: #454d5e;
     color-scheme: dark;
   }
 
