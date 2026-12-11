@@ -21,7 +21,7 @@ import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import ListaNovedades from '../componentes/ListaNovedades'
-import MapaMetricas from '../componentes/MapaMetricas'
+import EnCategoria from '../componentes/EnCategoria'
 import { novedades, umbralesNovedades } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
 
@@ -394,6 +394,7 @@ export default function Ficha({ isin }: { isin: string }) {
 
         {pestana === 'métricas' && (
           <>
+            <EnCategoria fondo={f} m={m} dist={datos.dist} />
             {movilesFicha.length > 0 && (
               <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
                 <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesFicha} /></Tarjeta>
@@ -402,15 +403,8 @@ export default function Ficha({ isin }: { isin: string }) {
             )}
             {datos.notas.length > 1 && (
               <Tarjeta titulo="Nota por semana">
-                <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: 'acento' }]} alto="h-56" />
+                <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: 'acento' }]} alto="h-40" />
               </Tarjeta>
-            )}
-            {m.has('hist|consistencia') && (
-              <section className="flex flex-col gap-1 border border-borde bg-panel px-4 py-3 sm:max-w-xs">
-                <span className="text-[12px] text-suave" title="Periodos de 3 años (uno por semana) en que bate a su referencia.">Consistencia</span>
-                <span className="cifra text-3xl tabular">{cifra(m.get('hist|consistencia')!.valor, 0)} %</span>
-                <Percentil p={m.get('hist|consistencia')!.percentil} barra />
-              </section>
             )}
 
             {m.has('3m|rentabilidad') && (
@@ -445,7 +439,6 @@ export default function Ficha({ isin }: { isin: string }) {
                 <p className="mt-2 text-[11px] text-suave">Un mes solo es ruidoso: mira los tres plazos juntos. En clases de distribución el cupón no entra y la cifra sale baja.</p>
               </Tarjeta>
             )}
-            <MapaMetricas m={m} dist={datos.dist} />
           </>
         )}
 

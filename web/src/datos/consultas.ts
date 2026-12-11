@@ -1,6 +1,7 @@
 import type { RefSerie } from '../calculo/cartera'
 import { exposicionFondo, type Composicion, type ExpoFondo } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
+import { unaClasePorFondo } from '../calculo/categoria'
 import { enCache } from './cache'
 import { supabase } from './supabase'
 
@@ -522,6 +523,25 @@ export async function distribucion(categoria: string): Promise<Distribucion> {
   error(e)
   return new Map(((data ?? []) as { ventana: string; nombre: string; n: number; cuantiles: (string | number)[] }[])
     .map((r) => [`${r.ventana}|${r.nombre}`, { n: r.n, cuantiles: r.cuantiles.map(Number) }]))
+}
+
+export type FondoCategoria = { isin: string; nombre: string; valores: Map<string, number> } // clave 'ventana|nombre'
+/** Métricas de un plazo (y las históricas) de los fondos de una categoría, una clase por fondo (`unaClasePorFondo`). */
+export async function metricasCategoria(categoria: string, ventana: string, propio: string): Promise<FondoCategoria[]> {
+  const { data, error: e } = await supabase.from('fondo').select('isin,nombre,fund_id,distribucion,ter')
+    .eq('en_universo', true).eq('categoria', categoria).limit(2000)
+  error(e)
+  const clases = unaClasePorFondo(((data ?? []) as Fondo[]).map((f) => ({ ...f, ter: f.ter == null ? null : Number(f.ter) })), propio)
+  const valores = new Map(clases.map((c) => [c.isin, new Map<string, number>()]))
+  for (let desde = 0; ; desde += 1000) {
+    const { data: filas, error: e2 } = await supabase.from('metrica').select('isin,ventana,nombre,valor').in('isin', [...valores.keys()])
+      .in('ventana', [ventana, 'hist']).order('isin').order('ventana').order('nombre').range(desde, desde + 999)
+    error(e2)
+    for (const r of (filas ?? []) as { isin: string; ventana: string; nombre: string; valor: number }[])
+      valores.get(r.isin)?.set(`${r.ventana}|${r.nombre}`, Number(r.valor))
+    if ((filas ?? []).length < 1000) break
+  }
+  return clases.map((c) => ({ isin: c.isin, nombre: c.nombre, valores: valores.get(c.isin)! }))
 }
 
 export type CambioGestor = { isin: string; fecha: string; entran: string[]; salen: string[] }
