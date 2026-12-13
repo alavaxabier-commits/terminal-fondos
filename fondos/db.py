@@ -196,11 +196,12 @@ class Repo:
 
     def guardar_myinvestor(self, filas: list[dict]):
         """Sustituye el catálogo de MyInvestor entero, en una transacción."""
+        from psycopg.types.json import Jsonb
         with self.cx.transaction(), self.cx.cursor() as c:
             c.execute('delete from fondos.myinvestor')
-            c.executemany('insert into fondos.myinvestor (isin, nombre, gestora, ter, minimo, sin_retrocesion, abierto) '
-                          'values (%(isin)s, %(nombre)s, %(gestora)s, %(ter)s, %(minimo)s, %(sin_retrocesion)s, %(abierto)s)',
-                          filas)
+            c.executemany('insert into fondos.myinvestor (isin, nombre, gestora, ter, minimo, sin_retrocesion, abierto, documentos) '
+                          'values (%(isin)s, %(nombre)s, %(gestora)s, %(ter)s, %(minimo)s, %(sin_retrocesion)s, %(abierto)s, %(documentos)s)',
+                          [{**f, 'documentos': f.get('documentos') and Jsonb(f['documentos'])} for f in filas])
 
     def myinvestor_sin_ficha(self, tope: int) -> list[str]:
         """ISIN del catálogo de MyInvestor (abiertos) que aún no tienen ficha."""
