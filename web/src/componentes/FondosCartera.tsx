@@ -141,8 +141,8 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                         </span>
                       )}</>}
                   </td>
-                  <td className="pl-3"><Barra v={x?.riesgo} clase="bg-acento" negrita /></td>
-                  <td className="pl-3"><Barra v={parteCoste} clase="bg-serie2" /></td>
+                  <td className="pl-3 pr-5"><Barra v={x?.riesgo} clase="bg-acento" negrita /></td>
+                  <td className="pl-3 pr-5"><Barra v={parteCoste} clase="bg-serie2" /></td>
                   <td className={`pl-3 text-right ${sep} ${r1 == null ? '' : signo(r1)}`}>{r1 == null ? nada : pct(r1)}</td>
                   <td className={`pl-3 text-right ${r3 == null ? '' : signo(r3)}`}>{r3 == null ? nada : pct(r3)}</td>
                   <td className="pl-3 text-right">{sh == null ? nada : cifra(sh)}</td>

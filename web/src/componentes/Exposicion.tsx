@@ -183,7 +183,8 @@ function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fi
     <div role="img" aria-label={`Regiones: ${con.map((g) => `${g.nombre} ${p1(g.pct)} (${g.filas.map(([n, v]) => `${n} ${p1(v)}`).join(', ')})`).join('; ')}`}>
       <div className="flex gap-0.5" aria-hidden="true">
         {con.map((g) => (
-          <div key={g.nombre} className="min-w-0" style={{ flex: `${g.pct} 1 0` }}>
+          // en columna y abajo: los tramos sin rótulo (menos del 8 %) se quedan a la altura de los demás
+          <div key={g.nombre} className="flex min-w-0 flex-col justify-end" style={{ flex: `${g.pct} 1 0` }}>
             {g.pct >= 8 && <>
               <span className="block truncate text-sm text-suave">{g.nombre}</span>
               <span className="cifra tabular block text-xl leading-tight">{p1(g.pct)}</span>
