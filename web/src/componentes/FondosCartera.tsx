@@ -1,7 +1,7 @@
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
 import { cifra, fecha, pct } from '../calculo/formato'
 import { fueraDeBanda, type Bandas } from '../calculo/metricas'
-import { corto } from './EstadisticasCartera'
+import { corto, Numero } from './EstadisticasCartera'
 import Tarjeta from './Tarjeta'
 
 /** Lo que dice la cartera en conjunto, a 3 años: volatilidad, lo que quita diversificar, quién pone más riesgo,
@@ -73,7 +73,7 @@ const signo = (v: number) => (v >= 0 ? 'text-sube' : 'text-baja')
 
 /** Los fondos de la cartera, uno por fila: lo que pone cada uno en la cartera (peso, peso de hoy, riesgo y coste) y, tras la raya,
  *  cómo le ha ido (rentabilidad a 1 y 3 años, Sharpe y caída a 3 años, de `metrica`). Al editar, los pesos se cambian aquí.
- *  El número de cada fondo es el de la correlación (Juntos). */
+ *  El número de cada fondo, en su círculo, es el de la matriz de correlación (Juntos). */
 export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
   filas: Fila[]; calc: CalculoCartera | null; coste: number | null
   metricas: (isin: string) => Map<string, number> | undefined
@@ -115,7 +115,7 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                 <tr key={f.isin} className="border-t border-borde/60">
                   <td className="py-2 pr-3 text-left">
                     <span className="flex items-baseline gap-2">
-                      <span className="w-4 shrink-0 text-right text-xs text-suave">{i < 0 ? '' : i + 1}</span>
+                      {i < 0 ? <span className="w-5 shrink-0" /> : <Numero n={i + 1} />}
                       <span className="min-w-0">
                         <a href={`#/fondo/${f.isin}`} className="font-semibold hover:text-acento">{f.nombre}</a>
                         <span className="block text-xs text-suave">{f.categoria ?? 'sin categoría'}</span>

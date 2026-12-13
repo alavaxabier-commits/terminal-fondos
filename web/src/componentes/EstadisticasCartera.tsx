@@ -83,36 +83,53 @@ export function Juntos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoE[
   )
 }
 
-/** Correlaciones de cada par, una vez cada una (el triángulo de abajo), coloreadas: más intenso, más se parecen. */
+/** Número de un fondo en un círculo oscuro (el de la matriz de correlación y el de la tabla de fondos), como en el X-Ray. */
+export function Numero({ n }: { n: number }) {
+  return <span className="inline-grid size-5 shrink-0 place-items-center rounded-full bg-texto text-xs font-semibold leading-none text-fondo">{n}</span>
+}
+
+/** Cinco tramos, como el X-Ray de Morningstar: de 1 a 0,6 el más intenso; de −0,6 a −1 casi blanco. */
+const TRAMOS = [[0.6, 55, '1,00 a 0,60'], [0.2, 36, '0,60 a 0,20'], [-0.2, 20, '0,20 a −0,20'], [-0.6, 9, '−0,20 a −0,60'], [-Infinity, 3, '−0,60 a −1,00']] as const
+const tinte = (p: number) => `color-mix(in srgb, var(--color-acento) ${p}%, var(--color-panel))`
+export const tramo = (v: number) => TRAMOS.findIndex(([desde]) => v >= desde)
+
+/** Matriz de correlación al modo del X-Ray: rejilla completa, triángulo de abajo con la diagonal (1,00), cada celda con el
+ *  color de su tramo y la leyenda de los cinco tramos debajo. */
 export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matriz: (number | null)[][] }) {
+  const celda = 'h-9 w-16 border border-borde text-center'
   return (
     <div className="overflow-x-auto">
-      <table className="tabular whitespace-nowrap [&_tr>*+*]:pl-1 text-center">
-        <thead className="text-suave">
+      <table className="tabular border-collapse whitespace-nowrap text-sm">
+        <thead>
           <tr>
-            <th />
-            {nombres.slice(0, -1).map((f, j) => <th key={j} className="w-14 font-normal" title={f}>{j + 1}</th>)}
+            <th className="border border-borde" />
+            {nombres.map((f, j) => <th key={j} className={`${celda} font-normal`} title={f}><Numero n={j + 1} /></th>)}
           </tr>
         </thead>
         <tbody>
-          {nombres.slice(1).map((f, k) => {
-            const i = k + 1
-            return (
-              <tr key={i}>
-                <th className="pr-3 text-left font-normal">
-                  <span className="text-suave">{i + 1}</span> {corto(f)}
-                </th>
-                {matriz[i].slice(0, -1).map((v, j) => (
-                  <td key={j} className="rounded-sm py-2" title={j < i ? `${f} · ${nombres[j]}` : undefined}
-                    style={j < i && v != null ? { background: `color-mix(in srgb, var(--color-acento) ${Math.max(0, v) * 60}%, transparent)`, color: v >= 0.6 ? 'var(--color-fondo)' : undefined } : undefined}>
-                    {j < i ? cifra(v) : ''}
+          {nombres.map((f, i) => (
+            <tr key={i}>
+              <th scope="row" className="border border-borde px-2 text-left font-normal" title={f}>
+                <span className="flex items-center gap-2"><Numero n={i + 1} /><span className="max-w-48 truncate">{corto(f)}</span></span>
+              </th>
+              {nombres.map((g, j) => {
+                const v = i === j ? 1 : j < i ? matriz[i][j] : null
+                return (
+                  <td key={j} className={celda} title={j < i ? `${f} · ${g}` : undefined}
+                    style={v != null ? { background: tinte(TRAMOS[tramo(v)][1]) } : undefined}>
+                    {v == null ? '' : cifra(v)}
                   </td>
-                ))}
-              </tr>
-            )
-          })}
+                )
+              })}
+            </tr>
+          ))}
         </tbody>
       </table>
+      <div className="mt-3 grid max-w-xl grid-cols-5 gap-px text-xs text-suave">
+        {TRAMOS.map(([, p, t]) => (
+          <div key={t}><span className="block h-3 rounded-xs" style={{ background: tinte(p) }} /><span className="mt-1 block tabular">{t}</span></div>
+        ))}
+      </div>
     </div>
   )
 }
