@@ -7,7 +7,7 @@ import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
 import { AnoAno, costeCartera, Juntos } from '../componentes/EstadisticasCartera'
-import { conjunto, FranjaConjunto, TablaFondos, TablaPapel } from '../componentes/FondosCartera'
+import { conjunto, FranjaConjunto, TablaFondos } from '../componentes/FondosCartera'
 import MetricasCartera from '../componentes/MapaCartera'
 import { textoBanda } from '../calculo/pendientes'
 import Exposicion from '../componentes/Exposicion'
@@ -20,7 +20,6 @@ import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado } from '../datos/revision'
 import { cargarFondo, type DatosFondo } from '../datos/series'
 import Cargando from '../componentes/Cargando'
-import { ultimaSemana, type Puestos } from '../calculo/jornada'
 import Fallo from '../componentes/Fallo'
 import Informe from '../componentes/Informe'
 
@@ -67,11 +66,7 @@ export default function Cartera({ id }: { id: number }) {
     }).catch((e: Error) => setError(e.message))
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
-  // el «once»: puesto de cada fondo en su categoría esta semana (si falla, la columna sale vacía)
-  const [puestos, setPuestos] = useState<Map<string, Puestos>>(new Map())
   const [informe, setInforme] = useState(false)
-  useEffect(() => { q.puestos().then(setPuestos).catch((e: Error) => setError(`No se han podido leer los puestos de la semana: ${e.message}`)) }, [])
-  const semana = useMemo(() => ultimaSemana(puestos.values()), [puestos])
   useEffect(() => {
     leer().catch((e: Error) => setError(e.message))
     q.indicesReferencia().then(setIndices).catch((e: Error) => setError(e.message))
@@ -187,7 +182,6 @@ export default function Cartera({ id }: { id: number }) {
   }
 
   const ter = (f: q.Fondo) => (f.ter == null ? null : Number(f.ter))
-  const filasPapel = lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo) }))
   const editarPesos = borrador ? {
     peso: (k: number, v: number) => editar({ fondos: lineas.map((l, j) => (j === k ? { ...l, peso: v } : l)) }),
     quitar: (k: number) => editar({ fondos: lineas.filter((_, j) => j !== k) }),
@@ -321,7 +315,6 @@ export default function Cartera({ id }: { id: number }) {
             <input value={borrador.objetivo ?? ''} onChange={(e) => editar({ objetivo: e.target.value })} placeholder="Objetivo (opcional)"
               aria-label="Objetivo" className={`${campo} min-w-0 flex-1`} />
           </div>
-          <TablaPapel filas={filasPapel} calc={hayCalculo ? calc : null} coste={coste} editar={editarPesos} />
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)_14rem]">
             <span className="rotulo">Suma de pesos</span>
             <span aria-hidden="true" className="relative h-3 overflow-hidden rounded-xs bg-borde/55">
@@ -460,9 +453,8 @@ export default function Cartera({ id }: { id: number }) {
             {borrador && hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
             {!hayCalculo && lineas.length > 0 && sinCalculo}
             <TablaFondos filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
-              calc={hayCalculo ? calc : null} coste={coste} cartera={id}
-              metricas={(isin) => datos.get(isin)?.metricas} percentiles={(isin) => datos.get(isin)?.percentiles}
-              revision={revision} puestos={puestos} semana={semana} />
+              calc={hayCalculo ? calc : null} coste={coste} metricas={(isin) => datos.get(isin)?.metricas}
+              bandas={reb === 'bandas' ? bandas : null} editar={editarPesos} />
             {hayCalculo && calc && (
               <Juntos calc={calc} fondos={fondosE} />
             )}

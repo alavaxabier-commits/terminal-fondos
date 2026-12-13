@@ -83,7 +83,7 @@ export function Juntos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoE[
   )
 }
 
-/** Correlaciones de cada par, coloreadas (más intenso, más se parecen). */
+/** Correlaciones de cada par, una vez cada una (el triángulo de abajo), coloreadas: más intenso, más se parecen. */
 export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matriz: (number | null)[][] }) {
   return (
     <div className="overflow-x-auto">
@@ -91,27 +91,26 @@ export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matr
         <thead className="text-suave">
           <tr>
             <th />
-            {nombres.map((f, j) => <th key={j} className="w-14 font-normal" title={f}>{j + 1}</th>)}
+            {nombres.slice(0, -1).map((f, j) => <th key={j} className="w-14 font-normal" title={f}>{j + 1}</th>)}
           </tr>
         </thead>
         <tbody>
-          {nombres.map((f, i) => (
-            <tr key={i}>
-              <th className="pr-3 text-left font-normal">
-                <span className="text-suave">{i + 1}</span> {corto(f)}
-              </th>
-              {matriz[i].map((v, j) => (
-                <td
-                  key={j}
-                  className="rounded-sm py-2"
-                  style={i !== j && v != null ? { background: `color-mix(in srgb, var(--color-acento) ${Math.max(0, v) * 60}%, transparent)`, color: v >= 0.6 ? 'var(--color-fondo)' : undefined } : undefined}
-                  title={`${f} · ${nombres[j]}`}
-                >
-                  {i === j ? '·' : cifra(v)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {nombres.slice(1).map((f, k) => {
+            const i = k + 1
+            return (
+              <tr key={i}>
+                <th className="pr-3 text-left font-normal">
+                  <span className="text-suave">{i + 1}</span> {corto(f)}
+                </th>
+                {matriz[i].slice(0, -1).map((v, j) => (
+                  <td key={j} className="rounded-sm py-2" title={j < i ? `${f} · ${nombres[j]}` : undefined}
+                    style={j < i && v != null ? { background: `color-mix(in srgb, var(--color-acento) ${Math.max(0, v) * 60}%, transparent)`, color: v >= 0.6 ? 'var(--color-fondo)' : undefined } : undefined}>
+                    {j < i ? cifra(v) : ''}
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
