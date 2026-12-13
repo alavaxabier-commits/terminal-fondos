@@ -357,12 +357,18 @@ export default function Cartera({ id }: { id: number }) {
               {lineas.length > 0 && (
                 <Tarjeta titulo="Fondos" extra={<button onClick={() => setPestana('fondos')} className="text-[12px] text-suave hover:text-acento">Ver todos →</button>}>
                   <table className="w-full table-fixed text-[13px]">
-                    <thead className="sr-only"><tr><th>Fondo</th><th>Peso</th><th>Riesgo</th></tr></thead>
+                    <thead>
+                      <tr className="border-b border-borde">
+                        <th scope="col" className="rotulo pb-1.5 text-left font-normal">
+                          Fondo{calc && <span className="ml-2 normal-case tracking-normal text-suave"><span aria-hidden="true" className="mr-1 inline-block h-1 w-3 rounded-xs bg-acento align-middle" />objetivo <span aria-hidden="true" className="mr-1 ml-1.5 inline-block h-2 w-0.5 rounded-sm bg-texto align-middle" />hoy</span>}
+                        </th>
+                        <th scope="col" className="rotulo w-11 pb-1.5 text-right font-normal">Peso</th>
+                      </tr>
+                    </thead>
                     <tbody>
                       {principales.map(({ isin, nombre, peso, otros }) => {
                         const r = isin ? revision.get(isin) : undefined
                         const hoyP = isin ? pesoHoy.get(isin) : undefined
-                        const rg = isin ? riesgoDe.get(isin) : undefined
                         return (
                           <tr key={isin ?? 'otros'} className="border-t border-borde first:border-t-0">
                             <td className="py-1.5 pr-2">
@@ -377,13 +383,11 @@ export default function Cartera({ id }: { id: number }) {
                               </span>
                             </td>
                             <td className="w-11 py-1.5 text-right align-top font-semibold tabular">{pct(peso / 100, 0, false)}</td>
-                            <td className="w-12 py-1.5 text-right align-top text-[12px] text-suave tabular">{rg == null ? '' : rg < 0.01 ? '<1 %' : pct(rg, 0, false)}</td>
                           </tr>
                         )
                       })}
                     </tbody>
                   </table>
-                  {calc && <p className="mt-2 text-[11px] text-suave">Barra: peso objetivo · marca: peso de hoy. Cifra gris: riesgo, la parte de la volatilidad de la cartera que pone cada fondo.</p>}
                 </Tarjeta>
               )}
               <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
