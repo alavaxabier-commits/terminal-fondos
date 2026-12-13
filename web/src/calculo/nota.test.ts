@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import caso from './caso_metricas.json'
-import { aPesosTipo, bloques, grupoPesos, nota, PESOS_DEFECTO, PESOS_TIPO_DEFECTO, pesosEfectivos, tipoActivo, type GrupoPesos, type Plazo } from './nota'
+import { aPesosTipo, BLOQUES, bloques, GRUPOS_PESOS, grupoPesos, nota, PESOS_DEFECTO, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, tipoActivo, type GrupoPesos, type Plazo } from './nota'
 
 describe('nota del screener (bloques de Python)', () => {
   it('lee los bloques que guarda Python y da la misma nota con los pesos por defecto de su grupo', () => {
@@ -37,5 +37,15 @@ describe('pesos por tipo de activo', () => {
     expect(grupoPesos('EUR Corporate Bond', true)).toBe('indexados')
     expect(grupoPesos('EUR Corporate Bond', false)).toBe('renta fija')
     expect(aPesosTipo({}).indexados.consistencia).toBe(60)
+  })
+})
+
+describe('cómo se calcula', () => {
+  it('cada bloque que puede tener un fondo de cada grupo tiene su explicación', () => {
+    for (const g of GRUPOS_PESOS) {
+      const sinGestorNiTamano = g === 'indexados' || g === 'monetario' // `bloques_nota` no los calcula
+      for (const k of BLOQUES.filter((b) => !(sinGestorNiTamano && (b === 'gestor' || b === 'tamano')))) expect(queMide(g)[k], `${g} · ${k}`).not.toBe('')
+    }
+    expect(queMide('mixto').coste).toContain('1,5 %') // tope del TER de su tipo (TOPE_TER en Python)
   })
 })

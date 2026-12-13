@@ -2,7 +2,7 @@ import type { Composicion } from '../calculo/exposicion'
 import { solapamiento } from '../calculo/exposicion'
 import { cifra, pct } from '../calculo/formato'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
-import { CRISIS, type Metricas } from '../calculo/metricas'
+import type { Metricas } from '../calculo/metricas'
 import { Titulo } from './Exposicion'
 import Tarjeta from './Tarjeta'
 
@@ -20,10 +20,10 @@ export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
 
 /** Rentabilidad de cada año natural (los 10 últimos y este año) frente a la referencia, en una fila: por año, las dos barras,
  *  la cifra de la cartera (o del fondo), la de la referencia, la diferencia y, si se da, algo más (`pie`, el cuartil en la ficha). */
-export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
-  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode }) {
+export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos: cuantos = 10 }: {
+  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode; anos?: number }) {
   const ref = referencia ?? {}
-  const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-10)
+  const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-cuantos)
   if (m.ytd) anos.push('ytd')
   if (!anos.length) return null
   const c = (a: string) => m[a]?.rentabilidad ?? null
@@ -53,7 +53,7 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
                 <span className="mueve absolute left-[54%] w-[22%] bg-gris" style={barra(r(a))} />
               </div>
               <span className="estrecha text-[15px] font-bold">{a === 'ytd' ? 'Este año' : a}</span>
-              <span className={`cifra text-[22px] leading-tight ${color(c(a))}`}>{pct(c(a))}</span>
+              <span className={`cifra text-[18px] leading-tight whitespace-nowrap ${color(c(a))}`}>{pct(c(a))}</span>
               {r(a) != null && <span className="text-[12px] text-suave">ref. {pct(r(a))}</span>}
               {d != null && <span className={`text-[12px] font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
               {pie?.(a)}
@@ -62,38 +62,6 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie }: {
         })}
       </ol>
     </Tarjeta>
-  )
-}
-
-/** Caída y recuperación en las crisis recientes, frente a la referencia (va dentro de la tarjeta de Caídas). */
-export function Crisis({ calc }: { calc: CalculoCartera }) {
-  const crisis = CRISIS.filter(([k]) => calc.crisis[k]?.cartera)
-  if (!crisis.length) return null
-  return (
-    <div className="mt-4 border-t border-borde pt-3">
-      <h3 className="rotulo mb-2" title="Caída desde el máximo del tramo y tiempo hasta volver a él">En las crisis</h3>
-      <table className="w-full tabular text-[13px]">
-        <thead>
-          <tr className="text-[11px] text-suave">
-            <th className="pb-1 text-left font-normal" /><th className="pb-1 text-right font-normal">Caída</th>
-            <th className="pb-1 pl-3 text-right font-normal">Recupera</th><th className="pb-1 pl-3 text-right font-normal">Referencia</th>
-          </tr>
-        </thead>
-        <tbody>
-          {crisis.map(([k, n]) => {
-            const c = calc.crisis[k]
-            return (
-              <tr key={k} className="border-t border-borde/60">
-                <td className="py-1.5 text-left">{n}</td>
-                <td className="text-right text-baja">{c?.cartera ? pct(c.cartera[0]) : '—'}</td>
-                <td className="pl-3 text-right">{c?.cartera ? meses(c.cartera[1]) : '—'}</td>
-                <td className="pl-3 text-right text-suave">{c?.referencia ? `${pct(c.referencia[0])} · ${meses(c.referencia[1])}` : '—'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
   )
 }
 

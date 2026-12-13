@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { exposicion, type Composicion, type Fila } from '../calculo/exposicion'
 import { cifra, fecha, millones, pct } from '../calculo/formato'
 import { rendimientos, riesgo, semanal } from '../calculo/metricas'
-import { leer as leerCuestionario } from '../calculo/cuestionario'
 import { tintas } from '../calculo/jornada'
 import { evolucion } from '../calculo/senales'
 import { BLOQUES, bloques, NOMBRE_BLOQUE, nota, grupoPesos, PESOS_TIPO_DEFECTO, type Plazo } from '../calculo/nota'
@@ -176,7 +175,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
       {listos && fondos.length > 0 && (
         <>
-          <div role="tablist" aria-label="Secciones del comparador" className="flex items-end gap-0.5 overflow-x-auto border-b-2 border-texto">
+          <div role="tablist" aria-label="Secciones del comparador" className="flex items-end gap-0.5 overflow-x-auto border-b-2 border-regla">
             {PESTANAS.map((p) => (
               <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-comparar" onClick={() => setPestana(p)}
                 className={`estrecha px-3.5 pt-1.5 pb-1 text-[15px] font-bold whitespace-nowrap uppercase ${pestana === p ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>{p}</button>
@@ -276,10 +275,6 @@ function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
       <Tarjeta titulo="Lo esencial" extra={<span className="text-[12px] text-suave">a {plazo} · ● el mejor de cada fila · pNN, percentil en su categoría (100 = mejor)</span>}>
         <Tabla fondos={fondos} color={color}>
           <Fila etiqueta="Nota de la semana" celdas={fondos.map((d) => d.nota ? <span title="La guardada del último lunes, con los pesos por defecto de su tipo">{Math.round(d.nota.nota)}{d.nota.semana != null && Math.round(d.nota.semana) !== 0 && <span className={`ml-1 text-[11px] ${d.nota.semana > 0 ? 'text-sube' : 'text-baja'}`}>{d.nota.semana > 0 ? '▲' : '▼'}{Math.abs(Math.round(d.nota.semana))}</span>}</span> : <span className="text-suave">—</span>)} />
-          <Fila etiqueta="Cuestionario" celdas={fondos.map((d) => {
-            const c = leerCuestionario(new Map([...d.metricas].filter(([k]) => k.startsWith('cuestionario|')).map(([k, x]) => [k, Number(x.valor)])))
-            return c ? <span title="Nota 1–100 del cuestionario de nueve preguntas">{Math.round(c.nota)}</span> : <span className="text-suave">—</span>
-          })} />
           <FilaMetrica fondos={fondos} etiqueta="Gastos (TER)" clave="hoy|ter" fmt={(v) => `${cifra(v)} %`} menos />
           <FilaMetrica fondos={fondos} etiqueta="Este año" clave="ytd|rentabilidad" fmt={(v) => pct(v)} />
           <FilaMetrica fondos={fondos} etiqueta="Rentabilidad anual" clave={`${ventana}|rentabilidad`} fmt={(v) => pct(v)} />

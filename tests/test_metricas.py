@@ -3,7 +3,6 @@ import math
 
 import pytest
 from fondos.nucleo import metricas as m
-from fondos.nucleo.metricas import PREGUNTAS
 
 from fondos.nucleo.metricas import (a_eur, correlacion_media, anualizada, captura, combinar, consistencia, desviacion_bajista,
                                     maxima_caida, media_rendimientos, metricas_fondo, nota, percentiles, regresion,
@@ -340,47 +339,6 @@ def test_sin_gastos_devuelve_el_ter():
     assert m.sin_gastos(r, None) is r
     mensual = m.sin_gastos({(2025, k): 0.01 for k in range(1, 13)}, 1.2, 12)
     assert math.prod(1 + x for x in mensual.values()) == pytest.approx(1.01 ** 12 * 1.012)
-
-
-def _res_cuestionario(**cambios):
-    res = {('5a', 'rentabilidad'): 0.06, ('5a', 'diferencia_seguimiento'): 0.004, ('hist', 'consistencia'): 70.0,
-           ('5a', 'captura_bajista'): 95.0, ('5a', 'caida_relativa'): -0.05}
-    pct = {('hoy', 'ter'): 80.0, ('5a', 'sharpe'): 60.0, ('2021', 'rentabilidad'): 70.0, ('2022', 'rentabilidad'): 20.0,
-           ('2023', 'rentabilidad'): 55.0, ('2024', 'rentabilidad'): 90.0}
-    return {**res, **cambios.get('res', {})}, {**pct, **cambios.get('pct', {})}
-
-
-def test_cuestionario_puntos_y_nota():
-    res, pct = _res_cuestionario()
-    c = m.cuestionario(res, pct, 'renta variable', False, 120.0, 6.0)
-    # 10 + 10 + 5 (captura 95) + 0 (caída −5 pp) + 25 (TER p80) + 5 (Sharpe p60) + 10 (3 de 4 años) + 2,5 (120 M€) + 5
-    assert {k: c[k] for k in PREGUNTAS} == {'p1': 10, 'p2': 10, 'p3': 5, 'p4': 0, 'p5': 25, 'p6': 5, 'p7': 10, 'p8': 2.5, 'p9': 5}
-    assert c['puntos'] == 72.5 and c['posibles'] == 100 and c['nota'] == 73 and c['plazo'] == 5  # medio punto, hacia arriba
-
-
-def test_cuestionario_tramos_del_coste():
-    assert [m._coste(p) for p in (95, 90, 80, 60, 49, None)] == [35, 35, 25, 12.5, 0, None]
-
-
-def test_cuestionario_reparte_las_preguntas_sin_respuesta():
-    res, pct = _res_cuestionario()
-    monetario = m.cuestionario(res, pct, 'monetario', False, 120.0, None)   # sin 3, 4 ni 9
-    assert 'p3' not in monetario and 'p4' not in monetario and 'p9' not in monetario
-    assert monetario['posibles'] == 80 and monetario['nota'] == round(100 * monetario['puntos'] / 80 + 1e-9)
-    indexado = m.cuestionario(res, pct, 'renta variable', True, 120.0, 6.0)
-    assert 'p9' not in indexado
-
-
-def test_cuestionario_tres_anos_y_sin_nota():
-    res, pct = _res_cuestionario()
-    tres = {('3a', 'rentabilidad'): 0.05, ('3a', 'diferencia_seguimiento'): -0.02}
-    c = m.cuestionario(tres, {('hoy', 'ter'): 10.0}, 'renta variable', False, 30.0, 1.0)
-    assert c is None  # solo 1, 5, 8 y 9 tienen respuesta: 55 puntos posibles < 70
-    c = m.cuestionario({**tres, ('3a', 'captura_bajista'): 80.0, ('3a', 'caida_relativa'): 0.01}, {('hoy', 'ter'): 10.0},
-                       'renta variable', False, 30.0, 1.0)
-    assert c['plazo'] == 3 and c['posibles'] == 70 and c['puntos'] == 15 and c['nota'] == 21
-    assert m.cuestionario({}, pct, 'renta variable', False, 300.0, 9.0) is None  # sin 3 años
-    assert m.cuestionario({**res, ('5a', 'diferencia_seguimiento'): -0.5}, pct, 'renta variable', False, 0.0, 0.0)['nota'] >= 1
 
 
 def test_rendimiento_reciente_monetarios_y_renta_fija_corta():

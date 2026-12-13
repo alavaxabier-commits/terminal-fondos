@@ -1,15 +1,15 @@
-import { colorPercentil } from '../calculo/formato'
+import { colorPercentil, flechaPercentil } from '../calculo/formato'
 
-/** Percentil en la categoría (100 = mejor) con el lenguaje de toda la web: «pNN» azul en el mejor cuarto, rojo en el peor,
+/** Percentil en la categoría (100 = mejor) con el lenguaje de toda la web: «▲ pNN» verde azulado en el mejor cuarto, «▼ pNN» coral en el peor,
  *  neutro en medio; con `barra`, delante una barra fina del color de su zona. `className` cambia el tamaño o el sitio del texto. */
 export default function Percentil({ p, barra = false, className = 'text-[11px]' }: { p: number | null | undefined; barra?: boolean; className?: string }) {
   if (p == null) return null
-  const texto = <span className={`tabular ${colorPercentil(p)} ${className}`}><span className="sr-only">percentil </span>p{Math.round(p)}</span>
+  const texto = <span className={`tabular whitespace-nowrap ${colorPercentil(p)} ${flechaPercentil(p) ? 'font-semibold' : ''} ${className}`}><span aria-hidden="true">{flechaPercentil(p)}</span><span className="sr-only">percentil </span>p{Math.round(p)}</span>
   if (!barra) return texto
   return (
     <span className="flex items-center gap-2">
       <span aria-hidden="true" className="relative h-1 flex-1 rounded-sm bg-borde/70">
-        <span className={`mueve absolute inset-y-0 left-0 rounded-sm ${p >= 75 ? 'bg-acento' : p < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${p}%` }} />
+        <span className={`mueve absolute inset-y-0 left-0 rounded-sm ${p >= 75 ? 'bg-sube' : p < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${p}%` }} />
       </span>
       {texto}
     </span>

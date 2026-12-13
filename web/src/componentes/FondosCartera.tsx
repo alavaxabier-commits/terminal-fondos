@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
 import { cifra, pct } from '../calculo/formato'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
@@ -21,7 +21,7 @@ export function conjunto(calc: CalculoCartera | null, coste: number | null, fond
   }
 }
 
-/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde). */
+/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde azulado). */
 function Delta({ a, b, menosMejor, decimales = 1, escala = 100 }: { a: number | null; b: number | null | undefined; menosMejor: boolean; decimales?: number; escala?: number }) {
   if (a == null || b == null) return null
   const x = (a - b) * escala
@@ -155,21 +155,30 @@ function Barra({ v, clase, negrita }: { v: number | null | undefined; clase: str
 const PLAZOS = [['1a', '1 año'], ['3a', '3 años'], ['5a', '5 años'], ['10a', '10 años']] as const
 const COLUMNAS = [['rentabilidad', 'Rentab.', (v: number) => pct(v)], ['volatilidad', 'Volatilidad', (v: number) => pct(v, 1, false)],
   ['max_caida', 'Caída máx.', (v: number) => pct(v)], ['sharpe', 'Sharpe', (v: number) => cifra(v)]] as const
-const fondoP = (p: number | undefined) => (p == null ? 'bg-panel ring-1 ring-inset ring-borde' : p >= 75 ? 'bg-tinte-alta' : p < 25 ? 'bg-tinte-baja' : 'bg-borde/45')
 
-/** Cada fondo por sí solo, frente a los de su categoría: métricas al plazo elegido con su percentil, nota, puesto y señales. */
-export function TablaLiga({ filas, metricas, percentiles, revision, puestos, semana }: {
-  filas: (Fila & { categoria: string | null })[]
+/** Los fondos de la cartera, uno por fila: lo que pone en la cartera (peso, peso de hoy, riesgo, coste, aportación) y cómo está
+ *  en su categoría (nota, puesto, señales). Al pulsar uno se abre debajo: sus métricas con percentil al plazo elegido, el motivo
+ *  de sus señales, su mejor alternativa y cuánto se parece a cada uno de los otros fondos. */
+export function TablaFondos({ filas, calc, coste, metricas, percentiles, revision, puestos, semana, cartera }: {
+  filas: (Fila & { categoria: string | null })[]; calc: CalculoCartera | null; coste: number | null
   metricas: (isin: string) => Map<string, number> | undefined; percentiles: (isin: string) => Map<string, number> | undefined
-  revision: Map<string, FondoRevisado>; puestos: Map<string, Puestos>; semana: string
+  revision: Map<string, FondoRevisado>; puestos: Map<string, Puestos>; semana: string; cartera: number
 }) {
   const [plazo, setPlazo] = useState<(typeof PLAZOS)[number][0]>('3a')
-  const th = 'pb-1.5 pl-[3px] font-normal'
+  const [abierto, setAbierto] = useState<string | null>(null)
+  const conPeso = filas.filter((f) => f.peso > 0)
+  const total = conPeso.reduce((s, f) => s + f.peso, 0) || 1
+  const pesos = calc?.fondos.map((x) => conPeso.find((f) => f.isin === x.isin)?.peso ?? 0) ?? []
+  const parecido = calc ? lecturaRiesgo(calc, pesos).parecido : []
+  const iDe = (isin: string) => calc?.fondos.findIndex((x) => x.isin === isin) ?? -1
+  const aporta = calc?.fondos.reduce((s, x) => s + (x.aporta['3a'] ?? 0), 0)
+  const th = 'pb-1.5 pl-3 text-left font-normal'
+  const grupo = 'estrecha border-b border-borde pb-1 pl-3 text-left text-[12px] font-bold tracking-[0.06em] uppercase'
   return (
-    <Tarjeta titulo="Cada fondo en su categoría" extra={
+    <Tarjeta titulo="Los fondos" extra={
       <span className="flex flex-wrap items-center gap-2 text-[12px] text-suave">
-        el fondo por sí solo, frente a su categoría
-        <span role="group" aria-label="Plazo de las métricas" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5">
+        qué pone cada uno en la cartera y cómo está en su categoría · pulsa un fondo para ver su detalle
+        <span role="group" aria-label="Plazo de las métricas del detalle" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5">
           {PLAZOS.map(([v, t]) => (
             <button key={v} onClick={() => setPlazo(v)} aria-pressed={plazo === v}
               className={`rounded-sm px-3 py-0.5 ${plazo === v ? 'bg-panel text-texto ring-1 ring-borde' : 'hover:text-texto'}`}>{t}</button>
@@ -177,53 +186,144 @@ export function TablaLiga({ filas, metricas, percentiles, revision, puestos, sem
         </span>
       </span>}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[60rem] border-separate border-spacing-y-[3px] tabular text-[13px]">
+        <table className="w-full min-w-[60rem] tabular text-[13px]">
           <thead>
+            <tr>
+              <th />
+              <th colSpan={5} className={grupo}>En la cartera</th>
+              <th colSpan={3} className={grupo}>En su categoría</th>
+            </tr>
             <tr className="rotulo">
-              <th className="pb-1.5 text-left font-normal">Fondo</th>
-              <th className={`${th} text-right`}>TER</th>
-              {COLUMNAS.map(([k, t]) => <th key={k} className={`${th} w-28 text-center`}>{t}</th>)}
-              <th className={`${th} pl-3 text-left`}>Nota</th>
-              <th className={`${th} pl-3 text-left`} title="Puesto en su categoría por la nota guardada esta semana, y lo que ha subido o bajado en un mes">Puesto</th>
-              <th className={`${th} pl-3 text-left`}>Señales</th>
+              <th className="pt-1.5 pb-1.5 text-left font-normal">Fondo</th>
+              <th className={th}>Peso</th>
+              <th className={th} title={`Peso tras moverse los precios desde el último rebalanceo${calc?.ultimoRebalanceo ? ` (${calc.ultimoRebalanceo.split('-').reverse().join('/')})` : ''}`}>Hoy</th>
+              <th className={`${th} text-acento`} title="Parte de la volatilidad de la cartera a 3 años que pone cada fondo">Riesgo que pone</th>
+              <th className={th} title="Parte del gasto anual de la cartera que pone cada fondo">Coste que pone</th>
+              <th className={th} title="Puntos de rentabilidad acumulada a 3 años que pone (suman la de la cartera)">Aporta 3a</th>
+              <th className={th}>Nota</th>
+              <th className={th} title="Puesto en su categoría por la nota guardada esta semana, y lo que ha subido o bajado en un mes">Puesto</th>
+              <th className={th}>A revisar</th>
             </tr>
           </thead>
           <tbody>
             {filas.map((f) => {
-              const m = metricas(f.isin), p = percentiles(f.isin), r = revision.get(f.isin)
+              const i = iDe(f.isin), x = i < 0 ? null : calc!.fondos[i]
+              const r = revision.get(f.isin), m = metricas(f.isin), p = percentiles(f.isin)
+              const abre = abierto === f.isin
+              const deriva = x && f.peso > 0 ? x.pesoHoy * 100 - (f.peso / total) * 100 : null
+              const parteCoste = coste && f.ter != null && f.peso > 0 ? (f.peso * f.ter) / total / coste : null
+              const otros = i < 0 || !calc?.correlacion ? []
+                : calc.fondos.map((g, j) => ({ g, c: j === i ? null : calc.correlacion!.matriz[i][j] })).filter((y) => y.c != null).sort((a, b) => b.c! - a.c!)
+              const nombreDe = (isin: string) => filas.find((y) => y.isin === isin)?.nombre ?? isin
+              const alt = r?.alternativas[0]
               const hay = COLUMNAS.some(([k]) => m?.has(`${plazo}|${k}`))
               return (
-                <tr key={f.isin} className={r?.senales.length ? '[&>td:first-child]:bg-aviso/10' : ''}>
-                  <td className="py-1.5 pr-3 pl-2 text-left">
-                    <a href={`#/fondo/${f.isin}`} className="font-semibold hover:text-acento">{f.nombre}</a>
-                    <span className="block text-[12px] text-suave">{f.categoria ?? 'sin categoría'}</span>
-                  </td>
-                  <td className="px-2 text-right">{f.ter == null ? '—' : pct(f.ter / 100, 2, false)}</td>
-                  {hay ? COLUMNAS.map(([k, , fmt]) => {
-                    const v = m?.get(`${plazo}|${k}`), pc = p?.get(`${plazo}|${k}`)
-                    return (
-                      <td key={k} className={`rounded-xs px-2 py-2 ${v == null ? 'rayado text-center text-[11px] text-suave' : fondoP(pc)}`}>
-                        {v == null ? '—' : <span className="flex items-baseline justify-between gap-1"><span className="estrecha text-[16px] font-bold">{fmt(v)}</span><Percentil p={pc} /></span>}
+                <Fragment key={f.isin}>
+                  <tr onClick={() => setAbierto(abre ? null : f.isin)} className={`cursor-pointer border-t border-borde/60 hover:bg-borde/25 ${abre ? 'bg-borde/25' : ''}`}>
+                    <td className="py-2 pr-3 text-left">
+                      <span className="flex items-baseline gap-2">
+                        <button aria-expanded={abre} aria-label={`${abre ? 'Cerrar' : 'Abrir'} el detalle de ${f.nombre}`} className="w-3 text-[11px] text-suave">{abre ? '▾' : '▸'}</button>
+                        <span className="min-w-0">
+                          <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:text-acento">{f.nombre}</a>
+                          <span className="block text-[12px] text-suave">{f.categoria ?? 'sin categoría'}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="pl-3"><span className="estrecha text-[16px] font-bold">{pct(f.peso / 100, 0, false)}</span></td>
+                    <td className="pl-3 whitespace-nowrap">
+                      {!x ? <span className="text-suave">—</span> : <>{pct(x.pesoHoy, 1, false)}
+                        {deriva != null && Math.abs(deriva) >= 0.5 && <span className={`ml-1 text-[11px] ${Math.abs(deriva) >= 5 ? 'text-aviso' : 'text-suave'}`}>{deriva > 0 ? '+' : '−'}{cifra(Math.abs(deriva), 1)}</span>}</>}
+                    </td>
+                    <td className="pl-3"><Barra v={x?.riesgo} clase="bg-acento" negrita /></td>
+                    <td className="pl-3"><Barra v={parteCoste} clase="bg-serie2" /></td>
+                    <td className={`pl-3 whitespace-nowrap ${(x?.aporta['3a'] ?? 0) >= 0 ? 'text-sube' : 'text-baja'}`}>{x?.aporta['3a'] == null ? <span className="text-suave">—</span> : pct(x.aporta['3a']).replace(' %', ' pts')}</td>
+                    <td className="pl-3 whitespace-nowrap">{r?.nota ? <><span className="estrecha text-[16px] font-bold">{cifra(r.nota.nota, 1)}</span><Percentil p={r.nota.percentil} className="ml-1 text-[11px]" /></> : <span className="text-suave">—</span>}</td>
+                    <td className="pl-3 whitespace-nowrap"><Once p={puestos.get(f.isin)} semana={semana} /></td>
+                    <td className="pl-3">{r?.senales.map((s) => <span key={s.tipo} className="mr-1 inline-block rounded-sm bg-aviso/15 px-2 text-[11px] whitespace-nowrap text-aviso">{s.tipo}</span>)}</td>
+                  </tr>
+                  {abre && (
+                    <tr className="bg-borde/25">
+                      <td colSpan={9} className="px-5 pt-1 pb-5">
+                        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                          <div>
+                            <h3 className="rotulo mb-2">Frente a su categoría · {PLAZOS.find(([v]) => v === plazo)![1]}</h3>
+                            {!hay && <p className="text-suave">Sin historia a {PLAZOS.find(([v]) => v === plazo)![1]}.</p>}
+                            <dl className="space-y-1.5">
+                              {[...(hay ? COLUMNAS.map(([k, t, fmt]) => [t, m?.get(`${plazo}|${k}`), fmt, p?.get(`${plazo}|${k}`)] as const) : []),
+                                ['TER', f.ter, (v: number) => pct(v / 100, 2, false), p?.get('hoy|ter')] as const].map(([t, v, fmt, pc]) => (
+                                <div key={t} className="grid grid-cols-[6.5rem_4.5rem_minmax(0,1fr)] items-center gap-2">
+                                  <dt className="text-suave">{t}</dt>
+                                  <dd className="estrecha text-right text-[15px] font-bold">{v == null ? '—' : fmt(v)}</dd>
+                                  <dd><Percentil p={pc} barra /></dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </div>
+                          <div className="space-y-4">
+                            {r?.senales.length ? (
+                              <div>
+                                <h3 className="rotulo mb-2">Por qué está a revisar</h3>
+                                <ul className="space-y-1.5">
+                                  {r.senales.map((s) => <li key={s.tipo}><span className="font-semibold text-aviso">{s.tipo}.</span> {s.motivo}</li>)}
+                                </ul>
+                              </div>
+                            ) : <p className="text-suave">Sin señales de revisión.</p>}
+                            {alt && (
+                              <div>
+                                <h3 className="rotulo mb-2">Mejor alternativa</h3>
+                                <a href={`#/fondo/${alt.isin}`} className="font-semibold hover:text-acento">{alt.nombre}</a>
+                                <p className="text-[12px] text-suave">
+                                  nota {cifra(alt.nota, 1)} <Percentil p={alt.percentil} /> · TER {alt.ter == null ? '—' : pct(alt.ter / 100, 2, false)}
+                                  {' · '}{alt.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}{alt.c != null && ` · se parece ${cifra(alt.c)} a este`}
+                                </p>
+                                <div className="mt-2 flex gap-2">
+                                  <a href={`#/comparar/${f.isin},${alt.isin}`} className="boton text-[12px]">Comparar</a>
+                                  <a href={`#/simular/${cartera}/${f.isin}/${alt.isin}`} className="boton text-[12px]">Simular el cambio</a>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="rotulo mb-2">Con los demás fondos</h3>
+                            {!otros.length ? <p className="text-suave">Sin correlaciones todavía.</p> : <>
+                              {parecido[i] != null && <p className="mb-2">Se parece al resto <span className="font-semibold">{cifra(parecido[i])}</span><span className="text-suave"> (correlación media ponderada; cerca de 0, diversifica)</span></p>}
+                              <ul className="space-y-1">
+                                {otros.map(({ g, c }) => (
+                                  <li key={g.isin} className="grid grid-cols-[minmax(0,1fr)_6rem_2.5rem] items-center gap-2">
+                                    <span className="truncate">{corto(nombreDe(g.isin))}</span>
+                                    <span aria-hidden="true" className="relative h-2 rounded-xs bg-borde/55"><span className="absolute inset-y-0 left-0 rounded-xs bg-acento" style={{ width: `${Math.max(0, c!) * 100}%` }} /></span>
+                                    <span className={`text-right ${c! >= 0.9 ? 'font-semibold text-aviso' : ''}`}>{cifra(c)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </>}
+                          </div>
+                        </div>
+                        <a href={`#/fondo/${f.isin}`} className="mt-4 inline-block text-[12px] text-suave hover:text-acento">Ficha completa del fondo →</a>
                       </td>
-                    )
-                  }) : <td colSpan={4} className="rayado rounded-xs text-center text-[12px] text-suave">sin historia a {PLAZOS.find(([v]) => v === plazo)![1]}</td>}
-                  <td className="pl-3">{r?.nota ? <><span className="estrecha text-[16px] font-bold">{cifra(r.nota.nota, 1)}</span><Percentil p={r.nota.percentil} className="ml-1 text-[11px]" /></> : <span className="text-suave">—</span>}</td>
-                  <td className="pl-3 text-left whitespace-nowrap"><Once p={puestos.get(f.isin)} semana={semana} /></td>
-                  <td className="pl-3 text-left">
-                    {r?.senales.map((s) => <a key={s.tipo} href="#/revision" title={s.motivo} className="mr-1 inline-block rounded-sm bg-aviso/15 px-2 text-[11px] text-aviso">{s.tipo}</a>)}
-                  </td>
-                </tr>
+                    </tr>
+                  )}
+                </Fragment>
               )
             })}
+            <tr className="border-t border-borde text-suave">
+              <td className="py-2 pl-5 text-left">Cartera</td>
+              <td className="pl-3">{cifra(filas.reduce((s, f) => s + f.peso, 0), 0)} %</td>
+              <td className="pl-3">{calc ? '100 %' : ''}</td>
+              <td className="pl-3">{calc ? `100 % · vol. ${pct(calc.metricas['3a']?.volatilidad, 1, false)}` : ''}</td>
+              <td className="pl-3">{coste == null ? '' : `100 % · ${pct(coste / 100, 2, false)}`}</td>
+              <td className="pl-3">{aporta == null ? '' : pct(aporta).replace(' %', ' pts')}</td>
+              <td colSpan={3} />
+            </tr>
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-suave">Azul: en el mejor 25 % de su categoría; rojo: en el peor 25 % (en volatilidad y caída, mejor es menos). El número pequeño es el percentil.</p>
+      <p className="mt-2 text-[11px] text-suave">Riesgo: parte de la volatilidad de la cartera a 3 años que pone cada fondo. Hoy: peso tras moverse los precios desde el último rebalanceo. pNN: percentil en su categoría (▲ mejor cuarto, ▼ peor).</p>
     </Tarjeta>
   )
 }
 
-/** El «once»: el puesto del fondo en su liga (categoría), en amarillo; tachado con su fecha si no es de esta semana. */
+/** El «once»: el puesto del fondo en su liga (categoría), en azul; tachado con su fecha si no es de esta semana. */
 export function Once({ p, semana }: { p: Puestos | undefined; semana: string }) {
   if (!p) return <span className="text-suave">—</span>
   const v = viejo(p, semana), m = movimiento(p)

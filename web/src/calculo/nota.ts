@@ -12,6 +12,41 @@ export const NOMBRE_BLOQUE: Record<Bloque, string> = {
   rentabilidad: 'Rentabilidad', gestor: 'Estabilidad del gestor', tamano: 'Tamaño y flujos', tir: 'TIR neta',
   diversificacion: 'Diversificación',
 }
+/** Qué mide cada bloque y cómo se pasa a 0–100 en la nota que lleva un fondo de este grupo (`bloques_fondos` en
+ *  fondos/calculo.py): los activos, la nota nueva (`bloques_nota_nueva`); indexados y monetarios, percentiles de su
+ *  categoría (`bloques_nota`). Si cambia una fórmula en Python, cambia aquí su texto. */
+export function queMide(grupo: GrupoPesos): Record<Bloque, string> {
+  const comun = {
+    tir: 'TIR de su cartera menos el TER, en percentil de su categoría. Solo renta fija, y solo donde casi todos la publican. Por defecto pesa 0.',
+    diversificacion: 'Lo poco que se mueve a la vez que los fondos de la cartera elegida (correlación semanal a 3 años), en percentil de su categoría. Solo cuenta al buscar para una cartera.',
+    gestor: '', tamano: '',
+  }
+  if (grupo === 'indexados' || grupo === 'monetario') {
+    const frente = grupo === 'indexados' ? 'los indexados de su categoría (frente a los activos si hay menos de 5)' : 'su categoría'
+    return {
+      ...comun,
+      coste: `TER en percentil de ${frente}: 100 es el más barato.`,
+      consistencia: grupo === 'indexados'
+        ? `Lo bien que copia a su índice: lo que se queda por debajo de él al año y lo que se separa semana a semana, en percentil de ${frente}.`
+        : 'Con 5 años, % de periodos de 3 años en que bate a su referencia y ratio de información a 3 años (lo que la bate entre lo que se separa de ella); con 3, solo el ratio. En percentil de su categoría.',
+      proteccion: `Caída máxima y cuánto se lleva de las semanas en que baja su referencia (captura bajista), en percentil de ${frente}.`,
+      riesgo: `Sharpe y Sortino (lo que rinde por cada punto de riesgo), en percentil de ${frente}.`,
+      rentabilidad: grupo === 'monetario' ? 'Lo que ha ganado en las últimas 13 semanas, en percentil de su categoría.' : `Rentabilidad anual, en percentil de ${frente}.`,
+    }
+  }
+  const tope = { 'renta variable': '2 %', otros: '2 %', mixto: '1,5 %', 'renta fija': '1 %' }[grupo] // TOPE_TER en Python
+  return {
+    ...comun,
+    coste: `TER en una escala fija: 0 % vale 100 y ${tope} o más vale 0, en línea recta.`,
+    proteccion: 'Cuánto se lleva de las semanas en que baja su índice (captura bajista) y cuánto más o menos cae que él en su peor caída. En percentil de los fondos activos de su tipo de activo.',
+    consistencia: 'Con 5 años o más, % de periodos de 3 años en que bate a su índice y ratio de información a 3 años (lo que lo bate entre lo que se separa de él); a 1 o 3 años, solo el ratio. En percentil de su tipo de activo.',
+    riesgo: 'Mitad Sharpe y Sortino en percentil de su categoría (con menos de 10 fondos, mezclado con su tipo de activo) y mitad su volatilidad frente a la de su índice.',
+    rentabilidad: 'Lo que gana o pierde al año frente a su índice sin gastos, en percentil de su tipo de activo.',
+    gestor: 'Años desde el último cambio en el equipo gestor: menos de 1 vale 0 y 5 o más, 100. Sin cambios registrados, 100.',
+    tamano: 'Media de dos escalas: patrimonio (20 M€ vale 0 y 200 M€ o más, 100) y dinero que entra o sale en un año (salidas del 40 % valen 0; del 10 % o menos, 100).',
+  }
+}
+
 // Pesos por defecto (PESOS_GRUPO en fondos/nucleo/metricas.py): los activos, la nota nueva; Diversificación solo cuenta
 // al buscar para una cartera.
 export const PESOS_DEFECTO: Pesos = { coste: 45, proteccion: 20, consistencia: 15, riesgo: 5, rentabilidad: 5, gestor: 5, tamano: 5, tir: 0, diversificacion: 10 }

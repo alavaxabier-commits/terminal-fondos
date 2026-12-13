@@ -157,7 +157,7 @@ export default function Seguimiento() {
               const alta = desdeAlta.get(f.isin)
               return (
                 <tr key={f.isin} data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
-                  className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-texto/60' : 'border-borde/70'} ${elegida ? 'bg-acento/15 outline-2 -outline-offset-2 outline-acento' : 'hover:bg-borde/30'}`}>
+                  className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-regla/60' : 'border-borde/70'} ${elegida ? 'bg-acento/15 outline-2 -outline-offset-2 outline-acento' : 'hover:bg-borde/30'}`}>
                   <td className="py-2 pr-2 pl-2 text-left">
                     {enCarteras.get(f.isin)?.map((c) => (
                       <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img"
@@ -197,7 +197,7 @@ export default function Seguimiento() {
           <div className="space-y-7">
             {grupos.map(([t, fs]) => (
               <section key={t} aria-label={NOMBRE_TIPO[t]}>
-                <div className="mb-1 flex items-baseline justify-between gap-3 border-b-2 border-texto pb-1">
+                <div className="mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
                   <h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">{NOMBRE_TIPO[t]}</h2>
                   <span className="text-suave">{fs.length} {fs.length === 1 ? 'fondo' : 'fondos'}</span>
                 </div>
@@ -224,7 +224,7 @@ export default function Seguimiento() {
           )}
         </div>
       )}
-      <p className="max-w-[75ch] text-[12px] text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): azul el mejor cuarto, rojo el peor. Tu nota se guarda al salir del campo.</p>
+      <p className="max-w-[75ch] text-[12px] text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, coral el peor. Tu nota se guarda al salir del campo.</p>
     </div>
   )
 }
