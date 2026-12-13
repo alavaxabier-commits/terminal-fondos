@@ -304,7 +304,7 @@ export default function Ficha({ isin }: { isin: string }) {
       <div role="tablist" aria-label="Secciones de la ficha" className="flex items-end gap-0.5 overflow-x-auto border-b-2 border-regla">
         {pestanas.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-ficha" onClick={() => setPestana(p)}
-            className={`estrecha px-3.5 pt-1.5 pb-1 text-[15px] font-bold whitespace-nowrap uppercase ${pestana === p ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
+            className={`estrecha px-3.5 pt-1.5 pb-1 text-[15px] font-semibold whitespace-nowrap ${pestana === p ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
             {p}{p === 'clases' ? ` · ${datos.clases.length}` : ''}
           </button>
         ))}
@@ -364,7 +364,7 @@ export default function Ficha({ isin }: { isin: string }) {
             <div className="min-w-0 space-y-5">
             {nov.length ? (
               <section aria-label="Novedades" className="border border-aviso/45 bg-aviso/5 px-4 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">Novedades · 12 meses</h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="estrecha text-[17px] font-semibold">Novedades · 12 meses</h2>
                   <span className="text-[12px] text-suave">cambios de gestor y movimientos fuertes de patrimonio</span></div>
                 <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="text-acento hover:underline">{n.tipo === 'gestor' ? 'ver gestión ›' : 'ver patrimonio ›'}</button>} />
               </section>

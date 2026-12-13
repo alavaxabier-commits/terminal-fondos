@@ -122,7 +122,7 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
         className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2.5 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
-        <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(Number(x.valor))}</span>
+        <span className="estrecha text-[13px] font-semibold whitespace-nowrap sm:text-[17px]">{fmt(Number(x.valor))}</span>
         <Percentil p={p} className={tinte ? 'text-[11px] text-texto!' : 'text-[11px]'} />
       </button>
     )
@@ -138,7 +138,7 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
       {filas.map((g) => (
         <section key={g.grupo} aria-label={g.grupo} className="flex flex-col gap-[3px]">
           <h3 className="mt-3 mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
-            <span className="estrecha text-[15px] font-bold uppercase tracking-[0.02em]">{g.grupo}</span>
+            <span className="estrecha text-[15px] font-semibold">{g.grupo}</span>
             <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
           </h3>
           {g.claves.map((k) => (
@@ -170,7 +170,7 @@ function Detalle({ refPanel, clave: c, m, dist }: { refPanel: React.RefObject<HT
     <aside ref={refPanel} id="detalle-metrica" aria-live="polite" className="order-first flex flex-col gap-3 border border-borde bg-panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
       <div>
         <p className="text-[12px] text-suave">{PLAZOS.find(([w]) => w === v)?.[1] ?? 'Histórica'}</p>
-        <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre}</h3>
+        <h3 className="estrecha text-[17px] font-semibold">{nombre}</h3>
         {ayuda && <p className="text-[12px] text-suave">{ayuda}</p>}
         <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
           <span className="cifra text-[34px] leading-none">{fmt(valor)}</span>

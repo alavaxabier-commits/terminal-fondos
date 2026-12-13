@@ -127,16 +127,16 @@ export default function App() {
   const ancho = ruta === '#/screener' ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
-      {/* Cabecera de liga: cabecera clara a todo el ancho con regla de 2 px; la pantalla actual, subrayada. */}
+      {/* Cabecera del color del fondo a todo el ancho, con una línea debajo; la pantalla actual, subrayada en azul. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
+      <header className="sticky top-0 z-10 border-b border-borde bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
         if (!el) return
         const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`))
         o.observe(el)
         return () => o.disconnect()
       }}>
         <div className={`mx-auto flex min-h-12 ${ancho} flex-wrap items-center gap-x-5 gap-y-2 px-4`}>
-          <a href="#/" className="estrecha shrink-0 text-[19px] font-extrabold uppercase leading-none tracking-[0.01em]">
+          <a href="#/" className="estrecha shrink-0 text-[19px] font-semibold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
           </a>
           <nav aria-label="Pantallas" className="pantallas order-last flex min-h-11 w-full min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto">
@@ -201,7 +201,7 @@ export default function App() {
               <button onClick={() => setAyuda(false)} aria-label="Cerrar la ayuda" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              {ATAJOS.map(([k, v]) => <Fragment key={k}><dt className="estrecha font-bold text-acento">{k}</dt><dd>{v}</dd></Fragment>)}
+              {ATAJOS.map(([k, v]) => <Fragment key={k}><dt className="estrecha font-semibold text-acento">{k}</dt><dd>{v}</dd></Fragment>)}
             </dl>
             <p className="mt-2 text-suave">Las teclas de una letra no actúan mientras se escribe en un campo.</p>
           </section>

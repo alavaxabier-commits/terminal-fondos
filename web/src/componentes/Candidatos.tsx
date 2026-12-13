@@ -97,7 +97,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
       className="cajon fixed inset-0 z-20 m-0 flex flex-col bg-panel sm:inset-y-0 sm:left-auto sm:w-[min(46rem,92vw)] sm:border-l sm:border-borde">
       <div className="space-y-3 border-b border-borde p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">Añadir fondos</h2>
+          <h2 className="estrecha text-[17px] font-semibold">Añadir fondos</h2>
           <span className="ml-auto text-[12px] text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
           <button onClick={cerrar} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>

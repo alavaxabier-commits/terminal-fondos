@@ -546,7 +546,7 @@ export default function Screener() {
   const desplegable = (k: Exclude<Panel, null>, clase: string) => (
     <div data-desplegable role="dialog" aria-label={titulos[k]} ref={dentro} className={`aparece z-20 border border-regla bg-panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{titulos[k]}</h2>
+        <h2 className="estrecha text-[17px] font-semibold">{titulos[k]}</h2>
         <button onClick={() => setPanel(null)} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
       </div>
       {contenido[k]}
@@ -564,7 +564,7 @@ export default function Screener() {
       <div role="group" aria-label="Tipo de activo" className="flex min-w-0 gap-0.5 overflow-x-auto">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
           <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categorias: undefined })}
-            className={`estrecha whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[15px] font-bold uppercase ${filtros.tipo === t ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
+            className={`estrecha whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[15px] font-semibold ${filtros.tipo === t ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
             {t ?? 'Todos'}
           </button>
         ))}
@@ -683,7 +683,7 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
       <button popoverTarget="leyenda-screener" className="hover:text-texto">Leyenda</button>
       <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] border border-regla bg-panel p-4 text-texto backdrop:bg-fondo/60">
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">Leyenda</h2>
+          <h2 className="estrecha text-[17px] font-semibold">Leyenda</h2>
           <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>
         <dl className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-[13px]">
@@ -840,7 +840,7 @@ function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, 
           {filas.map((f, i) => (
             <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={cols.length + 3} seguidos={seguidos} seguir={seguir} jornada={jornada}>
               <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
-                {f.nota != null && <span className="estrecha ml-1.5 text-[15px] font-extrabold sm:hidden">· {Math.round(f.nota)}</span>}
+                {f.nota != null && <span className="estrecha ml-1.5 text-[15px] font-semibold sm:hidden">· {Math.round(f.nota)}</span>}
                 <MovilMovimiento p={jornada.puestos.get(f.isin)} />
                 {f.solo3a && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
                 {pocos(f) > 0 && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] text-aviso" title={`Su categoría solo tiene ${pocos(f)} fondos en el universo: el percentil dice poco`}>de {pocos(f)}</span>}

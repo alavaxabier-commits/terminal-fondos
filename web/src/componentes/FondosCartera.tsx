@@ -131,7 +131,7 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                           className="h-8 w-16 rounded-xs border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
                         <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 rounded-xs border border-borde bg-fondo hover:border-acento">+</button>
                       </span>
-                    ) : <span className="estrecha text-[16px] font-bold">{pct(f.peso / 100, 0, false)}</span>}
+                    ) : <span className="estrecha text-[16px] font-semibold">{pct(f.peso / 100, 0, false)}</span>}
                   </td>
                   <td className="pl-3 text-right whitespace-nowrap">
                     {editar || !x ? nada : <>{pct(x.pesoHoy, 1, false)}

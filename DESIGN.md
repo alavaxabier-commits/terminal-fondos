@@ -1,24 +1,24 @@
 ---
 name: Terminal de fondos
-description: Herramienta personal para elegir fondos y revisar carteras modelo; estilo Cobalto: papel de periódico (claro) y terminal medianoche (oscuro).
+description: Herramienta personal para elegir fondos y revisar carteras modelo; estilo Grafito: gris perla (claro) y grafito cálido (oscuro), paneles con borde.
 colors:
-  fondo: "#eeede8"
-  panel: "#f3f3f0"
-  borde: "#d4d3cd"
-  regla: "#110f0c"
-  texto: "#110f0c"
-  suave: "#585550"
-  acento: "#244ecc"
+  fondo: "#f1f1ef"
+  panel: "#ffffff"
+  borde: "#dddcd8"
+  regla: "#c9c8c3"
+  texto: "#1b1b1a"
+  suave: "#5f5e5a"
+  acento: "#2f5fd0"
   sobre-acento: "#ffffff"
-  sube: "#077367"
-  baja: "#c12535"
-  aviso: "#856505"
-  gris: "#8a8984"
-  cabecera: "#eeede8"
-  sobre-cabecera: "#110f0c"
-  tuyo: "#e7effe"
-  tinte-sube: "#d2e1dd"
-  tinte-baja: "#ecd6d6"
+  sube: "#137a5e"
+  baja: "#c2412d"
+  aviso: "#786500"
+  gris: "#8f8e89"
+  cabecera: "#f1f1ef"
+  sobre-cabecera: "#1b1b1a"
+  tuyo: "#eaf0fd"
+  tinte-sube: "#e2f1ea"
+  tinte-baja: "#f8e5e1"
   serie1: "#4a7ad5"
   serie2: "#ac7809"
   serie3: "#b96095"
@@ -26,46 +26,46 @@ colors:
   serie5: "#b2b1ac"
 typography:
   display:
-    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2rem"
     fontWeight: 700
     lineHeight: 1.05
     letterSpacing: "-0.015em"
   headline:
-    fontFamily: "IBM Plex Sans Condensed, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "22px"
     fontWeight: 700
     lineHeight: 1.2
   title:
-    fontFamily: "IBM Plex Sans Condensed, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "17px"
     fontWeight: 600
   cifra:
-    fontFamily: "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace"
+    fontFamily: "Geist Mono, ui-monospace, Menlo, Consolas, monospace"
     fontSize: "21px"
     fontWeight: 600
     letterSpacing: "-0.01em"
     fontFeature: "tnum"
   body:
-    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "tnum"
   label:
-    fontFamily: "IBM Plex Sans Condensed, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 600
     letterSpacing: "0.07em"
   codigo:
-    fontFamily: "IBM Plex Mono, ui-monospace, Menlo, Consolas, monospace"
+    fontFamily: "Geist Mono, ui-monospace, Menlo, Consolas, monospace"
     fontSize: "12px"
     fontWeight: 400
 rounded:
-  xs: "0"
-  sm: "0"
-  md: "0"
-  lg: "0"
+  xs: "4px"
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
 spacing:
   pantalla: "16px"
   bloque: "20px"
@@ -90,29 +90,32 @@ components:
     backgroundColor: "{colors.tuyo}"
     textColor: "{colors.texto}"
   tarjeta:
+    backgroundColor: "{colors.panel}"
     textColor: "{colors.texto}"
-    borderTop: "2px {colors.regla}"
-    paddingTop: "12px"
+    border: "1px {colors.borde}"
+    rounded: "{rounded.md}"
+    padding: "16px"
 ---
 
 # Design System: Terminal de fondos
 
 <!-- impeccable:design-map -->
 Name: Terminal de fondos
-Colors: primary: acento #244ecc; secondary: sube #077367; secondary: baja #c12535; neutral: fondo #eeede8; neutral: texto #110f0c
-Fonts: IBM Plex Sans (display, body); IBM Plex Sans Condensed (headline, title, label); IBM Plex Mono (cifra, codigo)
+Colors: primary: acento #2f5fd0; secondary: sube #137a5e; secondary: baja #c2412d; neutral: fondo #f1f1ef; neutral: panel #ffffff; neutral: texto #1b1b1a
+Fonts: Geist (display, headline, title, label, cifra, body, con números tabulares); Geist Mono (codigo: ISIN y atajos)
 Spacing: pantalla 16px, bloque 20px
-Radius: 0 en todo
-North Star: "Cobalto" (papel de día, terminal de noche)
-Medianoche (tema oscuro, `data-tema="oscuro"`): fondo #040814, panel #09101f, borde #1d263a, regla #4b5873, texto #e4e8ef, suave #a7abb3, acento #82a8fe, sube #52d7c1, baja #f87d7c, aviso #f1c961, cabecera #010207, tuyo #182544, tinte-sube #132c36, tinte-baja #2a1f2c. Las series cambian de tono (`estilos.css`).
+Radius: paneles 8 px, botones y controles 6 px
+North Star: "Grafito" (herramienta de estudio: superficies en capas, un solo azul, calma para sesiones largas)
+Grafito de noche (tema oscuro, `data-tema="oscuro"`): fondo #141414, panel #1c1c1d, borde #2e2e30, regla #3a3a3d, texto #ececea, suave #a2a29e, acento #9cc2ff (azul hielo), sube #5fd4ae, baja #ff8f7a, aviso #f1c961, cabecera #141414, tuyo #1d2636, tinte-sube #15281f, tinte-baja #2c1d1a. Las series cambian de tono (`estilos.css`).
 Don't:
 - Don't poner rótulos o antetítulos encima de un título.
-- Don't usar sombras, degradados, esquinas redondeadas ni tarjetas con caja. La tarjeta es una regla superior de 2 px (`--color-regla`); la cabecera es clara, con una regla de 2 px debajo. Excepciones funcionales: el anillo del color del panel que recorta los puntos de las tiras y el desvanecido de los bordes de las pantallas de la cabecera en el móvil.
+- Don't usar sombras ni degradados. La tarjeta es un panel (`bg-panel`, borde de 1 px `borde`, esquinas de 8 px, 16 px dentro: `Tarjeta.tsx`) sobre el fondo gris; dentro de un panel, los apartados se separan con líneas, no con más cajas. La cabecera es del color del fondo. Excepciones funcionales: el anillo del color del panel que recorta los puntos de las tiras y el desvanecido de los bordes de las pantallas de la cabecera en el móvil.
 - Don't usar el acento, el verde azulado de «sube» o el coral de «baja» como decoración, ni el color como única señal (siempre con signo o ▲ ▼).
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales, en sans con números tabulares.
+- Don't poner títulos ni rótulos en mayúsculas forzadas: minúscula de frase, en seminegrita.
 Do:
-- Do usar el acento (azul cobalto) solo para lo tuyo (cuadrado azul, tinte `tuyo`) y para la acción principal; nunca para decir que algo va bien: eso es «sube». En las tablas de métricas, la celda se sombrea con `tinte-sube` (mejor 25 % o mejor que la referencia) o `tinte-baja`, con el texto encima en su color normal y la flecha ▲▼.
-- Do enseñar el percentil con un solo lenguaje: «▲ pNN» en el color de «sube» (verde azulado) en el mejor cuarto (≥ 75), «▼ pNN» en el de «baja» (coral) en el peor (< 25), «pNN» neutro en medio; las celdas, sin fondo ni marcas, separadas por una línea `borde` (`Percentil`, con `colorPercentil` y `flechaPercentil` de `calculo/formato.ts`). En el mapa de la cartera, igual con «ref.» frente a la referencia.
+- Do usar el acento (azul; hielo de noche) solo para lo tuyo (cuadrado azul, tinte `tuyo`) y para la acción principal; nunca para decir que algo va bien: eso es «sube». En las tablas de métricas, la celda se sombrea con `tinte-sube` (mejor 25 % o mejor que la referencia) o `tinte-baja`, con el texto encima en su color normal y la flecha ▲▼.
+- Do enseñar el percentil con un solo lenguaje: «▲ pNN» en el color de «sube» (verde azulado) en el mejor cuarto (≥ 75), «▼ pNN» en el de «baja» (coral) en el peor (< 25), «pNN» neutro en medio; las celdas, sin fondo ni marcas, separadas por una línea `borde` (`Percentil`, con `colorPercentil` y `flechaPercentil` de `web/src/calculo/formato.ts`). En el mapa de la cartera, igual con «ref.» frente a la referencia.
 - Do poner a la vista, en una leyenda, lo que dice cada marca de una tabla; el `title` solo repite.
 - Do sacar puesto y movimiento de la nota guardada (`nota_semanal`), y decirlo en la leyenda.
 - Do tachar con su fecha un dato que no es de esta semana.

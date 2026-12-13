@@ -267,7 +267,7 @@ export default function Cartera({ id }: { id: number }) {
       {borrador && (
         <section aria-labelledby="t-editando" className="space-y-3 rounded-sm border-2 border-acento bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="t-editando" className="estrecha text-[17px] font-bold tracking-[0.02em] uppercase">
+            <h2 id="t-editando" className="estrecha text-[17px] font-semibold">
               Editando
             </h2>
             <div className="flex gap-2">
@@ -335,7 +335,7 @@ export default function Cartera({ id }: { id: number }) {
       <div role="tablist" aria-label="Secciones de la cartera" className="flex items-end gap-0.5 overflow-x-auto border-b-2 border-regla">
         {pestanas.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-cartera" onClick={() => setPestana(p)}
-            className={`estrecha px-3.5 pt-1.5 pb-1 text-[15px] font-bold whitespace-nowrap uppercase ${pestana === p ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
+            className={`estrecha px-3.5 pt-1.5 pb-1 text-[15px] font-semibold whitespace-nowrap ${pestana === p ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
             {p}{p === 'fondos' ? ` · ${lineas.length}` : p === 'cambios' ? ` · ${historial.length}` : ''}
           </button>
         ))}

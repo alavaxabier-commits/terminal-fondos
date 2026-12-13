@@ -98,7 +98,7 @@ export default function Mercado() {
 
 const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota?: string }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-regla pb-1">
-    <h2 id={id} className="estrecha text-[22px] font-extrabold uppercase leading-tight">{texto}</h2>
+    <h2 id={id} className="estrecha text-[22px] font-semibold leading-tight">{texto}</h2>
     {nota && <span className="text-[12px] text-suave">{nota}</span>}
   </div>
 )
@@ -112,7 +112,7 @@ const Cifra = ({ etiqueta, v, clase = '', pie }: { etiqueta: string; v: string; 
 )
 
 const Tarjeta = ({ titulo, pie, children }: { titulo: string; pie: string; children: React.ReactNode }) => (
-  <article className="flex flex-col gap-2.5 border-t-2 border-regla pt-3">
+  <article className="flex flex-col gap-2.5 rounded-md border border-borde bg-panel p-4">
     <h3 className="rotulo">{titulo}</h3>
     <p className="text-[13px] text-suave">{pie}</p>
     {children}
@@ -137,7 +137,7 @@ const Barra = ({ nombre, ancho, color, texto }: { nombre: string; ancho: number;
   </>
 )
 
-const th = 'estrecha px-2.5 py-1.5 text-right text-[12px] font-bold uppercase tracking-wider text-suave'
+const th = 'estrecha px-2.5 py-1.5 text-right text-[12px] font-semibold text-suave'
 const td = 'tabular border-t border-borde px-2.5 py-1.5 text-right'
 
 function TablaIndices({ titulo, filas }: { titulo: string; filas: Fila[] }) {

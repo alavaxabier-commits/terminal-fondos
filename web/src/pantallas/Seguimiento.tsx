@@ -198,7 +198,7 @@ export default function Seguimiento() {
             {grupos.map(([t, fs]) => (
               <section key={t} aria-label={NOMBRE_TIPO[t]}>
                 <div className="mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
-                  <h2 className="estrecha text-[22px] font-extrabold uppercase leading-tight">{NOMBRE_TIPO[t]}</h2>
+                  <h2 className="estrecha text-[22px] font-semibold leading-tight">{NOMBRE_TIPO[t]}</h2>
                   <span className="text-suave">{fs.length} {fs.length === 1 ? 'fondo' : 'fondos'}</span>
                 </div>
                 {tabla(fs, t === 'monetario')}

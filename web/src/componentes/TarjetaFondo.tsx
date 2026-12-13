@@ -266,7 +266,7 @@ function AnoAAno({ fondo, ref, nombreRef }: { fondo: Record<string, number> | nu
                 <span className="mueve absolute left-[22%] w-[26%] bg-acento" style={barra(fondo[a])} />
                 <span className="mueve absolute left-[52%] w-[26%] bg-gris" style={barra(r(a))} />
               </div>
-              <span aria-hidden="true" className="estrecha text-[13px] font-bold">{ano(a)}</span>
+              <span aria-hidden="true" className="estrecha text-[13px] font-semibold">{ano(a)}</span>
               {dif != null && <span aria-hidden="true" className={`text-[12px] font-semibold ${Math.abs(dif) < 0.0005 ? 'text-suave' : tono(dif)}`}>{Math.abs(dif) < 0.0005 ? '0,0' : pct(dif).replace(' %', '')}</span>}
             </li>
           )

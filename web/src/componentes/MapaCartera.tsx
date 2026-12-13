@@ -153,7 +153,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
           {filas.map((g) => (
             <section key={g.grupo} aria-label={g.grupo} className="flex flex-col gap-[3px]">
               <h3 className="mt-3 mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
-                <span className="estrecha text-[15px] font-bold uppercase tracking-[0.02em]">{g.grupo}</span>
+                <span className="estrecha text-[15px] font-semibold">{g.grupo}</span>
                 <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
               </h3>
               {g.claves.map(([k]) => (
@@ -166,7 +166,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
                       <button key={v} onClick={() => elegir(clave)} aria-pressed={sel === clave} aria-controls="detalle-cartera"
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
                         className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2 ${marcaRef(frente(k, c, r))[2]} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
-                        <span className="estrecha text-[13px] font-bold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
+                        <span className="estrecha text-[13px] font-semibold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
                         {r != null && <span className={`text-[11px] whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span>ref. {fmt(r)}</span>}
                       </button>
                     )
@@ -206,7 +206,7 @@ function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<
     <aside ref={refPanel} id="detalle-cartera" aria-live="polite" className="order-first flex flex-col gap-3 border border-borde bg-panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
       <div>
       <p className="text-[12px] text-suave">{PLAZOS.find(([x]) => x === v)?.[1]}</p>
-      <h3 className="estrecha text-[17px] font-bold uppercase tracking-[0.02em]">{nombre}</h3>
+      <h3 className="estrecha text-[17px] font-semibold">{nombre}</h3>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
         <span className="cifra text-[34px] leading-none">{fmt(c)}</span>
         <span className={`text-[13px] font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-sube' : f < 0 ? 'text-baja' : 'text-suave'}`}>

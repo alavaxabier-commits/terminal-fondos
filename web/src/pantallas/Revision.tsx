@@ -128,7 +128,7 @@ const Num = ({ children, className = '' }: { children: React.ReactNode; classNam
   <span className={`cifra text-[19px] leading-none ${className}`}>{children}</span>
 
 const Marca = ({ children, titulo }: { children: React.ReactNode; titulo?: string }) =>
-  <span title={titulo} className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-bold tracking-[0.06em] text-aviso uppercase">{children}</span>
+  <span title={titulo} className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-semibold text-aviso">{children}</span>
 
 function Carteras({ en, tinta }: { en: EnCartera[]; tinta: Map<number, string> }) {
   return (
@@ -154,7 +154,7 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
       <Percentil p={f.nota.percentil} className="text-[12px]" />
       {s != null && (s === 0
         ? <span className="text-[12px] text-suave">= <span className="sr-only">igual que la semana anterior</span></span>
-        : <span className={`estrecha text-[13px] font-bold ${s > 0 ? 'text-sube' : 'text-baja'}`}>
+        : <span className={`estrecha text-[13px] font-semibold ${s > 0 ? 'text-sube' : 'text-baja'}`}>
           <span aria-hidden="true">{s > 0 ? '▲' : '▼'}</span><span className="sr-only">{s > 0 ? 'sube' : 'baja'}</span> {Math.abs(s)}
         </span>)}
     </span>
@@ -186,7 +186,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
             ...f.otros.map((o) => ({ titulo: o.titulo, texto: o.texto, nueva: false }))].map((s) => (
             <li key={`${s.titulo}${s.texto}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
               <span className="flex items-baseline gap-2">
-                <span className="estrecha text-[14px] font-bold tracking-[0.02em] text-aviso uppercase">{s.titulo}</span>
+                <span className="estrecha text-[14px] font-semibold text-aviso">{s.titulo}</span>
                 {s.nueva && <Marca titulo={AYUDA_NUEVA}>Nueva</Marca>}
               </span>
               <span className="max-w-[70ch]">{s.texto}</span>

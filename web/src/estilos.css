@@ -1,55 +1,56 @@
 @import "tailwindcss";
 
-/* Estética «Cobalto»: papel de periódico de día y terminal medianoche de noche. Un único azul cobalto de marca, que es también
-   «lo tuyo» (los fondos de tus carteras) y la acción principal; regla de tinta en vez de sombras, esquinas rectas.
-   IBM Plex Sans para leer, Plex Sans Condensed para rótulos y Plex Mono para cifras y códigos (ISIN); las tablas, en sans con números tabulares.
+/* Estética «Grafito»: herramienta de estudio, gris perla de día y grafito cálido de noche. Un único azul (hielo de noche) que es
+   «lo tuyo» (los fondos de tus carteras) y la acción principal; superficies en capas: cada bloque es un panel blanco con borde suave
+   y esquinas de 8 px, sin sombras. Geist para todo (texto, títulos y cifras, con números tabulares) y Geist Mono para ISIN y atajos.
+   Títulos y rótulos en minúscula de frase, sin mayúsculas forzadas.
    Sube en verde azulado y baja en coral, aparte del azul de lo tuyo (nunca solo con color: siempre con signo o símbolo); ámbar para avisos.
    Texto ≥ 4,5:1 sobre fondo y panel en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): azul, ocre, rosa y dos grises, validadas con dataviz en los dos temas. */
+   Series (serie1…5): azul, ocre, rosa y dos grises. */
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-estrecha: "IBM Plex Sans Condensed", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --color-fondo: #eeede8;
-  --color-panel: #f3f3f0;
-  --color-borde: #d4d3cd;
-  --color-regla: #110f0c;
-  --color-texto: #110f0c;
-  --color-suave: #585550;
-  --color-acento: #244ecc;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-estrecha: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --color-fondo: #f1f1ef;
+  --color-panel: #ffffff;
+  --color-borde: #dddcd8;
+  --color-regla: #c9c8c3;
+  --color-texto: #1b1b1a;
+  --color-suave: #5f5e5a;
+  --color-acento: #2f5fd0;
   --color-sobre-acento: #ffffff;
-  --color-sube: #077367;
-  --color-baja: #c12535;
-  --color-aviso: #856505;
-  --color-gris: #8a8984;
-  --color-cabecera: #eeede8;
-  --color-sobre-cabecera: #110f0c;
-  --color-once: #244ecc;
+  --color-sube: #137a5e;
+  --color-baja: #c2412d;
+  --color-aviso: #786500;
+  --color-gris: #8f8e89;
+  --color-cabecera: #f1f1ef;
+  --color-sobre-cabecera: #1b1b1a;
+  --color-once: #2f5fd0;
   --color-sobre-once: #ffffff;
-  --color-tuyo: #e7effe;
-  /* Tintes de las celdas de métricas: sube y baja al 14 % sobre el panel; encima, texto normal (las flechas dicen la zona). */
-  --color-tinte-sube: #d2e1dd;
-  --color-tinte-baja: #ecd6d6;
+  --color-tuyo: #eaf0fd;
+  /* Tintes de las celdas de métricas: sube y baja suaves sobre el panel; encima, texto normal (las flechas dicen la zona). */
+  --color-tinte-sube: #e2f1ea;
+  --color-tinte-baja: #f8e5e1;
   --color-serie1: #4a7ad5;
   --color-serie2: #ac7809;
   --color-serie3: #b96095;
   --color-serie4: #64635f;
   --color-serie5: #b2b1ac;
 }
-/* Cifra grande: Plex Mono seminegrita, tabular. */
-@utility cifra { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+/* Cifra grande: Geist seminegrita, tabular. */
+@utility cifra { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #040814; --color-panel: #09101f; --color-borde: #1d263a; --color-regla: #4b5873; --color-texto: #e4e8ef; --color-suave: #a7abb3;
-    --color-acento: #82a8fe; --color-sobre-acento: #000000; --color-sube: #52d7c1; --color-baja: #f87d7c; --color-aviso: #f1c961; --color-gris: #5b6375;
-    --color-cabecera: #010207; --color-sobre-cabecera: #e4e8ef; --color-once: #82a8fe; --color-sobre-once: #000000; --color-tuyo: #182544; --color-tinte-sube: #132c36; --color-tinte-baja: #2a1f2c;
-    --color-serie1: #5a84d4; --color-serie2: #af7b11; --color-serie3: #c35c9b; --color-serie4: #7d8699; --color-serie5: #454d5e;
+    --color-fondo: #141414; --color-panel: #1c1c1d; --color-borde: #2e2e30; --color-regla: #3a3a3d; --color-texto: #ececea; --color-suave: #a2a29e;
+    --color-acento: #9cc2ff; --color-sobre-acento: #08111f; --color-sube: #5fd4ae; --color-baja: #ff8f7a; --color-aviso: #f1c961; --color-gris: #5c5c5f;
+    --color-cabecera: #141414; --color-sobre-cabecera: #ececea; --color-once: #9cc2ff; --color-sobre-once: #08111f; --color-tuyo: #1d2636; --color-tinte-sube: #15281f; --color-tinte-baja: #2c1d1a;
+    --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #8a8a8f; --color-serie5: #4a4a4f;
     color-scheme: dark;
   }
 
@@ -91,9 +92,9 @@
   &:hover:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 88%, var(--color-texto)); }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
-/* Rótulo: estrecha, mayúsculas y algo de aire (cabeceras de bloque y de tabla). */
-@utility rotulo { font-family: var(--font-estrecha); font-weight: 600; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--color-suave); }
-/* Cifra en la estrecha, con números tabulares. */
+/* Rótulo: pequeño, medio y en gris (cabeceras de bloque y de tabla), en minúscula de frase. */
+@utility rotulo { font-family: var(--font-sans); font-weight: 500; font-size: 12px; color: var(--color-suave); }
+/* Títulos de bloque y cifras de tabla (antes, la letra estrecha): tabular. */
 @utility estrecha { font-family: var(--font-estrecha); font-variant-numeric: tabular-nums; }
 
 html, body, #raiz { height: 100%; }
@@ -111,7 +112,7 @@ input, select, textarea { font: inherit; }
 ::placeholder { color: var(--color-suave); opacity: 1; }
 .tabular { font-variant-numeric: tabular-nums; }
 /* Fuera de capa a propósito: manda sobre text-lg/font-bold de los h1 de cada pantalla. */
-h1 { font-family: var(--font-sans); font-weight: 700; font-size: 2rem; line-height: 1.05; letter-spacing: -0.015em; text-transform: none; text-wrap: balance; }
+h1 { font-family: var(--font-sans); font-weight: 600; font-size: 1.875rem; line-height: 1.1; letter-spacing: -0.025em; text-transform: none; text-wrap: balance; }
 
 /* Pantallas de la cabecera en el móvil: si no caben, se desvanecen a la derecha para decir que hay más (se desplazan). */
 @media (max-width: 767px) { .pantallas { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }

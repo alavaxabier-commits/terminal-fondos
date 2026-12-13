@@ -66,11 +66,11 @@ async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera 
 /** En seguimiento, lo que merece mirarse: la nota 2 puntos arriba o abajo en la semana (los nuevos van detrás, marcados). */
 const seMueve = (f: Seguido) => Math.abs(Math.round(f.semana ?? 0)) >= 2 // redondeada, como se ve
 const tono = (v?: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
-/** Bloque con regla arriba: título y, a la derecha, su enlace. */
+/** Bloque en panel: título y, a la derecha, su enlace. */
 const Bloque = ({ titulo, extra, children }: { titulo: string; extra?: React.ReactNode; children: React.ReactNode }) => (
-  <section className="min-w-0 border-t-2 border-regla pt-2">
+  <section className="min-w-0 rounded-md border border-borde bg-panel p-4">
     <div className="mb-1 flex items-baseline justify-between gap-3">
-      <h2 className="estrecha text-[15px] font-bold uppercase tracking-[0.02em]">{titulo}</h2>{extra}
+      <h2 className="estrecha text-[15px] font-semibold">{titulo}</h2>{extra}
     </div>
     {children}
   </section>
@@ -162,9 +162,9 @@ const textoRebalanceo = (c: Cartera) => c.rebalanceo === 'bandas' ? `Bandas ${te
 function ColumnaCartera({ c, r, cargada, tinta, referencia, revisar }: { c: Cartera; r: ResumenCartera | null | Error | undefined; cargada: boolean; tinta?: string; referencia: string; revisar: number }) {
   const ok = r && !(r instanceof Error) ? r : null
   return (
-    <section className="min-w-0 border-t-2 border-regla pt-2">
+    <section className="min-w-0 rounded-md border border-borde bg-panel p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <a href={`#/cartera/${c.id}`} className="estrecha flex items-center gap-2 text-[17px] font-bold uppercase leading-tight tracking-[0.02em] hover:text-acento"><Cuadro tinta={tinta} />{c.nombre}</a>
+        <a href={`#/cartera/${c.id}`} className="estrecha flex items-center gap-2 text-[17px] font-semibold leading-tight hover:text-acento"><Cuadro tinta={tinta} />{c.nombre}</a>
         <span className="text-[12px] text-suave">{textoRebalanceo(c)}{ok ? ` · ${nFondos(ok.n)}` : ''}
           {revisar > 0 && <> · <a href="#/revision" className="font-medium text-aviso hover:underline">▲ {revisar} a revisar</a></>}</span>
       </div>

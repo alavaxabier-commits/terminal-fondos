@@ -136,7 +136,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
         <div className="space-y-4">
           <Tarjeta titulo="Calidad crediticia de los bonos" extra={<span className="text-[12px] text-suave">de más a menos calidad</span>}>
             <Barra grande etiqueta="Calidad crediticia" filas={ordenCalidad(x.calidad).map(([n, v], i) => ({ n, v, color: n === 'Sin calificación' ? 'var(--color-borde)' : tono(90 - i * 13) }))} />
-            <h2 className="estrecha mt-6 mb-3 border-t border-borde pt-4 text-[17px] font-bold uppercase tracking-[0.02em]">Renta fija por sector</h2>
+            <h2 className="estrecha mt-6 mb-3 border-t border-borde pt-4 text-[17px] font-semibold">Renta fija por sector</h2>
             <Barra etiqueta="Renta fija por sector" filas={x.sectoresRf.map(([n, v]) => ({ n, v, color: COLOR_SECTOR_RF[n] ?? 'var(--color-serie4)' }))} />
           </Tarjeta>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
