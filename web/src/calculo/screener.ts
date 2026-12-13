@@ -41,7 +41,7 @@ export function grupo(categoria: string | null): string | null {
 }
 
 export type Filtros = {
-  tipo?: Tipo; grupo?: string; categoria?: string; gestion?: 'activa' | 'indexada'; terMax?: number; srriMax?: number; anosMin?: number
+  tipo?: Tipo; grupo?: string; categorias?: string[]; gestion?: 'activa' | 'indexada'; terMax?: number; srriMax?: number; anosMin?: number
   patrimonioMin?: number; divisa?: string; soloMyinvestor?: boolean; rangos?: Partial<Record<MetricaRango, Rango>>
   exposicion?: Record<string, RangoExpo | undefined>
 }
@@ -63,7 +63,10 @@ export const enUnidad = (m: MetricaRango, v: number) => (m === 'sharpe' ? v : m 
 export type Modo = 'juntos' | 'separados'
 
 /** Los modos antiguos «indexados» y «activos» eran el filtro de gestión: perfiles y estado guardados con ellos se leen así. */
-export function deModo(modo: string | undefined, filtros: Filtros): { modo: Modo; filtros: Filtros } {
+export function deModo(modo: string | undefined, guardados: Filtros & { categoria?: string }): { modo: Modo; filtros: Filtros } {
+  // antes se elegía una sola categoría («categoria»); ahora, una lista
+  const { categoria, ...resto } = guardados
+  const filtros: Filtros = categoria && !resto.categorias ? { ...resto, categorias: [categoria] } : resto
   if (modo === 'indexados' || modo === 'activos') return { modo: 'juntos', filtros: { ...filtros, gestion: modo === 'indexados' ? 'indexada' : 'activa' } }
   return { modo: modo === 'separados' ? 'separados' : 'juntos', filtros }
 }
@@ -73,6 +76,13 @@ export type Puntuado = FilaScreener & { bloques: Partial<Record<Bloque, number>>
  * shortcut: deducido del nombre, puede fallar en alguna clase rara; si Morningstar lo diera en la ficha, guardarlo. */
 export const cubierta = (nombre: string) => /\b(hdg|hedged?)\b|(^|[\s(])H\d?($|[\s)])/i.test(nombre)
 
+/** Categorías con el rendimiento reciente de la vista Monetarios (igual que `rendimiento_reciente` de Python). */
+export const conRendimientoReciente = (categoria: string | null) => /money market|short[- ]term/i.test(categoria ?? '')
+/** La vista Monetarios: con el tipo monetario o con categorías elegidas que lo tienen todas y alguna monetaria
+ * (p. ej. monetarios con renta fija a ultracorto); solo renta fija a corto sigue con la nota. */
+export const vistaMonetarios = (x: Filtros) => x.tipo === 'monetario' ||
+  (!!x.categorias?.length && x.categorias.every(conRendimientoReciente) && x.categorias.some((c) => tipoActivo(c) === 'monetario'))
+
 /** Sin gestión conocida, el fondo cuenta como activo (igual que la nota de Python). */
 export const indexada = (f: FilaScreener) => f.gestion === 'indexada'
 
@@ -80,7 +90,7 @@ export function pasa(f: FilaScreener, x: Filtros, hoy: string, excluir: Set<stri
   if (excluir.has(f.isin)) return false
   if (x.tipo && tipoActivo(f.categoria) !== x.tipo) return false
   if (x.grupo && grupo(f.categoria) !== x.grupo) return false
-  if (x.categoria && f.categoria !== x.categoria) return false
+  if (x.categorias?.length && !x.categorias.includes(f.categoria ?? '')) return false
   if (x.gestion && (x.gestion === 'indexada') !== indexada(f)) return false
   if (x.terMax != null && (f.ter == null || f.ter > x.terMax)) return false
   if (x.srriMax != null && (f.srri == null || f.srri > x.srriMax)) return false

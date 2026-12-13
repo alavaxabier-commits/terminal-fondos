@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { textoExpo, alternativas, cubierta, deModo, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { textoExpo, alternativas, cubierta, deModo, vistaMonetarios, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -143,6 +143,24 @@ describe('deModo', () => {
     expect(deModo('activos', {})).toEqual({ modo: 'juntos', filtros: { gestion: 'activa' } })
     expect(deModo('separados', { gestion: 'activa' })).toEqual({ modo: 'separados', filtros: { gestion: 'activa' } })
     expect(deModo(undefined, {})).toEqual({ modo: 'juntos', filtros: {} })
+  })
+  it('la categoría única de antes pasa a la lista', () => {
+    expect(deModo(undefined, { categoria: 'A' })).toEqual({ modo: 'juntos', filtros: { categorias: ['A'] } })
+  })
+})
+
+describe('varias categorías', () => {
+  const x = { categorias: ['Global Large-Cap Blend Equity', 'Global Large-Cap Growth Equity'] }
+  it('pasa cualquiera de las elegidas', () => {
+    expect(pasa(fila({ categoria: 'Global Large-Cap Growth Equity' }), x, '2026-11-13', new Set())).toBe(true)
+    expect(pasa(fila({ categoria: 'US Large-Cap Blend Equity' }), x, '2026-11-13', new Set())).toBe(false)
+    expect(pasa(fila({ categoria: 'C' }), { categorias: [] }, '2026-11-13', new Set())).toBe(true)
+  })
+  it('monetarios con renta fija a ultracorto van a la vista Monetarios; la renta fija a corto sola, no', () => {
+    expect(vistaMonetarios({ categorias: ['EUR Money Market', 'EUR Ultra Short-Term Bond'] })).toBe(true)
+    expect(vistaMonetarios({ categorias: ['EUR Ultra Short-Term Bond'] })).toBe(false)
+    expect(vistaMonetarios({ categorias: ['EUR Money Market', 'EUR Diversified Bond'] })).toBe(false)
+    expect(vistaMonetarios({ tipo: 'monetario' })).toBe(true)
   })
 })
 

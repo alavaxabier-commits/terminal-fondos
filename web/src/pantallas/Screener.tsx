@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
-import { cifraDe, COLUMNAS, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
+import { cifraDe, COLUMNAS, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
 import Percentil from '../componentes/Percentil'
 import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
@@ -138,8 +138,9 @@ export default function Screener() {
   const [deCarteras, setDeCarteras] = useState<Map<string, { id: number; nombre: string }[]>>(new Map())
   const [nombrePerfil, setNombrePerfil] = useState('')
   const [guardado, setGuardado] = useState('')
-  // con el tipo monetario, el ranking cambia a la vista Monetarios (por defecto, por 3M); al salir, vuelve a la nota
-  const monetarios = filtros.tipo === 'monetario'
+  // con el tipo monetario (o monetarios con renta fija a corto), el ranking cambia a la vista Monetarios (por defecto, por 3M); al salir, vuelve a la nota
+  const monetarios = vistaMonetarios(filtros)
+  const [buscaCat, setBuscaCat] = useState('')
   const ordenEf: Orden = monetarios ? (DE_MONETARIOS.includes(orden) || orden === 'ter' ? orden : 'm3') : DE_MONETARIOS.includes(orden) && !columnas.includes(orden) ? 'nota' : orden
 
   const falla = (e: Error) => setError(e.message)
@@ -216,13 +217,17 @@ export default function Screener() {
   const jornada = useMemo<Jornada>(() => ({
     puestos: puestos ?? new Map(), ultima: ultimaSemana((puestos ?? new Map()).values()), carteras: deCarteras, tinta: tintas(carteras.map((c) => c.id)),
   }), [puestos, deCarteras, carteras])
+  // las del tipo y grupo elegidos; con «Todos», todas, por tipo de activo (para mezclar, p. ej., monetarios y renta fija a ultracorto)
   const categorias = useMemo(() => {
     const n = new Map<string, number>()
     for (const f of datos ?? [])
       if (f.categoria && (!filtros.tipo || tipoActivo(f.categoria) === filtros.tipo) && (!filtros.grupo || grupo(f.categoria) === filtros.grupo))
         n.set(f.categoria, (n.get(f.categoria) ?? 0) + 1)
-    return [...n].sort(([a], [b]) => a.localeCompare(b))
+    const orden = (c: string) => TIPOS.indexOf(tipoActivo(c))
+    return [...n].sort(([a], [b]) => orden(a) - orden(b) || a.localeCompare(b))
   }, [datos, filtros.tipo, filtros.grupo])
+  const elegidas = filtros.categorias ?? []
+  const marcarCat = (c: string) => filtrar({ categorias: elegidas.includes(c) ? elegidas.filter((x) => x !== c) : [...elegidas, c] })
   // fondos de cada grupo del tipo elegido (en todo el universo), para las pastillas
   const porGrupo = useMemo(() => {
     const n = new Map<string, number>()
@@ -271,7 +276,7 @@ export default function Screener() {
       pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
       elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
-  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, compacta: lado, seguidos, seguir: seguirFondo, conCategoria: !filtros.categoria, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
+  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, compacta: lado, seguidos, seguir: seguirFondo, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
 
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
@@ -279,9 +284,9 @@ export default function Screener() {
   const ponExpo = (dim: string, r: RangoExpo | undefined) => filtrar({ exposicion: { ...filtros.exposicion, [dim]: r } })
   // filtros activos como pastillas: ✕ quita ese filtro (y los que dependen de él)
   const activos = ([
-    [filtros.tipo, filtros.tipo, () => filtrar({ tipo: undefined, grupo: undefined, categoria: undefined })],
-    [filtros.grupo, filtros.grupo, () => filtrar({ grupo: undefined, categoria: undefined })],
-    [filtros.categoria, filtros.categoria, () => filtrar({ categoria: undefined })],
+    [filtros.tipo, filtros.tipo, () => filtrar({ tipo: undefined, grupo: undefined, categorias: undefined })],
+    [filtros.grupo, filtros.grupo, () => filtrar({ grupo: undefined, categorias: undefined })],
+    ...elegidas.map((c) => [true, c, () => marcarCat(c)]),
     [filtros.gestion, filtros.gestion, () => filtrar({ gestion: undefined })],
     [filtros.terMax, `TER ≤ ${cifra(filtros.terMax)} %`, () => filtrar({ terMax: undefined })],
     [filtros.srriMax, `SRRI ≤ ${filtros.srriMax}`, () => filtrar({ srriMax: undefined })],
@@ -332,8 +337,8 @@ export default function Screener() {
   const mayorPeso = [...BLOQUES].sort((a, b) => pesoReal(b) - pesoReal(a))[0]
   const desplegables: { k: Panel; t: string; v: string; puesto: boolean; no?: boolean }[] = [
     { k: 'perfil', t: 'Perfil', v: perfiles.length ? `${perfiles.length} guardado${perfiles.length > 1 ? 's' : ''}` : 'ninguno', puesto: false },
-    { k: 'liga', t: 'Categoría', v: unir([filtros.categoria, GESTIONES.find(([k]) => k === gestionVista)?.[2]]) || 'todas',
-      puesto: !!(filtros.categoria || filtros.gestion) || modo !== 'juntos' },
+    { k: 'liga', t: 'Categoría', v: unir([elegidas.length > 1 ? `${elegidas.length} categorías` : elegidas[0], GESTIONES.find(([k]) => k === gestionVista)?.[2]]) || 'todas',
+      puesto: !!(elegidas.length || filtros.gestion) || modo !== 'juntos' },
     { k: 'cartera', t: 'Cartera', v: nombreCartera ? `${nombreCartera}${excluirSuyos ? ' · sin los suyos' : ''}` : 'ninguna', puesto: carteraId !== '' },
     { k: 'coste', t: 'Coste y riesgo', v: unir([filtros.terMax != null && `TER ≤ ${cifra(filtros.terMax)} %`, filtros.srriMax && `SRRI ≤ ${filtros.srriMax}`,
       filtros.anosMin != null && `≥ ${cifra(filtros.anosMin, 0)} años`, filtros.patrimonioMin != null && `≥ ${cifra(filtros.patrimonioMin, 0)} M€`]) || 'sin límites',
@@ -367,12 +372,25 @@ export default function Screener() {
     ),
     liga: (
       <div className="space-y-2.5">
-        <Campo etiqueta={`Categoría (${categorias.length})`}>
-          <select value={filtros.categoria ?? ''} onChange={(e) => filtrar({ categoria: e.target.value || undefined })} className={`${control} max-w-52`}>
-            <option value="">todas</option>
-            {categorias.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
-          </select>
-        </Campo>
+        <fieldset className="space-y-1.5">
+          <legend className="flex w-full items-baseline justify-between gap-2 text-[13px]">
+            <span>Categorías ({categorias.length}){elegidas.length > 0 && `: ${elegidas.length} elegida${elegidas.length > 1 ? 's' : ''}`}</span>
+            {elegidas.length > 0 && <button onClick={() => filtrar({ categorias: undefined })} className="text-[12px] text-acento hover:underline">todas</button>}
+          </legend>
+          <input type="search" value={buscaCat} onChange={(e) => setBuscaCat(e.target.value)} placeholder="Buscar categoría" aria-label="Buscar categoría" className={`${control} w-full text-[13px]`} />
+          <div className="max-h-64 w-80 max-w-full overflow-y-auto pr-1 text-[13px]">
+            {categorias.filter(([c]) => elegidas.includes(c) || c.toLowerCase().includes(buscaCat.trim().toLowerCase())).map(([c, n], i, xs) => (
+              <div key={c}>
+                {!filtros.tipo && tipoActivo(c) !== tipoActivo(xs[i - 1]?.[0] ?? null) && <p className="rotulo mt-1.5">{tipoActivo(c)}</p>}
+                <label className="flex cursor-pointer items-baseline gap-2 py-0.5">
+                  <input type="checkbox" checked={elegidas.includes(c)} onChange={() => marcarCat(c)} className="accent-acento" />
+                  <span className="min-w-0 flex-1">{c}</span><span className="tabular text-suave">{n}</span>
+                </label>
+              </div>
+            ))}
+          </div>
+          {!filtros.tipo && <p className="text-[12px] text-suave">Monetarios con renta fija a corto o ultracorto: se ven en la tabla de monetarios.</p>}
+        </fieldset>
         <div className="space-y-1.5">
           <span className="text-[13px]">Gestión</span>
           <div role="group" aria-label="Gestión" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
@@ -545,7 +563,7 @@ export default function Screener() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5 border-b-2 border-regla">
       <div role="group" aria-label="Tipo de activo" className="flex min-w-0 gap-0.5 overflow-x-auto">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
-          <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categoria: undefined })}
+          <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categorias: undefined })}
             className={`estrecha whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[15px] font-bold uppercase ${filtros.tipo === t ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
             {t ?? 'Todos'}
           </button>
@@ -554,9 +572,9 @@ export default function Screener() {
       {filtros.tipo && grupos(filtros.tipo).length > 0 && (
         <div role="group" aria-label={NOMBRE_GRUPO[filtros.tipo]} className="flex flex-wrap items-center gap-1.5 pb-1.5">
           <span className="rotulo mr-1">{NOMBRE_GRUPO[filtros.tipo]}</span>
-          <Opcion on={!filtros.grupo} onClick={() => filtrar({ grupo: undefined, categoria: undefined })}>todos</Opcion>
+          <Opcion on={!filtros.grupo} onClick={() => filtrar({ grupo: undefined, categorias: undefined })}>todos</Opcion>
           {grupos(filtros.tipo).filter((g) => porGrupo.get(g)).map((g) => (
-            <Opcion key={g} on={filtros.grupo === g} onClick={() => filtrar({ grupo: filtros.grupo === g ? undefined : g, categoria: undefined })}>
+            <Opcion key={g} on={filtros.grupo === g} onClick={() => filtrar({ grupo: filtros.grupo === g ? undefined : g, categorias: undefined })}>
               {g === 'otros' ? 'resto' : g} <span className="opacity-60">{porGrupo.get(g)}</span>
             </Opcion>
           ))}

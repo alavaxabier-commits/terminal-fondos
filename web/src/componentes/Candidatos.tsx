@@ -30,7 +30,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
   const [error, setError] = useState('')
   const [filtros, setFiltros] = useState<Filtros>(() => {
     const c = masComun(categorias)
-    return c ? { tipo: tipoActivo(c), grupo: grupo(c) ?? undefined, categoria: c } : {}
+    return c ? { tipo: tipoActivo(c), grupo: grupo(c) ?? undefined, categorias: [c] } : {}
   })
   const [texto, setTexto] = useState('')
   const [encontrados, setEncontrados] = useState<q.Fondo[] | null>(null)
@@ -123,8 +123,8 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
             <option value="">{filtros.tipo && NOMBRE_GRUPO[filtros.tipo] ? `${NOMBRE_GRUPO[filtros.tipo]}: todos` : 'Todos los grupos'}</option>
             {filtros.tipo && grupos(filtros.tipo).map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
-          <select aria-label="Categoría" className={control} value={filtros.categoria ?? ''}
-            onChange={(e) => filtrar({ ...filtros, categoria: e.target.value || undefined })}>
+          <select aria-label="Categoría" className={control} value={filtros.categorias?.[0] ?? ''}
+            onChange={(e) => filtrar({ ...filtros, categorias: e.target.value ? [e.target.value] : undefined })}>
             <option value="">Todas las categorías</option>
             {categoriasDe.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
           </select>
