@@ -23,7 +23,7 @@ colors:
   serie2: "#ac7809"
   serie3: "#b96095"
   serie4: "#64635f"
-  serie5: "#b2b1ac"
+  serie5: "#93928d"
 typography:
   display:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"

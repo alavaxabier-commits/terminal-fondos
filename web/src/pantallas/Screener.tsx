@@ -560,11 +560,11 @@ export default function Screener() {
 
       {/* Pestañas de liga (el tipo de activo, solo aquí) y, a su derecha, el grupo del tipo elegido (región o estilo, tipo de
           bono, perfil), siempre a la vista. */}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5 border-b-2 border-regla">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5 border-b border-borde">
       <div role="group" aria-label="Tipo de activo" className="flex min-w-0 gap-0.5 overflow-x-auto">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
           <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categorias: undefined })}
-            className={`estrecha whitespace-nowrap px-3.5 pb-1 pt-1.5 text-[15px] font-semibold ${filtros.tipo === t ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
+            className="pestana">
             {t ?? 'Todos'}
           </button>
         ))}

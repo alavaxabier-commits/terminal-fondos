@@ -6,7 +6,7 @@
    Títulos y rótulos en minúscula de frase, sin mayúsculas forzadas.
    Sube en verde azulado y baja en coral, aparte del azul de lo tuyo (nunca solo con color: siempre con signo o símbolo); ámbar para avisos.
    Texto ≥ 4,5:1 sobre fondo y panel en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): azul, ocre, rosa y dos grises. */
+   Series (serie1…5): azul, ocre, rosa y dos grises, validadas con dataviz en los dos temas (los grises, a propósito sin croma). */
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-estrecha: "Geist", ui-sans-serif, system-ui, sans-serif;
@@ -39,7 +39,7 @@
   --color-serie2: #ac7809;
   --color-serie3: #b96095;
   --color-serie4: #64635f;
-  --color-serie5: #b2b1ac;
+  --color-serie5: #93928d;
 }
 /* Cifra grande: Geist seminegrita, tabular. */
 @utility cifra { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -50,7 +50,7 @@
     --color-fondo: #141414; --color-panel: #1c1c1d; --color-borde: #2e2e30; --color-regla: #3a3a3d; --color-texto: #ececea; --color-suave: #a2a29e;
     --color-acento: #9cc2ff; --color-sobre-acento: #08111f; --color-sube: #5fd4ae; --color-baja: #ff8f7a; --color-aviso: #f1c961; --color-gris: #5c5c5f;
     --color-cabecera: #141414; --color-sobre-cabecera: #ececea; --color-once: #9cc2ff; --color-sobre-once: #08111f; --color-tuyo: #1d2636; --color-tinte-sube: #15281f; --color-tinte-baja: #2c1d1a;
-    --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #8a8a8f; --color-serie5: #4a4a4f;
+    --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #b0b0b4; --color-serie5: #707076;
     color-scheme: dark;
   }
 
@@ -92,6 +92,13 @@
   &:hover:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 88%, var(--color-texto)); }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
+/* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): texto gris sobre una línea; la elegida,
+   en tinta y subrayada (aria-selected en las de rol tab, aria-pressed en los botones de filtro). */
+@utility pestana {
+  padding: 0.5rem 0.75rem; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--color-suave); box-shadow: inset 0 -2px 0 transparent;
+  &:hover { color: var(--color-texto); }
+  &[aria-selected="true"], &[aria-pressed="true"] { color: var(--color-texto); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-texto); }
+}
 /* Rótulo: pequeño, medio y en gris (cabeceras de bloque y de tabla), en minúscula de frase. */
 @utility rotulo { font-family: var(--font-sans); font-weight: 500; font-size: 12px; color: var(--color-suave); }
 /* Títulos de bloque y cifras de tabla (antes, la letra estrecha): tabular. */
@@ -129,4 +136,6 @@ h1 { font-family: var(--font-sans); font-weight: 600; font-size: 1.875rem; line-
 @media print {
   @page { size: A4; margin: 0; }
   html, body, #raiz { height: auto; background: var(--color-panel); }
+  /* En papel, las líneas de tinta: el gris de pantalla apenas se ve impreso. */
+  :root, :root[data-tema="oscuro"] { --color-regla: #1b1b1a; }
 }

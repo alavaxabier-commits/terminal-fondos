@@ -301,10 +301,10 @@ export default function Ficha({ isin }: { isin: string }) {
         </p>
       )}
 
-      <div role="tablist" aria-label="Secciones de la ficha" className="flex items-end gap-0.5 overflow-x-auto border-b-2 border-regla">
+      <div role="tablist" aria-label="Secciones de la ficha" className="flex items-end gap-0.5 overflow-x-auto border-b border-borde">
         {pestanas.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-ficha" onClick={() => setPestana(p)}
-            className={`estrecha px-3.5 pt-1.5 pb-1 text-[15px] font-semibold whitespace-nowrap ${pestana === p ? 'bg-texto text-fondo' : 'bg-borde/60 text-texto hover:bg-borde'}`}>
+            className="pestana">
             {p}{p === 'clases' ? ` · ${datos.clases.length}` : ''}
           </button>
         ))}
