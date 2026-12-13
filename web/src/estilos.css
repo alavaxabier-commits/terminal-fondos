@@ -111,6 +111,8 @@
 @utility pestana {
   padding: 0.5rem 0.75rem; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--color-suave); box-shadow: inset 0 -2px 0 transparent;
   &:hover { color: var(--color-texto); }
+  /* los nombres vienen en minúscula del código (también son claves): mayúscula inicial al enseñarlos */
+  &::first-letter { text-transform: uppercase; }
   &[aria-selected="true"], &[aria-pressed="true"] { color: var(--color-texto); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-texto); }
 }
 /* Rótulo: pequeño, medio y en gris (cabeceras de bloque y de tabla), en minúscula de frase. */
