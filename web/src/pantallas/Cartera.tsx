@@ -368,7 +368,7 @@ export default function Cartera({ id }: { id: number }) {
                             <td className="py-1.5 pr-2">
                               <span className="flex min-w-0 items-baseline gap-1.5">
                                 {r?.senales.length ? <span className="shrink-0 text-[10px] text-aviso" title={r.senales.map((x) => `${x.tipo}: ${x.motivo}`).join(' · ')} aria-label="Con señales de revisión">●</span> : null}
-                                {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 truncate hover:text-acento">{nombre}</a>
+                                {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 line-clamp-2 hover:text-acento" title={nombre}>{nombre}</a>
                                   : <span className="text-suave">Otros {otros} fondos</span>}
                               </span>
                               <span className="relative mt-1 block h-1 rounded-xs bg-borde/60" title={hoyP != null ? `Hoy ${pct(hoyP, 1, false)}` : undefined}>
