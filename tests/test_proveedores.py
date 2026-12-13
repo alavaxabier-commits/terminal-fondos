@@ -122,13 +122,15 @@ def test_myinvestor_token_y_filas():
     assert token(js) == 'a2e8e18ad26a079c576038f0ad4fa18ce0d9__'
     assert token('const token:"a2e8e18ad26a079c576038f0ad4fa18ce0d9__"') is None  # otro script, sin find-fondos
     cat = [{'codigoIsin': 'LU0826452848', 'nombre': 'DWS Hi Conv LC', 'entidadGestora': 'DWS', 'ter': 1.6,
-            'impMinPrimeraSubs': '1 EUR', 'sinRetrocesion': False, 'status': 'OPEN', 'tipoProductoEnum': 'FONDOS_INVERSION'},
+            'impMinPrimeraSubs': '1 EUR', 'sinRetrocesion': False, 'status': 'OPEN', 'tipoProductoEnum': 'FONDOS_INVERSION',
+            'urlKiid': 'https://x/KID.pdf', 'urlInformeSemestral': 'https://x/SAR.pdf', 'urlMemoria': None},
            {'codigoIsin': 'X1', 'nombre': 'Cerrado', 'status': 'SOFT_CLOSED', 'tipoProductoEnum': 'FONDOS_INDEXADOS'},
            {'codigoIsin': 'N5572', 'nombre': 'Plan', 'status': 'OPEN', 'tipoProductoEnum': 'PENSIONES'}]
     assert filas(cat) == [{'isin': 'LU0826452848', 'nombre': 'DWS Hi Conv LC', 'gestora': 'DWS', 'ter': 1.6, 'minimo': '1 EUR',
-                           'sin_retrocesion': False, 'abierto': True},
+                           'sin_retrocesion': False, 'abierto': True,
+                           'documentos': {'folleto': 'https://x/KID.pdf', 'semestral': 'https://x/SAR.pdf'}},
                           {'isin': 'X1', 'nombre': 'Cerrado', 'gestora': None, 'ter': None, 'minimo': None,
-                           'sin_retrocesion': None, 'abierto': False}]
+                           'sin_retrocesion': None, 'abierto': False, 'documentos': None}]
 
 
 def test_sesion_intervalo_minimo_y_freno(monkeypatch):
