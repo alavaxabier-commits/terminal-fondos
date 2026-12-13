@@ -418,7 +418,7 @@ export default function Cartera({ id }: { id: number }) {
                             <div className="flex items-baseline justify-between gap-3">
                               <span className="flex min-w-0 items-baseline gap-1.5">
                                 {r?.senales.length ? <span className="shrink-0 text-[10px] text-aviso" title={r.senales.map((x) => `${x.tipo}: ${x.motivo}`).join(' · ')} aria-label="Con señales de revisión">●</span> : null}
-                                {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 truncate hover:text-acento">{nombre}</a>
+                                {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 line-clamp-2 hover:text-acento" title={nombre}>{nombre}</a>
                                   : <span className="text-suave">Otros {otros} fondos</span>}
                               </span>
                               <span className="shrink-0 font-semibold tabular">{pct(peso / 100, 0, false)}</span>
