@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 // @ts-expect-error el proyecto no trae @types/node; Vitest corre en Node y ?raw lo procesaría Tailwind
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 const css = readFileSync(new URL('./estilos.css', import.meta.url), 'utf8') as string
 
@@ -40,4 +40,12 @@ test('estilo Grafito: esquinas de 8 px en los paneles y regla definida', () => {
 test('lo tuyo y lo que sube se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.acento, tema.sube)).toBeGreaterThanOrEqual(15) })
 test('texto legible sobre los tintes de las métricas', () => {
   for (const tema of [claro, oscuro]) for (const f of ['tinte-sube', 'tinte-baja']) for (const t of ['texto', 'suave']) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
+})
+
+test('escala tipográfica: sin tamaños sueltos en px en los componentes (el informe A4 va aparte, en puntos)', () => {
+  const dir = new URL('./', import.meta.url)
+  const sueltos = (readdirSync(dir, { recursive: true }) as string[])
+    .filter((f) => f.endsWith('.tsx') && !f.endsWith('Informe.tsx'))
+    .flatMap((f) => [...(readFileSync(new URL(f, dir), 'utf8') as string).matchAll(/text-\[\d+(?:\.\d+)?px\]/g)].map((m) => `${f}: ${m[0]}`))
+  expect(sueltos).toEqual([])
 })

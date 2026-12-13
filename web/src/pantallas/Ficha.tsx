@@ -110,11 +110,11 @@ export const cuartil = (p: number) => (p >= 75 ? 1 : p >= 50 ? 2 : p >= 25 ? 3 :
 // Mismo lenguaje que el mapa de métricas: texto verde azulado el mejor cuarto, coral el peor, neutro en medio. El número va siempre escrito.
 function Cuartil({ p }: { p: number | null | undefined }) {
   if (p == null) return <span className="text-suave">—</span>
-  return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-[11px] font-medium ${colorPercentil(p)}`}>
+  return <span title={`Percentil ${Math.round(p)} en su categoría`} className={`inline-grid h-5 w-full max-w-9 place-items-center rounded-sm text-xs font-medium ${colorPercentil(p)}`}>
     {cuartil(p)}<span className="sr-only">.º cuartil, percentil {Math.round(p)}</span></span>
 }
 export const Pastilla = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
-  <span className={`rounded-sm bg-borde/50 px-2.5 py-0.5 text-[12px] ${className}`}>{children}</span>
+  <span className={`rounded-sm bg-borde/50 px-2.5 py-0.5 text-xs ${className}`}>{children}</span>
 
 /** Métricas de la pestaña, agrupadas por lo que miden, con una línea que explica cada una (claves de FILAS). */
 export const GRUPOS: [string, string, [string, string][]][] = [
@@ -235,7 +235,7 @@ export default function Ficha({ isin }: { isin: string }) {
   const ytd = m.get('ytd|rentabilidad')?.valor ?? null
   const tono = (v: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
   const ultimosAnos = [...anos].reverse().slice(-10) // los 10 últimos años naturales, del más antiguo al más reciente
-  const pieP = (p: number | null | undefined) => (p == null ? 'sin percentil' : <Percentil p={p} className="text-[12px]" />)
+  const pieP = (p: number | null | undefined) => (p == null ? 'sin percentil' : <Percentil p={p} className="text-xs" />)
 
   const ter = m.get('hoy|ter')
   // datos fijos del fondo en la columna; duración y calidad solo si los tiene (renta fija)
@@ -255,7 +255,7 @@ export default function Ficha({ isin }: { isin: string }) {
     ] as [string, React.ReactNode][] : []),
     ['Riesgo (SRRI)', f.srri == null ? '—' : (
       <span className="flex gap-0.5" aria-label={`${f.srri} de 7`}>
-        {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center text-[10px] not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
+        {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
       </span>)],
     ...(datos.documentos ? [['Documentos', (
       <span className="flex flex-wrap justify-end gap-x-3">
@@ -267,7 +267,7 @@ export default function Ficha({ isin }: { isin: string }) {
   // en el resumen va en la columna (en el móvil, al final, para no empujar el gráfico hacia abajo); en la pestaña Fondo, junto a la gestión
   const fichaFondo = (clase: string) => (
     <Tarjeta titulo="El fondo" className={clase}>
-      <dl className="text-[13px]">
+      <dl className="text-sm">
         {datosFondo.map(([k, v]) => (
           <div key={k} className="flex items-center justify-between gap-3 border-t border-borde py-1 first:border-t-0">
             <dt className="shrink-0 text-suave">{k}</dt><dd className="text-right">{v}</dd>
@@ -281,8 +281,8 @@ export default function Ficha({ isin }: { isin: string }) {
     <article className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
         <div className="min-w-0 space-y-1.5">
-          <h1 className="text-3xl! sm:text-4xl!">{f.nombre}</h1>
-          <p className="text-[13px] text-suave"><span className="font-mono">{f.isin}</span> · {f.categoria ?? 'sin categoría'}
+          <h1>{f.nombre}</h1>
+          <p className="text-sm text-suave"><span className="font-mono">{f.isin}</span> · {f.categoria ?? 'sin categoría'}
             {!f.en_universo && <span className="text-aviso"> · fuera del universo: sin nota ni percentiles</span>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -294,7 +294,7 @@ export default function Ficha({ isin }: { isin: string }) {
         </div>
       </header>
       {f.distribucion && (
-        <p role="status" className="border border-aviso/45 bg-aviso/5 px-3 py-2 text-[13px]">
+        <p role="status" className="border border-aviso/45 bg-aviso/5 px-3 py-2 text-sm">
           <span className="font-semibold text-aviso">Clase de reparto:</span> el valor liquidativo baja con cada dividendo y aquí no se suma, así que su
           rentabilidad, nota y percentiles salen por debajo de lo que de verdad ha dado.
           {datos.clases.some((c) => c.distribucion === false) && <> Mira mejor la <button onClick={() => setPestana('clases')} className="text-acento hover:underline">clase de acumulación</button>.</>}
@@ -308,7 +308,7 @@ export default function Ficha({ isin }: { isin: string }) {
             {p}{p === 'clases' ? ` · ${datos.clases.length}` : ''}
           </button>
         ))}
-        <span className="ml-auto self-center pl-3 text-[11px] whitespace-nowrap text-suave">← → cambiar</span>
+        <span className="ml-auto self-center pl-3 text-xs whitespace-nowrap text-suave">← → cambiar</span>
       </div>
 
       <div id="panel-ficha" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
@@ -320,14 +320,14 @@ export default function Ficha({ isin }: { isin: string }) {
               {e ? (
                 <>
                   <div className="flex items-end gap-3" title={`Nota de la semana del ${fecha(e.fecha)}`}>
-                    <span className="cifra text-6xl leading-[0.85]">{Math.round(e.nota)}</span>
-                    <span className="text-[12px] text-suave">
-                      {e.percentil != null && <><Percentil p={e.percentil} className="text-[12px]" /> en su categoría</>}
+                    <span className="cifra text-3xl leading-[0.85]">{Math.round(e.nota)}</span>
+                    <span className="text-xs text-suave">
+                      {e.percentil != null && <><Percentil p={e.percentil} className="text-xs" /> en su categoría</>}
                       {e.semana != null && <span className={`block ${e.semana >= 0 ? 'text-sube' : 'text-baja'}`}>{e.semana >= 0 ? '▲' : '▼'} {cifra(Math.abs(e.semana), 1)} en la semana</span>}
                     </span>
                   </div>
                   {b && (
-                    <ul className="mt-3 text-[12px]">
+                    <ul className="mt-3 text-xs">
                       {BLOQUES.filter((k) => pesos[k] != null).sort((x, y) => pesos[y]! - pesos[x]!).map((k) => {
                         const v = b.bloques[k]!
                         return (
@@ -345,12 +345,12 @@ export default function Ficha({ isin }: { isin: string }) {
                       })}
                     </ul>
                   )}
-                  <p className="mt-2 text-[11px] text-suave">Cada bloque, de 0 a 100, de más a menos peso en la nota (los de su tipo de activo, sin Diversificación). Pulsa uno para ver qué mide.</p>
+                  <p className="mt-2 text-xs text-suave">Cada bloque, de 0 a 100, de más a menos peso en la nota (los de su tipo de activo, sin Diversificación). Pulsa uno para ver qué mide.</p>
                 </>
-              ) : <p className="text-[13px] text-suave">Sin nota: fuera del universo o con menos de 3 años.</p>}
+              ) : <p className="text-sm text-suave">Sin nota: fuera del universo o con menos de 3 años.</p>}
             </Tarjeta>
             <Tarjeta titulo="Lo tuyo">
-              <ul className="space-y-1 text-[13px]">
+              <ul className="space-y-1 text-sm">
                 {datos.carteras.map((c) => (
                   <li key={c.id}><a href={`#/cartera/${c.id}`} className="flex justify-between gap-3 bg-tuyo px-2 py-1 hover:text-acento">
                     <span><i aria-hidden="true" className="mr-1.5 inline-block h-2.5 w-2.5 bg-acento" />{c.nombre}</span><span className="cifra">{cifra(c.peso, 0)} %</span></a></li>
@@ -364,8 +364,8 @@ export default function Ficha({ isin }: { isin: string }) {
             <div className="min-w-0 space-y-5">
             {nov.length ? (
               <section aria-label="Novedades" className="border border-aviso/45 bg-aviso/5 px-4 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="estrecha text-[17px] font-semibold">Novedades · 12 meses</h2>
-                  <span className="text-[12px] text-suave">cambios de gestor y movimientos fuertes de patrimonio</span></div>
+                <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="estrecha text-lg font-semibold">Novedades · 12 meses</h2>
+                  <span className="text-xs text-suave">cambios de gestor y movimientos fuertes de patrimonio</span></div>
                 <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="text-acento hover:underline">{n.tipo === 'gestor' ? 'ver gestión ›' : 'ver patrimonio ›'}</button>} />
               </section>
             ) : null}
@@ -373,13 +373,13 @@ export default function Ficha({ isin }: { isin: string }) {
                 <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className={`cifra text-5xl ${tono(rendFondo)}`}>{pct(rendFondo)}</span>
-                      <span className="text-[14px] text-suave">{plazo}
+                      <span className={`cifra text-3xl ${tono(rendFondo)}`}>{pct(rendFondo)}</span>
+                      <span className="text-base text-suave">{plazo}
                         {rendRef != null && <> · {lineas[1].nombre} <span className="tabular">{pct(rendRef)}</span></>}</span>
                     </div>
-                    {ultimo && <p className="text-[12px] text-suave">Valor liquidativo {cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} € · {fecha(ultimo.fecha)}</p>}
+                    {ultimo && <p className="text-xs text-suave">Valor liquidativo {cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} € · {fecha(ultimo.fecha)}</p>}
                   </div>
-                  <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
+                  <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
                     {RANGOS.map(([etiqueta, n]) => (
                       <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n}
                         className={`rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{etiqueta.toUpperCase()}</button>
@@ -387,7 +387,7 @@ export default function Ficha({ isin }: { isin: string }) {
                   </div>
                 </div>
                 {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados de este fondo.</p>}
-                {ref.metodo === 'media_categoria' && <p className="text-[11px] text-suave">La media de la categoría se usa en las métricas; no se dibuja.</p>}
+                {ref.metodo === 'media_categoria' && <p className="text-xs text-suave">La media de la categoría se usa en las métricas; no se dibuja.</p>}
             </Tarjeta>
             <div className="[&>dl+dl]:border-t-0">{FRANJAS.map((fila, i) => <Franja key={i} compacta cifras={fila.map(([et, k, fmt, signo]) => {
               const x = m.get(k)
@@ -416,7 +416,7 @@ export default function Ficha({ isin }: { isin: string }) {
             )}
 
             {m.has('3m|rentabilidad') && (
-              <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-[12px] text-suave">monetario · anualizado, con la serie diaria y neto de gastos</span>}>
+              <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-xs text-suave">monetario · anualizado, con la serie diaria y neto de gastos</span>}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] tabular">
                     <thead><tr className="rotulo"><th />{['Último mes', '2 meses', '3 meses'].map((t) => <th key={t} className="w-[20%] pb-1.5 pl-4 text-right font-normal">{t}</th>)}</tr></thead>
@@ -433,7 +433,7 @@ export default function Ficha({ isin }: { isin: string }) {
                     </tbody>
                   </table>
                 </div>
-                <dl className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-8 border-t border-borde pt-3 text-[13px] sm:grid-cols-2">
+                <dl className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-8 border-t border-borde pt-3 text-sm sm:grid-cols-2">
                   {([['12m|meses_negativos', 'Meses negativos (12 meses)', (v: number) => cifra(v, 0)]] as const).map(([k, et, fmt]) => {
                     const x = m.get(k)
                     return (
@@ -444,7 +444,7 @@ export default function Ficha({ isin }: { isin: string }) {
                     )
                   })}
                 </dl>
-                <p className="mt-2 text-[11px] text-suave">Un mes solo es ruidoso: mira los tres plazos juntos. En clases de distribución el cupón no entra y la cifra sale baja.</p>
+                <p className="mt-2 text-xs text-suave">Un mes solo es ruidoso: mira los tres plazos juntos. En clases de distribución el cupón no entra y la cifra sale baja.</p>
               </Tarjeta>
             )}
           </>
@@ -463,15 +463,15 @@ export default function Ficha({ isin }: { isin: string }) {
                   <ul className="divide-y divide-borde">
                     {f.gestores.map((g) => (
                       <li key={g.nombre} className="flex items-baseline justify-between gap-4 py-2">
-                        <span><span className="block font-medium">{g.nombre}</span>{g.desde && <span className="text-[12px] text-suave">desde el {fecha(g.desde)}</span>}</span>
-                        {g.desde && <span className="text-right"><span className="cifra text-[22px] leading-none font-extrabold">{Math.floor((Date.now() - Date.parse(g.desde)) / (365.25 * 864e5))}</span><span className="text-[12px] text-suave"> años</span></span>}
+                        <span><span className="block font-medium">{g.nombre}</span>{g.desde && <span className="text-xs text-suave">desde el {fecha(g.desde)}</span>}</span>
+                        {g.desde && <span className="text-right"><span className="cifra text-xl leading-none font-extrabold">{Math.floor((Date.now() - Date.parse(g.desde)) / (365.25 * 864e5))}</span><span className="text-xs text-suave"> años</span></span>}
                       </li>
                     ))}
                   </ul>
                 ) : <p className="text-suave">Sin equipo gestor en la ficha de Morningstar.</p>}
                 <h3 className="mt-4 mb-1 rotulo">Cambios en el equipo</h3>
                 {datos.cambios.length ? (
-                  <dl className="divide-y divide-borde text-[13px]">
+                  <dl className="divide-y divide-borde text-sm">
                     {datos.cambios.map((c) => (
                       <div key={c.fecha} className="flex justify-between gap-4 py-1">
                         <dt className="text-suave">{fecha(c.fecha)}</dt>
@@ -479,37 +479,37 @@ export default function Ficha({ isin }: { isin: string }) {
                       </div>
                     ))}
                   </dl>
-                ) : <p className="text-[13px] text-suave">Ningún cambio desde noviembre de 2026, cuando se empezó a registrar.</p>}
+                ) : <p className="text-sm text-suave">Ningún cambio desde noviembre de 2026, cuando se empezó a registrar.</p>}
               </Tarjeta>
             </div>
             <Tarjeta titulo="Patrimonio y flujos">
-              <div className="flex flex-wrap items-baseline gap-x-3"><span className="cifra text-[34px] leading-none font-extrabold">{f.patrimonio_meur == null ? '—' : `${cifra(Number(f.patrimonio_meur), 1)} M`}</span>
-                <span className="text-[12px] text-suave">patrimonio del fondo (todas sus clases), en millones de euros</span></div>
+              <div className="flex flex-wrap items-baseline gap-x-3"><span className="cifra text-2xl leading-none font-extrabold">{f.patrimonio_meur == null ? '—' : `${cifra(Number(f.patrimonio_meur), 1)} M`}</span>
+                <span className="text-xs text-suave">patrimonio del fondo (todas sus clases), en millones de euros</span></div>
               <div className="my-4 grid grid-cols-2 gap-3">
                 {([['3m', 'Flujo neto, 3 meses'], ['1a', 'Flujo neto, 12 meses']] as const).map(([v, t]) => {
                   const fl = m.get(`${v}|flujo`)?.valor, pc = m.get(`${v}|flujo_pct`)?.valor
                   return (
                     <div key={v} className="border-t-2 border-regla pt-1.5">
-                      <div className="text-[12px] text-suave" title="Lo que cambia el patrimonio menos lo que explica la rentabilidad del fondo.">{t}</div>
-                      <div className={`cifra text-[24px] font-extrabold ${fl == null ? 'text-suave' : Number(fl) >= 0 ? 'text-sube' : 'text-baja'}`}>{fl == null ? '—' : `${Number(fl) > 0 ? '+' : ''}${cifra(Number(fl), 0)} M`}</div>
-                      {pc != null && <div className="text-[12px] text-suave">{pct(Number(pc), 1)} del patrimonio</div>}
+                      <div className="text-xs text-suave" title="Lo que cambia el patrimonio menos lo que explica la rentabilidad del fondo.">{t}</div>
+                      <div className={`cifra text-xl font-extrabold ${fl == null ? 'text-suave' : Number(fl) >= 0 ? 'text-sube' : 'text-baja'}`}>{fl == null ? '—' : `${Number(fl) > 0 ? '+' : ''}${cifra(Number(fl), 0)} M`}</div>
+                      {pc != null && <div className="text-xs text-suave">{pct(Number(pc), 1)} del patrimonio</div>}
                     </div>
                   )
                 })}
               </div>
               {datos.patrimonio.length > 1
                 ? <Grafico lineas={[{ nombre: 'Patrimonio (M)', serie: datos.patrimonio, color: 'acento' }]} alto="h-56" />
-                : <p className="text-[13px] text-suave">Aún no hay flujos: el patrimonio se guarda desde el {datos.patrimonio[0] ? fecha(datos.patrimonio[0].fecha) : '16/11/2026'}.</p>}
+                : <p className="text-sm text-suave">Aún no hay flujos: el patrimonio se guarda desde el {datos.patrimonio[0] ? fecha(datos.patrimonio[0].fecha) : '16/11/2026'}.</p>}
             </Tarjeta>
           </div>
         )}
 
         {pestana === 'clases' && (
-          <Tarjeta titulo={`Clases del mismo fondo · ${datos.clases.length}`} extra={<span className="text-[12px] text-suave">de menor a mayor gasto</span>}>
+          <Tarjeta titulo={`Clases del mismo fondo · ${datos.clases.length}`} extra={<span className="text-xs text-suave">de menor a mayor gasto</span>}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] tabular">
                 <thead>
-                  <tr className="border-b border-borde text-[12px] text-suave">
+                  <tr className="border-b border-borde text-xs text-suave">
                     <th className="pb-1.5 text-left font-normal">Clase</th><th className="text-left font-normal">Divisa</th><th className="text-left font-normal">Dividendos</th>
                     <th className="text-right font-normal">TER</th><th className="text-right font-normal">Mínimo</th><th className="text-right font-normal">MyInvestor</th>
                   </tr>
@@ -519,14 +519,14 @@ export default function Ficha({ isin }: { isin: string }) {
                     <tr key={c.isin} className={`border-b border-borde/60 ${c.isin === f.isin ? 'bg-acento/10' : ''}`}>
                       <td className="py-2 pl-2 text-left">
                         <a href={`#/fondo/${c.isin}`} className="hover:text-acento">{c.nombre}</a>
-                        {c.isin === f.isin && <span className="ml-2 rounded-sm bg-acento/15 px-2 text-[11px] text-acento">esta</span>}
-                        <span className="block text-[12px] text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ' · fuera del universo'}</span>
+                        {c.isin === f.isin && <span className="ml-2 rounded-sm bg-acento/15 px-2 text-xs text-acento">esta</span>}
+                        <span className="block text-xs text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ' · fuera del universo'}</span>
                       </td>
                       <td>{c.divisa ?? '—'}{cubierta(c.nombre) && <span className="text-suave"> cubierta</span>}</td>
                       <td>{c.distribucion == null ? '—' : c.distribucion ? 'reparte' : 'acumula'}</td>
                       <td className="text-right">{c.ter == null ? '—' : `${cifra(Number(c.ter))} %`}</td>
                       <td className="text-right">{c.inversion_minima == null ? '—' : cifra(Number(c.inversion_minima), 0)}</td>
-                      <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="rounded-sm border border-acento/60 px-1 text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
+                      <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="rounded-sm border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
                     </tr>
                   ))}
                 </tbody>

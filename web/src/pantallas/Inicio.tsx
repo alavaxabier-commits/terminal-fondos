@@ -68,9 +68,9 @@ const seMueve = (f: Seguido) => Math.abs(Math.round(f.semana ?? 0)) >= 2 // redo
 const tono = (v?: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 /** Bloque en panel: título y, a la derecha, su enlace. */
 const Bloque = ({ titulo, extra, children }: { titulo: string; extra?: React.ReactNode; children: React.ReactNode }) => (
-  <section className="min-w-0 rounded-md border border-borde bg-panel p-4">
+  <section className="min-w-0 panel p-4">
     <div className="mb-1 flex items-baseline justify-between gap-3">
-      <h2 className="estrecha text-[15px] font-semibold">{titulo}</h2>{extra}
+      <h2 className="estrecha text-lg font-semibold">{titulo}</h2>{extra}
     </div>
     {children}
   </section>
@@ -142,7 +142,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
       <ListaSeguimiento seg={seg} />
       <Novedades nov={nov} tinta={tinta} />
 
-      <p className="text-[12px] text-suave">
+      <p className="text-xs text-suave">
         {ultimoDato && `Datos del ${diaCorto(ultimoDato)}. `}A trazos, la referencia de cada cartera. Volatilidad y caída máxima a 3 años; vs ref., rentabilidad anual a 3 años menos la de su referencia. ▲ ▼, cambio de nota en la semana (en color, ±2 puntos o más).
       </p>
     </div>
@@ -162,10 +162,10 @@ const textoRebalanceo = (c: Cartera) => c.rebalanceo === 'bandas' ? `Bandas ${te
 function ColumnaCartera({ c, r, cargada, tinta, referencia, revisar }: { c: Cartera; r: ResumenCartera | null | Error | undefined; cargada: boolean; tinta?: string; referencia: string; revisar: number }) {
   const ok = r && !(r instanceof Error) ? r : null
   return (
-    <section className="min-w-0 rounded-md border border-borde bg-panel p-4">
+    <section className="min-w-0 panel p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <a href={`#/cartera/${c.id}`} className="estrecha flex items-center gap-2 text-[17px] font-semibold leading-tight hover:text-acento"><Cuadro tinta={tinta} />{c.nombre}</a>
-        <span className="text-[12px] text-suave">{textoRebalanceo(c)}{ok ? ` · ${nFondos(ok.n)}` : ''}
+        <a href={`#/cartera/${c.id}`} className="estrecha flex items-center gap-2 text-lg font-semibold leading-tight hover:text-acento"><Cuadro tinta={tinta} />{c.nombre}</a>
+        <span className="text-xs text-suave">{textoRebalanceo(c)}{ok ? ` · ${nFondos(ok.n)}` : ''}
           {revisar > 0 && <> · <a href="#/revision" className="font-medium text-aviso hover:underline">▲ {revisar} a revisar</a></>}</span>
       </div>
       {!ok ? (
@@ -173,15 +173,15 @@ function ColumnaCartera({ c, r, cargada, tinta, referencia, revisar }: { c: Cart
           : <>Sin fondos o sin datos suficientes. <a href={`#/cartera/${c.id}`} className="text-acento hover:underline">Añadir fondos ›</a></>}</div>
       ) : (<>
         <div className="mt-2 flex items-end gap-3">
-          <span className={`cifra shrink-0 whitespace-nowrap text-[44px] leading-none ${tono(ok.año)}`}>{pct(ok.año)}</span>
-          <span className="min-w-0 text-[13px] leading-snug text-suave">en el año<br />{referencia}{ok.añoRef != null && ` ${pct(ok.añoRef)}`}</span>
+          <span className={`cifra shrink-0 whitespace-nowrap text-3xl leading-none ${tono(ok.año)}`}>{pct(ok.año)}</span>
+          <span className="min-w-0 text-sm leading-snug text-suave">en el año<br />{referencia}{ok.añoRef != null && ` ${pct(ok.añoRef)}`}</span>
         </div>
         <Mini valores={ok.linea} referencia={ok.lineaRef} color={tinta} className="mt-3 h-16 w-full" />
-        <p className="mt-0.5 text-[12px] text-suave">Último año: cartera {pct(ok.ultimoAno)}{ok.ultimoAnoRef != null && `, referencia ${pct(ok.ultimoAnoRef)}`}</p>
+        <p className="mt-0.5 text-xs text-suave">Último año: cartera {pct(ok.ultimoAno)}{ok.ultimoAnoRef != null && `, referencia ${pct(ok.ultimoAnoRef)}`}</p>
         <dl className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 border-t border-borde pt-2">
           {([['Semana', pct(ok.semana), tono(ok.semana)], ['3 años, anual', pct(ok.r3), ''], ['Volatilidad', pct(ok.vol3, 1, false), ''],
             ['vs ref. 3 años', puntos(ok.vsRef3), tono(ok.vsRef3)], ['Caída máx.', pct(ok.caida3), '']] as const).map(([et, v, cls]) => (
-            <div key={et}><dt className="text-[12px] text-suave">{et}</dt><dd className={`tabular ${cls}`}>{v}</dd></div>
+            <div key={et}><dt className="text-xs text-suave">{et}</dt><dd className={`tabular ${cls}`}>{v}</dd></div>
           ))}
         </dl>
       </>)}
@@ -196,7 +196,7 @@ function ListaSeguimiento({ seg }: { seg: Seguido[] | Error | null }) {
     return s == null ? '—' : s > 0 ? `▲${s}` : s < 0 ? `▼${-s}` : '='
   }
   return (
-    <Bloque titulo="Seguimiento" extra={<a href="#/seguimiento" className="text-[13px] text-suave hover:text-acento">{Array.isArray(seg) && seg.length ? `ver los ${seg.length} ›` : 'ver lista ›'}</a>}>
+    <Bloque titulo="Seguimiento" extra={<a href="#/seguimiento" className="text-sm text-suave hover:text-acento">{Array.isArray(seg) && seg.length ? `ver los ${seg.length} ›` : 'ver lista ›'}</a>}>
       {seg instanceof Error ? <LeerFallo e={seg} /> : !seg ? <Cargando /> : !seg.length ? <p className="py-2 text-suave">No sigues ningún fondo. Desde el screener o una ficha, «s» lo añade.</p>
         : (
           <ul className="grid gap-x-10 lg:grid-cols-2">
@@ -205,10 +205,10 @@ function ListaSeguimiento({ seg }: { seg: Seguido[] | Error | null }) {
                 <a href={`#/fondo/${f.isin}`} className="grid grid-cols-[minmax(0,1fr)_2.5rem_2.25rem] items-center gap-3 border-b border-borde py-2 hover:text-acento">
                   <span className="min-w-0">
                     <span className="block truncate">{f.nombre}</span>
-                    <span className="block truncate text-[12px] text-suave">{f.categoria ?? 'Sin categoría'}{f.nuevo && <span className="text-acento"> · nuevo</span>}</span>
+                    <span className="block truncate text-xs text-suave">{f.categoria ?? 'Sin categoría'}{f.nuevo && <span className="text-acento"> · nuevo</span>}</span>
                   </span>
-                  <span className="cifra text-right text-[18px] text-texto">{Math.round(f.nota)}</span>
-                  <span title="Cambio de nota en la semana" className={`text-right text-[12px] ${seMueve(f) ? `font-medium ${tono(f.semana)}` : 'text-suave'}`}>{mov(f)}</span>
+                  <span className="cifra text-right text-lg text-texto">{Math.round(f.nota)}</span>
+                  <span title="Cambio de nota en la semana" className={`text-right text-xs ${seMueve(f) ? `font-medium ${tono(f.semana)}` : 'text-suave'}`}>{mov(f)}</span>
                 </a>
               </li>
             ))}

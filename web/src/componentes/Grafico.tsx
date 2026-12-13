@@ -1,4 +1,4 @@
-import { echarts } from './echarts'
+import { echarts, estiloGrafico } from './echarts'
 import { useEffect, useRef, useState } from 'react'
 import { cifra, fecha } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
@@ -33,10 +33,12 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
     const g = echarts.getInstanceByDom(caja.current)
     if (!g) return
     const [texto, suave, borde, panel, acento] = ['texto', 'suave', 'borde', 'panel', 'acento'].map(token)
-    const fuente = getComputedStyle(document.body).fontFamily
+    const e = estiloGrafico()
     // En el móvil, menos sitio para el nombre de las líneas grises: si no, el gráfico se queda en la mitad.
     const estrecho = caja.current.clientWidth < 520, largo = estrecho ? 9 : 16
     const grises = lineas.some((l) => GRISES.has(l.color))
+    // Con dos o tres líneas, cada una lleva su nombre al final (además de la leyenda, que sirve para ocultarlas).
+    const nombres = grises || (lineas.length > 1 && lineas.length <= 3)
     const dibujar = !dibujado.current && !matchMedia('(prefers-reduced-motion: reduce)').matches
     if (lineas.some((l) => l.serie.length)) dibujado.current = true
     g.setOption(
@@ -45,21 +47,19 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
         // Las líneas se dibujan una vez, al llegar los datos; ocultar una, cambiar de tema o de tamaño ya no repite el
         // dibujo entero (con notMerge, ECharts lo repetía cada vez). Sin animación si el sistema pide menos movimiento.
         animation: dibujar, animationDuration: 450, animationEasing: 'cubicOut',
-        textStyle: { fontFamily: fuente, color: suave },
+        textStyle: e.texto,
         aria: { enabled: true },
-        grid: { left: 44, right: grises ? (estrecho ? 104 : 132) : 52, top: 12, bottom: 48 },
+        grid: { left: 44, right: nombres ? (estrecho ? 104 : 132) : 52, top: 12, bottom: 48 },
         // La leyenda va en HTML, encima (se parte en varias filas y no pisa el gráfico); aquí solo dice qué líneas se ven.
         legend: { show: false, selected: Object.fromEntries(lineas.map((l) => [l.nombre, !ocultas.has(l.nombre)])) },
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'line', lineStyle: { color: suave, width: 1 } },
-          backgroundColor: panel,
-          borderColor: borde,
-          textStyle: { color: texto, fontFamily: fuente },
+          ...e.tooltip,
           valueFormatter: (v: unknown) => (typeof v === 'number' ? v.toFixed(1) : String(v)),
         },
-        xAxis: { type: 'time', axisLine: { lineStyle: { color: borde } }, axisLabel: { hideOverlap: true }, splitLine: { show: false } },
-        yAxis: { type: 'value', scale: true, splitLine: { lineStyle: { color: borde, type: 'solid' } } },
+        xAxis: { type: 'time', ...e.eje, axisLabel: { hideOverlap: true }, splitLine: { show: false } },
+        yAxis: { type: 'value', scale: true, ...e.eje },
         dataZoom: [{ type: 'inside' }, {
           type: 'slider', height: 18, bottom: 8, borderColor: borde, textStyle: { color: suave },
           // Colores del tema (ECharts trae un azul propio): tramo elegido en acento suave, asas y fondo con los tokens.
@@ -74,8 +74,8 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
           showSymbol: false,
           lineStyle: { width: 2, color: token(l.color) },
           // Último valor al final; las líneas en gris (4.º y 5.º fondo del comparador) llevan además su nombre.
-          endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 11,
-            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], 1)}${GRISES.has(l.color) ? ` ${l.nombre.length > largo ? l.nombre.slice(0, largo - 1) + '…' : l.nombre}` : ''}` },
+          endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
+            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], 1)}${nombres ? ` ${l.nombre.length > largo ? l.nombre.slice(0, largo - 1) + '…' : l.nombre}` : ''}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
@@ -93,7 +93,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
     <div>
       <div className="flex items-start gap-3">
         {lineas.length > 1 && !tabla && (
-          <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-[12px]">
+          <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-xs">
             {lineas.map((l) => (
               <li key={l.nombre} className="min-w-0 max-w-full">
                 <button type="button" onClick={() => alternar(l.nombre)} aria-pressed={!ocultas.has(l.nombre)} title={l.nombre}
@@ -106,7 +106,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
           </ul>
         )}
         <button type="button" onClick={() => setTabla((t) => !t)} aria-pressed={tabla}
-          className={`ml-auto shrink-0 rounded-sm px-2 py-0.5 font-mono text-[11px] ${tabla ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>
+          className={`ml-auto shrink-0 rounded-sm px-2 py-0.5 font-mono text-xs ${tabla ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>
           {tabla ? 'Gráfico' : 'Tabla'}
         </button>
       </div>
@@ -126,8 +126,8 @@ function TablaLineas({ lineas, alto }: { lineas: Linea[]; alto: string }) {
   const filas = [...porMes.keys()].sort().reverse()
   return (
     <div className={`overflow-auto ${alto}`}>
-      <table className="w-full text-right tabular text-[13px]">
-        <thead className="sticky top-0 bg-panel text-[12px] text-suave">
+      <table className="w-full text-right tabular text-sm">
+        <thead className="sticky top-0 bg-panel text-xs text-suave">
           <tr className="border-b border-borde"><th className="py-1 text-left font-normal">{filas[0]?.length === 7 ? 'Mes' : 'Fecha'}</th>{lineas.map((l) => <th key={l.nombre} className="pl-4 font-normal">{l.nombre}</th>)}</tr>
         </thead>
         <tbody>

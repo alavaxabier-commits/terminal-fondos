@@ -97,8 +97,8 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
       className="cajon fixed inset-0 z-20 m-0 flex flex-col bg-panel sm:inset-y-0 sm:left-auto sm:w-[min(46rem,92vw)] sm:border-l sm:border-borde">
       <div className="space-y-3 border-b border-borde p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-[17px] font-semibold">Añadir fondos</h2>
-          <span className="ml-auto text-[12px] text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
+          <h2 className="estrecha text-lg font-semibold">Añadir fondos</h2>
+          <span className="ml-auto text-xs text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
           <button onClick={cerrar} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>
         <input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o ISIN (busca en todos los fondos)" aria-label="Buscar por nombre o ISIN"
@@ -112,7 +112,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
             }
             if (e.key === 'Enter' && visibles[i]) poner(visibles[i])
           }} />
-        <div className={`grid grid-cols-1 gap-2 text-[13px] sm:grid-cols-3 ${encontrados ? 'opacity-50' : ''}`}>
+        <div className={`grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 ${encontrados ? 'opacity-50' : ''}`}>
           <select aria-label="Tipo de activo" className={control} value={filtros.tipo ?? ''}
             onChange={(e) => filtrar({ tipo: (e.target.value || undefined) as Filtros['tipo'] })}>
             <option value="">Todos los tipos</option>
@@ -129,7 +129,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
             {categoriasDe.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
           </select>
         </div>
-        <p className="text-[11px] text-suave">
+        <p className="text-xs text-suave">
           {encontrados ? 'Buscando por nombre: los filtros no cuentan. En gris, fuera del universo (sin cifras).'
             : `Nota con los pesos del screener · cifras a ${rango} ${rango === 1 ? 'año' : 'años'}, el plazo del comparador · ↑↓ e Intro para añadir, Esc cierra`}
         </p>
@@ -140,7 +140,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
           : !datos ? <p className="pt-4 text-suave">Cargando el universo…</p>
           : !visibles.length ? <p className="pt-4 text-suave">{encontrados ? 'Ningún fondo con ese nombre o ISIN.' : 'Ningún fondo con estos filtros.'}</p>
           : (
-            <table className="w-full whitespace-nowrap text-right text-[13px] tabular">
+            <table className="w-full whitespace-nowrap text-right text-sm tabular">
               <thead className="rotulo sticky top-0 bg-panel">
                 <tr className="[&>th]:pb-1.5 [&>th]:pt-3">
                   <th className="sticky left-0 bg-panel pb-1 text-left font-normal">Fondo</th>
@@ -157,15 +157,15 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                       className={`border-t border-borde/60 ${k === i ? 'bg-fondo' : ''} ${p ? '' : 'text-suave'}`}>
                       <td className={`sticky left-0 w-full max-w-0 min-w-44 py-1.5 pr-2 text-left ${k === i ? 'bg-fondo' : 'bg-panel'}`}>
                         <a href={`#/fondo/${f.isin}`} className="block truncate hover:text-acento" title={f.nombre}>{f.nombre}</a>
-                        <span className="block truncate text-[11px] text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ' · fuera del universo'}</span>
+                        <span className="block truncate text-xs text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ' · fuera del universo'}</span>
                       </td>
-                      <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-[21px] font-extrabold leading-none">{Math.round(p.nota)}</span>}</td>
+                      <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-xl font-extrabold leading-none">{Math.round(p.nota)}</span>}</td>
                       {c(p?.ter ?? null, `${cifra(p?.ter)} %`)}
                       <td className={`pl-3 ${tono(p ? valor.rent(p) : null)}`}>{pct(p ? valor.rent(p) : null)}</td>
                       {c(p ? valor.vol(p) : null, pct(p ? valor.vol(p) : null, 1, false))}
                       {c(p ? valor.caida(p) : null, pct(p ? valor.caida(p) : null))}
                       <td className="pl-3">
-                        {dentro ? <span className="text-[12px] text-suave"><span style={{ color: `var(--color-serie${isins.indexOf(f.isin) + 1})` }} aria-hidden="true">● </span>comparando</span> : (
+                        {dentro ? <span className="text-xs text-suave"><span style={{ color: `var(--color-serie${isins.indexOf(f.isin) + 1})` }} aria-hidden="true">● </span>comparando</span> : (
                           <button onClick={() => poner(f)} disabled={lleno} title={lleno ? `Como mucho ${MAX_BANDEJA}: quita uno para añadir otro` : undefined}
                             aria-label={`Añadir ${f.nombre}`} className="px-1 py-0.5 text-acento hover:underline disabled:text-suave disabled:no-underline">+ añadir</button>
                         )}

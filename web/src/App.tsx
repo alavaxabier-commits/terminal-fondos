@@ -136,13 +136,13 @@ export default function App() {
         return () => o.disconnect()
       }}>
         <div className={`mx-auto flex min-h-12 ${ancho} flex-wrap items-center gap-x-5 gap-y-2 px-4`}>
-          <a href="#/" className="estrecha shrink-0 text-[19px] font-semibold leading-none">
+          <a href="#/" className="estrecha shrink-0 text-lg font-semibold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
           </a>
           <nav aria-label="Pantallas" className="pantallas order-last flex min-h-11 w-full min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto">
             {([['inicio', '#/', 'Inicio'], ['fondos', '#/screener', 'Fondos'], ['carteras', primera, 'Carteras']] as const).map(([k, h, t]) => (
               <a key={k} href={h} aria-current={g === k ? 'page' : undefined}
-                className={`flex items-center whitespace-nowrap px-3 text-[14px] ${g === k ? 'font-semibold shadow-[inset_0_-3px_0_var(--color-once)]' : 'opacity-75 hover:opacity-100'}`}>{t}</a>
+                className={`flex items-center whitespace-nowrap px-3 text-base ${g === k ? 'font-semibold shadow-[inset_0_-3px_0_var(--color-once)]' : 'opacity-75 hover:opacity-100'}`}>{t}</a>
             ))}
           </nav>
           <Buscador />
@@ -157,19 +157,19 @@ export default function App() {
             </svg>
           </button>
           <a href="#/ajustes" aria-label="Ajustes" aria-current={ruta === '#/ajustes' ? 'page' : undefined} title="Pesos del screener, umbrales y cuenta"
-            className={`grid min-h-8 min-w-8 shrink-0 place-items-center text-[13px] hover:opacity-100 ${ruta === '#/ajustes' ? 'font-semibold' : 'opacity-75'}`}>
+            className={`grid min-h-8 min-w-8 shrink-0 place-items-center text-sm hover:opacity-100 ${ruta === '#/ajustes' ? 'font-semibold' : 'opacity-75'}`}>
             {/* en el móvil, iconos: el buscador necesita el sitio */}
             <span className="hidden sm:inline">Ajustes</span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
           </a>
-          <button onClick={() => supabase.auth.signOut()} aria-label="Salir" className="grid min-h-8 min-w-8 shrink-0 place-items-center text-[13px] opacity-75 hover:opacity-100" title="Cerrar sesión">
+          <button onClick={() => supabase.auth.signOut()} aria-label="Salir" className="grid min-h-8 min-w-8 shrink-0 place-items-center text-sm opacity-75 hover:opacity-100" title="Cerrar sesión">
             <span className="hidden sm:inline">Salir</span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
           </button>
         </div>
         {g !== 'inicio' && (
           <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="border-t border-sobre-cabecera/15">
-            <div className={`pantallas mx-auto flex min-h-9 ${ancho} items-stretch overflow-x-auto px-4 text-[13px]`}>
+            <div className={`pantallas mx-auto flex min-h-9 ${ancho} items-stretch overflow-x-auto px-4 text-sm`}>
               {(g === 'fondos'
                 ? SUB_FONDOS.map(([h, t]) => [h, t[0].toUpperCase() + t.slice(1), ruta === h || (h === '#/comparar' && !!comparar)] as const)
                 : [...carteras.map((c) => [`#/cartera/${c.id}`, c.nombre, c.id === Number(cartera ?? simular?.[1])] as const), ['#/revision', 'Revisión', ruta === '#/revision'] as const]
@@ -185,7 +185,7 @@ export default function App() {
           </nav>
         )}
       </header>
-      <main className={`mx-auto w-full flex-1 space-y-5 px-4 py-5 print:max-w-none print:p-0 ${ancho}`}>
+      <main className={`mx-auto w-full flex-1 space-y-6 px-4 py-6 print:max-w-none print:p-0 ${ancho}`}>
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
@@ -195,7 +195,7 @@ export default function App() {
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} comparando={comparar ? [] : bandeja} /></Barrera>
       {ayuda && (
         <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
-          <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg border border-borde bg-panel p-4">
+          <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg flota panel p-4">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="rotulo">Atajos</h2>
               <button onClick={() => setAyuda(false)} aria-label="Cerrar la ayuda" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
@@ -227,7 +227,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
   const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, coral desde el 90 %
   const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
-    <footer className="sticky bottom-0 z-10 print:hidden border-t border-borde bg-panel text-[12px] text-suave">
+    <footer className="sticky bottom-0 z-10 print:hidden border-t border-borde bg-panel text-xs text-suave">
       <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1`}>
       {mal ? <a href="#/" className="text-baja hover:underline">▲ alarmas en las descargas</a>
         : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>

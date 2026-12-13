@@ -17,7 +17,7 @@ export default function Reparto({ activos, cobertura = 100 }: { activos: Fila[];
       <div className="flex h-6 gap-0.5 overflow-hidden rounded-lg" role="img" aria-label={`Tipo de activo: ${positivos.map(([n, v]) => `${n} ${Math.round(v)} %`).join(', ')}`}>
         {positivos.map(([n, v]) => <span key={n} className="min-w-1" style={{ flex: v / total, background: color(n) }} />)}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {positivos.map(([n, v]) => (
           <li key={n} className="flex items-center gap-1.5">
             <i aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: color(n) }} />
@@ -25,7 +25,7 @@ export default function Reparto({ activos, cobertura = 100 }: { activos: Fila[];
           </li>
         ))}
       </ul>
-      {cobertura < 99 && <p className="mt-1 text-[12px] text-suave">Con composición: {Math.round(cobertura)} % de la cartera</p>}
+      {cobertura < 99 && <p className="mt-1 text-xs text-suave">Con composición: {Math.round(cobertura)} % de la cartera</p>}
     </div>
   )
 }

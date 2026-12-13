@@ -24,24 +24,24 @@ export default function DetalleFondo({ isin, nombre, divisa, datos, cats, nota, 
   }, [isin, divisa, cats])
 
   return (
-    <section aria-label="Detalle del fondo" className="flex flex-col gap-3 rounded-lg border border-borde bg-panel p-4 text-[13px]">
+    <section aria-label="Detalle del fondo" className="flex flex-col gap-3 panel p-4 text-sm">
       <div className="space-y-1.5">
         <a href={`#/fondo/${isin}`} className="block text-xl font-semibold leading-tight tracking-tight hover:text-acento">{nombre}</a>
-        <div className="flex flex-wrap gap-1 text-[11px] text-suave">
+        <div className="flex flex-wrap gap-1 text-xs text-suave">
           {datos.map((d) => <span key={d} className="rounded-sm bg-borde/50 px-2">{d}</span>)}
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button onClick={() => alternar({ isin, nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
             title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
-            className={`boton min-h-8 px-2.5 text-[12.5px] ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-          <a href={`#/fondo/${isin}`} className="boton min-h-8 px-2.5 text-[12.5px]">Ficha</a>
+            className={`boton min-h-8 px-2.5 text-sm ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
+          <a href={`#/fondo/${isin}`} className="boton min-h-8 px-2.5 text-sm">Ficha</a>
         </div>
       </div>
       {nota}
       <div className={seccion}><Evolucion extra={extra} /></div>
       {cifras.length > 0 && (
         <div className={seccion}>
-          <div className="flex items-baseline justify-between gap-2"><h3 className="text-[12px] font-medium text-suave">Frente a su categoría</h3><span className="text-[11px] text-suave">percentil</span></div>
+          <div className="flex items-baseline justify-between gap-2"><h3 className="text-xs font-medium text-suave">Frente a su categoría</h3><span className="text-xs text-suave">percentil</span></div>
           {cifras.map(([et, v, p, fmt, signo]) => (
             <div key={et} className="grid grid-cols-[minmax(0,1fr)_4rem_6.75rem] items-center gap-2">
               <span className="truncate text-suave">{et}</span>
@@ -52,7 +52,7 @@ export default function DetalleFondo({ isin, nombre, divisa, datos, cats, nota, 
         </div>
       )}
       {children && <div className={seccion}>{children}</div>}
-      <p className="text-[11px] text-suave">j/k mover · Intro ficha · b comparar · x dejar de seguir</p>
+      <p className="text-xs text-suave">j/k mover · Intro ficha · b comparar · x dejar de seguir</p>
     </section>
   )
 }

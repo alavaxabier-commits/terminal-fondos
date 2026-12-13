@@ -161,7 +161,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl! sm:text-4xl!">Simulador · <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a></h1>
+        <h1>Simulador · <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a></h1>
         <p className="text-suave">La cartera guardada frente a la propuesta, las dos con rebalanceo {reb === 'bandas' ? 'por bandas' : reb}. Nada se guarda hasta pulsar «Aplicar a la cartera».</p>
       </header>
 
@@ -180,7 +180,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                 <tr key={f.isin} className={`border-b border-borde/50 ${pa !== pb ? 'bg-aviso/5' : ''}`}>
                   <td className="py-1 text-left">
                     <a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a>
-                    <span className="ml-2 text-[12px] text-suave">{f.ter != null && `TER ${cifra(Number(f.ter))} %`}{notas.has(f.isin) && ` · nota ${Math.round(notas.get(f.isin)!)}`}</span>
+                    <span className="ml-2 text-xs text-suave">{f.ter != null && `TER ${cifra(Number(f.ter))} %`}{notas.has(f.isin) && ` · nota ${Math.round(notas.get(f.isin)!)}`}</span>
                   </td>
                   <td className="text-suave">{pa ? pct(pa / 100, 1, false) : '—'}</td>
                   <td>

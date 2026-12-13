@@ -210,7 +210,7 @@ export default function Cartera({ id }: { id: number }) {
   const selectorRef = (
     // ancho tope: el nombre del índice más largo no empuja la fila
     <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarReferencia(e.target.value || null))} aria-label="Referencia"
-      className="max-w-[22rem] min-w-0 truncate border border-borde bg-panel px-1.5 py-0.5 text-[12px] text-texto outline-none focus:border-acento">
+      className="max-w-[22rem] min-w-0 truncate border border-borde bg-panel px-1.5 py-0.5 text-xs text-texto outline-none focus:border-acento">
       <option value="">combinada de los fondos</option>
       {indices.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}
     </select>
@@ -235,10 +235,10 @@ export default function Cartera({ id }: { id: number }) {
     <article className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="min-w-0 space-y-1.5">
-          <h1 className="text-3xl! sm:text-4xl!">{cartera.nombre || 'Sin nombre'}</h1>
-          <p className="text-[13px] text-suave">Cartera modelo{cartera.objetivo && ` · ${cartera.objetivo}`} · {lineas.length} {lineas.length === 1 ? 'fondo' : 'fondos'}</p>
+          <h1>{cartera.nombre || 'Sin nombre'}</h1>
+          <p className="text-sm text-suave">Cartera modelo{cartera.objetivo && ` · ${cartera.objetivo}`} · {lineas.length} {lineas.length === 1 ? 'fondo' : 'fondos'}</p>
           {!borrador && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-suave">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave">
               <span className="flex min-w-0 items-center gap-1.5">Referencia {selectorRef}</span>
               <span>· Rebalanceo {cartera.rebalanceo === 'bandas' ? textoBandas(bandas) : cartera.rebalanceo}{calc?.ultimoRebalanceo && ` (último, ${fecha(calc.ultimoRebalanceo)})`}</span>
             </p>
@@ -252,7 +252,7 @@ export default function Cartera({ id }: { id: number }) {
               className="boton-pri">Editar</button>
             <details className="relative" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
               <summary aria-label="Más acciones" className="boton cursor-pointer list-none [&::-webkit-details-marker]:hidden">⋯</summary>
-              <div className="absolute right-0 z-10 mt-1 flex w-max flex-col gap-1 border border-borde bg-panel p-1.5">
+              <div className="absolute right-0 z-10 mt-1 flex w-max flex-col gap-1 flota panel p-1.5">
                 <button onClick={() => hacer(duplicar)} disabled={ocupado} className="boton">Duplicar</button>
                 <button onClick={() => hacer(archivar)} disabled={ocupado} className="boton hover:text-baja">Archivar</button>
               </div>
@@ -262,12 +262,12 @@ export default function Cartera({ id }: { id: number }) {
       </header>
 
       {!borrador && Math.abs(suma - 100) > 0.01 && <p className="text-baja">Los pesos suman {cifra(suma, 1)} %, no 100 %.</p>}
-      {!borrador && avisoDiv && <p role="status" className="text-[13px] text-aviso">{avisoDiv}</p>}
+      {!borrador && avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
 
       {borrador && (
-        <section aria-labelledby="t-editando" className="space-y-3 rounded-sm border-2 border-acento bg-panel p-4">
+        <section aria-labelledby="t-editando" className="space-y-3 rounded-md border-2 border-acento bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="t-editando" className="estrecha text-[17px] font-semibold">
+            <h2 id="t-editando" className="estrecha text-lg font-semibold">
               Editando
             </h2>
             <div className="flex gap-2">
@@ -277,7 +277,7 @@ export default function Cartera({ id }: { id: number }) {
               <button onClick={() => hacer(guardar)} disabled={!puedeGuardar || ocupado} className="boton-pri">Guardar</button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <input value={borrador.nombre} onChange={(e) => editar({ nombre: e.target.value })} aria-label="Nombre de la cartera" placeholder="Nombre"
               className={`${campo} min-w-48 font-semibold`} />
             <label className="flex items-center gap-2 text-suave">
@@ -339,7 +339,7 @@ export default function Cartera({ id }: { id: number }) {
             {p}{p === 'fondos' ? ` · ${lineas.length}` : p === 'cambios' ? ` · ${historial.length}` : ''}
           </button>
         ))}
-        <span className="ml-auto self-center pl-3 text-[11px] whitespace-nowrap text-suave">← → cambiar</span>
+        <span className="ml-auto self-center pl-3 text-xs whitespace-nowrap text-suave">← → cambiar</span>
       </div>
 
       <div id="panel-cartera" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
@@ -348,8 +348,8 @@ export default function Cartera({ id }: { id: number }) {
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-6 lg:grid-cols-[320px_minmax(0,1fr)]">
             <aside className="space-y-5 lg:border-r lg:border-borde lg:pr-6">
               {lineas.length > 0 && (
-                <Tarjeta titulo="Fondos" extra={<button onClick={() => setPestana('fondos')} className="text-[12px] text-suave hover:text-acento">Ver todos →</button>}>
-                  <table className="w-full table-fixed text-[13px]">
+                <Tarjeta titulo="Fondos" extra={<button onClick={() => setPestana('fondos')} className="text-xs text-suave hover:text-acento">Ver todos →</button>}>
+                  <table className="w-full table-fixed text-sm">
                     <thead>
                       <tr className="border-b border-borde">
                         <th scope="col" className="rotulo pb-1.5 text-left font-normal">
@@ -366,7 +366,7 @@ export default function Cartera({ id }: { id: number }) {
                           <tr key={isin ?? 'otros'} className="border-t border-borde first:border-t-0">
                             <td className="py-1.5 pr-2">
                               <span className="flex min-w-0 items-baseline gap-1.5">
-                                {r?.senales.length ? <span className="shrink-0 text-[10px] text-aviso" title={r.senales.map((x) => `${x.tipo}: ${x.motivo}`).join(' · ')} aria-label="Con señales de revisión">●</span> : null}
+                                {r?.senales.length ? <span className="shrink-0 text-xs text-aviso" title={r.senales.map((x) => `${x.tipo}: ${x.motivo}`).join(' · ')} aria-label="Con señales de revisión">●</span> : null}
                                 {isin ? <a href={`#/fondo/${isin}`} className="min-w-0 line-clamp-2 hover:text-acento" title={nombre}>{nombre}</a>
                                   : <span className="text-suave">Otros {otros} fondos</span>}
                               </span>
@@ -383,15 +383,15 @@ export default function Cartera({ id }: { id: number }) {
                   </table>
                 </Tarjeta>
               )}
-              <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-[12px] text-suave hover:text-acento">Exposición →</button>}>
+              <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-xs text-suave hover:text-acento">Exposición →</button>}>
                 {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
                 {expoRiesgo && (
-                  <p className="mt-3 text-[13px]" title="La volatilidad que pone cada fondo, repartida según su composición">
+                  <p className="mt-3 text-sm" title="La volatilidad que pone cada fondo, repartida según su composición">
                     En riesgo: {expoRiesgo.activos.filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
                   </p>
                 )}
                 {expo && (
-                  <p className="mt-2 text-[13px]" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
+                  <p className="mt-2 text-sm" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
                     Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
                       .filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false)}`).join(' · ')}
                   </p>
@@ -404,10 +404,10 @@ export default function Cartera({ id }: { id: number }) {
                   <>
                     <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className={`cifra text-5xl tabular ${tono(acum(0))}`}>{pct(acum(0))}</span>
-                        <span className="text-[13px] text-suave">{rango ? `en ${rango} ${rango === 1 ? 'año' : 'años'}` : 'desde el inicio'}{acum(1) != null && ` · referencia ${pct(acum(1))}`}</span>
+                        <span className={`cifra text-3xl tabular ${tono(acum(0))}`}>{pct(acum(0))}</span>
+                        <span className="text-sm text-suave">{rango ? `en ${rango} ${rango === 1 ? 'año' : 'años'}` : 'desde el inicio'}{acum(1) != null && ` · referencia ${pct(acum(1))}`}</span>
                       </div>
-                      <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
+                      <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
                         {rangos.map(([etiqueta, n]) => (
                           <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n}
                             className={`rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{etiqueta}</button>
@@ -415,7 +415,7 @@ export default function Cartera({ id }: { id: number }) {
                       </div>
                     </div>
                     <Grafico lineas={grafica} alto="h-52 sm:h-56" />
-                    <p className="text-[11px] text-suave">
+                    <p className="text-xs text-suave">
                       Base 100 el {fecha(sim[0]?.fecha)}, limitada por {limita && nombreDe(limita.isin)} · {simulacion.rebalanceos} rebalanceos
                       {calc?.referenciaSerie.length ? <> · referencia: {textoRef}{calc.referenciaSerie[0].fecha > sim[0].fecha && `, desde el ${fecha(calc.referenciaSerie[0].fecha)}`}</> : null}.
                     </p>
@@ -478,12 +478,12 @@ export default function Cartera({ id }: { id: number }) {
         {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta> : sinCalculo)}
 
         {pestana === 'cambios' && (
-          <Tarjeta titulo="Historial de cambios" extra={<span className="text-[12px] text-suave">del más reciente al más antiguo</span>}>
-            <ol className="relative ml-1 space-y-3 border-l border-borde pl-4 text-[13px]">
+          <Tarjeta titulo="Historial de cambios" extra={<span className="text-xs text-suave">del más reciente al más antiguo</span>}>
+            <ol className="relative ml-1 space-y-3 border-l border-borde pl-4 text-sm">
               {historial.map((c, i) => (
                 <li key={i} className="relative">
                   <span aria-hidden="true" className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-sm bg-acento" />
-                  <span className="block text-[12px] text-suave">{fecha(c.fecha)}</span>
+                  <span className="block text-xs text-suave">{fecha(c.fecha)}</span>
                   {c.sale && <span className="mr-2 text-baja">Sale {nombreDe(c.sale)}</span>}
                   {c.entra && <span className="mr-2 text-sube">Entra {nombreDe(c.entra)}</span>}
                   {c.motivo && <span className="text-suave">{c.motivo}</span>}

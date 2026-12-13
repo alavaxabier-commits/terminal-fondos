@@ -41,14 +41,14 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
     <section aria-labelledby="t-conjunto">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
-        {antes && <span className="text-[12px] text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
+        {antes && <span className="text-xs text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
       </div>
       <div aria-live="polite" className="grid grid-cols-2 border-y border-borde lg:grid-cols-5">
         {celdas.map(([et, v, pie], i) => (
           <div key={et} className={`py-3 pr-3 ${i ? 'lg:border-l lg:border-borde lg:pl-4' : ''}`}>
-            <div className="text-[12px] text-suave">{et}</div>
-            <div className="cifra text-[26px] leading-tight tabular">{v}</div>
-            <div className="text-[12px] tabular">{pie}</div>
+            <div className="text-xs text-suave">{et}</div>
+            <div className="cifra text-2xl leading-tight tabular">{v}</div>
+            <div className="text-xs tabular">{pie}</div>
           </div>
         ))}
       </div>
@@ -86,9 +86,9 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
   const th = 'pb-1.5 pl-3 text-right font-normal'
   const sep = 'border-l border-borde'
   return (
-    <Tarjeta titulo="Los fondos" extra={<span className="text-[12px] text-suave">hasta la raya, lo que pone cada uno en la cartera; tras ella, cómo le ha ido al fondo</span>}>
+    <Tarjeta titulo="Los fondos" extra={<span className="text-xs text-suave">hasta la raya, lo que pone cada uno en la cartera; tras ella, cómo le ha ido al fondo</span>}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[68rem] tabular text-[13px]">
+        <table className="w-full min-w-[68rem] tabular text-sm">
           <thead>
             <tr className="rotulo">
               <th className="pb-1.5 text-left font-normal">Fondo</th>
@@ -115,10 +115,10 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                 <tr key={f.isin} className="border-t border-borde/60">
                   <td className="py-2 pr-3 text-left">
                     <span className="flex items-baseline gap-2">
-                      <span className="w-4 shrink-0 text-right text-[12px] text-suave">{i < 0 ? '' : i + 1}</span>
+                      <span className="w-4 shrink-0 text-right text-xs text-suave">{i < 0 ? '' : i + 1}</span>
                       <span className="min-w-0">
                         <a href={`#/fondo/${f.isin}`} className="font-semibold hover:text-acento">{f.nombre}</a>
-                        <span className="block text-[12px] text-suave">{f.categoria ?? 'sin categoría'}</span>
+                        <span className="block text-xs text-suave">{f.categoria ?? 'sin categoría'}</span>
                       </span>
                     </span>
                   </td>
@@ -131,12 +131,12 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                           className="h-8 w-16 rounded-xs border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
                         <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 rounded-xs border border-borde bg-fondo hover:border-acento">+</button>
                       </span>
-                    ) : <span className="estrecha text-[16px] font-semibold">{pct(f.peso / 100, 0, false)}</span>}
+                    ) : <span className="estrecha text-lg font-semibold">{pct(f.peso / 100, 0, false)}</span>}
                   </td>
                   <td className="pl-3 text-right whitespace-nowrap">
                     {editar || !x ? nada : <>{pct(x.pesoHoy, 1, false)}
                       {desvio != null && Math.abs(desvio) >= 0.05 && (
-                        <span className={`block text-[11px] ${fuera ? 'font-semibold text-aviso' : 'text-suave'}`}>
+                        <span className={`block text-xs ${fuera ? 'font-semibold text-aviso' : 'text-suave'}`}>
                           {desvio > 0 ? '+' : '−'}{cifra(Math.abs(desvio), 1)} pts{fuera && ' · fuera de banda'}
                         </span>
                       )}</>}

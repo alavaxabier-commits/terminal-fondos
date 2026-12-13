@@ -103,13 +103,14 @@ components:
 Name: Terminal de fondos
 Colors: primary: acento #2f5fd0; secondary: sube #137a5e; secondary: baja #c2412d; neutral: fondo #f1f1ef; neutral: panel #ffffff; neutral: texto #1b1b1a
 Fonts: Geist (display, headline, title, label, cifra, body, con números tabulares); Geist Mono (codigo: ISIN y atajos)
-Spacing: pantalla 16px, bloque 20px
+Type scale: 12 (notas, rótulos) · 13 (tablas) · 14 (texto) · 16 (títulos de bloque) · 22 (cifras medianas) · 32 (título de pantalla, cifras grandes) · 48 (la cifra protagonista); son `text-xs` … `text-3xl` en `estilos.css`, nada por debajo de 12 px ni tamaños sueltos en px (lo comprueba `estilos.test.ts`; el informe A4 va en puntos).
+Spacing: pantalla 16px, bloque 24px
 Radius: paneles 8 px, botones y controles 6 px
 North Star: "Grafito" (herramienta de estudio: superficies en capas, un solo azul, calma para sesiones largas)
 Grafito de noche (tema oscuro, `data-tema="oscuro"`): fondo #141414, panel #1c1c1d, borde #2e2e30, regla #3a3a3d, texto #ececea, suave #a2a29e, acento #9cc2ff (azul hielo), sube #5fd4ae, baja #ff8f7a, aviso #f1c961, cabecera #141414, tuyo #1d2636, tinte-sube #15281f, tinte-baja #2c1d1a. Las series cambian de tono (`estilos.css`).
 Don't:
 - Don't poner rótulos o antetítulos encima de un título.
-- Don't usar sombras ni degradados. La tarjeta es un panel (`bg-panel`, borde de 1 px `borde`, esquinas de 8 px, 16 px dentro: `Tarjeta.tsx`) sobre el fondo gris; dentro de un panel, los apartados se separan con líneas, no con más cajas. La cabecera es del color del fondo. Excepciones funcionales: el anillo del color del panel que recorta los puntos de las tiras y el desvanecido de los bordes de las pantallas de la cabecera en el móvil.
+- Don't usar sombras ni degradados, salvo `flota` en lo que se abre encima (desplegables, menús, diálogos y la lectura de los gráficos). La tarjeta es un panel (`bg-panel`, borde de 1 px `borde`, esquinas de 8 px, 16 px dentro: `Tarjeta.tsx`) sobre el fondo gris; dentro de un panel, los apartados se separan con líneas, no con más cajas. Las tablas sueltas también van en un panel (`panel`), con la cabecera pegada en el color del panel; las filas, separadas por una línea suave, sin filete cada cinco. La cabecera es del color del fondo. Excepciones funcionales: el anillo del color del panel que recorta los puntos de las tiras y el desvanecido de los bordes de las pantallas de la cabecera en el móvil.
 - Don't usar el acento, el verde azulado de «sube» o el coral de «baja» como decoración, ni el color como única señal (siempre con signo o ▲ ▼).
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales, en sans con números tabulares.
 - Don't poner títulos ni rótulos en mayúsculas forzadas: minúscula de frase, en seminegrita.
@@ -121,6 +122,7 @@ Do:
 - Do tachar con su fecha un dato que no es de esta semana.
 - Do usar la tinta de la cartera (`tintas()` en `web/src/calculo/jornada.ts`) siempre que aparezca una cartera.
 - Do cambiar los colores de los controles en 80 ms lineales.
+- Do dibujar los gráficos con `estiloGrafico()` (`componentes/echarts.ts`): rejilla tenue, ejes sin línea ni marcas, textos a 12 px; con dos o tres líneas, el nombre de cada una al final.
 - Do mantener los dos temas: cada color es un token con su valor oscuro; texto ≥ 4,5:1.
 Map: web/src/calculo/jornada.ts
 Full: .impeccable/design-full.md (read a section when you need its detail)

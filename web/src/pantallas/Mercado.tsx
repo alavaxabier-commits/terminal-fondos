@@ -42,7 +42,7 @@ export default function Mercado() {
     <div className="space-y-9">
       <div>
         <h1>Mercado</h1>
-        <p className="mt-1 text-[13px] text-suave">Rentabilidades en euros, con el fondo indexado que representa a cada índice (con sus gastos) y la mediana de los fondos de cada categoría · divisas del BCE del {fecha(usd?.fecha)}</p>
+        <p className="mt-1 text-sm text-suave">Rentabilidades en euros, con el fondo indexado que representa a cada índice (con sus gastos) y la mediana de los fondos de cada categoría · divisas del BCE del {fecha(usd?.fecha)}</p>
       </div>
 
       <section aria-labelledby="t-ano" className="space-y-4">
@@ -57,16 +57,16 @@ export default function Mercado() {
         <div className="grid gap-4 lg:grid-cols-3">
           <Tarjeta titulo="Divisa: con y sin cobertura" pie="Misma bolsa, con y sin cubrir el dólar. 1 año.">
             <Barras filas={[['MSCI World', r1a('msci-world'), 'bg-serie1'], ['cubierto', r1a('msci-world-h'), 'bg-serie4'], ['S&P 500', r1a('sp500'), 'bg-serie1'], ['cubierto', r1a('sp500-h'), 'bg-serie4']]} />
-            <p className="border-t border-borde pt-2 text-[13px]">Euro en el año:{' '}
+            <p className="border-t border-borde pt-2 text-sm">Euro en el año:{' '}
               {d.divisas.filter((x) => NOMBRE_DIVISA[x.divisa]).map((x, i) => <span key={x.divisa}>{i ? ' · ' : ''}<span className={tono(euro(x))}>{pct(euro(x))}</span> {NOMBRE_DIVISA[x.divisa]}</span>)}
             </p>
           </Tarjeta>
           <Tarjeta titulo="Estilo: value frente a growth" pie="Mediana de los fondos de cada categoría. 1 año.">
             <Barras filas={estilo} />
-            <p className="border-t border-borde pt-2 text-[13px]">Pequeñas compañías: MSCI World Small Cap <span className={tono(r1a('msci-world-small'))}>{pct(r1a('msci-world-small'))}</span>, frente a <span className={tono(r1a('msci-world'))}>{pct(r1a('msci-world'))}</span> del MSCI World.</p>
+            <p className="border-t border-borde pt-2 text-sm">Pequeñas compañías: MSCI World Small Cap <span className={tono(r1a('msci-world-small'))}>{pct(r1a('msci-world-small'))}</span>, frente a <span className={tono(r1a('msci-world'))}>{pct(r1a('msci-world'))}</span> del MSCI World.</p>
           </Tarjeta>
           <Tarjeta titulo="Tipos: lo que paga hoy la renta fija" pie="TIR mediana de la cartera de los fondos, antes de gastos, y su duración en años.">
-            <div className="grid grid-cols-[9.5rem_minmax(0,1fr)_5.5rem] items-center gap-x-2.5 gap-y-1.5 text-[13px]">
+            <div className="grid grid-cols-[9.5rem_minmax(0,1fr)_5.5rem] items-center gap-x-2.5 gap-y-1.5 text-sm">
               {estr != null && <Barra nombre="€STR (último año)" ancho={estr * 100 / maxTir} color="bg-serie4" texto={pct(estr, 1, false)} />}
               {tipos.map(([n, t]) => <Barra key={n} nombre={n} ancho={t!.tir / maxTir} color="bg-serie1" texto={`${cifra(t!.tir, 1)} % · ${cifra(t!.duracion, 1)} a`} />)}
             </div>
@@ -89,7 +89,7 @@ export default function Mercado() {
           <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} puesto={puesto} />
         </div>
         {tuyas.length > 0 && <TablaLiga titulo="Tus ligas" filas={tuyas} puesto={puesto} total={liga.length} />}
-        <p className="text-[12px] text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En azul claro, categorías con fondos de tus carteras.</p>
+        <p className="text-xs text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En azul claro, categorías con fondos de tus carteras.</p>
       </section>
 
     </div>
@@ -98,23 +98,23 @@ export default function Mercado() {
 
 const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota?: string }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-regla pb-1">
-    <h2 id={id} className="estrecha text-[22px] font-semibold leading-tight">{texto}</h2>
-    {nota && <span className="text-[12px] text-suave">{nota}</span>}
+    <h2 id={id} className="estrecha text-xl font-semibold leading-tight">{texto}</h2>
+    {nota && <span className="text-xs text-suave">{nota}</span>}
   </div>
 )
 
 const Cifra = ({ etiqueta, v, clase = '', pie }: { etiqueta: string; v: string; clase?: string; pie: string }) => (
   <div className="bg-panel px-4 py-3">
-    <div className="text-[12px] text-suave">{etiqueta}</div>
-    <div className={`cifra text-[34px] leading-tight ${clase}`}>{v}</div>
-    <div className="text-[12px] text-suave">{pie}</div>
+    <div className="text-xs text-suave">{etiqueta}</div>
+    <div className={`cifra text-2xl leading-tight ${clase}`}>{v}</div>
+    <div className="text-xs text-suave">{pie}</div>
   </div>
 )
 
 const Tarjeta = ({ titulo, pie, children }: { titulo: string; pie: string; children: React.ReactNode }) => (
-  <article className="flex flex-col gap-2.5 rounded-md border border-borde bg-panel p-4">
+  <article className="flex flex-col gap-2.5 panel p-4">
     <h3 className="rotulo">{titulo}</h3>
-    <p className="text-[13px] text-suave">{pie}</p>
+    <p className="text-sm text-suave">{pie}</p>
     {children}
   </article>
 )
@@ -123,7 +123,7 @@ const Tarjeta = ({ titulo, pie, children }: { titulo: string; pie: string; child
 function Barras({ filas }: { filas: readonly (readonly [string, number | null, string])[] }) {
   const max = Math.max(...filas.map(([, v]) => Math.abs(v ?? 0)), 0.01)
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)_3.75rem] items-center gap-x-2.5 gap-y-1.5 text-[13px]">
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)_3.75rem] items-center gap-x-2.5 gap-y-1.5 text-sm">
       {filas.map(([n, v, c], i) => <Barra key={i} nombre={n} ancho={Math.max(v ?? 0, 0) / max} color={c} texto={pct(v)} />)}
     </div>
   )
@@ -137,12 +137,12 @@ const Barra = ({ nombre, ancho, color, texto }: { nombre: string; ancho: number;
   </>
 )
 
-const th = 'estrecha px-2.5 py-1.5 text-right text-[12px] font-semibold text-suave'
+const th = 'estrecha px-2.5 py-1.5 text-right text-xs font-semibold text-suave'
 const td = 'tabular border-t border-borde px-2.5 py-1.5 text-right'
 
 function TablaIndices({ titulo, filas }: { titulo: string; filas: Fila[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="panel overflow-x-auto">
       <table className="w-full whitespace-nowrap">
         <thead><tr><th className={`${th} text-left!`}>{titulo}</th><th className={th}>Año</th><th className={th}>1 año</th><th className={th}>3 años</th></tr></thead>
         <tbody>{filas.map((i) => (
@@ -166,7 +166,7 @@ const verEnScreener = (categoria: string) => {
 
 function TablaLiga({ titulo, filas, puesto, total }: { titulo: string; filas: Datos['liga']; puesto: Map<string, number>; total?: number }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="panel overflow-x-auto">
       <table className="w-full whitespace-nowrap">
         <thead><tr><th className={`${th} text-left!`}>#</th><th className={`${th} text-left!`}>{titulo}</th><th className={th}>Fondos</th><th className={th}>Año</th><th className={th}>1 año</th><th className={th}>3 años</th></tr></thead>
         <tbody>{filas.map((l) => (

@@ -69,8 +69,8 @@ export default function Revision() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-3xl! sm:text-4xl!">Revisión</h1>
-        <p className="text-[15px]">
+        <h1>Revisión</h1>
+        <p className="text-lg">
           {semana ? <>Semana del {fecha(semana)}: </> : null}
           {marcados.length
             ? <><Num>{marcados.length}</Num> {marcados.length === 1 ? 'fondo' : 'fondos'} a revisar
@@ -79,7 +79,7 @@ export default function Revision() {
           {resueltos > 0 && <> · <Num className="text-sube">{resueltos}</Num> ya sin señal</>}
           <span className="text-suave"> · {fondos.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}</span>
         </p>
-        <p className="text-[13px] text-suave">
+        <p className="text-sm text-suave">
           Nota con pesos por defecto, sin Diversificación · flecha: cambio desde la semana anterior · alternativas de su categoría{valor('solo_myinvestor') ? ', solo de MyInvestor' : ''}{(valor('misma_divisa') ?? 1) ? ', en la misma divisa' : ''}
         </p>
       </div>
@@ -96,7 +96,7 @@ export default function Revision() {
       {sinSenal.length > 0 && (
         <section className="space-y-2">
           <h2 className="rotulo">Sin señal</h2>
-          <div className="relative overflow-x-auto">
+          <div className="panel relative overflow-x-auto px-4 py-2">
             <table className="w-full min-w-[36rem] tabular [&_tr>*+*]:pl-4">
               <thead className="rotulo">
                 <tr className="border-b border-borde text-left">
@@ -110,7 +110,7 @@ export default function Revision() {
                     <td className="py-1.5"><a href={`#/fondo/${f.fondo.isin}`} className="hover:text-acento">{f.fondo.nombre}</a></td>
                     <td><Carteras en={f.en} tinta={tinta} /></td>
                     <td className="text-right"><Nota f={f} pequena /></td>
-                    <td className="text-[13px] text-sube">{f.resueltas.length > 0 && `ya sin ${f.resueltas.map((t) => `«${t}»`).join(' ni ')}`}</td>
+                    <td className="text-sm text-sube">{f.resueltas.length > 0 && `ya sin ${f.resueltas.map((t) => `«${t}»`).join(' ni ')}`}</td>
                   </tr>
                 ))}
               </tbody>
@@ -119,16 +119,16 @@ export default function Revision() {
         </section>
       )}
 
-      <p className="border-t border-borde pt-4 text-[13px] text-suave">Los umbrales de las señales se cambian en <a href="#/ajustes" className="text-acento hover:underline">Ajustes</a>.</p>
+      <p className="border-t border-borde pt-4 text-sm text-suave">Los umbrales de las señales se cambian en <a href="#/ajustes" className="text-acento hover:underline">Ajustes</a>.</p>
     </div>
   )
 }
 
 const Num = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
-  <span className={`cifra text-[19px] leading-none ${className}`}>{children}</span>
+  <span className={`cifra text-lg leading-none ${className}`}>{children}</span>
 
 const Marca = ({ children, titulo }: { children: React.ReactNode; titulo?: string }) =>
-  <span title={titulo} className="estrecha inline-block border border-aviso px-1 text-[11px] leading-[1.4] font-semibold text-aviso">{children}</span>
+  <span title={titulo} className="estrecha inline-block border border-aviso px-1 text-xs leading-[1.4] font-semibold text-aviso">{children}</span>
 
 function Carteras({ en, tinta }: { en: EnCartera[]; tinta: Map<number, string> }) {
   return (
@@ -150,11 +150,11 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
   const s = f.nota.semana == null ? null : Math.round(f.nota.semana)
   return (
     <span className="inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap">
-      <span className={`cifra leading-none ${pequena ? 'text-[17px]' : 'text-[28px] font-extrabold'}`}>{Math.round(f.nota.nota)}</span>
-      <Percentil p={f.nota.percentil} className="text-[12px]" />
+      <span className={`cifra leading-none ${pequena ? 'text-lg' : 'text-2xl font-extrabold'}`}>{Math.round(f.nota.nota)}</span>
+      <Percentil p={f.nota.percentil} className="text-xs" />
       {s != null && (s === 0
-        ? <span className="text-[12px] text-suave">= <span className="sr-only">igual que la semana anterior</span></span>
-        : <span className={`estrecha text-[13px] font-semibold ${s > 0 ? 'text-sube' : 'text-baja'}`}>
+        ? <span className="text-xs text-suave">= <span className="sr-only">igual que la semana anterior</span></span>
+        : <span className={`estrecha text-sm font-semibold ${s > 0 ? 'text-sube' : 'text-baja'}`}>
           <span aria-hidden="true">{s > 0 ? '▲' : '▼'}</span><span className="sr-only">{s > 0 ? 'sube' : 'baja'}</span> {Math.abs(s)}
         </span>)}
     </span>
@@ -174,9 +174,9 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
             <Carteras en={f.en} tinta={tinta} />
-            <a href={`#/fondo/${f.fondo.isin}`} className="block text-[17px] leading-snug font-semibold text-balance hover:text-acento">{f.fondo.nombre}</a>
-            <p className="text-[13px] text-suave">
-              <span className="font-mono text-[12px]">{f.fondo.isin}</span> · {f.fondo.categoria ?? 'sin categoría'} · TER {ter == null ? '—' : `${cifra(ter)} %`}
+            <a href={`#/fondo/${f.fondo.isin}`} className="block text-lg leading-snug font-semibold text-balance hover:text-acento">{f.fondo.nombre}</a>
+            <p className="text-sm text-suave">
+              <span className="font-mono text-xs">{f.fondo.isin}</span> · {f.fondo.categoria ?? 'sin categoría'} · TER {ter == null ? '—' : `${cifra(ter)} %`}
             </p>
           </div>
           <Nota f={f} />
@@ -186,7 +186,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
             ...f.otros.map((o) => ({ titulo: o.titulo, texto: o.texto, nueva: false }))].map((s) => (
             <li key={`${s.titulo}${s.texto}`} className="grid gap-x-3 sm:grid-cols-[15rem_minmax(0,1fr)]">
               <span className="flex items-baseline gap-2">
-                <span className="estrecha text-[14px] font-semibold text-aviso">{s.titulo}</span>
+                <span className="estrecha text-base font-semibold text-aviso">{s.titulo}</span>
                 {s.nueva && <Marca titulo={AYUDA_NUEVA}>Nueva</Marca>}
               </span>
               <span className="max-w-[70ch]">{s.texto}</span>
@@ -197,7 +197,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
 
       <div className="min-w-0">
         {f.alternativas.length === 0
-          ? f.senales.length > 0 && <p className="text-[13px] text-suave">Sin alternativas en su categoría con estos filtros.</p> /* sin señal no se buscan */
+          ? f.senales.length > 0 && <p className="text-sm text-suave">Sin alternativas en su categoría con estos filtros.</p> /* sin señal no se buscan */
           : <>
             <h3 className="rotulo mb-1.5">{f.alternativas.length === 1 ? 'Alternativa' : todas ? 'Alternativas' : 'Mejor alternativa'}</h3>
             <ul className="divide-y divide-borde/60 border-y border-borde">
@@ -205,15 +205,15 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
                 <li key={a.isin} className="space-y-1 py-2">
                   <div className="flex items-baseline justify-between gap-3">
                     <a href={`#/fondo/${a.isin}`} className="min-w-0 leading-snug hover:text-acento">{a.nombre}</a>
-                    <span className="cifra shrink-0 text-[19px] leading-none">{Math.round(a.nota)}</span>
+                    <span className="cifra shrink-0 text-lg leading-none">{Math.round(a.nota)}</span>
                   </div>
-                  <p className="text-[13px] text-suave">
+                  <p className="text-sm text-suave">
                     {f.nota && a.ter != null && ter != null
                       ? <><span className={color(Math.round(a.nota - f.nota.nota))}>{signo(Math.round(a.nota - f.nota.nota))}{Math.round(a.nota - f.nota.nota)} de nota</span>
                         {' · '}<span className={color(ter - a.ter)}>{signo(a.ter - ter)}{cifra(a.ter - ter)} pts de TER</span></>
                       : <>TER {a.ter == null ? '—' : `${cifra(a.ter)} %`}</>} · correlación {a.c == null ? '—' : cifra(a.c)} · {a.myinvestor ? <span className="text-sube">en MyInvestor</span> : 'no está en MyInvestor'}
                   </p>
-                  <p className="flex flex-wrap gap-x-4 text-[13px]">
+                  <p className="flex flex-wrap gap-x-4 text-sm">
                     {f.en.map(({ cartera }) => (
                       <a key={cartera.id} href={`#/simular/${cartera.id}/${f.fondo.isin}/${a.isin}`} className="text-acento hover:underline">
                         probar en {f.en.length > 1 ? cartera.nombre : 'la cartera'}
@@ -226,7 +226,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
                 </li>
               ))}
             </ul>
-            <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-[13px]">
+            <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-sm">
               {f.alternativas.length > 1 && (
                 <button onClick={() => setTodas(!todas)} aria-expanded={todas} className="text-suave hover:text-acento">
                   {todas ? 'ver solo la mejor' : `ver ${f.alternativas.length - 1} más`}

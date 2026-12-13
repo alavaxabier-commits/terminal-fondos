@@ -22,18 +22,18 @@ export default function Caidas({ lineas, peor, recupera, ventana, pie }: {
     ['Recuperación de la peor', recupera == null ? '—' : meses(recupera), 'del máximo a volver a él'],
   ]
   return (
-    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-[12px] text-suave">en %, desde el máximo anterior · 0 = en máximos</span>}>
+    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-xs text-suave">en %, desde el máximo anterior · 0 = en máximos</span>}>
       <dl className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
         {cifras.map(([t, v, pie, clase = '']) => (
           <div key={t} className="border-t-2 border-regla pt-1.5">
-            <dt className="text-[12px] text-suave">{t}</dt>
-            <dd className={`cifra text-[24px] font-extrabold tabular ${clase}`}>{v}</dd>
-            <dd className="text-[12px] text-suave">{pie}</dd>
+            <dt className="text-xs text-suave">{t}</dt>
+            <dd className={`cifra text-xl font-extrabold tabular ${clase}`}>{v}</dd>
+            <dd className="text-xs text-suave">{pie}</dd>
           </div>
         ))}
       </dl>
       <Grafico lineas={series} alto="h-56 sm:h-72" bandas={BANDAS} />
-      <p className="mt-1 text-[11px] text-suave">Sombreadas, las crisis: {CRISIS.map(([, n]) => n.toLowerCase()).join(', ')}.</p>
+      <p className="mt-1 text-xs text-suave">Sombreadas, las crisis: {CRISIS.map(([, n]) => n.toLowerCase()).join(', ')}.</p>
       {pie}
     </Tarjeta>
   )

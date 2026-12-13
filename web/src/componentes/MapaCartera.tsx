@@ -43,9 +43,9 @@ export default function MetricasCartera({ calc, fondos, lineas, sim, textoRef }:
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-suave">Frente a su referencia ({textoRef}) y a sus {fondos.length} fondos. Simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}.</p>
+        <p className="text-sm text-suave">Frente a su referencia ({textoRef}) y a sus {fondos.length} fondos. Simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}.</p>
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-suave">Plazo</span>
+          <span className="text-xs text-suave">Plazo</span>
           <Selector opciones={plazos.map(([x]) => [x, x.toUpperCase()])} valor={plazo} cambiar={setPlazo} etiqueta="Plazo de las métricas" />
         </div>
       </div>
@@ -100,7 +100,7 @@ function Riesgo({ calc, fondos, plazo }: { calc: CalculoCartera; fondos: FondoMa
       extra={<Selector opciones={CRUCES.map(([, , t], i) => [String(i), t])} valor={String(cruce)} cambiar={(v) => setCruce(Number(v))} etiqueta="Qué se cruza en el gráfico" />}>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {puntos.length ? <Dispersion puntos={puntos} x={ex.eje} y={ey.eje} /> : <p className="text-suave">Sin cifras a este plazo.</p>}
-        <ul className="space-y-2 text-[13px]">
+        <ul className="space-y-2 text-sm">
           {c?.[ky] != null && c[kx] != null && (
             <li><strong>La cartera</strong>: {ey.eje.corto} {ey.fmt(c[ky])} y {ex.eje.corto} {ex.fmt(c[kx])}
               {r?.[ky] != null && r[kx] != null && <>; la referencia, {ey.fmt(r[ky])} y {ex.fmt(r[kx])}</>}.</li>
@@ -138,7 +138,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
   const fila = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
   return (
     <div className="space-y-3">
-      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-suave">
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-suave">
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-tinte-sube align-[-2px]" />▲ mejor que la referencia</li>
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-panel ring-1 ring-borde align-[-2px]" />parecida (menos de un 5 % de diferencia)</li>
         <li><i aria-hidden="true" className="mr-1.5 inline-block h-3 w-3 bg-tinte-baja align-[-2px]" />▼ peor</li>
@@ -153,21 +153,21 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
           {filas.map((g) => (
             <section key={g.grupo} aria-label={g.grupo} className="flex flex-col gap-[3px]">
               <h3 className="mt-3 mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
-                <span className="estrecha text-[15px] font-semibold">{g.grupo}</span>
-                <span className="hidden text-[12px] text-suave sm:inline">{g.ayuda}</span>
+                <span className="estrecha text-lg font-semibold">{g.grupo}</span>
+                <span className="hidden text-xs text-suave sm:inline">{g.ayuda}</span>
               </h3>
               {g.claves.map(([k]) => (
                 <div key={k} className={fila}>
-                  <span className="self-center pr-2 text-[13px] leading-tight">{etiqueta(k)[1]}</span>
+                  <span className="self-center pr-2 text-sm leading-tight">{etiqueta(k)[1]}</span>
                   {PLAZOS.map(([v, t]) => {
                     const c = m[v]?.[k], r = ref[v]?.[k], clave = `${v}|${k}`, fmt = etiqueta(k)[2]
-                    if (c == null) return <span key={v} className="rayado grid min-h-11 place-items-center text-[11px] text-suave">{m[v] ? '—' : 'sin historia común'}</span>
+                    if (c == null) return <span key={v} className="rayado grid min-h-11 place-items-center text-xs text-suave">{m[v] ? '—' : 'sin historia común'}</span>
                     return (
                       <button key={v} onClick={() => elegir(clave)} aria-pressed={sel === clave} aria-controls="detalle-cartera"
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
                         className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2 ${marcaRef(frente(k, c, r))[2]} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
-                        <span className="estrecha text-[13px] font-semibold whitespace-nowrap sm:text-[17px]">{fmt(c)}</span>
-                        {r != null && <span className={`text-[11px] whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span>ref. {fmt(r)}</span>}
+                        <span className="estrecha text-sm font-semibold whitespace-nowrap sm:text-lg">{fmt(c)}</span>
+                        {r != null && <span className={`text-xs whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span>ref. {fmt(r)}</span>}
                       </button>
                     )
                   })}
@@ -175,7 +175,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
               ))}
             </section>
           ))}
-          <div className={`${fila} mt-2 border-t border-borde pt-1.5 text-[12px] text-suave`}>
+          <div className={`${fila} mt-2 border-t border-borde pt-1.5 text-xs text-suave`}>
             <span>Mejor · peor que la ref.</span>
             {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-sube">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
           </div>
@@ -203,13 +203,13 @@ function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<
   for (const x of [...deFondos].sort((a, b) => a.v - b.v)) { n = ult != null && Math.abs(x.v - ult) / (hi - lo) < 0.05 ? Math.min(n + 1, 2) : 0; nivel.set(x.n, n); ult = x.v }
   const orden = [...deFondos].sort((a, b) => (inv ? a.v - b.v : b.v - a.v))
   return (
-    <aside ref={refPanel} id="detalle-cartera" aria-live="polite" className="order-first flex flex-col gap-3 border border-borde bg-panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
+    <aside ref={refPanel} id="detalle-cartera" aria-live="polite" className="order-first flex flex-col gap-3 panel p-4 lg:sticky lg:top-[calc(var(--alto-cabecera,48px)+1rem)] lg:order-none">
       <div>
-      <p className="text-[12px] text-suave">{PLAZOS.find(([x]) => x === v)?.[1]}</p>
-      <h3 className="estrecha text-[17px] font-semibold">{nombre}</h3>
+      <p className="text-xs text-suave">{PLAZOS.find(([x]) => x === v)?.[1]}</p>
+      <h3 className="estrecha text-lg font-semibold">{nombre}</h3>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
-        <span className="cifra text-[34px] leading-none">{fmt(c)}</span>
-        <span className={`text-[13px] font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-sube' : f < 0 ? 'text-baja' : 'text-suave'}`}>
+        <span className="cifra text-2xl leading-none">{fmt(c)}</span>
+        <span className={`text-sm font-semibold ${f == null ? 'text-suave' : f > 0 ? 'text-sube' : f < 0 ? 'text-baja' : 'text-suave'}`}>
           {r == null ? 'sin referencia' : `${f == null ? 'frente a' : f > 0 ? 'mejor que' : f < 0 ? 'peor que' : 'parecida a'} la referencia (${fmt(r)})`}
         </span>
       </div>
@@ -218,30 +218,30 @@ function Detalle({ refPanel, clave, calc, fondos }: { refPanel: React.RefObject<
         {deFondos.map((x) => (
           <span key={x.isin}>
             <span className="mueve absolute top-[18px] h-5 w-px bg-gris" style={{ left: pos(x.v) }} />
-            <span className="mueve absolute -ml-[9px] grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-gris bg-panel text-[10px] font-bold text-suave" style={{ left: pos(x.v), top: -nivel.get(x.n)! * 14 }}>{x.n}</span>
+            <span className="mueve absolute -ml-[9px] grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-gris bg-panel text-xs font-bold text-suave" style={{ left: pos(x.v), top: -nivel.get(x.n)! * 14 }}>{x.n}</span>
           </span>
         ))}
         {r != null && <span className="mueve absolute top-[26px] -ml-px h-[26px] w-0.5 bg-texto" style={{ left: pos(r) }} />}
         <span className="mueve absolute top-[31px] -ml-2 h-4 w-4 rounded-full bg-acento shadow-[0_0_0_2px_var(--color-panel)]" style={{ left: pos(c) }} />
       </div>
-      <div className="flex justify-between gap-2 text-[11px] text-suave">
+      <div className="flex justify-between gap-2 text-xs text-suave">
         <span>{neutra ? 'menos' : 'peor'}</span><span>{neutra ? 'más' : 'mejor'}</span>
       </div>
-      <p className="text-[11px] text-suave">● cartera · ┃ referencia · números: sus fondos</p>
+      <p className="text-xs text-suave">● cartera · ┃ referencia · números: sus fondos</p>
       </div>
       <div>
-      <ol className="text-[13px]">
+      <ol className="text-sm">
         {orden.map((x) => (
           <li key={x.isin} className="grid grid-cols-[1.4rem_minmax(0,1fr)_auto_auto] items-baseline gap-2 border-t border-borde/60 py-1">
-            <span className="grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-gris text-[10px] font-bold text-suave">{x.n}</span>
+            <span className="grid h-[18px] w-[18px] place-items-center rounded-full border-[1.5px] border-gris text-xs font-bold text-suave">{x.n}</span>
             <a href={`#/fondo/${x.isin}`} className="truncate hover:text-acento">{x.nombre}</a>
-            <span className="text-[12px] text-suave tabular">{Math.round((x.peso / total) * 100)} %</span>
+            <span className="text-xs text-suave tabular">{Math.round((x.peso / total) * 100)} %</span>
             <span className="text-right font-semibold tabular">{fmt(x.v)}</span>
           </li>
         ))}
       </ol>
       {orden.length > 1 && !neutra && (
-        <p className="mt-3 text-[13px]">
+        <p className="mt-3 text-sm">
           El fondo que mejor sale es {corto(orden[0].nombre)} ({fmt(orden[0].v)}); el que peor, {corto(orden.at(-1)!.nombre)} ({fmt(orden.at(-1)!.v)}).
           {deFondos.length < fondos.length && ' Los fondos sin historia a este plazo no salen.'}
         </p>
@@ -257,14 +257,14 @@ function CrisisFondos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoMap
   if (!crisis.length) return null
   const deFondo = new Map(calc.fondos.map((f) => [f.isin, f.crisis]))
   const celda = (x: [number, number] | null | undefined, clase = '', key?: string) => (x
-    ? <td key={key} className={`pl-4 text-right whitespace-nowrap ${clase}`}>{pct(x[0])}<span className="block text-[11px] text-suave">{meses(x[1])}</span></td>
+    ? <td key={key} className={`pl-4 text-right whitespace-nowrap ${clase}`}>{pct(x[0])}<span className="block text-xs text-suave">{meses(x[1])}</span></td>
     : <td key={key} className="pl-4 text-right text-suave">—</td>)
   return (
-    <Tarjeta titulo="En las crisis" extra={<span className="text-[12px] text-suave">caída desde el máximo del tramo y tiempo hasta volver a él</span>}>
+    <Tarjeta titulo="En las crisis" extra={<span className="text-xs text-suave">caída desde el máximo del tramo y tiempo hasta volver a él</span>}>
       <div className="overflow-x-auto">
-        <table className="w-full tabular text-[13px]">
+        <table className="w-full tabular text-sm">
           <thead>
-            <tr className="text-left align-bottom text-[11px] text-suave">
+            <tr className="text-left align-bottom text-xs text-suave">
               <th className="pb-1 font-normal" />
               <th className="pb-1 pl-4 text-right font-semibold text-texto">Cartera</th>
               <th className="pb-1 pl-4 text-right font-normal">Referencia</th>
@@ -283,7 +283,7 @@ function CrisisFondos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoMap
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11px] text-suave">«—»: sin historia en ese tramo. La cartera se simula desde que todos sus fondos tienen valores.</p>
+      <p className="mt-2 text-xs text-suave">«—»: sin historia en ese tramo. La cartera se simula desde que todos sus fondos tienen valores.</p>
     </Tarjeta>
   )
 }
@@ -295,20 +295,20 @@ function Meses({ sim }: { sim: Punto[] }) {
   const tramos = repartoMeses(rends), alto = Math.max(...tramos.map((t) => t.n))
   const positivos = rends.filter((r) => r > 0).length
   return (
-    <Tarjeta titulo="Meses buenos y malos" extra={<span className="text-[12px] text-suave">{rends.length} meses</span>}>
-      <p className="mb-3 text-[13px]">{positivos} de {rends.length} meses en positivo ({pct(positivos / rends.length, 0, false)}). Mejor mes {pct(Math.max(...rends))}; peor, {pct(Math.min(...rends))}.</p>
+    <Tarjeta titulo="Meses buenos y malos" extra={<span className="text-xs text-suave">{rends.length} meses</span>}>
+      <p className="mb-3 text-sm">{positivos} de {rends.length} meses en positivo ({pct(positivos / rends.length, 0, false)}). Mejor mes {pct(Math.max(...rends))}; peor, {pct(Math.min(...rends))}.</p>
       <div className="grid grid-cols-12 items-end gap-1" role="img" aria-label={`Reparto de los meses: ${tramos.map((t) => `${t.n} entre ${t.desde} y ${t.desde + 1} %`).join(', ')}`}>
         {tramos.map((t) => (
           <div key={t.desde} className="flex flex-col items-center gap-0.5">
-            <span className="text-[11px] text-suave tabular">{t.n || ''}</span>
+            <span className="text-xs text-suave tabular">{t.n || ''}</span>
             <span className={`mueve w-full ${t.desde < 0 ? 'bg-baja' : 'bg-sube'}`} style={{ height: `${(t.n / (alto || 1)) * 96}px` }} />
           </div>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-12 gap-1 border-t border-regla pt-1 text-center text-[11px] text-suave tabular">
+      <div className="mt-1 grid grid-cols-12 gap-1 border-t border-regla pt-1 text-center text-xs text-suave tabular">
         {tramos.map((t, i) => <span key={t.desde}>{i === 0 ? `< ${t.desde + 1}` : i === tramos.length - 1 ? `> ${t.desde}` : t.desde > 0 ? `+${t.desde}` : t.desde}</span>)}
       </div>
-      <p className="mt-1 text-[11px] text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); coral, meses en negativo.</p>
+      <p className="mt-1 text-xs text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); coral, meses en negativo.</p>
     </Tarjeta>
   )
 }

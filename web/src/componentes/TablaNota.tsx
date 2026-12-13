@@ -31,7 +31,7 @@ export default function TablaNota({ bloques, pesos, nota, grupo }: { bloques: Pa
               <td>{w[k] == null ? '0 %' : `${cifra(w[k]! * 100, 1)} %`}</td>
               <td>{w[k] == null ? '—' : cifra(w[k]! * bloques[k]!, 1)}</td>
             </tr>
-            {abierto === k && <tr><td colSpan={4} className="pb-1.5 text-left text-[12px] text-suave">{texto[k]}</td></tr>}
+            {abierto === k && <tr><td colSpan={4} className="pb-1.5 text-left text-xs text-suave">{texto[k]}</td></tr>}
           </Fragment>
         ))}
         <tr className="border-t border-borde text-acento"><td className="py-0.5 text-left">Nota</td><td /><td>100 %</td><td>{cifra(nota, 1)}</td></tr>

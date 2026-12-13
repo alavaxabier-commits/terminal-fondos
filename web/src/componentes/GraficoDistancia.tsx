@@ -1,4 +1,4 @@
-import { echarts } from './echarts'
+import { echarts, estiloGrafico } from './echarts'
 import { useEffect, useRef } from 'react'
 import { cifra } from '../calculo/formato'
 import { token, useCambioTema } from './tema'
@@ -23,8 +23,8 @@ export default function GraficoDistancia({ fechas, fondo, ref, nombreRef }: { fe
   useEffect(() => {
     const g = caja.current && echarts.getInstanceByDom(caja.current)
     if (!g) return
-    const [texto, suave, borde, panel, acento, sube, baja] = ['texto', 'suave', 'borde', 'panel', 'acento', 'sube', 'baja'].map(token)
-    const fuente = getComputedStyle(document.body).fontFamily
+    const [suave, acento, sube, baja] = ['suave', 'acento', 'sube', 'baja'].map(token)
+    const e = estiloGrafico()
     const conRef = ref.length === fondo.length
     // en el eje, el año donde empieza; a un año, también los trimestres
     const corto = fechas.length < 70
@@ -36,12 +36,12 @@ export default function GraficoDistancia({ fechas, fondo, ref, nombreRef }: { fe
     }
     g.setOption({
       backgroundColor: 'transparent', animation: false,
-      textStyle: { fontFamily: fuente, color: suave },
+      textStyle: e.texto,
       aria: { enabled: true, label: { description: `${nombreRef ? `Fondo frente a ${nombreRef}` : 'Fondo'} en base 100, del ${dia(fechas[0])} al ${dia(fechas.at(-1)!)}` } },
       grid: { left: 36, right: 8, top: 8, bottom: 22 },
       tooltip: {
         trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: suave, width: 1 } },
-        backgroundColor: panel, borderColor: borde, textStyle: { color: texto, fontFamily: fuente, fontSize: 12 },
+        ...e.tooltip,
         formatter: (ps: { dataIndex: number }[]) => {
           const i = ps[0].dataIndex, d = conRef ? fondo[i] - ref[i] : null
           return `<b>${dia(fechas[i])}</b><br>Fondo ${cifra(fondo[i], 1)}${conRef ? ` · ${nombreRef} ${cifra(ref[i], 1)}` : ''}`
@@ -49,11 +49,10 @@ export default function GraficoDistancia({ fechas, fondo, ref, nombreRef }: { fe
         },
       },
       xAxis: {
-        type: 'category', data: fechas, boundaryGap: false, axisLine: { lineStyle: { color: borde } },
-        axisTick: { interval: (i: number) => !!marca(i), lineStyle: { color: borde } },
-        axisLabel: { interval: (i: number) => !!marca(i), formatter: (_: string, i: number) => marca(i), fontSize: 11 },
+        type: 'category', data: fechas, boundaryGap: false, axisLine: { show: false }, axisTick: { show: false },
+        axisLabel: { interval: (i: number) => !!marca(i), formatter: (_: string, i: number) => marca(i), fontSize: 12 },
       },
-      yAxis: { type: 'value', scale: true, splitNumber: 4, splitLine: { lineStyle: { color: borde } }, axisLabel: { fontSize: 11 } },
+      yAxis: { type: 'value', scale: true, splitNumber: 4, ...e.eje, axisLabel: { fontSize: 12 } },
       series: [
         ...(conRef ? [
           { name: nombreRef, type: 'line', data: ref, symbol: 'none', lineStyle: { width: 1.5, color: suave }, itemStyle: { color: suave } },

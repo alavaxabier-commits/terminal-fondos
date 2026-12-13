@@ -36,7 +36,7 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos:
   const gana = comparables.filter((a) => c(a)! > r(a)!).length
   return (
     <Tarjeta titulo="Por año natural" extra={
-      <span className="flex flex-wrap items-center gap-x-3 text-[12px] text-suave">
+      <span className="flex flex-wrap items-center gap-x-3 text-xs text-suave">
         <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-acento" />{nombre}</span>
         <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-gris" />referencia</span>
         {comparables.length > 0 && <span>gana a la referencia en {gana} de {comparables.length}</span>}
@@ -52,10 +52,10 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos:
                 <span className="mueve absolute left-[24%] w-[22%] bg-acento" style={barra(c(a))} />
                 <span className="mueve absolute left-[54%] w-[22%] bg-gris" style={barra(r(a))} />
               </div>
-              <span className="estrecha text-[15px] font-semibold">{a === 'ytd' ? 'Este año' : a}</span>
-              <span className={`cifra text-[18px] leading-tight whitespace-nowrap ${color(c(a))}`}>{pct(c(a))}</span>
-              {r(a) != null && <span className="text-[12px] text-suave">ref. {pct(r(a))}</span>}
-              {d != null && <span className={`text-[12px] font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
+              <span className="estrecha text-lg font-semibold">{a === 'ytd' ? 'Este año' : a}</span>
+              <span className={`cifra text-lg leading-tight whitespace-nowrap ${color(c(a))}`}>{pct(c(a))}</span>
+              {r(a) != null && <span className="text-xs text-suave">ref. {pct(r(a))}</span>}
+              {d != null && <span className={`text-xs font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
               {pie?.(a)}
             </li>
           )
@@ -78,7 +78,7 @@ export function Juntos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoE[
         </p>
       )}
       <MatrizCorrelacion nombres={fondos.map((f) => f.nombre)} matriz={calc.correlacion.matriz} />
-      <p className="mt-2 text-[11px] text-suave">Rentabilidades semanales de {calc.correlacion.semanas} semanas; cerca de 0 o negativa, diversifican.</p>
+      <p className="mt-2 text-xs text-suave">Rentabilidades semanales de {calc.correlacion.semanas} semanas; cerca de 0 o negativa, diversifican.</p>
     </Tarjeta>
   )
 }

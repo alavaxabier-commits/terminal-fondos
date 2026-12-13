@@ -89,9 +89,9 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
               className={`flex cursor-pointer items-baseline gap-2 px-2 py-1.5 ${k === i ? 'bg-borde' : ''}`}>
               <span className="min-w-0 flex-1">
                 <span className={f.suave ? 'text-suave' : 'text-texto'}>{f.nombre}</span>
-                {f.detalle && <span className="block text-[11px] text-suave">{f.detalle}</span>}
+                {f.detalle && <span className="block text-xs text-suave">{f.detalle}</span>}
               </span>
-              {!onElegir && <span className="shrink-0 text-[11px] text-suave">{f.tipo}</span>}
+              {!onElegir && <span className="shrink-0 text-xs text-suave">{f.tipo}</span>}
             </li>
           ))}
         </ul>

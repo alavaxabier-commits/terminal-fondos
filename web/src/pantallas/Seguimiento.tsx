@@ -137,8 +137,8 @@ export default function Seguimiento() {
   const tabla = (fs: readonly Fila[], monetario: boolean) => {
     const cols = monetario ? COLUMNAS_MONETARIO : COLUMNAS
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[52rem] table-fixed text-right text-[13px] tabular">
+      <div className="panel overflow-x-auto">
+        <table className="w-full min-w-[52rem] table-fixed text-right text-sm tabular">
           <colgroup><col />{!monetario && <><col className="w-[5.5rem]" /><col className="w-[4.5rem]" /></>}{cols.map(([k]) => <col key={k} className="w-[4.75rem]" />)}<col className="w-[5.25rem]" /></colgroup>
           <thead className="rotulo">
             <tr>
@@ -157,24 +157,24 @@ export default function Seguimiento() {
               const alta = desdeAlta.get(f.isin)
               return (
                 <tr key={f.isin} data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
-                  className={`cursor-pointer border-t ${k > 0 && k % 5 === 0 ? 'border-regla/60' : 'border-borde/70'} ${elegida ? 'bg-acento/15 outline-2 -outline-offset-2 outline-acento' : 'hover:bg-borde/30'}`}>
+                  className={`cursor-pointer border-t ${k > 0 ? 'border-borde/70' : 'border-transparent'} ${elegida ? 'bg-acento/15 outline-2 -outline-offset-2 outline-acento' : 'hover:bg-borde/30'}`}>
                   <td className="py-2 pr-2 pl-2 text-left">
                     {enCarteras.get(f.isin)?.map((c) => (
                       <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img"
                         className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: tinta.get(c.id) }} />
                     ))}
                     <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.fondo.nombre}</a>
-                    {f.myinvestor && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
-                    {(f.fondo.divisa !== 'EUR' || cubierta(f.fondo.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-[10px] text-suave">{f.fondo.divisa}{cubierta(f.fondo.nombre) && ' cubierta'}</span>}
-                    {senales.get(f.isin)?.map((s) => <span key={s.tipo} title={s.motivo} className="ml-1.5 inline-block rounded-sm bg-aviso/15 px-1.5 align-[1px] text-[11px] whitespace-nowrap text-aviso">{s.tipo}</span>)}
-                    <span className="block text-[12px] text-suave">{categoria(f)}</span>
-                    {f.nota && <span className="block truncate text-[12px] text-suave" title={f.nota}>{f.nota}</span>}
+                    {f.myinvestor && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
+                    {(f.fondo.divisa !== 'EUR' || cubierta(f.fondo.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.fondo.divisa}{cubierta(f.fondo.nombre) && ' cubierta'}</span>}
+                    {senales.get(f.isin)?.map((s) => <span key={s.tipo} title={s.motivo} className="ml-1.5 inline-block rounded-sm bg-aviso/15 px-1.5 align-[1px] text-xs whitespace-nowrap text-aviso">{s.tipo}</span>)}
+                    <span className="block text-xs text-suave">{categoria(f)}</span>
+                    {f.nota && <span className="block truncate text-xs text-suave" title={f.nota}>{f.nota}</span>}
                   </td>
                   {!monetario && <><CeldaNota n={notas.get(f.isin)} ultimo={ultimoLunes} /><CeldaSemana v={notas.get(f.isin)?.semana} /></>}
                   {cols.map(([c, , , formato, signo]) => {
                     const x = m(f.isin, c)
                     return <td key={c} className={`pl-3 leading-tight ${x == null ? 'text-suave' : signo ? tono(x.valor) : ''}`}>
-                      {x == null ? '—' : formato(x.valor)}<Percentil p={x?.percentil} className="block text-[11px] font-normal" /></td>
+                      {x == null ? '—' : formato(x.valor)}<Percentil p={x?.percentil} className="block text-xs font-normal" /></td>
                   })}
                   <td className={`pr-2 pl-3 ${tono(alta)}`}>{alta == null ? '—' : pct(alta)}</td>
                 </tr>
@@ -188,7 +188,7 @@ export default function Seguimiento() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl! sm:text-4xl!">Seguimiento <span className="text-suave">· {filas.length} {filas.length === 1 ? 'fondo' : 'fondos'}</span></h1>
+      <h1>Seguimiento <span className="text-suave">· {filas.length} {filas.length === 1 ? 'fondo' : 'fondos'}</span></h1>
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
       {visibles.length === 0 ? (
         <p className="text-suave">No sigues ningún fondo. Se añaden desde el screener o desde una ficha («s»).</p>
@@ -198,7 +198,7 @@ export default function Seguimiento() {
             {grupos.map(([t, fs]) => (
               <section key={t} aria-label={NOMBRE_TIPO[t]}>
                 <div className="mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
-                  <h2 className="estrecha text-[22px] font-semibold leading-tight">{NOMBRE_TIPO[t]}</h2>
+                  <h2 className="estrecha text-xl font-semibold leading-tight">{NOMBRE_TIPO[t]}</h2>
                   <span className="text-suave">{fs.length} {fs.length === 1 ? 'fondo' : 'fondos'}</span>
                 </div>
                 {tabla(fs, t === 'monetario')}
@@ -213,7 +213,7 @@ export default function Seguimiento() {
                 nota={<NotaPanel n={notas.get(elegido.isin)} monetario={!!monetarioElegido} />}
                 cifras={(monetarioElegido ? PANEL_MONETARIO : PANEL).map(([et, k, fmt, signo]): CifraPanel => [et, m(elegido.isin, k)?.valor ?? null, m(elegido.isin, k)?.percentil ?? null, fmt, signo])}>
                 {senales.get(elegido.isin)?.map((s) => <p key={s.tipo}><span className="text-aviso">{s.tipo}:</span> <span className="text-suave">{s.motivo}</span></p>)}
-                <p className="text-[12px] text-suave">En seguimiento desde el {fecha(elegido.alta)}</p>
+                <p className="text-xs text-suave">En seguimiento desde el {fecha(elegido.alta)}</p>
                 <textarea key={elegido.isin + (elegido.nota ?? '')} defaultValue={elegido.nota ?? ''} rows={2} placeholder="Por qué lo sigo" aria-label="Por qué lo sigo"
                   onBlur={(x) => x.target.value !== (elegido.nota ?? '') && cambiarNota(elegido.isin, x.target.value || null)} className={`${control} w-full`} />
                 {quitando === elegido.isin
@@ -224,7 +224,7 @@ export default function Seguimiento() {
           )}
         </div>
       )}
-      <p className="max-w-[75ch] text-[12px] text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, coral el peor. Tu nota se guarda al salir del campo.</p>
+      <p className="max-w-[75ch] text-xs text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, coral el peor. Tu nota se guarda al salir del campo.</p>
     </div>
   )
 }
@@ -237,12 +237,12 @@ function CeldaSemana({ v }: { v: number | null | undefined }) {
 
 /** Nota grande y percentil pequeño; tachada con su fecha si no es del último lunes. */
 function CeldaNota({ n, ultimo }: { n: Nota | undefined; ultimo: string }) {
-  if (!n) return <td className="pl-3 text-left text-[12px] text-suave">sin historial</td>
-  if (n.fecha < ultimo) return <td className="pl-3 text-left text-suave" title={`Sin nota esta semana: la última es del ${fechaCorta(n.fecha)}`}><s>{Math.round(n.nota)}</s> <span className="text-[11px] text-baja">{fechaCorta(n.fecha)}</span></td>
+  if (!n) return <td className="pl-3 text-left text-xs text-suave">sin historial</td>
+  if (n.fecha < ultimo) return <td className="pl-3 text-left text-suave" title={`Sin nota esta semana: la última es del ${fechaCorta(n.fecha)}`}><s>{Math.round(n.nota)}</s> <span className="text-xs text-baja">{fechaCorta(n.fecha)}</span></td>
   return (
     <td className="pl-3 text-left" title={n.percentil == null ? undefined : `Percentil ${Math.round(n.percentil)} en su categoría (100 = mejor)`}>
-      <span className="cifra text-[21px] font-extrabold leading-none">{Math.round(n.nota)}</span>
-      <Percentil p={n.percentil} className="ml-1.5 text-[11px]" />
+      <span className="cifra text-xl font-extrabold leading-none">{Math.round(n.nota)}</span>
+      <Percentil p={n.percentil} className="ml-1.5 text-xs" />
     </td>
   )
 }
@@ -254,8 +254,8 @@ function NotaPanel({ n, monetario }: { n: Nota | undefined; monetario: boolean }
   const mov = (v: number | null, et: string) => v == null ? null : <span>{et} <span className={Math.round(v) > 0 ? 'text-sube' : Math.round(v) < 0 ? 'text-baja' : ''}>{v > 0 ? '+' : ''}{Math.round(v)}</span></span>
   return (
     <div className="flex items-baseline gap-3">
-      <span className="cifra text-[34px] font-extrabold leading-none">{Math.round(n.nota)}</span>
-      <p className="text-[12px] text-suave tabular">
+      <span className="cifra text-2xl font-extrabold leading-none">{Math.round(n.nota)}</span>
+      <p className="text-xs text-suave tabular">
         {n.percentil != null && <>mejor que el {Math.round(n.percentil)} % de su categoría<br /></>}
         {mov(n.semana, 'semana')}{n.semana != null && n.periodo != null && ' · '}{mov(n.periodo, '12 meses')}
       </p>

@@ -27,7 +27,7 @@ export default function CambiarContrasena({ cerrar }: { cerrar: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Contraseña" onClick={cerrar} onKeyDown={(e) => e.key === 'Escape' && cerrar()}
       className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
-      <form onSubmit={guardar} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-3 border border-borde bg-panel p-4">
+      <form onSubmit={guardar} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-3 flota panel p-4">
         <h2 className="text-lg">Contraseña</h2>
         {hecho ? (
           <>
@@ -40,7 +40,7 @@ export default function CambiarContrasena({ cerrar }: { cerrar: () => void }) {
               onChange={(e) => setClave(e.target.value)} className={campo} autoComplete="new-password" />
             <input type="password" required placeholder="repítela" aria-label="Repite la contraseña" value={repetida}
               onChange={(e) => setRepetida(e.target.value)} className={campo} autoComplete="new-password" />
-            <p className="text-[12px] text-suave">Al menos {MINIMO} caracteres y que no la uses en otro sitio.</p>
+            <p className="text-xs text-suave">Al menos {MINIMO} caracteres y que no la uses en otro sitio.</p>
             {mensaje && <p className="text-baja">{mensaje}</p>}
             <div className="flex gap-2">
               <button disabled={ocupado} className="boton-pri">Guardar contraseña</button>

@@ -51,7 +51,7 @@ function mejor(valores: (number | null | undefined)[], menos = false): number | 
 }
 
 /** El mejor de la fila: negrita en el color del texto con un punto delante (el azul queda para el percentil). */
-const Mejor = () => <><span aria-hidden="true" className="mr-1 text-[8px] align-[2px]">●</span><span className="sr-only">el mejor </span></>
+const Mejor = () => <><span aria-hidden="true" className="mr-1 inline-block size-1.5 rounded-full bg-current align-[2px]" /><span className="sr-only">el mejor </span></>
 
 /** Cuadraditos con la tinta de las carteras en que está el fondo. */
 const Tinta = ({ d }: { d: Datos }) => <>{d.carteras.map((c) => (
@@ -122,7 +122,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
   const cats = new Set(fondos.map((d) => d.fondo.categoria))
   const plazo = (
-    <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-[12px]">
+    <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
       {RANGOS.map((n) => (
         <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
           className={`min-h-6 rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{n}A</button>
@@ -134,7 +134,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
     <div className="space-y-4">
       <header className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-3xl!">Comparador</h1>
+          <h1>Comparador</h1>
           {plazo}
         </div>
         <ul className="flex flex-wrap gap-2">
@@ -144,9 +144,9 @@ export default function Comparar({ isins }: { isins: string[] }) {
               <span className="min-w-0">
                 <a href={`#/fondo/${i}`} className="block hover:text-acento">
                   {fondos.find((d) => d.fondo.isin === i) && <Tinta d={fondos.find((d) => d.fondo.isin === i)!} />}{nombre(i)}
-                  {datos.get(i)?.mi && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-[11px] font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
+                  {datos.get(i)?.mi && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
                 </a>
-                <span className="block text-[11px] text-suave">{datos.get(i)?.fondo.categoria ?? (datos.get(i) === null ? 'no existe' : '')}</span>
+                <span className="block text-xs text-suave">{datos.get(i)?.fondo.categoria ?? (datos.get(i) === null ? 'no existe' : '')}</span>
               </span>
               <button onClick={() => ir(isins.filter((x) => x !== i).map((x) => ({ isin: x, nombre: nombre(x) })))}
                 aria-label={`Quitar ${nombre(i)}`} className="min-h-7 min-w-7 text-suave hover:text-baja">✕</button>
@@ -156,12 +156,12 @@ export default function Comparar({ isins }: { isins: string[] }) {
             {isins.length < MAX_BANDEJA
               ? <button onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a"
                   className="rounded-lg border border-dashed border-borde px-4 py-1.5 text-suave hover:border-acento hover:text-acento">
-                  + Añadir fondo <span className="ml-1 text-[11px]">a</span>
+                  + Añadir fondo <span className="ml-1 text-xs">a</span>
                 </button>
-              : <span className="self-center text-[12px] text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>}
+              : <span className="self-center text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>}
           </li>
         </ul>
-        {cats.size > 1 && <p className="text-[12px] text-aviso">Categorías distintas: los percentiles (pNN y la nota) son frente a la categoría de cada fondo y no se comparan entre sí.</p>}
+        {cats.size > 1 && <p className="text-xs text-aviso">Categorías distintas: los percentiles (pNN y la nota) son frente a la categoría de cada fondo y no se comparan entre sí.</p>}
       </header>
 
       {error && <Fallo>No se han podido leer los fondos: {error}</Fallo>}
@@ -180,7 +180,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
               <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-comparar" onClick={() => setPestana(p)}
                 className="pestana">{p}</button>
             ))}
-            <span className="ml-auto self-center pl-3 text-[11px] whitespace-nowrap text-suave">← → cambiar · plazo {rango}A en todas</span>
+            <span className="ml-auto self-center pl-3 text-xs whitespace-nowrap text-suave">← → cambiar · plazo {rango}A en todas</span>
           </div>
           <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-4">
             {pestana === 'resumen' && <Resumen fondos={fondos} color={color} ventana={ventana} />}
@@ -200,9 +200,9 @@ type Props = { fondos: Datos[]; color: (d: Datos) => string }
 function Tabla({ fondos, color, children }: Props & { children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] text-right tabular text-[13px] [&_tr>*+*]:pl-3">
+      <table className="w-full min-w-[36rem] text-right tabular text-sm [&_tr>*+*]:pl-3">
         <thead>
-          <tr className="border-b border-borde text-[12px] text-suave">
+          <tr className="border-b border-borde text-xs text-suave">
             <th className="sticky left-0 bg-panel" />
             {fondos.map((d) => (
               <th key={d.fondo.isin} className={`max-w-44 py-1 align-bottom font-normal ${d.carteras.length ? 'bg-tuyo' : ''}`} title={d.fondo.nombre}>
@@ -229,7 +229,7 @@ function FilaMetrica({ fondos, etiqueta, clave, fmt, menos = false, neutra = fal
       {xs.map((x, k) => (
         <td key={k} className={k === m ? 'font-semibold' : ''}>
           {k === m && <Mejor />}{x ? fmt(x.valor) : <span className="text-suave">—</span>}
-          <Percentil p={x?.percentil} className="ml-1 text-[10px] font-normal" />
+          <Percentil p={x?.percentil} className="ml-1 text-xs font-normal" />
         </td>
       ))}
     </tr>
@@ -258,7 +258,7 @@ function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
   const filaNota = (etiqueta: string, vs: (number | null | undefined)[], fuerte = false) => {
     const m = mejor(vs)
     return (
-      <tr key={etiqueta} className={`border-b border-borde/50 ${fuerte ? 'text-[14px]' : ''}`}>
+      <tr key={etiqueta} className={`border-b border-borde/50 ${fuerte ? 'text-base' : ''}`}>
         <td className={`sticky left-0 bg-panel py-1 text-left ${fuerte ? 'text-texto' : 'text-suave'}`}>{etiqueta}</td>
         {vs.map((v, k) => <td key={k}>{barra(v, k === m)}</td>)}
       </tr>
@@ -272,9 +272,9 @@ function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
 
   return (
     <>
-      <Tarjeta titulo="Lo esencial" extra={<span className="text-[12px] text-suave">a {plazo} · ● el mejor de cada fila · pNN, percentil en su categoría (100 = mejor)</span>}>
+      <Tarjeta titulo="Lo esencial" extra={<span className="text-xs text-suave">a {plazo} · ● el mejor de cada fila · pNN, percentil en su categoría (100 = mejor)</span>}>
         <Tabla fondos={fondos} color={color}>
-          <Fila etiqueta="Nota de la semana" celdas={fondos.map((d) => d.nota ? <span title="La guardada del último lunes, con los pesos por defecto de su tipo">{Math.round(d.nota.nota)}{d.nota.semana != null && Math.round(d.nota.semana) !== 0 && <span className={`ml-1 text-[11px] ${d.nota.semana > 0 ? 'text-sube' : 'text-baja'}`}>{d.nota.semana > 0 ? '▲' : '▼'}{Math.abs(Math.round(d.nota.semana))}</span>}</span> : <span className="text-suave">—</span>)} />
+          <Fila etiqueta="Nota de la semana" celdas={fondos.map((d) => d.nota ? <span title="La guardada del último lunes, con los pesos por defecto de su tipo">{Math.round(d.nota.nota)}{d.nota.semana != null && Math.round(d.nota.semana) !== 0 && <span className={`ml-1 text-xs ${d.nota.semana > 0 ? 'text-sube' : 'text-baja'}`}>{d.nota.semana > 0 ? '▲' : '▼'}{Math.abs(Math.round(d.nota.semana))}</span>}</span> : <span className="text-suave">—</span>)} />
           <FilaMetrica fondos={fondos} etiqueta="Gastos (TER)" clave="hoy|ter" fmt={(v) => `${cifra(v)} %`} menos />
           <FilaMetrica fondos={fondos} etiqueta="Este año" clave="ytd|rentabilidad" fmt={(v) => pct(v)} />
           <FilaMetrica fondos={fondos} etiqueta="Rentabilidad anual" clave={`${ventana}|rentabilidad`} fmt={(v) => pct(v)} />
@@ -284,14 +284,14 @@ function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
         </Tabla>
       </Tarjeta>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-        <Tarjeta titulo={`Nota a ${plazo}, por bloques`} extra={<span className="text-[12px] text-suave">con los pesos por defecto de su tipo · 100 es lo mejor</span>}>
+        <Tarjeta titulo={`Nota a ${plazo}, por bloques`} extra={<span className="text-xs text-suave">con los pesos por defecto de su tipo · 100 es lo mejor</span>}>
           <Tabla fondos={fondos} color={color}>
             {filaNota('Nota', notas.map((n) => n?.nota), true)}
             {BLOQUES.filter((k) => notas.some((n) => n?.bloques[k] != null)).map((k) => filaNota(NOMBRE_BLOQUE[k], notas.map((n) => n?.bloques[k])))}
           </Tabla>
-          {notas.some((n) => !n) && <p className="mt-2 text-[11px] text-suave">«—»: sin {plazo} de historia o fuera del universo.</p>}
+          {notas.some((n) => !n) && <p className="mt-2 text-xs text-suave">«—»: sin {plazo} de historia o fuera del universo.</p>}
         </Tarjeta>
-        <Tarjeta titulo="Rentabilidad y riesgo" extra={<span className="text-[12px] text-suave">a {plazo} · arriba a la izquierda es mejor</span>}>
+        <Tarjeta titulo="Rentabilidad y riesgo" extra={<span className="text-xs text-suave">a {plazo} · arriba a la izquierda es mejor</span>}>
           {puntos.length ? <Dispersion puntos={puntos} /> : <p className="text-suave">Ningún fondo tiene {plazo} de historia.</p>}
         </Tarjeta>
       </div>
@@ -305,21 +305,21 @@ function Evolucion({ fondos, color, lineas, plazo }: Props & { lineas: { nombre:
   return (
     <>
       <Tarjeta titulo="Evolución" extra={
-        <span className="flex flex-wrap items-center gap-3 text-[12px] text-suave">
+        <span className="flex flex-wrap items-center gap-3 text-xs text-suave">
           base 100 · en euros · desde {lineas[0]?.serie[0] ? fecha(lineas[0].serie[0].fecha) : '—'}, primer día común{plazo}
         </span>}>
         {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados.</p>}
       </Tarjeta>
       {lineas.length > 0 && (
-        <Tarjeta titulo="Caída desde máximos" extra={<span className="text-[12px] text-suave">en %, en el mismo tramo</span>}>
+        <Tarjeta titulo="Caída desde máximos" extra={<span className="text-xs text-suave">en %, en el mismo tramo</span>}>
           <Grafico lineas={lineas.map((l) => ({ ...l, serie: caidas(l.serie) }))} alto="h-48 sm:h-56" />
         </Tarjeta>
       )}
       {anos.length > 0 && (
-        <Tarjeta titulo="Por año natural" extra={<span className="text-[12px] text-suave">rentabilidad en % · ● el mejor de cada año</span>}>
+        <Tarjeta titulo="Por año natural" extra={<span className="text-xs text-suave">rentabilidad en % · ● el mejor de cada año</span>}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-right tabular text-[13px] [&_tr>*+*]:pl-2">
-              <thead><tr className="text-[11px] text-suave"><th className="sticky left-0 bg-panel" />{columnas.map(([a]) => <th key={a} className="pb-1 font-normal">{a}</th>)}</tr></thead>
+            <table className="w-full min-w-[40rem] text-right tabular text-sm [&_tr>*+*]:pl-2">
+              <thead><tr className="text-xs text-suave"><th className="sticky left-0 bg-panel" />{columnas.map(([a]) => <th key={a} className="pb-1 font-normal">{a}</th>)}</tr></thead>
               <tbody>
                 {fondos.map((d, i) => (
                   <tr key={d.fondo.isin} className="border-t border-borde/60">
@@ -360,7 +360,7 @@ function Cifras({ fondos, color, ventana }: Props & { ventana: string }) {
         </Tabla>
       </Tarjeta>
       {GRUPOS.map(([grupo, ayuda, filas]) => (
-        <Tarjeta key={grupo} titulo={grupo} extra={<span className="text-[12px] text-suave">{ayuda} · a {ventana.toUpperCase()}</span>}>
+        <Tarjeta key={grupo} titulo={grupo} extra={<span className="text-xs text-suave">{ayuda} · a {ventana.toUpperCase()}</span>}>
           <Tabla fondos={fondos} color={color}>
             {filas.map(([n, explica]) => (
               <FilaMetrica key={n} fondos={fondos} etiqueta={<span title={explica}>{ETIQUETA[n]}</span>} clave={`${ventana}|${n}`} fmt={FMT[n]}
@@ -369,7 +369,7 @@ function Cifras({ fondos, color, ventana }: Props & { ventana: string }) {
           </Tabla>
         </Tarjeta>
       ))}
-      <p className="text-[11px] text-suave">Cada fondo frente a su propia referencia (alfa, beta, captura…). Beta y R² no tienen mejor ni peor.</p>
+      <p className="text-xs text-suave">Cada fondo frente a su propia referencia (alfa, beta, captura…). Beta y R² no tienen mejor ni peor.</p>
     </>
   )
 }
@@ -409,14 +409,14 @@ function ComposicionFondos({ fondos, color, corr }: Props & { corr: ReturnType<t
       {desglose('Regiones (de la renta variable)', (x) => x.regiones.flatMap((g) => g.filas))}
       {desglose('Sectores (de la renta variable)', (x) => x.sectores.flatMap((g) => g.filas))}
       {conRf && desglose('Calidad crediticia (de los bonos)', (x) => x.calidad)}
-      {xs.some(Boolean) && <p className="text-[11px] text-suave">En % según la última cartera de Morningstar; las filas por debajo del 1 % en todos los fondos no se muestran.</p>}
+      {xs.some(Boolean) && <p className="text-xs text-suave">En % según la última cartera de Morningstar; las filas por debajo del 1 % en todos los fondos no se muestran.</p>}
       {fondos.length > 1 && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           <Tarjeta titulo="Cómo se mueven juntos">
             {corr ? (
               <>
                 <MatrizCorrelacion nombres={fondos.map((d) => d.fondo.nombre)} matriz={corr.matriz} />
-                <p className="mt-2 text-[11px] text-suave">Correlación de las rentabilidades semanales de las últimas {corr.semanas} semanas comunes: por encima de {cifra(0.9)} es casi el mismo fondo.</p>
+                <p className="mt-2 text-xs text-suave">Correlación de las rentabilidades semanales de las últimas {corr.semanas} semanas comunes: por encima de {cifra(0.9)} es casi el mismo fondo.</p>
               </>
             ) : <p className="text-suave">Menos de un año de historia común.</p>}
           </Tarjeta>
