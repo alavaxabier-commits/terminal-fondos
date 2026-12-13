@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinco direcciones para la terminal</title>
+<meta name="claude:search" content="Comparación de cinco direcciones visuales para una terminal personal de fondos de inversión: paleta, tipografía y estilo de tarjetas aplicados a la misma pantalla de screener. Cada propuesta se ve de día y de noche con sus colores, tipos y riesgos. Es un muestrario de estilos o moodboard de interfaz.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Instrument+Sans:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Source+Code+Pro:wght@400;500&family=Crimson+Pro:wght@500;600&family=Work+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#131314);--ink:light-dark(#18181a,#ebeae6);--soft:light-dark(#5d5c58,#a5a49f);--line:light-dark(#d9d7d1,#2c2c2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+header.top{padding:44px 0 20px}
+h1{font:700 44px/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 14px}
+.lead{max-width:68ch;color:var(--soft);margin:0}
+nav.dirs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:8px}
+nav.dirs .wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav.dirs a{color:var(--ink);text-decoration:none;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+nav.dirs a:hover{border-color:var(--soft)}
+.sw{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.sw button{font:inherit;font-size:14px;border:0;background:none;color:var(--ink);padding:8px 16px;min-height:40px;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+section.dir{padding:48px 0 24px;border-top:1px solid var(--line)}
+.dhead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:22px}
+.dhead h2{font:700 34px/1.05 "Inter Tight",sans-serif;letter-spacing:-.015em;margin:0 0 8px}
+.kick{font-size:13px;color:var(--soft);margin:0 0 6px}
+.dhead p{margin:0;color:var(--soft);max-width:62ch}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--soft);width:64px;font-size:11px}
+.chip i{display:block;height:34px;border-radius:4px;border:1px solid var(--line)}
+.spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:22px;font-size:14.5px}
+.spec h3{font:600 14px/1.3 Inter,sans-serif;margin:0 0 6px}
+.spec p{margin:0;color:var(--soft)}
+.risk h3{color:var(--ink)}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.rest{padding:40px 0 64px;border-top:1px solid var(--line)}
+.rest h2{font:700 26px/1.1 "Inter Tight",sans-serif;margin:0 0 14px}
+.rest ul{margin:0;padding-left:18px;color:var(--soft);max-width:90ch}
+.rest li{margin-bottom:6px}.rest b{color:var(--ink);font-weight:600}
+@media(max-width:900px){.dhead,.spec{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Maqueta: todo sale de variables, como estilos.css ---------- */
+.mock{--r:0px;overflow:hidden;background:var(--fondo);color:var(--texto);font-family:var(--f-sans);font-size:13.5px;line-height:1.45;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:6px;font-feature-settings:"tnum"}
+.scroll{overflow-x:auto}
+.mock .inner{min-width:1080px}
+.m-cab{display:flex;align-items:center;gap:26px;padding:0 24px;height:52px;background:var(--cabecera);color:var(--sobre-cab);border-bottom:var(--cab-borde)}
+.m-marca{font-family:var(--f-tit);font-weight:var(--w-marca);font-size:16px;letter-spacing:var(--ls-marca);white-space:nowrap}
+.m-nav{display:flex;gap:20px;font-size:13px}
+.m-nav span{opacity:.72;padding:16px 0;border-bottom:2px solid transparent}
+.m-nav span.on{opacity:1;border-bottom-color:var(--nav-on)}
+.m-bus{margin-left:auto;display:flex;align-items:center;gap:30px;width:300px;padding:0 12px;height:32px;border:1px solid var(--bus-borde);border-radius:var(--r);font-size:12.5px;opacity:.85;justify-content:space-between}
+.m-bus kbd{font-family:var(--f-mono);font-size:11px;opacity:.7}
+.m-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;padding:22px 24px 26px}
+.m-tit{font-family:var(--f-tit);font-weight:var(--w-tit);font-size:28px;line-height:1.05;letter-spacing:var(--ls-tit);margin:0 0 4px}
+.m-sub{color:var(--suave);font-size:13px;margin:0 0 16px}
+.m-tabs{display:flex;gap:6px;margin-bottom:14px}
+.m-tabs span{padding:5px 12px;border:1px solid var(--borde);border-radius:var(--r);font-size:12.5px;color:var(--suave);background:var(--panel)}
+.m-tabs span.on{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.m-tabla{background:var(--panel);border:var(--card-borde);border-top:var(--card-top);border-radius:var(--r);box-shadow:var(--card-sombra)}
+.m-tabla table{width:100%;border-collapse:collapse}
+.m-tabla th{font-family:var(--f-rot);font-size:var(--rot-size);font-weight:600;letter-spacing:var(--rot-ls);text-transform:var(--rot-tt);color:var(--suave);text-align:right;padding:10px 10px;border-bottom:1px solid var(--borde);background:var(--th-bg);white-space:nowrap}
+.m-tabla th:nth-child(-n+2){text-align:left}
+.m-tabla td{padding:9px 10px;border-bottom:1px solid var(--fila);text-align:right;white-space:nowrap}
+.m-tabla tr:last-child td{border-bottom:0}
+.m-tabla td:nth-child(-n+2){text-align:left}
+.m-tabla tr.tuyo td{background:var(--tuyo)}
+.m-tabla tr.sel td{box-shadow:inset 0 0 0 0 transparent;background:var(--sel)}
+.pu{font-family:var(--f-num);font-weight:600;color:var(--suave);width:34px}
+.fn{font-weight:500}
+.isin{display:block;font-family:var(--f-mono);font-size:11px;color:var(--suave);font-weight:400}
+.tu{display:inline-block;width:8px;height:8px;background:var(--acento);margin-right:7px;vertical-align:1px;border-radius:var(--dot-r)}
+.nota{font-family:var(--f-num);font-weight:var(--w-nota);font-size:16px}
+.sube{color:var(--sube)}
+.cel-s{background:var(--tinte-sube)}
+.m-lado{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:var(--card-borde);border-top:var(--card-top);border-radius:var(--r);box-shadow:var(--card-sombra);padding:var(--card-pad)}
+.card-h{font-family:var(--f-rot);font-size:var(--rot-size);letter-spacing:var(--rot-ls);text-transform:var(--rot-tt);color:var(--suave);font-weight:600;margin:0 0 8px;padding:var(--card-h-pad);background:var(--card-h-bg);margin:var(--card-h-m)}
+.card-t{font-family:var(--f-tit);font-weight:var(--w-tit2);font-size:18px;line-height:1.15;margin:0 0 2px;letter-spacing:var(--ls-tit)}
+.big{display:flex;gap:22px;margin:14px 0 10px}
+.big b{display:block;font-family:var(--f-num);font-weight:var(--w-big);font-size:28px;line-height:1;letter-spacing:-.01em}
+.big small{color:var(--suave);font-size:12px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:12.5px;border-top:1px solid var(--borde);padding-top:10px}
+.kv span{color:var(--suave)}.kv b{font-family:var(--f-num);font-weight:500}
+svg.ch{display:block;width:100%;height:118px;margin-top:4px}
+.btns{display:flex;gap:8px;margin-top:14px}
+.b1,.b2{font:inherit;font-size:12.5px;font-weight:500;padding:7px 14px;border-radius:var(--r);border:1px solid var(--acento);background:var(--acento);color:var(--sobre-acento)}
+.b2{background:transparent;color:var(--texto);border-color:var(--borde)}
+.ley{font-size:11.5px;color:var(--suave);padding:10px 12px;border-top:1px solid var(--borde)}
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <h1>Cinco direcciones para la terminal</h1>
+  <p class="lead">La misma pantalla, el Screener de «Global Large-Cap Blend Equity» con la tarjeta del fondo elegido, vestida cinco veces. Cambian paleta, tipografía y tarjetas; datos, columnas y funciones no. Fondos, notas y cifras son reales de esta semana; el fondo marcado como tuyo es solo un ejemplo.</p>
+</header>
+<nav class="dirs" aria-label="Direcciones"><div class="wrap" id="links"></div></nav>
+<main class="wrap" id="dirs"></main>
+<section class="rest wrap">
+  <h2>Lo que queda fuera y cómo seguir</h2>
+  <ul>
+    <li><b>Seguir con Cobalto.</b> Siempre es una opción: la actual ya cumple contraste y lenguaje del percentil; solo se pulirían detalles.</li>
+    <li><b>Tablero de salidas</b> (descartada como estética, pero se queda una idea): cuando un fondo cambia de puesto, la fila se mueve en su sitio y queda marcada hasta que la ves. Encaja con cualquiera de las cinco.</li>
+    <li><b>Descartadas</b> por no ser serias para una herramienta de decisión: muestrario tipográfico animado, señalética amarilla de aeropuerto, catálogo de personajes, atlas estelar.</li>
+    <li><b>Qué toca en el código</b>, sea cual sea: tokens de <code>web/src/estilos.css</code> (claro y oscuro), las tres familias tipográficas, <code>--radius-*</code>, el estilo de <code>Tarjeta.tsx</code> y la regla de <code>DESIGN.md</code> que hoy prohíbe cajas y esquinas. Los colores de las series se revalidan con dataviz y el test de contraste (<code>estilos.test.ts</code>) tiene que seguir en verde.</li>
+  </ul>
+</section>
+<script>
+{
+const fondos=[
+ ["LU0705780269","Robeco QI Global Conservative Eqs B €",79.8,97,.01,14.4,9.8,4.5,10.3],
+ ["LU1963720757","Nordea 2 - B+ Enh Glb Dev Eq BP EUR",77.2,95,.60,15.3,16.1,11.0,13.4],
+ ["LU2349459045","GS Gbl EnhIn Sus EQ-I Cap EUR",76.5,94,.19,15.4,15.6,10.0,13.9],
+ ["IE00BYX5NK04","Fidelity MSCI World Index USD P Acc",73.6,92,.12,15.6,16.0,10.7,14.0],
+ ["IE00BD0NCM55","iShares Dev Wld Idx (IE) D Acc EUR",72.0,83,.12,14.0,15.4,10.3,14.0],
+ ["IE00B03HD191","Vanguard Glb Stk Idx € Acc",71.0,77,.18,15.6,15.9,10.5,13.9],
+ ["IE00BYX5NX33","Fidelity MSCI World Index EUR P Acc",70.5,77,.12,13.8,15.2,10.2,14.0],
+ ["IE00BFG1TM61","iShares Dev Wld Scrn Idx (IE) Ins Acc €",69.1,77,.17,14.6,16.0,10.7,14.6]];
+const vl=[41.04,42.23,44.21,45.69,44.45,45.74,47.27,47.64,47.79,48.26,48.63,52.27,51.92,53.53,53.12,48.86,46.84,49.69,50.12,52.06,52.22,53.69,55.75,55.59,55.37,55.88,56.71,54.41,58.57,61.56,62.37,62.29,63.28,63.94,64.55,64.16,63.70];
+
+// Cada dirección: tokens día y noche + tipos + forma de las tarjetas.
+const D=[
+{id:"suizo",nombre:"Suizo",kick:"Estilo tipográfico internacional",
+ idea:"Blanco, negro y un solo rojo. La jerarquía la hacen el tamaño y el peso, no las cajas: titulares grandes, cifras grandes, una retícula estricta y reglas negras gruesas. Profesional por disciplina, sin adorno.",
+ tipos:"Inter Tight (títulos y cifras grandes, 700–800) e Inter para leer; JetBrains Mono solo para ISIN.",
+ tarjetas:"Sin caja ni sombra: una regla negra de 4 px encima y mucho aire. Esquinas rectas. Cabecera negra a todo el ancho.",
+ codigo:"El cambio más pequeño: la estructura actual (reglas, sin cajas) se queda; cambian tokens, fuentes y el grosor de la regla.",
+ riesgo:"El rojo del acento (lo tuyo) vive junto a «baja»; por eso baja pasa a naranja quemado. Puede sentirse frío si no se cuida el aire.",
+ f:{sans:"Inter",tit:"'Inter Tight'",num:"'Inter Tight'",mono:"'JetBrains Mono'",rot:"Inter"},
+ forma:{r:"0px","w-tit":800,"w-tit2":700,"ls-tit":"-.025em","w-marca":800,"ls-marca":"-.02em","w-nota":700,"w-big":800,"rot-size":"11px","rot-ls":".02em","rot-tt":"none","card-borde":"0","card-top":"4px solid var(--regla)","card-sombra":"none","card-pad":"14px 0 0","card-h-pad":"0","card-h-bg":"none","card-h-m":"0 0 8px","th-bg":"var(--panel)","dot-r":"0","cab-borde":"0"},
+ dia:{fondo:"#ffffff",panel:"#ffffff",borde:"#d6d6d6",fila:"#ececec",regla:"#0a0a0a",texto:"#0a0a0a",suave:"#555555",acento:"#d0021b","sobre-acento":"#ffffff",sube:"#08715f",baja:"#b4470b",tuyo:"#fdecee",sel:"#f3f3f3","tinte-sube":"#e3f0ed",cabecera:"#0a0a0a","sobre-cab":"#ffffff","nav-on":"#d0021b","bus-borde":"#444",s1:"#0a0a0a",s2:"#9a9a9a"},
+ noche:{fondo:"#0b0b0b",panel:"#0b0b0b",borde:"#333333",fila:"#1c1c1c",regla:"#f2f2f2",texto:"#f2f2f2",suave:"#a8a8a8",acento:"#ff4d5e","sobre-acento":"#000000",sube:"#4fd1b5",baja:"#ff9a52",tuyo:"#2a1013",sel:"#191919","tinte-sube":"#10261f",cabecera:"#000000","sobre-cab":"#ffffff","nav-on":"#ff4d5e","bus-borde":"#444",s1:"#f2f2f2",s2:"#6a6a6a"}},
+
+{id:"banca",nombre:"Banca privada",kick:"Informe trimestral de una gestora patrimonial",
+ idea:"Papel marfil muy claro, tinta grafito y un burdeos discreto para lo tuyo. Titulares en serif editorial, el resto en una sans limpia. Transmite calma y criterio: se lee como un informe que te mandaría tu banquero, no como un bróker.",
+ tipos:"Newsreader (títulos y nombre del fondo), Instrument Sans (texto, tablas y cifras tabulares), DM Mono para ISIN.",
+ tarjetas:"Caja de filete fino (1 px) con mucho relleno, esquinas de 2 px, rótulos en versalitas pequeñas. Sin sombras.",
+ codigo:"Tokens y fuentes, más relleno y borde en Tarjeta.tsx; hay que permitir cajas en DESIGN.md.",
+ riesgo:"Es la opción más «segura» de la lista y la más vista en banca; la serif debe quedarse en títulos para no restar densidad a las tablas.",
+ f:{sans:"'Instrument Sans'",tit:"Newsreader",num:"'Instrument Sans'",mono:"'DM Mono'",rot:"'Instrument Sans'"},
+ forma:{r:"2px","w-tit":500,"w-tit2":500,"ls-tit":"-.01em","w-marca":600,"ls-marca":"0","w-nota":600,"w-big":500,"rot-size":"10.5px","rot-ls":".09em","rot-tt":"uppercase","card-borde":"1px solid var(--borde)","card-top":"1px solid var(--borde)","card-sombra":"none","card-pad":"18px 20px","card-h-pad":"0","card-h-bg":"none","card-h-m":"0 0 10px","th-bg":"var(--panel)","dot-r":"50%","cab-borde":"1px solid var(--borde)"},
+ dia:{fondo:"#f7f5f0",panel:"#fdfcf9",borde:"#dcd6ca",fila:"#ebe6dc",regla:"#2a2825",texto:"#22211f",suave:"#625e56",acento:"#6e1f2e","sobre-acento":"#ffffff",sube:"#1f6e52",baja:"#b4501f",tuyo:"#f5e9e9",sel:"#f1ede4","tinte-sube":"#e2ede6",cabecera:"#f7f5f0","sobre-cab":"#22211f","nav-on":"#6e1f2e","bus-borde":"#cfc8ba",s1:"#6e1f2e",s2:"#a9a294"},
+ noche:{fondo:"#161513",panel:"#1d1c19",borde:"#36332d",fila:"#26241f",regla:"#d9d4ca",texto:"#ece7dd",suave:"#aaa397",acento:"#e29aa5","sobre-acento":"#1a0b0e",sube:"#7cc9a7",baja:"#f0a06e",tuyo:"#2d1c1f",sel:"#24221d","tinte-sube":"#1b2a22",cabecera:"#161513","sobre-cab":"#ece7dd","nav-on":"#e29aa5","bus-borde":"#3c3932",s1:"#e29aa5",s2:"#6d675c"}},
+
+{id:"grafito",nombre:"Grafito",kick:"Herramienta de estudio, pensada primero de noche",
+ idea:"Gris grafito cálido, paneles apenas más claros y un azul hielo como único acento. Superficies en capas en lugar de líneas: cada bloque es un panel con borde suave. Es lo más cercano a las herramientas de trabajo modernas que se usan muchas horas.",
+ tipos:"Geist para todo (texto, títulos, cifras tabulares) y Geist Mono para ISIN y atajos.",
+ tarjetas:"Panel con borde de 1 px y esquinas de 8 px, sin sombra; la cabecera de la tabla en un tono de superficie. De día, gris perla.",
+ codigo:"Tokens, fuentes y radios; Tarjeta.tsx pasa a panel con borde. Toca más componentes (tablas, desplegables) para que todos sean paneles.",
+ riesgo:"Familiar: es el aspecto de muchas apps de producto actuales. Muy cómodo, poco propio.",
+ f:{sans:"Geist",tit:"Geist",num:"Geist",mono:"'Geist Mono'",rot:"Geist"},
+ forma:{r:"8px","w-tit":600,"w-tit2":600,"ls-tit":"-.02em","w-marca":600,"ls-marca":"-.01em","w-nota":600,"w-big":600,"rot-size":"11.5px","rot-ls":"0","rot-tt":"none","card-borde":"1px solid var(--borde)","card-top":"1px solid var(--borde)","card-sombra":"none","card-pad":"16px","card-h-pad":"0","card-h-bg":"none","card-h-m":"0 0 8px","th-bg":"var(--sel)","dot-r":"2px","cab-borde":"1px solid var(--borde)"},
+ dia:{fondo:"#f1f1ef",panel:"#ffffff",borde:"#dddcd8",fila:"#ecebe8",regla:"#c9c8c3",texto:"#1b1b1a",suave:"#5f5e5a",acento:"#2f5fd0","sobre-acento":"#ffffff",sube:"#137a5e",baja:"#c2412d",tuyo:"#eaf0fd",sel:"#f6f6f4","tinte-sube":"#e2f1ea",cabecera:"#f1f1ef","sobre-cab":"#1b1b1a","nav-on":"#1b1b1a","bus-borde":"#d6d5d0",s1:"#2f5fd0",s2:"#a3a29d"},
+ noche:{fondo:"#141414",panel:"#1c1c1d",borde:"#2e2e30",fila:"#252527",regla:"#3a3a3d",texto:"#ececea",suave:"#a2a29e",acento:"#9cc2ff","sobre-acento":"#08111f",sube:"#5fd4ae",baja:"#ff8f7a",tuyo:"#1d2636",sel:"#212123","tinte-sube":"#15281f",cabecera:"#141414","sobre-cab":"#ececea","nav-on":"#ececea","bus-borde":"#333336",s1:"#9cc2ff",s2:"#5c5c5f"}},
+
+{id:"ficha",nombre:"Ficha institucional",kick:"El factsheet de una gestora grande",
+ idea:"Blanco, tinta azul noche y un petróleo profundo como acento. Las tarjetas llevan una banda gris con su título, como las fichas mensuales que publican las gestoras. Ordenado, denso y muy legible: todo tiene su casilla.",
+ tipos:"Source Sans 3 (texto y tablas), Source Serif 4 para el nombre del fondo y los títulos de pantalla, Source Code Pro para ISIN.",
+ tarjetas:"Caja de 1 px con banda de título gris claro, esquinas rectas; tablas con cabecera sombreada.",
+ codigo:"Tokens, fuentes y una cabecera nueva en Tarjeta.tsx.",
+ riesgo:"Puede leerse algo corporativo; las bandas grises restan espacio vertical en pantallas pequeñas.",
+ f:{sans:"'Source Sans 3'",tit:"'Source Serif 4'",num:"'Source Sans 3'",mono:"'Source Code Pro'",rot:"'Source Sans 3'"},
+ forma:{r:"0px","w-tit":600,"w-tit2":600,"ls-tit":"-.01em","w-marca":700,"ls-marca":"0","w-nota":700,"w-big":600,"rot-size":"11.5px","rot-ls":".02em","rot-tt":"none","card-borde":"1px solid var(--borde)","card-top":"1px solid var(--borde)","card-sombra":"none","card-pad":"0 16px 16px","card-h-pad":"9px 16px","card-h-bg":"var(--th-gris)","card-h-m":"0 -16px 12px","th-bg":"var(--th-gris)","dot-r":"0","cab-borde":"3px solid var(--acento)"},
+ dia:{fondo:"#f4f6f8",panel:"#ffffff",borde:"#d3d9e0",fila:"#e8ecf0",regla:"#0f1b2d",texto:"#0f1b2d",suave:"#4f5b6b","th-gris":"#eaeef2",acento:"#0d5c6e","sobre-acento":"#ffffff",sube:"#18764a",baja:"#b83a2e",tuyo:"#e4f0f2",sel:"#f3f6f8","tinte-sube":"#e0efe6",cabecera:"#0f1b2d","sobre-cab":"#ffffff","nav-on":"#7fd0de","bus-borde":"#3a4a60",s1:"#0d5c6e",s2:"#9aa6b4"},
+ noche:{fondo:"#0b1220",panel:"#111a2b",borde:"#25324a",fila:"#1a2438","th-gris":"#17223a",regla:"#dbe3ee",texto:"#e3e9f1",suave:"#9eabbd",acento:"#6cc7d8","sobre-acento":"#04161b",sube:"#63d29a",baja:"#ff8c7c",tuyo:"#12303a",sel:"#152035","tinte-sube":"#12291f",cabecera:"#070c16","sobre-cab":"#e3e9f1","nav-on":"#6cc7d8","bus-borde":"#2b3a55",s1:"#6cc7d8",s2:"#4b5a72"}},
+
+{id:"mayor",nombre:"Libro mayor",kick:"El libro de cuentas encuadernado",
+ idea:"Papel verde gris muy pálido con rayado de libro de contabilidad, tinta casi negra, tinta azul para lo tuyo y tinta roja para lo que baja, como se apuntaba a mano. Titulares en serif clásica, cifras en una mono fina. Sobria y con carácter propio.",
+ tipos:"Crimson Pro (títulos), Work Sans (texto y tablas), DM Mono para cifras grandes, notas e ISIN.",
+ tarjetas:"Sin caja: doble filete fino encima (como el total de un asiento) y rayado de renglón en las tablas. Esquinas rectas.",
+ codigo:"Tokens y fuentes; el doble filete en Tarjeta.tsx y el rayado en las tablas. Las cifras pasan de sans tabular a mono.",
+ riesgo:"La más personal y la que más se aleja de lo habitual; el papel verde debe quedarse muy pálido o la pantalla se ensucia.",
+ f:{sans:"'Work Sans'",tit:"'Crimson Pro'",num:"'DM Mono'",mono:"'DM Mono'",rot:"'Work Sans'"},
+ forma:{r:"0px","w-tit":600,"w-tit2":600,"ls-tit":"0","w-marca":600,"ls-marca":"0","w-nota":500,"w-big":500,"rot-size":"11px","rot-ls":".05em","rot-tt":"uppercase","card-borde":"0","card-top":"3px double var(--regla)","card-sombra":"none","card-pad":"12px 0 0","card-h-pad":"0","card-h-bg":"none","card-h-m":"0 0 8px","th-bg":"var(--panel)","dot-r":"50%","cab-borde":"3px double var(--regla)"},
+ dia:{fondo:"#eef1eb",panel:"#f5f7f2",borde:"#cbd3c6",fila:"#dde4d7",regla:"#1f2a24",texto:"#1a221d",suave:"#546057",acento:"#1f3f8f","sobre-acento":"#ffffff",sube:"#1d6b4b",baja:"#b0302a",tuyo:"#e3e9f4",sel:"#e9eee4","tinte-sube":"#dde9de",cabecera:"#eef1eb","sobre-cab":"#1a221d","nav-on":"#1f3f8f","bus-borde":"#bcc6b6",s1:"#1f3f8f",s2:"#9aa597"},
+ noche:{fondo:"#101512",panel:"#151b17",borde:"#2a352e",fila:"#202a23",regla:"#c9d4c9",texto:"#e2e8e1",suave:"#9ea99f",acento:"#94b0ff","sobre-acento":"#0a1430",sube:"#73c99d",baja:"#ff8b7e",tuyo:"#1a2236",sel:"#1a211c","tinte-sube":"#18291f",cabecera:"#101512","sobre-cab":"#e2e8e1","nav-on":"#94b0ff","bus-borde":"#2f3a33",s1:"#94b0ff",s2:"#4f5a52"}}
+];
+
+const fmt=(n,d=1)=>n==null?"–":n.toFixed(d).replace(".",",");
+const pct=n=>(n>0?"+":"")+fmt(n)+" %";
+const navs=["Inicio","Screener","Revisión","Seguimiento","Cartera","Comparar","Simular","Mercado"];
+
+function vars(o){return Object.entries(o).map(([k,v])=>`--${k}:${v}`).join(";")}
+function filas(){return fondos.map((f,i)=>{const tuyo=i===5,sel=i===5;
+ return `<tr class="${tuyo?"tuyo":""}"><td class="pu">${i+1}</td><td><span class="fn">${tuyo?'<i class="tu"></i>':''}${f[1]}</span><span class="isin">${f[0]}</span></td>
+ <td><span class="nota">${fmt(f[2])}</span></td><td class="sube">▲ p${f[3]}</td><td>${fmt(f[4],2)} %</td>
+ <td class="${f[5]>=15.4?"cel-s":""}">${pct(f[5])}${f[5]>=15.4?' <span class="sube">▲</span>':''}</td><td>${pct(f[6])}</td><td>${pct(f[7])}</td><td>${fmt(f[8])} %</td></tr>`}).join("")}
+function maqueta(d){return `<div class="inner">
+ <div class="m-cab"><span class="m-marca">Terminal de fondos</span><div class="m-nav">${navs.map(n=>`<span class="${n==="Screener"?"on":""}">${n}</span>`).join("")}</div>
+ <div class="m-bus"><span>Buscar fondo, ISIN u orden</span><kbd>⌘K</kbd></div></div>
+ <div class="m-cuerpo"><div>
+  <h3 class="m-tit">Global Large-Cap Blend Equity</h3><p class="m-sub">Nota de la semana · fondos que vende MyInvestor · ordenados por nota</p>
+  <div class="m-tabs"><span class="on">Renta variable</span><span>Renta fija</span><span>Mixtos</span><span>Monetarios</span><span>Indexados</span></div>
+  <div class="m-tabla"><table><thead><tr><th>#</th><th>Fondo</th><th>Nota</th><th>Pct.</th><th>TER</th><th>1 año</th><th>3 años</th><th>5 años</th><th>Vol. 3a</th></tr></thead><tbody>${filas()}</tbody></table>
+  <div class="ley">▲ pNN: mejor cuarto de la categoría · celda sombreada: mejor 25 % · <i class="tu"></i>tuyo (ejemplo)</div></div>
+ </div>
+ <div class="m-lado"><div class="card"><p class="card-h">Fondo elegido</p><p class="card-t">Vanguard Glb Stk Idx € Acc</p><span class="isin">IE00B03HD191 · indexado · TER 0,18 %</span>
+  <div class="big"><div><b>71,0</b><small>nota · ▲ p77</small></div><div><b class="sube">+15,9 %</b><small>anual a 3 años</small></div></div>
+  <svg class="ch" data-s1="${d}" viewBox="0 0 300 118" preserveAspectRatio="none"></svg>
+  <div class="kv"><span>Rentabilidad 1 año</span><b>+15,6 %</b><span>Rentabilidad 5 años</span><b>+10,5 %</b><span>Volatilidad 3 años</span><b>13,9 %</b><span>Patrimonio</span><b>20.522 M€</b></div>
+  <div class="btns"><button class="b1" type="button">Añadir a cartera</button><button class="b2" type="button">Abrir ficha</button></div></div>
+ </div></div></div>`}
+function grafico(svg){const W=300,H=118,mn=Math.min(...vl),mx=Math.max(...vl);
+ const pts=vl.map((v,i)=>[i/(vl.length-1)*W,H-6-(v-mn)/(mx-mn)*(H-16)]);
+ const p=pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join("");
+ svg.innerHTML=[0.25,0.5,0.75].map(y=>`<line x1="0" x2="${W}" y1="${y*H}" y2="${y*H}" stroke="var(--fila)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")+
+ `<path d="${p}" fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+
+const main=document.getElementById("dirs"),links=document.getElementById("links");
+links.innerHTML=D.map(d=>`<a href="#${d.id}">${d.nombre}</a>`).join("")+`<div class="sw" role="group" aria-label="Tema de las maquetas"><button type="button" id="b-dia" aria-pressed="true">Día</button><button type="button" id="b-noche" aria-pressed="false">Noche</button></div>`;
+main.innerHTML=D.map(d=>`<section class="dir" id="${d.id}">
+ <div class="dhead"><div><p class="kick">${d.kick}</p><h2>${d.nombre}</h2><p>${d.idea}</p></div>
+ <div class="pal" data-pal="${d.id}"></div></div>
+ <div class="scroll"><div class="mock" data-id="${d.id}" style="--f-sans:${d.f.sans},sans-serif;--f-tit:${d.f.tit},serif;--f-num:${d.f.num},monospace;--f-mono:${d.f.mono},monospace;--f-rot:${d.f.rot},sans-serif;${vars(d.forma)}">${maqueta(d.id)}</div></div>
+ <div class="spec"><div><h3>Tipografía</h3><p>${d.tipos}</p></div><div><h3>Tarjetas</h3><p>${d.tarjetas}</p></div><div><h3>Qué cambia en el código</h3><p>${d.codigo}</p></div><div class="risk"><h3>Riesgo</h3><p>${d.riesgo}</p></div></div>
+</section>`).join("");
+document.querySelectorAll("svg.ch").forEach(grafico);
+
+const nombres={fondo:"Fondo",panel:"Panel",texto:"Texto",acento:"Acento · tuyo",sube:"Sube",baja:"Baja",cabecera:"Cabecera"};
+function tema(t){for(const d of D){const m=document.querySelector(`.mock[data-id="${d.id}"]`);const c=d[t];
+  for(const [k,v] of Object.entries(c))m.style.setProperty("--"+k,v);
+  document.querySelector(`[data-pal="${d.id}"]`).innerHTML=Object.entries(nombres).map(([k,n])=>`<span class="chip"><i style="background:${c[k]}"></i>${n}<br>${c[k]}</span>`).join("")}
+ document.getElementById("b-dia").setAttribute("aria-pressed",t==="dia");document.getElementById("b-noche").setAttribute("aria-pressed",t==="noche")}
+document.getElementById("b-dia").addEventListener("click",()=>tema("dia"));
+document.getElementById("b-noche").addEventListener("click",()=>tema("noche"));
+tema("dia");
+}
+</script>
+</body>
+</html>
