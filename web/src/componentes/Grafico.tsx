@@ -34,11 +34,6 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
     if (!g) return
     const [texto, suave, borde, panel, acento] = ['texto', 'suave', 'borde', 'panel', 'acento'].map(token)
     const e = estiloGrafico()
-    // En el móvil, menos sitio para el nombre de las líneas grises: si no, el gráfico se queda en la mitad.
-    const estrecho = caja.current.clientWidth < 520, largo = estrecho ? 9 : 16
-    const grises = lineas.some((l) => GRISES.has(l.color))
-    // Con dos o tres líneas, cada una lleva su nombre al final (además de la leyenda, que sirve para ocultarlas).
-    const nombres = grises || (lineas.length > 1 && lineas.length <= 3)
     const dibujar = !dibujado.current && !matchMedia('(prefers-reduced-motion: reduce)').matches
     if (lineas.some((l) => l.serie.length)) dibujado.current = true
     g.setOption(
@@ -49,7 +44,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
         animation: dibujar, animationDuration: 450, animationEasing: 'cubicOut',
         textStyle: e.texto,
         aria: { enabled: true },
-        grid: { left: 44, right: nombres ? (estrecho ? 104 : 132) : 52, top: 12, bottom: 48 },
+        grid: { left: 44, right: 52, top: 12, bottom: 48 },
         // La leyenda va en HTML, encima (se parte en varias filas y no pisa el gráfico); aquí solo dice qué líneas se ven.
         legend: { show: false, selected: Object.fromEntries(lineas.map((l) => [l.nombre, !ocultas.has(l.nombre)])) },
         tooltip: {
@@ -73,9 +68,9 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
           type: 'line',
           showSymbol: false,
           lineStyle: { width: 2, color: token(l.color) },
-          // Último valor al final; las líneas en gris (4.º y 5.º fondo del comparador) llevan además su nombre.
+          // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
-            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], 1)}${nombres ? ` ${l.nombre.length > largo ? l.nombre.slice(0, largo - 1) + '…' : l.nombre}` : ''}` },
+            formatter: (p: { value: [string, number] }) => cifra(p.value[1], 1) },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
