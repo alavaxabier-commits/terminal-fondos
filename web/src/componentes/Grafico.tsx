@@ -6,14 +6,16 @@ import { token, useCambioTema } from './tema'
 
 /** color: nombre de un token (acento, suave, serie2…), que se resuelve con el tema actual. relleno: área bajo la línea. */
 type Linea = { nombre: string; serie: Punto[]; color: string; relleno?: boolean }
-/** Colores grises: esas líneas llevan su nombre al final, que es lo que las distingue. */
+/** Colores grises: su valor al final va en gris suave. */
 const GRISES = new Set(['gris', 'serie4', 'serie5'])
 
 /** Líneas (en base 100, o la nota semanal) con zoom (rueda o pellizco) y lectura al pasar el ratón. Colores del tema actual
  *  (se repinta al cambiarlo). Como pide dataviz: rejilla de filete continuo, el último valor escrito al final de cada línea,
  *  leyenda solo con varias series y el mismo dato en tabla (botón «Tabla»), para no depender del ratón ni del color. */
-/** bandas: tramos de fechas sombreados (p. ej. las crisis). */
-export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lineas: Linea[]; alto?: string; bandas?: [string, string][] }) {
+/** Número en círculo de cada línea, en la leyenda y al final: distingue las grises sin el nombre, que comía el ancho. */
+const NUMEROS = '①②③④⑤⑥⑦⑧⑨⑩'
+/** bandas: tramos de fechas sombreados (p. ej. las crisis). numerar: cada línea con su número (el comparador). */
+export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar }: { lineas: Linea[]; alto?: string; bandas?: [string, string][]; numerar?: boolean }) {
   const caja = useRef<HTMLDivElement>(null)
   const tema = useCambioTema()
   const [tabla, setTabla] = useState(false)
@@ -70,7 +72,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
           lineStyle: { width: 2, color: token(l.color) },
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
-            formatter: (p: { value: [string, number] }) => cifra(p.value[1], 1) },
+            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], 1)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
@@ -81,7 +83,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
       },
       { notMerge: true },
     )
-  }, [lineas, tema, tabla, ocultas, bandas])
+  }, [lineas, tema, tabla, ocultas, bandas, numerar])
 
   const alternar = (n: string) => setOcultas((o) => { const x = new Set(o); if (!x.delete(n)) x.add(n); return x })
   return (
@@ -89,11 +91,12 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas }: { lin
       <div className="flex items-start gap-3">
         {lineas.length > 1 && !tabla && (
           <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-xs">
-            {lineas.map((l) => (
+            {lineas.map((l, i) => (
               <li key={l.nombre} className="min-w-0 max-w-full">
                 <button type="button" onClick={() => alternar(l.nombre)} aria-pressed={!ocultas.has(l.nombre)} title={l.nombre}
                   className={`flex max-w-full items-center gap-1.5 text-left ${ocultas.has(l.nombre) ? 'text-suave line-through' : 'text-texto hover:text-acento'}`}>
                   <span aria-hidden className="h-[3px] w-3.5 shrink-0" style={{ background: `var(--color-${l.color})` }} />
+                  {numerar && <span className="tabular text-suave">{NUMEROS[i]}</span>}
                   <span className="truncate">{l.nombre}</span>
                 </button>
               </li>

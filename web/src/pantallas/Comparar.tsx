@@ -308,11 +308,11 @@ function Evolucion({ fondos, color, lineas, plazo }: Props & { lineas: { nombre:
         <span className="flex flex-wrap items-center gap-3 text-xs text-suave">
           base 100 · en euros · desde {lineas[0]?.serie[0] ? fecha(lineas[0].serie[0].fecha) : '—'}, primer día común{plazo}
         </span>}>
-        {lineas.length ? <Grafico lineas={lineas} /> : <p className="text-suave">Aún no hay valores descargados.</p>}
+        {lineas.length ? <Grafico lineas={lineas} numerar /> : <p className="text-suave">Aún no hay valores descargados.</p>}
       </Tarjeta>
       {lineas.length > 0 && (
         <Tarjeta titulo="Caída desde máximos" extra={<span className="text-xs text-suave">en %, en el mismo tramo</span>}>
-          <Grafico lineas={lineas.map((l) => ({ ...l, serie: caidas(l.serie) }))} alto="h-48 sm:h-56" />
+          <Grafico lineas={lineas.map((l) => ({ ...l, serie: caidas(l.serie) }))} alto="h-48 sm:h-56" numerar />
         </Tarjeta>
       )}
       {anos.length > 0 && (
