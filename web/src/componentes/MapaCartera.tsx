@@ -66,7 +66,7 @@ export default function MetricasCartera({ calc, fondos, lineas, sim, textoRef }:
 // Lo que puede ir en cada eje de la dispersión: nombre del eje, cómo se lee y qué fondo sale mejor y peor (`alto`: más es mejor).
 const EJES = {
   rentabilidad: { eje: { nombre: 'Rentabilidad anual', corto: 'rentabilidad', pct: true }, fmt: (v: number) => pct(v), mejor: 'El más rentable', peor: 'el menos', alto: true },
-  volatilidad: { eje: { nombre: 'Volatilidad (menos es mejor)', corto: 'volatilidad', pct: true }, fmt: (v: number) => pct(v, 1, false), mejor: 'El más estable', peor: 'el que más se mueve', alto: false },
+  volatilidad: { eje: { nombre: 'Volatilidad (menos es mejor)', corto: 'volatilidad', pct: true, positivo: true }, fmt: (v: number) => pct(v, 1, false), mejor: 'El más estable', peor: 'el que más se mueve', alto: false },
   max_caida: { eje: { nombre: 'Caída máxima (más cerca de 0, mejor)', corto: 'caída máxima', pct: true }, fmt: (v: number) => pct(v), mejor: 'El que menos cayó', peor: 'el que más', alto: true },
   sharpe: { eje: { nombre: 'Sharpe', corto: 'Sharpe', pct: false }, fmt: (v: number) => cifra(v), mejor: 'El de mejor Sharpe', peor: 'el de peor', alto: true },
 }
@@ -82,10 +82,10 @@ function Riesgo({ calc, fondos, plazo }: { calc: CalculoCartera; fondos: FondoMa
   const deFondos = fondos.map((f) => ({ ...f, y: f.metricas?.get(`${plazo}|${ky}`), x: f.metricas?.get(`${plazo}|${kx}`) }))
     .filter((f): f is FondoMapa & { x: number; y: number } => f.x != null && f.y != null)
   const a = (v: number, e: { eje: { pct: boolean } }) => (e.eje.pct ? v * 100 : v)
-  // la cartera y la referencia primero: si los nombres se pisan, se quedan los suyos
+  // la cartera y la referencia, con su nombre en el gráfico; los fondos, con número y en la lista
   const puntos = [
-    ...(c?.[kx] != null && c[ky] != null ? [{ nombre: 'Cartera', x: a(c[kx], ex), y: a(c[ky], ey), color: 'acento' }] : []),
-    ...(r?.[kx] != null && r[ky] != null ? [{ nombre: 'Referencia', x: a(r[kx], ex), y: a(r[ky], ey), color: 'texto' }] : []),
+    ...(c?.[kx] != null && c[ky] != null ? [{ nombre: 'Cartera', x: a(c[kx], ex), y: a(c[ky], ey), color: 'acento', fijo: true }] : []),
+    ...(r?.[kx] != null && r[ky] != null ? [{ nombre: 'Referencia', x: a(r[kx], ex), y: a(r[ky], ey), color: 'texto', fijo: true }] : []),
     ...deFondos.map((f) => ({ nombre: corto(f.nombre), x: a(f.x, ex), y: a(f.y, ey), color: 'gris' })),
   ]
   // la media de los fondos con sus pesos: lo que daría la cartera si sus fondos se movieran a la vez
