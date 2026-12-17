@@ -257,11 +257,13 @@ export default function Ficha({ isin }: { isin: string }) {
       <span className="flex gap-0.5" aria-label={`${f.srri} de 7`}>
         {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
       </span>)],
-    ...(datos.documentos ? [['Documentos', (
+    ['Documentos', (
       <span className="flex flex-wrap justify-end gap-x-3">
         {DOCUMENTOS.filter(([k]) => datos.documentos?.[k]).map(([k, t]) => (
           <a key={k} href={datos.documentos![k]} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">{t}</a>))}
-      </span>)]] as [string, React.ReactNode][] : []),
+        {/* los de MyInvestor pueden ser de hace años; fundinfo tiene siempre los últimos de cada ISIN */}
+        <a href={`https://www.fundinfo.com/es/ES-priv/LandingPage?query=${f.isin}`} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">Los últimos (fundinfo)</a>
+      </span>)],
   ]
 
   // en el resumen va en la columna (en el móvil, al final, para no empujar el gráfico hacia abajo); en la pestaña Fondo, junto a la gestión
