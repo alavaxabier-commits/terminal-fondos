@@ -23,15 +23,11 @@ def token(js: str) -> str | None:
     return m and m.group(1)
 
 
-DOCUMENTOS = {'folleto': 'urlKiid', 'semestral': 'urlInformeSemestral', 'memoria': 'urlMemoria'}
-
-
 def filas(catalogo: list[dict]) -> list[dict]:
     """Los fondos del catálogo (sin planes de pensiones), con lo que se guarda."""
     return [{'isin': f['codigoIsin'], 'nombre': f['nombre'], 'gestora': f.get('entidadGestora'), 'ter': f.get('ter'),
              'minimo': f.get('impMinPrimeraSubs'), 'sin_retrocesion': f.get('sinRetrocesion'),
-             'abierto': f.get('status') == 'OPEN',
-             'documentos': {k: u for k, c in DOCUMENTOS.items() if str(u := f.get(c) or '').startswith('https://')} or None}
+             'abierto': f.get('status') == 'OPEN'}
             for f in catalogo if f.get('tipoProductoEnum') != 'PENSIONES' and not f.get('descatalogado')]
 
 
