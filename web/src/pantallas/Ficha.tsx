@@ -262,7 +262,7 @@ export default function Ficha({ isin }: { isin: string }) {
         {DOCUMENTOS.filter(([k]) => datos.documentos?.[k]).map(([k, t]) => (
           <a key={k} href={datos.documentos![k]} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">{t}</a>))}
         {/* los de MyInvestor pueden ser de hace años; fundinfo tiene siempre los últimos de cada ISIN */}
-        <a href={`https://www.fundinfo.com/es/ES-priv/LandingPage?query=${f.isin}`} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">Los últimos (fundinfo)</a>
+        <a href={`https://www.fundinfo.com/es/ES-priv/fund#OFST020000=${f.isin}`} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">Los últimos (fundinfo)</a>
       </span>)],
   ]
 
