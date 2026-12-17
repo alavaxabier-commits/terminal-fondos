@@ -477,14 +477,6 @@ export async function enMyinvestor(isins: string[]): Promise<Set<string>> {
   return out
 }
 
-/** Enlaces a los documentos del fondo que publica el catálogo de MyInvestor (folleto o KID, informe semestral, memoria). */
-export type Documentos = Partial<Record<'folleto' | 'semestral' | 'memoria', string>>
-export async function documentos(isin: string): Promise<Documentos | null> {
-  const { data, error: e } = await supabase.from('myinvestor').select('documentos').eq('isin', isin).maybeSingle()
-  error(e)
-  return (data?.documentos as Documentos | null | undefined) ?? null
-}
-
 /** Percentil de diversificación de cada fondo frente a una cartera y con qué fondos de ella se calculó. */
 export async function diversificacion(carteraId: number): Promise<{ percentiles: Map<string, number>; base: { isins: string[]; calculada_en: string } | null }> {
   const percentiles = new Map<string, number>()

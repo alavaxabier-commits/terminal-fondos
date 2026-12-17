@@ -42,10 +42,8 @@ type Datos = {
   patrimonio: Punto[]
   dist: q.Distribucion | null
   umbrales: { clave: string; valor: number }[]
-  documentos: q.Documentos | null
 }
 
-const DOCUMENTOS: [keyof q.Documentos, string][] = [['folleto', 'Folleto o KID'], ['semestral', 'Informe semestral'], ['memoria', 'Memoria']]
 
 const RANGOS = [['1a', 1], ['3a', 3], ['5a', 5], ['10a', 10]] as const
 const PESTANAS = ['resumen', 'métricas', 'exposición', 'fondo', 'clases'] as const
@@ -73,17 +71,17 @@ async function cargar(isin: string): Promise<Datos | null> {
   if (!fondo) return null
   const ref = await q.referencia(fondo)
   const clave = ref.metodo === 'indice' && ref.indice ? `indice:${ref.indice.id}` : ref.metodo === 'media_categoria' ? `media:${fondo.categoria}` : null
-  const [refs, serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, dist, umbrales, documentos] = await Promise.all([
+  const [refs, serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, dist, umbrales] = await Promise.all([
     clave ? q.referenciaSeries([clave]) : Promise.resolve(null), serieEur(isin, fondo.divisa), serieIndice(ref.indice), q.metricas(isin), q.composiciones([isin]), q.notasDe([isin]),
     fondo.fund_id ? q.clases(fondo.fund_id) : Promise.resolve([]), q.carterasDe(isin), q.seguimiento(),
     q.cambiosGestor([isin]), q.historialPatrimonio(isin), fondo.en_universo && fondo.categoria ? q.distribucion(fondo.categoria) : Promise.resolve(null),
-    q.umbrales(), q.documentos(isin),
+    q.umbrales(),
   ])
   const myinvestor = await q.enMyinvestor([isin, ...clases.map((c) => c.isin)])
   const meses = clave ? refs?.get(clave)?.meses : undefined
   const refAnos = meses ? anosDeMeses(rendMeses(meses), hoy()) : null
   return { fondo, ref, serie, serieRef, refAnos, metricas, comp: comps[0] ?? null, notas, clases, myinvestor, carteras,
-           seguido: seguidos.some((x) => x.isin === isin), cambios, patrimonio, dist, umbrales, documentos }
+           seguido: seguidos.some((x) => x.isin === isin), cambios, patrimonio, dist, umbrales }
 }
 
 export const FILAS: [string, string, (v: number) => string][] = [
@@ -258,12 +256,8 @@ export default function Ficha({ isin }: { isin: string }) {
         {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
       </span>)],
     ['Documentos', (
-      <span className="flex flex-wrap justify-end gap-x-3">
-        {DOCUMENTOS.filter(([k]) => datos.documentos?.[k]).map(([k, t]) => (
-          <a key={k} href={datos.documentos![k]} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">{t}</a>))}
-        {/* los de MyInvestor pueden ser de hace años; fundinfo tiene siempre los últimos de cada ISIN */}
-        <a href={`https://www.fundinfo.com/es/ES-priv/fund#OFST020000=${f.isin}`} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">Los últimos (fundinfo)</a>
-      </span>)],
+      // fundinfo tiene siempre los últimos de cada ISIN (los enlaces del catálogo de MyInvestor pueden ser de hace años)
+      <a href={`https://www.fundinfo.com/es/ES-priv/fund#OFST020000=${f.isin}`} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">Fundinfo</a>)],
   ]
 
   // en el resumen va en la columna (en el móvil, al final, para no empujar el gráfico hacia abajo); en la pestaña Fondo, junto a la gestión
