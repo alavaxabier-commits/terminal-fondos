@@ -148,9 +148,10 @@ export default function Screener() {
     q.screener().then(setDatos).catch(falla)
     q.perfiles().then((ps) => {
       setPerfiles(ps)
-      // pestaña nueva (nada guardado): arranca con el perfil «Por defecto», que se edita en Ajustes
+      // pestaña nueva (nada guardado): arranca con el perfil «Por defecto», que se edita en Ajustes; los filtros que trae
+      // un plan («Buscar fondos») se quedan
       const d = !g.pesos && ps.find((p) => p.nombre === 'Por defecto')
-      if (d) { setPesos(aPesosTipo(d.pesos)); const x = deModo(d.modo, d.filtros as Filtros); setFiltros(x.filtros); setModo(x.modo) }
+      if (d) { setPesos(aPesosTipo(d.pesos)); if (!g.filtros) { const x = deModo(d.modo, d.filtros as Filtros); setFiltros(x.filtros); setModo(x.modo) } }
     }).catch(falla)
     q.carteras().then(setCarteras).catch(falla)
     q.seguimiento().then((s) => setSeguidos(new Set(s.map((x) => x.isin)))).catch(falla)
