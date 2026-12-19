@@ -1,4 +1,5 @@
 import type { RefSerie } from '../calculo/cartera'
+import { seriePlan } from '../calculo/plan'
 import { exposicionFondo, type Composicion, type ExpoFondo } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
 import { unaClasePorFondo } from '../calculo/categoria'
@@ -275,10 +276,16 @@ export async function indicesReferencia(): Promise<{ id: string; nombre: string;
   return (data ?? []) as { id: string; nombre: string; cubierto: string | null }[]
 }
 
-/** Serie del índice elegido para una cartera (null si usa la combinada de sus fondos). */
-export async function refCartera(c: Pick<Cartera, 'referencia'>): Promise<RefSerie | null> {
-  if (!c.referencia) return null
-  return (await referenciaSeries([`indice:${c.referencia}`])).get(`indice:${c.referencia}`) ?? null
+/** Serie de la referencia fija de una cartera: el índice elegido o, si no hay y sale de un plan, sus índices con sus pesos.
+ *  null si usa la combinada de sus fondos. */
+export async function refCartera(c: Pick<Cartera, 'referencia' | 'plan_id'>): Promise<RefSerie | null> {
+  if (c.referencia) return (await referenciaSeries([`indice:${c.referencia}`])).get(`indice:${c.referencia}`) ?? null
+  if (!c.plan_id) return null
+  const { data, error: e } = await supabase.from('plan_hueco').select('indice_id,peso').eq('plan_id', c.plan_id)
+  error(e)
+  const hs = (data ?? []) as { indice_id: string; peso: string }[]
+  const s = await referenciaSeries(hs.map((h) => `indice:${h.indice_id}`))
+  return hs.every((h) => s.has(`indice:${h.indice_id}`)) ? seriePlan(hs.map((h) => [s.get(`indice:${h.indice_id}`)!, Number(h.peso)])) : null
 }
 
 export async function elegirReferencia(id: number, referencia: string | null) {

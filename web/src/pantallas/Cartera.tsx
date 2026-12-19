@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, cambiosCartera, type RefSerie } from '../calculo/cartera'
+import { frentePlan } from '../calculo/plan'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
 import { divisas, exposicion } from '../calculo/exposicion'
@@ -49,7 +50,8 @@ export default function Cartera({ id }: { id: number }) {
   const [avisoDiv, setAvisoDiv] = useState<string | null>(null)
   const [pestana, setPestana] = useState<Pestana>('resumen')
   const [rango, setRango] = useState(0)
-  const [indices, setIndices] = useState<{ id: string; nombre: string }[]>([])
+  const [indices, setIndices] = useState<{ id: string; nombre: string; cubierto: string | null }[]>([])
+  const [planes, setPlanes] = useState<q.Plan[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
 
   async function leer() {
@@ -70,6 +72,7 @@ export default function Cartera({ id }: { id: number }) {
   useEffect(() => {
     leer().catch((e: Error) => setError(e.message))
     q.indicesReferencia().then(setIndices).catch((e: Error) => setError(e.message))
+    q.planes().then(setPlanes).catch((e: Error) => setError(e.message))
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cartera = borrador ?? (guardada ? { ...guardada.cartera, fondos: guardada.fondos } : null)
@@ -165,8 +168,15 @@ export default function Cartera({ id }: { id: number }) {
   // Se guarda al momento, sin pasar por «Editar»: es una forma de mirar la cartera, no un cambio de fondos.
   async function cambiarReferencia(ref: string | null) {
     await q.elegirReferencia(id, ref)
-    setRefFija(await q.refCartera({ referencia: ref }))
+    setRefFija(await q.refCartera({ referencia: ref, plan_id: guardada!.cartera.plan_id }))
     setGuardada((g) => g && { ...g, cartera: { ...g.cartera, referencia: ref } })
+  }
+
+  // como la referencia: se guarda al momento
+  async function cambiarPlan(plan_id: number | null) {
+    await q.enlazarPlan(id, plan_id)
+    setRefFija(await q.refCartera({ referencia: guardada!.cartera.referencia, plan_id }))
+    setGuardada((g) => g && { ...g, cartera: { ...g.cartera, plan_id } })
   }
 
   // cartera nueva sin guardar: se borra, no queda vacía en la lista
@@ -206,12 +216,19 @@ export default function Cartera({ id }: { id: number }) {
   const rangos = RANGOS.filter(([, n]) => !n || (sim.length > 1 && haceAnos(sim.at(-1)!.fecha, n) >= sim[0].fecha))
 
   const refActual = guardada.cartera.referencia
-  const textoRef = refActual ? indices.find((i) => i.id === refActual)?.nombre ?? refActual : 'la de cada fondo combinada con sus pesos'
+  const plan = planes.find((p) => p.id === guardada.cartera.plan_id)
+  const textoRef = refActual ? indices.find((i) => i.id === refActual)?.nombre ?? refActual
+    : plan ? `el plan «${plan.nombre}»` : 'la de cada fondo combinada con sus pesos'
+  const nombreIndice = (i: string) => indices.find((x) => x.id === i)?.nombre ?? i
+  const frente = plan && conPeso.length
+    ? frentePlan(plan.huecos, conPeso.map((l) => ({ isin: l.fondo.isin, peso: l.peso, indice_id: l.fondo.indice_id })),
+      new Map(indices.filter((i) => i.cubierto).map((i) => [i.id, i.cubierto!])))
+    : null
   const selectorRef = (
     // ancho tope: el nombre del índice más largo no empuja la fila
     <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarReferencia(e.target.value || null))} aria-label="Referencia"
       className="max-w-[22rem] min-w-0 truncate border border-borde bg-panel px-1.5 py-0.5 text-xs text-texto outline-none focus:border-acento">
-      <option value="">combinada de los fondos</option>
+      <option value="">{plan ? 'el plan' : 'combinada de los fondos'}</option>
       {indices.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}
     </select>
   )
@@ -239,6 +256,17 @@ export default function Cartera({ id }: { id: number }) {
           <p className="text-sm text-suave">Cartera modelo{cartera.objetivo && ` · ${cartera.objetivo}`} · {lineas.length} {lineas.length === 1 ? 'fondo' : 'fondos'}</p>
           {!borrador && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave">
+              {planes.length > 0 && (
+                <span className="flex min-w-0 items-center gap-1.5">Plan
+                  <select value={guardada.cartera.plan_id ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarPlan(e.target.value ? +e.target.value : null))}
+                    aria-label="Plan" className="max-w-[14rem] min-w-0 truncate border border-borde bg-panel px-1.5 py-0.5 text-xs text-texto outline-none focus:border-acento">
+                    <option value="">ninguno</option>
+                    {planes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                  </select>
+                  {plan && <a href={`#/plan/${plan.id}`} className="text-xs hover:text-acento" aria-label="Abrir el plan">→</a>}
+                  ·
+                </span>
+              )}
               <span className="flex min-w-0 items-center gap-1.5">Referencia {selectorRef}</span>
               <span>· Rebalanceo {cartera.rebalanceo === 'bandas' ? textoBandas(bandas) : cartera.rebalanceo}{calc?.ultimoRebalanceo && ` (último, ${fecha(calc.ultimoRebalanceo)})`}</span>
             </p>
@@ -381,6 +409,37 @@ export default function Cartera({ id }: { id: number }) {
                       })}
                     </tbody>
                   </table>
+                </Tarjeta>
+              )}
+              {frente && (
+                <Tarjeta titulo="Frente al plan" extra={<a href={`#/plan/${plan!.id}`} className="text-xs text-suave hover:text-acento">{plan!.nombre} →</a>}>
+                  <table className="w-full table-fixed text-sm tabular">
+                    <thead><tr className="border-b border-borde text-xs text-suave">
+                      <th scope="col" className="pb-1.5 text-left font-normal">Hueco</th>
+                      <th scope="col" className="w-12 pb-1.5 text-right font-normal">Plan</th>
+                      <th scope="col" className="w-14 pb-1.5 text-right font-normal">Cartera</th>
+                    </tr></thead>
+                    <tbody>
+                      {frente.huecos.map((h) => {
+                        const d = h.actual - h.plan
+                        return (
+                          <tr key={h.indice_id} className="border-t border-borde first:border-t-0">
+                            <td className="truncate py-1.5 pr-2" title={nombreIndice(h.indice_id)}>{nombreIndice(h.indice_id)}</td>
+                            <td className="py-1.5 text-right">{pct(h.plan / 100, 0, false)}</td>
+                            <td className={`py-1.5 text-right font-semibold ${Math.abs(d) >= 5 ? 'text-aviso' : ''}`} title={Math.abs(d) >= 0.5 ? `${d > 0 ? '+' : ''}${cifra(d, 1)} puntos` : undefined}>
+                              {pct(h.actual / 100, 0, false)}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                  {frente.fuera.length > 0 && (
+                    <p className="mt-2 text-xs text-aviso">
+                      Fuera del plan: {frente.fuera.map((i) => conPeso.find((l) => l.fondo.isin === i)!.fondo.nombre).join(', ')}
+                      {' '}({pct(conPeso.filter((l) => frente.fuera.includes(l.fondo.isin)).reduce((t, l) => t + l.peso, 0) / 100, 0, false)}).
+                    </p>
+                  )}
                 </Tarjeta>
               )}
               <Tarjeta titulo="Tipo de activo" extra={<button onClick={() => setPestana('exposición')} className="text-xs text-suave hover:text-acento">Exposición →</button>}>
