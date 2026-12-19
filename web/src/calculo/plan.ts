@@ -34,3 +34,10 @@ export function frentePlan(huecos: { indice_id: string; peso: number }[], fondos
     fuera: fondos.filter((f) => !huecos.some((h) => de(f, h.indice_id))).map((f) => f.isin),
   }
 }
+
+/** Categorías cuyos fondos cubren un hueco: las que tienen ese índice o, si el hueco es una versión cubierta, el índice
+ *  del que lo es (Morningstar no separa las clases cubiertas en otra categoría). */
+export function categoriasDe(indice: string, cats: Map<string, { indice_id: string | null }>, indices: { id: string; cubierto: string | null }[]) {
+  const base = indices.find((i) => i.cubierto === indice)?.id
+  return [...cats].filter(([, c]) => c.indice_id && (c.indice_id === indice || c.indice_id === base)).map(([k]) => k).sort()
+}

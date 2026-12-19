@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularPlan, frentePlan, seriePlan } from './plan'
+import { calcularPlan, categoriasDe, frentePlan, seriePlan } from './plan'
 import type { RefSerie } from './cartera'
 
 // n semanas desde el lunes 2018-01-01 y n meses desde 2018-01-01, creciendo a un ritmo fijo
@@ -55,5 +55,16 @@ describe('frentePlan', () => {
     const r = frentePlan([{ indice_id: 'msci-world-h', peso: 100 }], [{ isin: 'A', peso: 100, indice_id: 'msci-world' }], cubierto)
     expect(r.huecos[0].actual).toBe(100)
     expect(r.fuera).toEqual([])
+  })
+})
+
+describe('categoriasDe', () => {
+  const cats = new Map([['Global Large-Cap Blend Equity', { indice_id: 'msci-world' }], ['US Large-Cap Blend Equity', { indice_id: 'sp500' }],
+    ['Global Large-Cap Growth Equity', { indice_id: 'msci-world' }], ['Other Bond', { indice_id: null }]])
+  const indices = [{ id: 'msci-world', cubierto: 'msci-world-h' }, { id: 'msci-world-h', cubierto: null }, { id: 'sp500', cubierto: 'sp500-h' }]
+  it('las del índice y, para una versión cubierta, las del índice sin cubrir', () => {
+    expect(categoriasDe('msci-world', cats, indices)).toEqual(['Global Large-Cap Blend Equity', 'Global Large-Cap Growth Equity'])
+    expect(categoriasDe('msci-world-h', cats, indices)).toEqual(['Global Large-Cap Blend Equity', 'Global Large-Cap Growth Equity'])
+    expect(categoriasDe('estr', cats, indices)).toEqual([])
   })
 })

@@ -20,10 +20,12 @@ const Numero = ({ etiqueta, valor, cambiar, ayuda }: { etiqueta: string; valor: 
 )
 
 /** Montecarlo de una cartera: futuros posibles, con un capital inicial y aportaciones periódicas, armados con tramos de un año de su propia historia simulada. */
-export default function MonteCarlo({ sim }: { sim: Punto[] }) {
-  const [anos, setAnos] = useState<number>(10)
-  const [inicial, setInicial] = useState(10000)
-  const [aporte, setAporte] = useState(0)
+/** `de`: valores de partida (los de un plan); si cambian, la pantalla que lo usa le pone otra `key`. */
+export default function MonteCarlo({ sim, de }: { sim: Punto[]; de?: { anos: number; inicial: number; aporte: number } }) {
+  const [anos, setAnos] = useState<number>(de?.anos ?? 10)
+  const [inicial, setInicial] = useState(de?.inicial ?? 10000)
+  const [aporte, setAporte] = useState(de?.aporte ?? 0)
+  const horizontes = [...new Set([...HORIZONTES, ...(de ? [de.anos] : [])])].sort((a, b) => a - b)
   const [cada, setCada] = useState<number>(1)
   const [subida, setSubida] = useState(0) // % al año que sube la aportación (p. ej. con la inflación)
   const rends = useMemo(() => rendMensuales(sim), [sim])
@@ -56,7 +58,7 @@ export default function MonteCarlo({ sim }: { sim: Punto[] }) {
           <Numero etiqueta="Sube al año (%)" valor={subida} cambiar={setSubida} ayuda="Aumenta la aportación cada 12 meses (p. ej. con la inflación)" />
         </div>
         <div role="group" aria-label="Horizonte de la simulación" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
-          {HORIZONTES.map((n) => (
+          {horizontes.map((n) => (
             <button key={n} onClick={() => setAnos(n)} aria-pressed={anos === n}
               className={`rounded-sm px-3 py-0.5 ${anos === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{n} años</button>
           ))}

@@ -1,13 +1,13 @@
 // Barra de órdenes: qué pantallas y carteras casan con lo escrito (los fondos los da la búsqueda en la base).
-export const PANTALLAS = [['#/', 'inicio'], ['#/screener', 'screener'], ['#/seguimiento', 'seguimiento'], ['#/revision', 'revisión'], ['#/comparar', 'comparar'], ['#/mercado', 'mercado'], ['#/ajustes', 'ajustes']] as const
+export const PANTALLAS = [['#/', 'inicio'], ['#/screener', 'screener'], ['#/seguimiento', 'seguimiento'], ['#/revision', 'revisión'], ['#/plan', 'planes'], ['#/comparar', 'comparar'], ['#/mercado', 'mercado'], ['#/ajustes', 'ajustes']] as const
 
 // Menú: tres grupos; Fondos y Carteras tienen una segunda fila con sus secciones.
 export type Grupo = 'inicio' | 'fondos' | 'carteras'
 export const SUB_FONDOS = PANTALLAS.filter(([r]) => ['#/screener', '#/seguimiento', '#/comparar', '#/mercado'].includes(r))
 
-/** A qué grupo del menú pertenece una ruta (la ficha va con Fondos; el simulador, con Carteras). */
+/** A qué grupo del menú pertenece una ruta (la ficha va con Fondos; el simulador y los planes, con Carteras). */
 export function grupo(ruta: string): Grupo {
-  if (/^#\/(cartera|simular|revision)\b/.test(ruta)) return 'carteras'
+  if (/^#\/(cartera|simular|revision|plan)\b/.test(ruta)) return 'carteras'
   if (/^#\/(fondo|screener|seguimiento|comparar|mercado)\b/.test(ruta)) return 'fondos'
   return 'inicio'
 }

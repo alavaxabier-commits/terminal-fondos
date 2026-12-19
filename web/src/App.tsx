@@ -24,8 +24,9 @@ const Screener = lazy(() => import('./pantallas/Screener'))
 const Mercado = lazy(() => import('./pantallas/Mercado'))
 const Seguimiento = lazy(() => import('./pantallas/Seguimiento'))
 const Simular = lazy(() => import('./pantallas/Simular'))
+const Plan = lazy(() => import('./pantallas/Plan'))
 
-/** Ruta mínima por el hash: #/fondo/ISIN, #/cartera/N, #/simular/N[/SALE/ENTRA], #/comparar/ISIN,… y las fijas. Sin librería de rutas. */
+/** Ruta mínima por el hash: #/fondo/ISIN, #/cartera/N, #/plan[/N], #/simular/N[/SALE/ENTRA], #/comparar/ISIN,… y las fijas. Sin librería de rutas. */
 function useRuta(): string {
   const [ruta, setRuta] = useState(location.hash)
   useEffect(() => {
@@ -121,6 +122,7 @@ export default function App() {
 
   const fondo = ruta.match(/^#\/fondo\/([A-Z0-9]{12})$/)?.[1]
   const cartera = ruta.match(/^#\/cartera\/(\d+)$/)?.[1]
+  const plan = ruta.match(/^#\/plan(?:\/(\d+))?$/)
   const simular = ruta.match(/^#\/simular\/(\d+)(?:\/([A-Z0-9]{12})\/([A-Z0-9]{12}))?$/)
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
   // el Screener tiene muchas columnas y, con la ficha abierta, tabla y ficha lado a lado: usa hasta 96 rem (cabecera, contenido y pie, alineados)
@@ -172,7 +174,7 @@ export default function App() {
             <div className={`pantallas mx-auto flex min-h-9 ${ancho} items-stretch overflow-x-auto px-4 text-sm`}>
               {(g === 'fondos'
                 ? SUB_FONDOS.map(([h, t]) => [h, t[0].toUpperCase() + t.slice(1), ruta === h || (h === '#/comparar' && !!comparar)] as const)
-                : [...carteras.map((c) => [`#/cartera/${c.id}`, c.nombre, c.id === Number(cartera ?? simular?.[1])] as const), ['#/revision', 'Revisión', ruta === '#/revision'] as const]
+                : [...carteras.map((c) => [`#/cartera/${c.id}`, c.nombre, c.id === Number(cartera ?? simular?.[1])] as const), ['#/plan', 'Planes', !!plan] as const, ['#/revision', 'Revisión', ruta === '#/revision'] as const]
               ).map(([h, t, actual]) => (
                 <a key={h} href={h} aria-current={actual ? 'page' : undefined}
                   className={`flex items-center whitespace-nowrap px-3 ${actual ? 'font-semibold shadow-[inset_0_-2px_0_var(--color-once)]' : 'opacity-65 hover:opacity-100'}`}>{t}</a>
@@ -188,6 +190,7 @@ export default function App() {
       <main className={`mx-auto w-full flex-1 space-y-6 px-4 py-6 print:max-w-none print:p-0 ${ancho}`}>
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
+          : plan ? <Plan key={plan[0]} id={plan[1] ? +plan[1] : undefined} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
           : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
