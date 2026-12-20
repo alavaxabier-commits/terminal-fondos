@@ -4,6 +4,8 @@
 
 export const BLOQUES = ['coste', 'proteccion', 'consistencia', 'riesgo', 'rentabilidad', 'gestor', 'tamano', 'tir', 'diversificacion'] as const
 export type Bloque = (typeof BLOQUES)[number]
+/** Los que se pueden pesar: todos menos Coste, que va aparte (TER). */
+export const BLOQUES_NOTA = BLOQUES.filter((b) => b !== 'coste')
 export type Pesos = Record<Bloque, number>
 const DE_PLAZO: Bloque[] = ['riesgo', 'consistencia', 'proteccion', 'rentabilidad'] // BLOQUES_DE_PLAZO en Python
 
@@ -25,7 +27,7 @@ export function queMide(grupo: GrupoPesos): Record<Bloque, string> {
     const frente = grupo === 'indexados' ? 'los indexados de su categoría (frente a los activos si hay menos de 5)' : 'su categoría'
     return {
       ...comun,
-      coste: `TER en percentil de ${frente}: 100 es el más barato.`,
+      coste: `TER en percentil de ${frente}: 100 es el más barato. No cuenta en la nota: el coste se mira aparte.`,
       consistencia: grupo === 'indexados'
         ? `Lo bien que copia a su índice: lo que se queda por debajo de él al año y lo que se separa semana a semana, en percentil de ${frente}.`
         : 'Con 5 años, % de periodos de 3 años en que bate a su referencia y ratio de información a 3 años (lo que la bate entre lo que se separa de ella); con 3, solo el ratio. En percentil de su categoría.',
@@ -37,7 +39,7 @@ export function queMide(grupo: GrupoPesos): Record<Bloque, string> {
   const tope = { 'renta variable': '2 %', otros: '2 %', mixto: '1,5 %', 'renta fija': '1 %' }[grupo] // TOPE_TER en Python
   return {
     ...comun,
-    coste: `TER en una escala fija: 0 % vale 100 y ${tope} o más vale 0, en línea recta.`,
+    coste: `TER en una escala fija: 0 % vale 100 y ${tope} o más vale 0, en línea recta. No cuenta en la nota: el coste se mira aparte.`,
     proteccion: 'Cuánto se lleva de las semanas en que baja su índice (captura bajista) y cuánto más o menos cae que él en su peor caída. En percentil de los fondos activos de su tipo de activo.',
     consistencia: 'Con 5 años o más, % de periodos de 3 años en que bate a su índice y ratio de información a 3 años (lo que lo bate entre lo que se separa de él); a 1 o 3 años, solo el ratio. En percentil de su tipo de activo.',
     riesgo: 'Mitad Sharpe y Sortino en percentil de su categoría (con menos de 10 fondos, mezclado con su tipo de activo) y mitad su volatilidad frente a la de su índice.',
@@ -48,9 +50,9 @@ export function queMide(grupo: GrupoPesos): Record<Bloque, string> {
 }
 
 // Pesos por defecto (PESOS_GRUPO en fondos/nucleo/metricas.py): los activos, la nota nueva; Diversificación solo cuenta
-// al buscar para una cartera.
-export const PESOS_DEFECTO: Pesos = { coste: 45, proteccion: 20, consistencia: 15, riesgo: 5, rentabilidad: 5, gestor: 5, tamano: 5, tir: 0, diversificacion: 10 }
-const PESOS_ANTERIORES: Pesos = { coste: 40, proteccion: 20, consistencia: 10, riesgo: 20, rentabilidad: 10, gestor: 0, tamano: 0, tir: 0, diversificacion: 10 }
+// al buscar para una cartera. Coste pesa 0: la nota mide solo cómo lo hace el fondo y el TER se mira aparte.
+export const PESOS_DEFECTO: Pesos = { coste: 0, proteccion: 20, consistencia: 15, riesgo: 5, rentabilidad: 5, gestor: 5, tamano: 5, tir: 0, diversificacion: 10 }
+const PESOS_ANTERIORES: Pesos = { coste: 0, proteccion: 20, consistencia: 10, riesgo: 20, rentabilidad: 10, gestor: 0, tamano: 0, tir: 0, diversificacion: 10 }
 
 /** Tipos de activo (como TIPOS y tipo_activo en fondos/nucleo/metricas.py): cada uno tiene sus pesos. */
 export const TIPOS = ['renta variable', 'renta fija', 'mixto', 'monetario', 'otros'] as const
@@ -76,17 +78,17 @@ export function tipoActivo(categoria: string | null): Tipo {
 export const PESOS_TIPO_DEFECTO: PesosTipo = {
   ...(Object.fromEntries(TIPOS.map((t) => [t, PESOS_DEFECTO])) as Record<Tipo, Pesos>),
   monetario: PESOS_ANTERIORES,
-  indexados: { ...PESOS_ANTERIORES, riesgo: 0, consistencia: 60, coste: 30, proteccion: 10, rentabilidad: 0 },
+  indexados: { ...PESOS_ANTERIORES, riesgo: 0, consistencia: 60, proteccion: 10, rentabilidad: 0 },
 }
 
 /** Pesos guardados (perfil o pestaña) → pesos por tipo: un juego único (perfiles antiguos) vale para todos los tipos;
- * lo que falte, por defecto. */
+ * lo que falte, por defecto. Coste, siempre 0 (los perfiles anteriores lo traen con peso). */
 export function aPesosTipo(p: unknown): PesosTipo {
   const o = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>
   const plano = BLOQUES.some((b) => typeof o[b] === 'number')
   return Object.fromEntries(GRUPOS_PESOS.map((t) => {
     const x = (plano ? o : o[t]) as Partial<Pesos> | undefined
-    return [t, { ...PESOS_TIPO_DEFECTO[t], ...(x && typeof x === 'object' ? x : {}) }]
+    return [t, { ...PESOS_TIPO_DEFECTO[t], ...(x && typeof x === 'object' ? x : {}), coste: 0 }]
   })) as PesosTipo
 }
 

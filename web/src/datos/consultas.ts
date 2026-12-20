@@ -1,4 +1,5 @@
 import type { RefSerie } from '../calculo/cartera'
+import { seriePlan } from '../calculo/plan'
 import { exposicionFondo, type Composicion, type ExpoFondo } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
 import { unaClasePorFondo } from '../calculo/categoria'
@@ -138,11 +139,11 @@ export async function mercado(): Promise<Mercado> {
 
 export type { Rebalanceo } from '../calculo/metricas'
 import type { Bandas, Rebalanceo } from '../calculo/metricas'
-export type Cartera = { id: number; nombre: string; objetivo: string | null; rebalanceo: Rebalanceo; banda: number; banda_tipo: Bandas['tipo']; revision: Bandas['revision']; referencia: string | null } // para 'bandas'; referencia: id del índice elegido o null
+export type Cartera = { id: number; nombre: string; objetivo: string | null; rebalanceo: Rebalanceo; banda: number; banda_tipo: Bandas['tipo']; revision: Bandas['revision']; referencia: string | null; plan_id?: number | null } // para 'bandas'; referencia: id del índice elegido o null; plan_id: el plan del que sale
 export type CarteraFondo = { peso: number; fondo: Fondo }
 
 export async function carteras(): Promise<Cartera[]> {
-  const { data, error: e } = await supabase.from('cartera').select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia').eq('archivada', false).order('nombre')
+  const { data, error: e } = await supabase.from('cartera').select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,plan_id').eq('archivada', false).order('nombre')
   error(e)
   return (data ?? []) as Cartera[]
 }
@@ -151,7 +152,7 @@ export async function carteras(): Promise<Cartera[]> {
 export async function cartera(id: number): Promise<{ cartera: Cartera; fondos: CarteraFondo[] } | null> {
   const { data, error: e } = await supabase
     .from('cartera')
-    .select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,cartera_fondo(peso,fondo(*))')
+    .select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,plan_id,cartera_fondo(peso,fondo(*))')
     .eq('id', id)
     .maybeSingle()
   error(e)
@@ -269,20 +270,64 @@ export async function guardarCartera(id: number, c: CarteraEditable, fondos: { i
 }
 
 /** Índices que se pueden elegir como referencia de una cartera (todos tienen serie en referencia_serie). */
-export async function indicesReferencia(): Promise<{ id: string; nombre: string }[]> {
-  const { data, error: e } = await supabase.from('indice').select('id,nombre').order('nombre')
+export async function indicesReferencia(): Promise<{ id: string; nombre: string; cubierto: string | null }[]> {
+  const { data, error: e } = await supabase.from('indice').select('id,nombre,cubierto').order('nombre')
   error(e)
-  return (data ?? []) as { id: string; nombre: string }[]
+  return (data ?? []) as { id: string; nombre: string; cubierto: string | null }[]
 }
 
-/** Serie del índice elegido para una cartera (null si usa la combinada de sus fondos). */
-export async function refCartera(c: Pick<Cartera, 'referencia'>): Promise<RefSerie | null> {
-  if (!c.referencia) return null
-  return (await referenciaSeries([`indice:${c.referencia}`])).get(`indice:${c.referencia}`) ?? null
+/** Serie de la referencia fija de una cartera: el índice elegido o, si no hay y sale de un plan, sus índices con sus pesos.
+ *  null si usa la combinada de sus fondos. */
+export async function refCartera(c: Pick<Cartera, 'referencia' | 'plan_id'>): Promise<RefSerie | null> {
+  if (c.referencia) return (await referenciaSeries([`indice:${c.referencia}`])).get(`indice:${c.referencia}`) ?? null
+  if (!c.plan_id) return null
+  const { data, error: e } = await supabase.from('plan_hueco').select('indice_id,peso').eq('plan_id', c.plan_id)
+  error(e)
+  const hs = (data ?? []) as { indice_id: string; peso: string }[]
+  const s = await referenciaSeries(hs.map((h) => `indice:${h.indice_id}`))
+  return hs.every((h) => s.has(`indice:${h.indice_id}`)) ? seriePlan(hs.map((h) => [s.get(`indice:${h.indice_id}`)!, Number(h.peso)])) : null
 }
 
 export async function elegirReferencia(id: number, referencia: string | null) {
   error((await supabase.from('cartera').update({ referencia }).eq('id', id)).error)
+}
+
+export async function enlazarPlan(id: number, plan_id: number | null) {
+  error((await supabase.from('cartera').update({ plan_id }).eq('id', id)).error)
+}
+
+// ------------------------------------------------------------------ planes (solo el propietario, por RLS)
+export type Hueco = { indice_id: string; peso: number }
+export type Plan = { id: number; nombre: string; horizonte: number; inicial: number; aporte: number; notas: string | null; huecos: Hueco[] }
+
+/** Los planes con sus huecos (de más a menos peso). */
+export async function planes(): Promise<Plan[]> {
+  const { data, error: e } = await supabase.from('plan').select('id,nombre,horizonte,inicial,aporte,notas,plan_hueco(indice_id,peso)').order('nombre')
+  error(e)
+  return ((data ?? []) as unknown as (Omit<Plan, 'huecos'> & { plan_hueco: { indice_id: string; peso: string }[] })[]).map(({ plan_hueco, ...p }) => ({
+    ...p, inicial: Number(p.inicial), aporte: Number(p.aporte),
+    huecos: plan_hueco.map((h) => ({ indice_id: h.indice_id, peso: Number(h.peso) })).sort((a, b) => b.peso - a.peso),
+  }))
+}
+
+/** Plan vacío (con un número al final si el nombre ya existe); devuelve su id. */
+export async function nuevoPlan(): Promise<number> {
+  for (let n = 1; n <= 20; n++) {
+    const { data, error: e } = await supabase.from('plan').insert({ nombre: n === 1 ? 'Plan nuevo' : `Plan nuevo ${n}` }).select('id').single()
+    if (e?.code === '23505') continue
+    error(e)
+    return (data as { id: number }).id
+  }
+  throw new Error('Ya hay muchos planes con ese nombre')
+}
+
+/** Guarda los datos y los huecos de un plan en una transacción. */
+export async function guardarPlan({ id, huecos, ...p }: Plan) {
+  error((await supabase.rpc('guardar_plan', { p_id: id, p_plan: p, p_huecos: huecos })).error)
+}
+
+export async function borrarPlan(id: number) {
+  error((await supabase.from('plan').delete().eq('id', id)).error)
 }
 
 export async function archivarCartera(id: number) {

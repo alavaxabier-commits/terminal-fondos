@@ -606,8 +606,10 @@ PESOS_NOTA_NUEVA = {'coste': 45, 'proteccion': 20, 'consistencia': 15, 'riesgo':
 TOPE_TER = {'renta variable': 2.0, 'otros': 2.0, 'mixto': 1.5, 'renta fija': 1.0, 'monetario': 0.5}  # % con nota 0
 # Pesos por defecto de cada grupo con la nota nueva (como PESOS_TIPO_DEFECTO en web/src/calculo/nota.ts): los activos,
 # la nueva; monetarios e indexados, la suya de siempre. PESOS_TIPO se queda como la nota anterior (la compara `analisis`).
-PESOS_GRUPO = {t: PESOS_NOTA_NUEVA for t in ('renta variable', 'renta fija', 'mixto', 'otros')} | {
-    'monetario': PESOS_NOTA, 'indexados': PESOS_TIPO['indexados']}
+# La nota mide solo cómo lo hace el fondo: Coste pesa 0 (diciembre de 2026) y el TER se mira aparte; el resto conserva
+# sus proporciones (`ponderar` reparte).
+PESOS_GRUPO = {g: p | {'coste': 0} for g, p in ({t: PESOS_NOTA_NUEVA for t in ('renta variable', 'renta fija', 'mixto', 'otros')} | {
+    'monetario': PESOS_NOTA, 'indexados': PESOS_TIPO['indexados']}).items()}
 PLAZOS_NOTA = ('1a', '3a', '5a', '10a')  # el selector de plazo del screener
 BLOQUES_DE_PLAZO = {'riesgo', 'consistencia', 'proteccion', 'rentabilidad'}  # los demás no dependen del plazo
 CATEGORIA_LLENA = 10  # con menos fondos, el percentil de la categoría se mezcla con el del tipo de activo
