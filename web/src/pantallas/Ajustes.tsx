@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { aPesosTipo, BLOQUES, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, type PesosTipo } from '../calculo/nota'
+import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, type PesosTipo } from '../calculo/nota'
 import type { Estado } from '../App'
 import { cifra, fecha } from '../calculo/formato'
 import CambiarContrasena from '../componentes/CambiarContrasena'
@@ -101,7 +101,7 @@ function EditorPerfil({ p, hecho, falla }: { p: q.Perfil; hecho: () => void; fal
             <tr className="text-right"><th className="text-left font-normal">Bloque</th>{GRUPOS_PESOS.map((g) => <th key={g} className="font-normal">{g}</th>)}</tr>
           </thead>
           <tbody>
-            {BLOQUES.map((b) => (
+            {BLOQUES_NOTA.map((b) => (
               <tr key={b}>
                 <td className="whitespace-nowrap">{NOMBRE_BLOQUE[b]}</td>
                 {GRUPOS_PESOS.map((g) => (

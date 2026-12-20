@@ -35,7 +35,7 @@ describe('screener', () => {
       fila({ isin: 'C', nombre: 'C', pct: { 'nota|rentabilidad': 80, 'nota|coste': 100 } }),
     ], PESOS_TIPO_DEFECTO)
     expect(r.map((x) => x.isin)).toEqual(['C', 'B', 'A'])
-    expect(r[0].nota).toBeCloseTo((80 * 5 + 100 * 45) / 50)
+    expect(r[0].nota).toBeCloseTo(80) // Coste no cuenta en la nota
     expect(r[2].nota).toBeNull()
   })
 })

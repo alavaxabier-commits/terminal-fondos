@@ -6,16 +6,17 @@ describe('nota del screener (bloques de Python)', () => {
   it('lee los bloques que guarda Python y da la misma nota con los pesos por defecto de su grupo', () => {
     for (const c of caso.notas) {
       const b = bloques(c.pct as unknown as Record<string, number>, (c.plazo ?? undefined) as Plazo | undefined)
-      if (c.nota === null) { expect(b).toBeNull(); continue }
+      const n = b && nota(b.bloques, PESOS_TIPO_DEFECTO[c.grupo as GrupoPesos])
+      if (c.nota === null) { expect(n ?? null).toBeNull(); continue } // sin bloques, o solo con bloques de peso 0
       expect(b!.solo3a).toBe(c.solo_3a)
-      expect(nota(b!.bloques, PESOS_TIPO_DEFECTO[c.grupo as GrupoPesos])).toBeCloseTo(c.nota, 9)
+      expect(n).toBeCloseTo(c.nota, 9)
     }
   })
 
   it('reparte el peso de un bloque a 0 entre los demás', () => {
     const b = { proteccion: 100, coste: 0 }
     expect(pesosEfectivos(b, { ...PESOS_DEFECTO, coste: 0 })).toEqual({ proteccion: 1 })
-    expect(nota(b, PESOS_DEFECTO)).toBeCloseTo(100 * 20 / 65)
+    expect(nota(b, PESOS_DEFECTO)).toBe(100) // Coste no cuenta en la nota
   })
 })
 
@@ -25,7 +26,7 @@ describe('pesos por tipo de activo', () => {
     expect(p['renta fija'].coste).toBe(0)
     expect(p.mixto.riesgo).toBe(PESOS_DEFECTO.riesgo)
     const q = aPesosTipo({ 'renta fija': { coste: 5 } })
-    expect(q['renta fija']).toEqual({ ...PESOS_DEFECTO, coste: 5 })
+    expect(q['renta fija']).toEqual(PESOS_DEFECTO) // Coste, siempre 0 aunque el perfil lo traiga
     expect(q['renta variable']).toEqual(PESOS_DEFECTO)
     expect(aPesosTipo(null)).toEqual(PESOS_TIPO_DEFECTO)
   })
