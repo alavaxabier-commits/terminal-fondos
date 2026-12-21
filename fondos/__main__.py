@@ -3,7 +3,7 @@
   python -m fondos alta ISIN [ISIN …]   da de alta fondos (ficha de Morningstar) y los pone en seguimiento
   python -m fondos precios [--tanda N]  descarga valores liquidativos de lo que toque hoy
   python -m fondos macro                tipos de cambio y €STR del BCE
-  python -m fondos diario               macro + precios (lo que lanza GitHub Actions cada mañana)
+  python -m fondos diario               macro + precios + métricas (lo que lanza GitHub Actions cada mañana)
   python -m fondos universo             fichas de Morningstar España y catálogo de MyInvestor; universo = ≥ 50 M€,
                                         ≥ 3 años, ≤ 100 por categoría, con preferencia por las clases de MyInvestor
   python -m fondos myinvestor           solo el catálogo de MyInvestor (sin marcar el universo)
@@ -62,10 +62,17 @@ def avisar(repo, tarea: str, alarmas: list[str]) -> int:
     if not alarmas:
         repo.registrar('vigilancia', None, 'ok', f'{tarea}: sin alarmas')
         return 0
-    texto = f'### Alarmas · {tarea}\n\n' + '\n'.join(f'- {a}' for a in alarmas)
+    # solo cuántas: el registro de Actions es público y las alarmas llevan nombres de fondos de mis carteras
+    texto = f'### {tarea}: {len(alarmas)} alarma(s)\n\nEl detalle, en Inicio de la web.'
     print(texto)
     resumen_github(texto)
     return 1
+
+
+def orden_macro(repo) -> int:
+    from .validacion import dias_habiles_entre
+    ultimas = ingesta.macro(repo, BCE(), hoy())
+    return avisar(repo, 'macro', vigilancia.macro([(n, None if f is None else dias_habiles_entre(f, hoy())) for n, f in ultimas.items()]))
 
 
 def vigilar_precios(repo, cuenta: dict, desde: dt.datetime) -> list[str]:
@@ -87,7 +94,7 @@ def orden_composicion(repo, tanda: int) -> int:
     ms, c, completas, sin_resumen = Morningstar(), {'ok': 0, 'aviso': 0, 'error': 0}, 0, 0
     for isin, ms_id in repo.fondos_para_composicion(tanda):
         try:
-            fecha, datos, gestion, ficha = ms.composicion(ms_id)
+            fecha, datos, gestion, ficha, falta = ms.composicion(ms_id)
             repo.guardar_composicion(isin, fecha, datos)  # sin desglose también se guarda: no se reintenta hasta el mes que viene
             repo.guardar_gestion(isin, gestion)
             if ficha and ficha['isin'] == isin:  # TER, patrimonio, categoría, SRRI, estilos… (lo que daba el buscador)
@@ -96,7 +103,7 @@ def orden_composicion(repo, tanda: int) -> int:
                 sin_resumen += 1
             estado = 'ok' if datos else 'aviso'
             completas += bool(datos.get('posiciones_todas'))
-            repo.registrar('morningstar', isin, estado, f"composición: cartera a {fecha}, {len(datos.get('posiciones', []))} posiciones" if datos else 'composición: sin desglose publicado')
+            repo.registrar('morningstar', isin, estado, f"composición: cartera a {fecha}, {len(datos.get('posiciones', []))} posiciones" + (f' · {falta}' if falta else '') if datos else 'composición: sin desglose publicado')
         except Exception as e:  # noqa: BLE001
             estado = 'error'
             repo.registrar('morningstar', isin, estado, f'composición: {type(e).__name__}: {e}'[:500])
@@ -107,7 +114,7 @@ def orden_composicion(repo, tanda: int) -> int:
     return avisar(repo, 'composición', vigilancia.composicion(c, completas, sin_resumen))
 
 
-def orden_metricas(repo) -> int:
+def orden_metricas(repo, forzar: bool = False) -> int:
     import time
     from . import calculo
     t0 = time.time()
@@ -115,7 +122,8 @@ def orden_metricas(repo) -> int:
     t1 = time.time()
     filas, refs, notas, diversificacion = calculo.calcular(datos, hoy())
     t2 = time.time()
-    anterior = repo.n_metricas()
+    if not forzar and (alarmas := vigilancia.metricas(len(filas), repo.n_metricas())):  # antes de guardar: se quedan las de ayer
+        return avisar(repo, 'métricas', alarmas)
     repo.guardar_metricas(filas, refs)
     repo.guardar_notas(lunes(hoy()), notas)
     repo.guardar_diversificacion(diversificacion, datos['carteras'])
@@ -125,7 +133,7 @@ def orden_metricas(repo) -> int:
              f'carga {t1 - t0:.0f} s, cálculo {t2 - t1:.0f} s, guardado {time.time() - t2:.0f} s')
     print(texto)
     resumen_github(texto)
-    return avisar(repo, 'métricas', vigilancia.metricas(len(filas), anterior))
+    return avisar(repo, 'métricas', [])
 
 
 def orden_notas(repo, semanas: int) -> int:
@@ -292,7 +300,8 @@ def main(argv=None) -> int:
     s = sub.add_parser('composicion')
     s.add_argument('--tanda', type=int, default=1300, help='fondos como mucho (1.300 por semana: el universo entero en un mes, ~100 min a una petición cada 1,5 s)')
     sub.add_parser('macro')
-    sub.add_parser('metricas')
+    s = sub.add_parser('metricas')
+    s.add_argument('--forzar', action='store_true', help='guarda aunque haya muchas menos métricas que la vez anterior')
     n = sub.add_parser('notas')
     n.add_argument('--semanas', type=int, default=52, help='semanas anteriores a calcular (52)')
     sub.add_parser('estado')
@@ -323,18 +332,13 @@ def ejecutar(args, repo) -> int:
     if args.orden == 'alta':
         return orden_alta(repo, [i.upper() for i in args.isins])
     if args.orden == 'macro':
-        ingesta.macro(repo, BCE(), hoy())
-        return 0
+        return orden_macro(repo)
     if args.orden == 'precios':
         return orden_precios(repo, args.tanda)
     if args.orden == 'diario':
-        ingesta.macro(repo, BCE(), hoy())
-        codigo = orden_precios(repo, args.tanda)
-        codigo |= orden_metricas(repo)
-        orden_estado(repo)
-        return codigo
+        return orden_macro(repo) | orden_precios(repo, args.tanda) | orden_metricas(repo)
     if args.orden == 'metricas':
-        return orden_metricas(repo)
+        return orden_metricas(repo, args.forzar)
     if args.orden == 'notas':
         return orden_notas(repo, args.semanas)
     if args.orden == 'analisis':

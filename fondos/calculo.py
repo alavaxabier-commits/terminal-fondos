@@ -106,6 +106,7 @@ def percentiles_categoria(resultados: dict[str, dict], fondos: dict[str, dict], 
 
 
 COBERTURA_MINIMA = 0.7
+MAX_DIAS_PARADO = 60  # sin precio desde hace más, ni percentil ni nota (con margen para los de valor mensual, que publican tarde)
 MIN_INDEXADOS = 5  # con menos indexados en su grupo, el indexado se sitúa frente a los activos
 
 
@@ -245,12 +246,14 @@ def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], 
             resultados[isin][('hoy', 'tir_neta')] = fondos[isin]['tir'] - (fondos[isin].get('ter') or 0)  # bloque TIR, %
 
     filas = []
-    pct = solo_con_cobertura(percentiles_categoria(resultados, fondos), resultados, fondos, ('hoy', 'tir_neta'))
+    # un fondo parado tiene cifras de otra época: se enseñan, pero no compite con los demás
+    vivos = {i: r for i, r in resultados.items() if (hoy - max(en_eur[i])).days <= MAX_DIAS_PARADO}
+    pct = solo_con_cobertura(percentiles_categoria(vivos, fondos), vivos, fondos, ('hoy', 'tir_neta'))
     # bloques de la nota (0–100): se guardan en metrica (ventana 'nota' y, los que dependen del plazo, 'nota_<plazo>'; valor y
     # percentil = la puntuación) para que la web solo pondere. Nota semanal: pesos por defecto de su grupo y su percentil en
     # la categoría, con la misma regla de una clase por fondo
-    pct_n = percentiles_nota(resultados, fondos)
-    bloques = bloques_fondos(resultados, fondos, pct_n)
+    pct_n = percentiles_nota(vivos, fondos)
+    bloques = bloques_fondos(vivos, fondos, pct_n)
     notas = {i: (n, b[None][1]) for i, b in bloques.items() if None in b
              and (n := m.ponderar(b[None][0], m.PESOS_GRUPO[m.grupo_pesos(fondos[i].get('categoria'),
                                                                            fondos[i].get('gestion') == 'indexada')])) is not None}

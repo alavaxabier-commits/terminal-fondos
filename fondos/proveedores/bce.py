@@ -6,6 +6,8 @@ import datetime as dt
 import io
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 URL = 'https://data-api.ecb.europa.eu/service/data/{flujo}/{clave}'
 
@@ -23,9 +25,14 @@ def leer_csv(texto: str) -> dict[dt.date, float]:
 class BCE:
     nombre = 'bce'
 
+    def __init__(self):
+        self.http = requests.Session()  # el BCE da a veces un 503 o tarda de más: dos reintentos
+        self.http.mount('https://', HTTPAdapter(max_retries=Retry(total=2, backoff_factor=5, status_forcelist=(500, 502, 503, 504),
+                                                                  raise_on_status=False)))
+
     def serie(self, flujo: str, clave: str, desde: dt.date) -> dict[dt.date, float]:
-        r = requests.get(URL.format(flujo=flujo, clave=clave),
-                         params={'format': 'csvdata', 'detail': 'dataonly', 'startPeriod': desde.isoformat()}, timeout=60)
+        r = self.http.get(URL.format(flujo=flujo, clave=clave),
+                          params={'format': 'csvdata', 'detail': 'dataonly', 'startPeriod': desde.isoformat()}, timeout=60)
         if r.status_code == 404:  # sin datos desde esa fecha
             return {}
         r.raise_for_status()

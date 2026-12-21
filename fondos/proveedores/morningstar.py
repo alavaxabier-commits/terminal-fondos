@@ -348,15 +348,17 @@ class Morningstar:
         except (requests.RequestException, ValueError):
             return {}
 
-    def composicion(self, ms_id: str) -> tuple[dt.date | None, dict, dict, dict | None]:
-        """Desglose de la cartera de un fondo, gestora y equipo gestor y su ficha al día (lo que daba el buscador): ficha
-        de detalle, posiciones completas y resumen de cotización (tres peticiones)."""
+    def composicion(self, ms_id: str) -> tuple[dt.date | None, dict, dict, dict | None, str | None]:
+        """Desglose de la cartera de un fondo, gestora y equipo gestor, su ficha al día (lo que daba el buscador) y por qué
+        faltan posiciones (None si están todas): ficha de detalle, posiciones completas y resumen de cotización (tres
+        peticiones)."""
         r = self.http.get(DETALLE + ms_id, params={'viewId': 'MFsnapshot', 'idtype': 'msid', 'responseViewFormat': 'json',
                                                    'languageId': 'es-ES', 'currencyId': 'EUR'}, timeout=60)
         r.raise_for_status()
         fecha, datos = leer_composicion(r.json())
         gestion = leer_gestion(r.json())
         ficha_ = ficha_detalle(r.json(), self._sal('quote/v7', ms_id))
+        falta = None
         if datos:  # todas las posiciones, en lugar de las 10 mayores; si falla, se quedan las 10
             try:
                 p = self.http.get(POSICIONES.format(ms_id), headers={'apikey': CLAVE_WEB}, timeout=120,
@@ -366,9 +368,11 @@ class Morningstar:
                     datos['posiciones'] = todas
                     if completas(todas, datos.get('n_posiciones')):
                         datos['posiciones_todas'] = True
-            except (requests.RequestException, ValueError):
-                pass
-        return fecha, datos, gestion, ficha_
+                if not datos.get('posiciones_todas'):
+                    falta = f"posiciones incompletas ({len(todas or [])} de {(datos.get('n_posiciones') or {}).get('total')})"
+            except (requests.RequestException, ValueError) as e:
+                falta = f'posiciones: {type(e).__name__}: {e}'[:200]
+        return fecha, datos, gestion, ficha_, falta
 
     def universo(self, tam: int = 500, limite: int | None = None):
         """Todas las fichas del universo, página a página."""

@@ -20,6 +20,7 @@ export type Composicion = {
   estadisticas_rf?: Record<string, number | string>
   posiciones?: Posicion[]
   posiciones_todas?: boolean
+  fecha_posiciones?: string // si las posiciones son de una cartera anterior (la última no las traía todas)
   n_posiciones?: { total?: number | null; Stock?: number | null; Bond?: number | null } // posiciones largas, según Morningstar
 }
 export type Fila = [nombre: string, pct: number]

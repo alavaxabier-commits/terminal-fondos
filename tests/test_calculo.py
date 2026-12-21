@@ -236,3 +236,14 @@ def test_una_clase_por_fondo_prefiere_acumulacion():
     pct = calculo.percentiles_categoria(res, fondos)
     assert pct['B'][('1a', 'rentabilidad')] < 50  # B queda por debajo de A1 (con la de reparto, quedaba por encima)
     assert sorted(res, key=calculo.orden_clase(fondos)) == ['B', 'A1', 'R1']
+
+
+def test_un_fondo_parado_no_compite():
+    d = datos_base()
+    antes = por_clave(calculo.calcular(d, HOY)[0])
+    assert antes[('TECNO0000001', '1a', 'rentabilidad')][1] is not None
+    d['valores']['TECNO0000001'] = {f: v for f, v in d['valores']['TECNO0000001'].items() if f < HOY - dt.timedelta(days=61)}
+    filas, _, notas, _ = calculo.calcular(d, HOY)
+    assert por_clave(filas)[('TECNO0000001', '1a', 'rentabilidad')][1] is None      # la cifra se queda; el percentil, no
+    assert 'TECNO0000001' not in {n[0] for n in notas}
+    assert por_clave(filas)[('TECNO0000000', '1a', 'rentabilidad')][1] is not None

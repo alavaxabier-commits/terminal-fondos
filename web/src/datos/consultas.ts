@@ -83,11 +83,12 @@ export async function referencia(f: Fondo): Promise<Referencia> {
 
 export { indices }
 
-/** Versión de los datos para la caché del navegador: la última escritura de los scripts (la de la web no cuenta). */
+/** Versión de los datos para la caché del navegador: el final de la última tarea (su línea de vigilancia); las líneas de cada
+ *  descarga no cuentan, que en la semanal son horas. */
 let version: Promise<string> | null = null
 const versionDatos = () =>
   (version ??= (async () => {
-    const { data, error: e } = await supabase.from('registro_descarga').select('ts').neq('fuente', 'web').order('ts', { ascending: false }).limit(1)
+    const { data, error: e } = await supabase.from('registro_descarga').select('ts').eq('fuente', 'vigilancia').order('ts', { ascending: false }).limit(1)
     error(e)
     return String(data?.[0]?.ts ?? '')
   })().catch((e) => { version = null; throw e }))

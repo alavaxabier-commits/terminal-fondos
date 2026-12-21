@@ -44,9 +44,9 @@ def accion(f: FondoIngesta, hoy: dt.date) -> str | None:
         if f.n_ultimo_anyo < MIN_DIARIOS_ANYO:
             return 'carga'
         return 'actualizar' if f.ultima < ultimo_habil_anterior(hoy) else None
-    # resto del universo: una vez por semana, en las dos primeras ejecuciones (martes y miércoles),
+    # resto del universo: una vez por semana, de martes a viernes (GitHub puede retrasar la tarea casi un día),
     # si le falta el cierre del viernes anterior (así no se queda con el del lunes ni salta una semana)
-    return 'actualizar' if hoy.weekday() in (1, 2) and f.ultima < lunes(hoy) - dt.timedelta(days=3) else None
+    return 'actualizar' if 1 <= hoy.weekday() <= 4 and f.ultima < lunes(hoy) - dt.timedelta(days=3) else None
 
 
 def planificar(fondos: list[FondoIngesta], hoy: dt.date, tanda: int = TANDA) -> list[tuple[FondoIngesta, str]]:
@@ -140,13 +140,14 @@ def precios(repo, ms, yh, ft, hoy: dt.date, tanda: int = TANDA, log=print) -> di
     for i, (f, que) in enumerate(plan, 1):
         estado = descargar_fondo(f, que, hoy, repo, ms, yh, ft)
         cuenta[estado] += 1
-        log(f'[{i}/{len(plan)}] {f.isin} {f.nombre[:50]} · {que} · {estado}')  # el ritmo lo pone la sesión de Morningstar
+        log(f'[{i}/{len(plan)}] {que} · {estado}')  # sin el fondo: el registro de Actions es público (está en registro_descarga)
     return cuenta
 
 
-def macro(repo, bce, hoy: dt.date, log=print) -> None:
-    """Tipos de cambio de las divisas en uso y €STR, desde el último dato guardado (o 10 años)."""
-    inicio = hace_anos(hoy, ANOS)
+def macro(repo, bce, hoy: dt.date, log=print) -> dict[str, dt.date | None]:
+    """Tipos de cambio de las divisas en uso y €STR, desde el último dato guardado (o 10 años). Devuelve la fecha del
+    último dato de cada uno, para la vigilancia."""
+    inicio, ultimas = hace_anos(hoy, ANOS), {}
     for divisa in repo.divisas():
         ultima = repo.ultima_fecha_tipo(divisa)
         try:
@@ -155,6 +156,7 @@ def macro(repo, bce, hoy: dt.date, log=print) -> None:
             log(f'BCE {divisa}: {len(serie)} días')
         except Exception as e:  # noqa: BLE001
             repo.registrar('bce', None, 'error', f'{divisa}: {str(e)[:200]}')
+        ultimas[divisa] = repo.ultima_fecha_tipo(divisa)
     ultima = repo.ultima_fecha_estr()
     try:
         serie = bce.estr(ultima or inicio)
@@ -162,3 +164,5 @@ def macro(repo, bce, hoy: dt.date, log=print) -> None:
         log(f'BCE €STR: {len(serie)} días')
     except Exception as e:  # noqa: BLE001
         repo.registrar('bce', None, 'error', f'€STR: {str(e)[:200]}')
+    ultimas['€STR'] = repo.ultima_fecha_estr()
+    return ultimas

@@ -145,11 +145,20 @@ class Repo:
             limit %s""", (tanda,))
 
     def guardar_composicion(self, isin: str, fecha: dt.date | None, datos: dict):
+        """Una descarga floja no pisa lo bueno: sin desglose se queda el anterior, y si esta vez no llegan todas las posiciones,
+        se quedan las completas de antes con su fecha (`fecha_posiciones`)."""
         from psycopg.types.json import Jsonb
         self._ejecutar("""
             insert into fondos.composicion (isin, fecha_cartera, datos) values (%s, %s, %s)
-            on conflict (isin) do update set fecha_cartera = excluded.fecha_cartera, datos = excluded.datos,
-                                             descargada_en = now()""", (isin, fecha, Jsonb(datos)))
+            on conflict (isin) do update set
+              fecha_cartera = case when excluded.datos = '{}' then composicion.fecha_cartera else excluded.fecha_cartera end,
+              datos = case
+                when excluded.datos = '{}' then composicion.datos
+                when composicion.datos ? 'posiciones_todas' and not excluded.datos ? 'posiciones_todas'
+                  then excluded.datos || jsonb_build_object('posiciones', composicion.datos->'posiciones', 'posiciones_todas', true,
+                    'fecha_posiciones', coalesce(composicion.datos->'fecha_posiciones', to_jsonb(composicion.fecha_cartera)))
+                else excluded.datos end,
+              descargada_en = now()""", (isin, fecha, Jsonb(datos)))
         self.guardar_historial_rf(isin, fecha, datos)
 
     def guardar_historial_rf(self, isin: str, fecha: dt.date | None, datos: dict):

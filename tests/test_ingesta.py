@@ -83,7 +83,8 @@ def test_accion():
     assert accion(fondo(diaria=False, ultima=D(2026, 11, 13)), HOY) is None       # ya tiene la semana pasada
     assert accion(fondo(diaria=False, ultima=D(2026, 11, 6)), HOY) == 'actualizar'
     assert accion(fondo(diaria=False, ultima=D(2026, 11, 12)), HOY) == 'actualizar'  # le falta el viernes 13
-    assert accion(fondo(diaria=False, ultima=D(2026, 11, 6)), D(2026, 11, 19)) is None  # jueves: no toca
+    assert accion(fondo(diaria=False, ultima=D(2026, 11, 6)), D(2026, 11, 20)) == 'actualizar'  # viernes: si la tarea se retrasó, aún toca
+    assert accion(fondo(diaria=False, ultima=D(2026, 11, 6)), D(2026, 11, 21)) is None  # sábado: no
 
 
 def test_semanal_vuelve_a_tocar_el_martes_siguiente():

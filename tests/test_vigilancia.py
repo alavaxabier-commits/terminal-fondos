@@ -33,8 +33,14 @@ def test_composicion_y_metricas():
     assert v.composicion({'ok': 10, 'aviso': 0, 'error': 0}, 5, 3) == []
     assert v.composicion({'ok': 10, 'aviso': 0, 'error': 0}, 5, 8) == [
         'composición: 8 de 10 fondos sin resumen de cotización (TER, patrimonio y categoría): ¿ha cambiado la API de la web de Morningstar?']
-    assert v.metricas(200000, 210000) == [] and v.metricas(100000, 210000) == ['métricas: 100000, frente a 210000 la vez anterior']
+    assert v.metricas(200000, 210000) == [] and v.metricas(100000, 210000) == [
+        'métricas: 100000, frente a 210000 la vez anterior; no se guardan (si es correcto: metricas --forzar)']
     assert v.metricas(5, 0) == []
+
+
+def test_macro():
+    assert v.macro([('USD', 0), ('€STR', 4)]) == []
+    assert v.macro([('USD', 5), ('HKD', None)]) == ['macro: USD sin dato del BCE desde hace 5 días hábiles', 'macro: HKD sin dato del BCE todavía']
 
 
 def test_myinvestor():

@@ -30,6 +30,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
 
   const partes = ([['rv', 'Renta variable', x.rv], ['rf', 'Renta fija y liquidez', x.rf]] as const).filter(([, , v]) => v >= 5)
   const tab = partes.find(([k]) => k === parte)?.[0] ?? [...partes].sort((a, b) => b[2] - a[2])[0]?.[0]
+  const posicionesDe = vistos.filter((f) => f.c?.fecha_posiciones)
   const antiguas = vistos.filter((f) => f.fechaCartera && f.fechaCartera < haceMeses(6))
   // Lo esencial: lo que más pesa de cada desglose (el detalle, en los bloques de abajo).
   const mayor = (filas: Fila[]) => filas.reduce<Fila | null>((m, f) => (!m || f[1] > m[1] ? f : m), null)
@@ -92,6 +93,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
             {x.cobertura < 99.5 && <span className="text-aviso"> · solo el {p1(x.cobertura, 0)} de la cartera tiene datos</span>}
             {x.cortos.length > 0 && <> · cifras netas: {x.cortos.join(', ')} {x.cortos.length > 1 ? 'tienen' : 'tiene'} posiciones cortas</>}
             {antiguas.length > 0 && <span className="text-aviso"> · cartera antigua: {antiguas.map((f) => `${f.nombre} (${fecha(f.fechaCartera)})`).join(', ')}</span>}
+            {posicionesDe.length > 0 && <span className="text-aviso"> · posiciones de una cartera anterior: {posicionesDe.map((f) => `${f.nombre} (${fecha(f.c!.fecha_posiciones!)})`).join(', ')}</span>}
           </p>
         </div>
       </Tarjeta>

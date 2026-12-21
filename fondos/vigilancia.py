@@ -15,6 +15,7 @@ MAX_SIN_DATO = 0.20        # parte del universo sin TER o sin categoría, o con 
 DIAS_FICHA = 90            # las fichas se refrescan con la composición: cada mes (las mías) o cada dos meses
 MAX_SIN_RESUMEN = 0.50     # parte de las composiciones sin resumen de cotización (TER, patrimonio y categoría)
 MIN_METRICAS = 0.90        # métricas frente a la ejecución anterior
+MAX_DIAS_MACRO = 4         # días hábiles sin dato nuevo del BCE (en Semana Santa y Navidad cierra dos seguidos)
 MAX_CAIDA_UNIVERSO = 0.10  # parte del universo que puede salir de una semana a otra sin parar la marca
 MIN_MYINVESTOR = 2000      # fondos del catálogo de MyInvestor (2.483 en noviembre de 2026)
 
@@ -97,5 +98,11 @@ def composicion(cuenta: dict[str, int], completas: int, sin_resumen: int = 0) ->
 
 def metricas(n: int, anterior: int) -> list[str]:
     if anterior and n < MIN_METRICAS * anterior:
-        return [f'métricas: {n}, frente a {anterior} la vez anterior']
+        return [f'métricas: {n}, frente a {anterior} la vez anterior; no se guardan (si es correcto: metricas --forzar)']
     return []
+
+
+def macro(sin_dato: list[tuple[str, int | None]]) -> list[str]:
+    """sin_dato: (divisa o €STR, días hábiles desde su último dato del BCE; None si no tiene ninguno)."""
+    return [f'macro: {n} sin dato del BCE ' + ('todavía' if d is None else f'desde hace {d} días hábiles')
+            for n, d in sin_dato if d is None or d > MAX_DIAS_MACRO]

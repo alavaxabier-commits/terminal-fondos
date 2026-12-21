@@ -4,7 +4,7 @@ export type Tarea = { tarea: string; ts: string; alarmas: string[]; atrasada: bo
 
 // Cada cuánto debe pasar cada tarea (horas), con margen: la diaria de martes a sábado (del sábado por la mañana al
 // final de la del martes pasan ~75 h), universo y composición los domingos
-const CADA: Record<string, number> = { precios: 80, 'métricas': 80, universo: 8 * 24, 'composición': 8 * 24 }
+const CADA: Record<string, number> = { macro: 80, precios: 80, 'métricas': 80, universo: 8 * 24, 'composición': 8 * 24 }
 
 /** Última ejecución de cada tarea: sus alarmas (las líneas de error de esa misma ejecución) y si se ha atrasado. */
 export function estadoDescargas(lineas: Linea[], ahora: Date): Tarea[] {
