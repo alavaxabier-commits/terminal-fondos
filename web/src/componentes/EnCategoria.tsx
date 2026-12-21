@@ -91,10 +91,10 @@ export default function EnCategoria({ fondo, m, dist }: Props) {
 
 export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: (readonly [string, string])[]; valor: string; cambiar: (v: string) => void; etiqueta: string }) {
   return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
+    <div role="group" aria-label={etiqueta} className="flex flex-wrap gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
       {opciones.map(([v, t]) => (
         <button key={v} onClick={() => cambiar(v)} aria-pressed={valor === v}
-          className={`rounded-sm px-3 py-0.5 ${valor === v ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{t}</button>
+          className={`rounded-sm px-3 py-0.5 ${valor === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
       ))}
     </div>
   )

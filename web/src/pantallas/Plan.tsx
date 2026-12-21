@@ -12,7 +12,7 @@ import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import * as q from '../datos/consultas'
 
-const campo = 'rounded-md border border-borde bg-panel px-2 py-1 text-texto outline-none focus:border-acento'
+const campo = 'rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 // [nombre, clave, formato]
 const CIFRAS: [string, string, (v: number | undefined) => string][] = [
   ['Rentabilidad anual', 'rentabilidad', (v) => pct(v)],

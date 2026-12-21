@@ -169,7 +169,7 @@ function HojaRentabilidad({ nombre, calc, sim }: { nombre: string; calc: Calculo
 
 const Leyenda = ({ lineas }: { lineas: { nombre: string; color: string }[] }) => (
   <p className="-mt-1 mb-0.5 flex justify-end gap-3 text-[7.5pt]">
-    {lineas.map((l) => <span key={l.nombre} className={l.color === 'acento' ? 'text-acento' : 'text-suave'}>━ {l.nombre}</span>)}
+    {lineas.map((l) => <span key={l.nombre} className={l.color !== 'suave' ? 'text-acento' : 'text-suave'}>━ {l.nombre}</span>)}
   </p>
 )
 
@@ -201,7 +201,7 @@ function Lineas({ lineas, alto, ancho = 700, cero = false }: { lineas: { nombre:
         <text key={a} x={X(`${a}-01-01`)} y={alto - 2} textAnchor="middle" className="fill-suave font-mono text-[8px]">{a}</text>
       ))}
       {[...lineas].reverse().map((l) => (
-        <polyline key={l.nombre} fill="none" strokeWidth={l.color === 'acento' ? 1.6 : 1.1} className={l.color === 'acento' ? 'stroke-acento' : 'stroke-gris'}
+        <polyline key={l.nombre} fill="none" strokeWidth={l.color !== 'suave' ? 1.6 : 1.1} className={l.color !== 'suave' ? 'stroke-acento' : 'stroke-gris'}
           points={l.serie.map((p) => `${X(p.fecha).toFixed(1)},${Y(p.valor).toFixed(1)}`).join(' ')} />
       ))}
     </svg>

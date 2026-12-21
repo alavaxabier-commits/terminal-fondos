@@ -7,6 +7,7 @@ import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado, type Revision as Datos } from '../datos/revision'
 import Fallo from '../componentes/Fallo'
 import Percentil from '../componentes/Percentil'
+import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type EnCartera = { cartera: q.Cartera; peso: number }
 /** Un fondo una sola vez, con las carteras en que está; sus señales juntas (las de cada cartera, sin repetir) y lo demás
@@ -85,7 +86,7 @@ export default function Revision() {
       </div>
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
 
-      {datos.carteras.length === 0 && <p className="text-suave">No hay carteras que revisar. <a href="#/" className="text-acento hover:underline">Crea una en Inicio</a>.</p>}
+      {datos.carteras.length === 0 && <p className="text-suave">No hay carteras que revisar. <a href="#/" className="font-medium underline">Crea una en Inicio</a>.</p>}
 
       {marcados.length > 0 && (
         <ol className="border-b border-borde">
@@ -119,7 +120,7 @@ export default function Revision() {
         </section>
       )}
 
-      <p className="border-t border-borde pt-4 text-sm text-suave">Los umbrales de las señales se cambian en <a href="#/ajustes" className="text-acento hover:underline">Ajustes</a>.</p>
+      <p className="border-t border-borde pt-4 text-sm text-suave">Los umbrales de las señales se cambian en <a href="#/ajustes" className="font-medium underline">Ajustes</a>.</p>
     </div>
   )
 }
@@ -135,7 +136,7 @@ function Carteras({ en, tinta }: { en: EnCartera[]; tinta: Map<number, string> }
     <span className="flex flex-wrap gap-x-3 gap-y-0.5">
       {en.map(({ cartera, peso }) => (
         <span key={cartera.id} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-          <i aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0" style={{ background: tinta.get(cartera.id) }} />
+          <MiniTarjeta tinta={tinta.get(cartera.id)} />
           <a href={`#/cartera/${cartera.id}`} className="hover:text-acento">{cartera.nombre}</a>
           <span className="text-suave">{cifra(peso, 0)} %</span>
         </span>
@@ -215,7 +216,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
                   </p>
                   <p className="flex flex-wrap gap-x-4 text-sm">
                     {f.en.map(({ cartera }) => (
-                      <a key={cartera.id} href={`#/simular/${cartera.id}/${f.fondo.isin}/${a.isin}`} className="text-acento hover:underline">
+                      <a key={cartera.id} href={`#/simular/${cartera.id}/${f.fondo.isin}/${a.isin}`} className="font-medium underline">
                         probar en {f.en.length > 1 ? cartera.nombre : 'la cartera'}
                       </a>
                     ))}

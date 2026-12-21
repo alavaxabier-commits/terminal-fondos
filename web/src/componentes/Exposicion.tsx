@@ -79,10 +79,10 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
         </dl>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-4">
           {partes.length > 1 && (
-            <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap gap-0.5 rounded-sm bg-borde/50 p-0.5 text-sm">
+            <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap gap-0.5 rounded-sm bg-segmento p-0.5 text-sm">
               {partes.map(([k, t, v]) => (
                 <button key={k} type="button" aria-pressed={k === tab} onClick={() => setParte(k)}
-                  className={`rounded-sm px-3 py-1 ${k === tab ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>
+                  className={`rounded-sm px-3 py-1 ${k === tab ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
                   {t} · <span className="tabular">{p1(v, 0)}</span>
                 </button>
               ))}
@@ -410,10 +410,10 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
   const rejilla = { gridTemplateColumns: `minmax(12rem,16rem) repeat(${a.cols.length}, minmax(3.25rem,1fr))` }
   return (
     <Tarjeta titulo="Quién aporta qué" extra={
-      <div role="group" aria-label="Desglose" className="flex flex-wrap gap-0.5 rounded-sm bg-borde/50 p-0.5 text-sm">
+      <div role="group" aria-label="Desglose" className="flex flex-wrap gap-0.5 rounded-sm bg-segmento p-0.5 text-sm">
         {datos.map(([k, t]) => (
           <button key={k} type="button" aria-pressed={k === v} onClick={() => setVista(k)}
-            className={`rounded-sm px-3 py-1 ${k === v ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{t}</button>
+            className={`rounded-sm px-3 py-1 ${k === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
         ))}
       </div>
     }>

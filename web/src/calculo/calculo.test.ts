@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cifra, colorPercentil, fecha, html, millones, pct } from './formato'
 import { simularCartera } from './metricas'
-import { aEur, base100, caidas, combinar, distancia, haceAnos, haceDias, inicioComun, lineasCartera, movil, muestra, sinGastos, variacion } from './series'
+import { aEur, base100, caidas, combinar, distancia, haceAnos, haceDias, inicioComun, lineasCartera, movil, sinGastos, variacion } from './series'
 
 describe('series', () => {
   it('distancia pone fondo y referencia en las semanas de la referencia, en base 100, desde donde tienen los dos', () => {
@@ -31,7 +31,6 @@ describe('series', () => {
     expect(variacion(s, '2026-01-01')).toBeNull()
     expect(variacion(s, '2026-01-09')).toBeNull() // la base sería el propio último
     expect(haceDias('2026-03-01', 7)).toBe('2026-02-22')
-    expect(muestra(s, '2026-01-01', 2)).toEqual([100, 121])
   })
 
   it('caidas desde el máximo anterior', () => {

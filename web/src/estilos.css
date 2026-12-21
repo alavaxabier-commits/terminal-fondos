@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
-/* Estética «Grafito»: herramienta de estudio, gris perla de día y grafito cálido de noche. Un único azul (hielo de noche) que es
-   «lo tuyo» (los fondos de tus carteras) y la acción principal; superficies en capas: cada bloque es un panel blanco con borde suave
-   y esquinas de 8 px, sin sombras. Geist para todo (texto, títulos y cifras, con números tabulares) y Geist Mono para ISIN y atajos.
-   Títulos y rótulos en minúscula de frase, sin mayúsculas forzadas.
-   Sube en verde azulado y baja en coral, aparte del azul de lo tuyo (nunca solo con color: siempre con signo o símbolo); ámbar para avisos.
-   Texto ≥ 4,5:1 sobre fondo y panel en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): azul, ocre, rosa y dos grises, validadas con dataviz en los dos temas (los grises, a propósito sin croma). */
+/* Estética «Tarjetas»: fintech actual. Suelo gris frío, paneles blancos sin borde muy redondeados y, dentro, una tarjeta de color
+   por cartera (como la de un banco): cada cartera tiene su color en todas las pantallas, y un fondo lleva el de la cartera en la que está
+   (gris si no está en ninguna). La acción principal y lo elegido van en tinta, no en un color, para que el color sea siempre una cartera.
+   Outfit para todo, con cifras tabulares. Botones, campos, etiquetas y selectores en píldora.
+   Sube en verde y baja en teja (nunca solo con color: siempre con signo o símbolo); ámbar para avisos.
+   Texto ≥ 4,5:1 sobre fondo, panel, tintes y tarjetas en los dos temas (lo comprueba estilos.test.ts).
+   Series (serie1…5): para comparar cosas que no son carteras; tres colores y dos grises, validadas con dataviz. */
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-estrecha: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-estrecha: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Outfit", ui-sans-serif, system-ui, sans-serif;
   /* Escala tipográfica: siete tamaños y ninguno por debajo de 12 px (lo comprueba estilos.test.ts; el informe A4 va en puntos). */
   --text-xs: 12px; --text-xs--line-height: 1.4;
   --text-sm: 13px; --text-sm--line-height: 1.45;
@@ -19,45 +19,59 @@
   --text-xl: 22px; --text-xl--line-height: 1.2;
   --text-2xl: 32px; --text-2xl--line-height: 1.1;
   --text-3xl: 48px; --text-3xl--line-height: 1;
+  /* sm = píldora en lo que mide una línea (botones, campos, etiquetas, barras); md, los paneles; lg, la tarjeta de color de dentro. */
   --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --color-fondo: #f1f1ef;
+  --radius-sm: 20px;
+  --radius-md: 24px;
+  --radius-lg: 18px;
+  --color-fondo: #ecedf2;
   --color-panel: #ffffff;
-  --color-borde: #dddcd8;
-  --color-regla: #c9c8c3;
-  --color-texto: #1b1b1a;
-  --color-suave: #5f5e5a;
-  --color-acento: #2f5fd0;
+  --color-borde: #e2e3e8;
+  --color-regla: #b4b8c2;
+  --color-texto: #171a21;
+  --color-suave: #5a5f6b;
+  --color-acento: #171a21;
   --color-sobre-acento: #ffffff;
-  --color-sube: #137a5e;
-  --color-baja: #c2412d;
-  --color-aviso: #786500;
-  --color-gris: #8f8e89;
-  --color-cabecera: #f1f1ef;
-  --color-sobre-cabecera: #1b1b1a;
-  --color-once: #2f5fd0;
+  --color-sube: #0b7056;
+  --color-baja: #b8321f;
+  --color-aviso: #755c00;
+  --color-gris: #8c909c;
+  --color-cabecera: #ecedf2;
+  --color-sobre-cabecera: #171a21;
+  --color-once: #171a21;
   --color-sobre-once: #ffffff;
-  --color-tuyo: #eaf0fd;
+  --color-tuyo: #eceef6;
   /* Tintes de las celdas de métricas: sube y baja suaves sobre el panel; encima, texto normal (las flechas dicen la zona). */
-  --color-tinte-sube: #e2f1ea;
-  --color-tinte-baja: #f8e5e1;
+  --color-tinte-sube: #d8f3ea;
+  --color-tinte-baja: #fde2da;
+  --color-segmento: #dfe1e8;
+  --color-foco: #2f6bff;
+  /* Carteras, por orden de creación (tintas() en calculo/jornada.ts): la tinta de su línea y, en su tarjeta, el degradado (a → b) y el texto (t). */
+  --color-cartera1: #d94a26; --color-cartera1-a: #ff7a59; --color-cartera1-b: #ff9a76; --color-cartera1-t: #2b0d04;
+  --color-cartera2: #1d2b53; --color-cartera2-a: #1d2b53; --color-cartera2-b: #34467c; --color-cartera2-t: #ffffff;
+  --color-cartera3: #0e7f61; --color-cartera3-a: #8fdcc4; --color-cartera3-b: #b4ebd9; --color-cartera3-t: #06281e;
+  --color-cartera4: #966a00; --color-cartera4-a: #f6cc62; --color-cartera4-b: #fbdf9b; --color-cartera4-t: #2b1f00;
+  --color-cartera5: #7349c4; --color-cartera5-a: #c4b2f2; --color-cartera5-b: #dccff9; --color-cartera5-t: #1e1140;
+  --color-sincartera: #454a57; --color-sincartera-a: #c9ccd6; --color-sincartera-b: #dee0e7; --color-sincartera-t: #171a21;
   --color-serie1: #4a7ad5;
   --color-serie2: #ac7809;
   --color-serie3: #b96095;
   --color-serie4: #64635f;
   --color-serie5: #93928d;
 }
-/* Cifra grande: Geist seminegrita, tabular. */
+/* Cifra grande: seminegrita, tabular. */
 @utility cifra { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #141414; --color-panel: #1c1c1d; --color-borde: #2e2e30; --color-regla: #3a3a3d; --color-texto: #ececea; --color-suave: #a2a29e;
-    --color-acento: #9cc2ff; --color-sobre-acento: #08111f; --color-sube: #5fd4ae; --color-baja: #ff8f7a; --color-aviso: #f1c961; --color-gris: #5c5c5f;
-    --color-cabecera: #141414; --color-sobre-cabecera: #ececea; --color-once: #9cc2ff; --color-sobre-once: #08111f; --color-tuyo: #1d2636; --color-tinte-sube: #15281f; --color-tinte-baja: #2c1d1a;
+    --color-fondo: #11131a; --color-panel: #1c1f29; --color-borde: #2e3240; --color-regla: #4a5062; --color-texto: #f2f3f7; --color-suave: #a9afbe;
+    --color-acento: #f2f3f7; --color-sobre-acento: #171a21; --color-sube: #5fd4ae; --color-baja: #ff8f7a; --color-aviso: #f1c961; --color-gris: #6c7284;
+    --color-cabecera: #11131a; --color-sobre-cabecera: #f2f3f7; --color-once: #f2f3f7; --color-sobre-once: #171a21; --color-tuyo: #232734; --color-tinte-sube: #12372d; --color-tinte-baja: #44231b;
+    --color-segmento: #2a2e3b; --color-foco: #7fa4ff;
+    /* de noche cambian las líneas; las tarjetas de color son las mismas, salvo la azul marino y la gris, que se fundirían con el panel */
+    --color-cartera1: #ff8a6b; --color-cartera2: #93a9ea; --color-cartera3: #6fd9b8; --color-cartera4: #f0c65a; --color-cartera5: #c3a8f7; --color-sincartera: #c5cad7;
+    --color-cartera2-a: #33477f; --color-cartera2-b: #4a62a6; --color-sincartera-a: #3a3f4f; --color-sincartera-b: #4d5366; --color-sincartera-t: #f2f3f7;
     --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #b0b0b4; --color-serie5: #707076;
     color-scheme: dark;
   }
@@ -65,9 +79,13 @@
   /* Movimiento: cambios de color en los controles (también con menos movimiento: no desplazan nada); el foco, siempre visible. Lo que pinta el navegador (selección, cursor de texto,
      barras de desplazamiento, casillas y deslizadores) también con la paleta. */
   button, [role="tab"], a { transition: color 80ms linear, background-color 80ms linear, border-color 80ms linear, box-shadow 80ms linear; }
-  :focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-foco); outline-offset: 2px; }
   :root { accent-color: var(--color-acento); caret-color: var(--color-acento); scrollbar-color: var(--color-gris) transparent; }
+  /* el texto y la tinta de la acción son el mismo color: un enlace se reconoce por el subrayado */
   a { text-underline-offset: 3px; }
+  a:hover { text-decoration-line: underline; }
+  /* Lo que solo oye el lector de pantalla (sr-only) va en absoluto: sin esto se sale de la tabla y ensancha la página en el móvil. */
+  .overflow-x-auto { position: relative; }
   /* Campos con las esquinas de los botones aunque no lleven clase. */
   input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { border-radius: var(--radius-sm); }
 }
@@ -89,31 +107,33 @@
   .aparece { animation-name: aparece-quieto; }
 }
 
-/* Un solo par de botones en toda la web: el principal (acento) y el secundario (borde). */
+/* Un solo par de botones en toda la web, en píldora: el principal (tinta) y el secundario (contorno). */
 @utility boton {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.875rem;
-  border: 1px solid var(--color-borde); border-radius: var(--radius-sm); background: var(--color-panel); color: var(--color-texto); font-weight: 500;
-  &:hover:not(:disabled) { border-color: var(--color-suave); }
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 1rem;
+  border: 1px solid var(--color-gris); border-radius: var(--radius-sm); background: var(--color-panel); color: var(--color-texto); font-weight: 500;
+  &:hover:not(:disabled) { border-color: var(--color-texto); }
   &:disabled { color: var(--color-suave); cursor: default; }
 }
 @utility boton-pri {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.875rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 1rem;
   border: 1px solid var(--color-acento); border-radius: var(--radius-sm); background: var(--color-acento); color: var(--color-sobre-acento); font-weight: 500;
   &:hover:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 88%, var(--color-texto)); }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
 /* Panel: la superficie de los bloques (Tarjeta, tablas sueltas, desplegables). */
-@utility panel { background-color: var(--color-panel); border: 1px solid var(--color-borde); border-radius: var(--radius-md); }
+@utility panel { background-color: var(--color-panel); border-radius: var(--radius-md); }
 /* Lo que flota encima (desplegables, menús, diálogos): la única sombra de la web, para que se lea por encima del contenido. */
 @utility flota { box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12); }
-/* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): texto gris sobre una línea; la elegida,
-   en tinta y subrayada (aria-selected en las de rol tab, aria-pressed en los botones de filtro). */
+/* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): píldoras en una pista gris; la elegida, en
+   tinta (aria-selected en las de rol tab, aria-pressed en los botones de filtro). */
+@utility pestanas { display: flex; gap: 2px; width: fit-content; max-width: 100%; overflow-x: auto; padding: 3px; border-radius: var(--radius-sm); background: var(--color-segmento); scrollbar-width: none; }
 @utility pestana {
-  padding: 0.5rem 0.75rem; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--color-suave); box-shadow: inset 0 -2px 0 transparent;
-  &:hover { color: var(--color-texto); }
+  padding: 0.375rem 0.875rem; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--color-texto);
+  &:hover { background: color-mix(in srgb, var(--color-panel) 60%, transparent); }
   /* los nombres vienen en minúscula del código (también son claves): mayúscula inicial al enseñarlos */
   &::first-letter { text-transform: uppercase; }
-  &[aria-selected="true"], &[aria-pressed="true"] { color: var(--color-texto); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-texto); }
+  &[aria-selected="true"], &[aria-pressed="true"] { background: var(--color-acento); color: var(--color-sobre-acento); }
+  &:focus-visible { outline-offset: -2px; }
 }
 /* Rótulo: pequeño, medio y en gris (cabeceras de bloque y de tabla), en minúscula de frase. */
 @utility rotulo { font-family: var(--font-sans); font-weight: 500; font-size: var(--text-xs); color: var(--color-suave); }
@@ -153,5 +173,5 @@ h1 { font-family: var(--font-sans); font-weight: 600; font-size: var(--text-2xl)
   @page { size: A4; margin: 0; }
   html, body, #raiz { height: auto; background: var(--color-panel); }
   /* En papel, las líneas de tinta: el gris de pantalla apenas se ve impreso. */
-  :root, :root[data-tema="oscuro"] { --color-regla: #1b1b1a; }
+  :root, :root[data-tema="oscuro"] { --color-regla: #171a21; }
 }

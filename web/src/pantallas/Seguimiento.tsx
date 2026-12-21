@@ -14,10 +14,11 @@ import { senalesSeguidos } from '../datos/revision'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import Percentil from '../componentes/Percentil'
+import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type Fila = Awaited<ReturnType<typeof q.seguidos>>[number]
 type Nota = NonNullable<ReturnType<typeof evolucion>>
-const control = 'border border-borde bg-panel px-1 py-1 text-texto outline-none focus:border-acento'
+const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 const NOMBRE_TIPO: Record<Tipo, string> = { 'renta variable': 'Renta variable', 'renta fija': 'Renta fija', mixto: 'Mixtos', monetario: 'Monetarios', otros: 'Otros' }
 const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
@@ -157,11 +158,10 @@ export default function Seguimiento() {
               const alta = desdeAlta.get(f.isin)
               return (
                 <tr key={f.isin} data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
-                  className={`cursor-pointer border-t ${k > 0 ? 'border-borde/70' : 'border-transparent'} ${elegida ? 'bg-acento/15 outline-2 -outline-offset-2 outline-acento' : 'hover:bg-borde/30'}`}>
+                  className={`cursor-pointer border-t ${k > 0 ? 'border-borde/70' : 'border-transparent'} ${elegida ? 'bg-segmento/70' : 'hover:bg-borde/30'}`}>
                   <td className="py-2 pr-2 pl-2 text-left">
                     {enCarteras.get(f.isin)?.map((c) => (
-                      <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img"
-                        className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: tinta.get(c.id) }} />
+                      <MiniTarjeta key={c.id} nombre={c.nombre} tinta={tinta.get(c.id)} className="mr-1.5 align-[-1px]" />
                     ))}
                     <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.fondo.nombre}</a>
                     {f.myinvestor && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}

@@ -125,29 +125,29 @@ export default function App() {
   const plan = ruta.match(/^#\/plan(?:\/(\d+))?$/)
   const simular = ruta.match(/^#\/simular\/(\d+)(?:\/([A-Z0-9]{12})\/([A-Z0-9]{12}))?$/)
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
-  // el Screener tiene muchas columnas y, con la ficha abierta, tabla y ficha lado a lado: usa hasta 96 rem (cabecera, contenido y pie, alineados)
-  const ancho = ruta === '#/screener' ? 'max-w-[96rem]' : 'max-w-7xl'
+  // Inicio, la ficha y el Screener ponen varios paneles lado a lado: usan hasta 96 rem (cabecera, contenido y pie, alineados)
+  const ancho = ruta === '#/screener' || fondo || (g === 'inicio' && ruta !== '#/ajustes') ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
-      {/* Cabecera del color del fondo a todo el ancho, con una línea debajo; la pantalla actual, subrayada en azul. */}
+      {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, subrayada. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 border-b border-borde bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
+      <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
         if (!el) return
         const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`))
         o.observe(el)
         return () => o.disconnect()
       }}>
-        <div className={`mx-auto flex min-h-12 ${ancho} flex-wrap items-center gap-x-5 gap-y-2 px-4`}>
+        <div className={`mx-auto flex min-h-14 ${ancho} flex-wrap items-center gap-x-5 gap-y-1 px-4 lg:px-8`}>
           <a href="#/" className="estrecha shrink-0 text-lg font-semibold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
           </a>
           <nav aria-label="Pantallas" className="pantallas order-last flex min-h-11 w-full min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto">
             {([['inicio', '#/', 'Inicio'], ['fondos', '#/screener', 'Fondos'], ['carteras', primera, 'Carteras']] as const).map(([k, h, t]) => (
               <a key={k} href={h} aria-current={g === k ? 'page' : undefined}
-                className={`flex items-center whitespace-nowrap px-3 text-base ${g === k ? 'font-semibold shadow-[inset_0_-3px_0_var(--color-once)]' : 'opacity-75 hover:opacity-100'}`}>{t}</a>
+                className={`flex items-center whitespace-nowrap px-3 text-base ${g === k ? 'font-semibold underline decoration-[3px] underline-offset-[7px]' : 'opacity-75 hover:opacity-100'}`}>{t}</a>
             ))}
           </nav>
-          <Buscador />
+          <div className="ml-auto min-w-0 flex-1 md:max-w-sm"><Buscador /></div>
           <button onClick={() => { const t = tema === 'claro' ? 'oscuro' : 'claro'; setTema(t); ponerTema(t, true) }}
             aria-label={tema === 'claro' ? 'Pasar a tema oscuro' : 'Pasar a tema claro'} title={tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}
             className="grid h-8 w-8 shrink-0 place-items-center opacity-75 hover:opacity-100">
@@ -170,14 +170,14 @@ export default function App() {
           </button>
         </div>
         {g !== 'inicio' && (
-          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="border-t border-sobre-cabecera/15">
-            <div className={`pantallas mx-auto flex min-h-9 ${ancho} items-stretch overflow-x-auto px-4 text-sm`}>
+          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="pb-1.5">
+            <div className={`pantallas mx-auto flex min-h-8 ${ancho} items-stretch gap-0.5 overflow-x-auto px-4 text-sm lg:px-8 lg:[&>a:first-child:not([aria-current])]:-ml-3`}>
               {(g === 'fondos'
                 ? SUB_FONDOS.map(([h, t]) => [h, t[0].toUpperCase() + t.slice(1), ruta === h || (h === '#/comparar' && !!comparar)] as const)
                 : [...carteras.map((c) => [`#/cartera/${c.id}`, c.nombre, c.id === Number(cartera ?? simular?.[1])] as const), ['#/plan', 'Planes', !!plan] as const, ['#/revision', 'Revisión', ruta === '#/revision'] as const]
               ).map(([h, t, actual]) => (
                 <a key={h} href={h} aria-current={actual ? 'page' : undefined}
-                  className={`flex items-center whitespace-nowrap px-3 ${actual ? 'font-semibold shadow-[inset_0_-2px_0_var(--color-once)]' : 'opacity-65 hover:opacity-100'}`}>{t}</a>
+                  className={`flex items-center whitespace-nowrap px-3 ${actual ? 'rounded-sm bg-segmento font-semibold' : 'opacity-75 hover:opacity-100'}`}>{t}</a>
               ))}
               {g === 'carteras' && (
                 <button onClick={() => nuevaCartera().then((id) => (location.hash = `#/cartera/${id}`)).catch((e: Error) => alert(`No se ha podido crear la cartera: ${e.message}`))}
@@ -187,7 +187,7 @@ export default function App() {
           </nav>
         )}
       </header>
-      <main className={`mx-auto w-full flex-1 space-y-6 px-4 py-6 print:max-w-none print:p-0 ${ancho}`}>
+      <main className={`mx-auto w-full flex-1 space-y-6 px-4 pt-2 pb-4 lg:px-8 print:max-w-none print:p-0 ${ancho}`}>
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : plan ? <Plan key={plan[0]} id={plan[1] ? +plan[1] : undefined} />
@@ -230,8 +230,8 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
   const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, coral desde el 90 %
   const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
-    <footer className="sticky bottom-0 z-10 print:hidden border-t border-borde bg-panel text-xs text-suave">
-      <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1`}>
+    <footer className="sticky bottom-0 z-10 print:hidden bg-cabecera text-xs text-suave">
+      <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1.5 lg:px-8`}>
       {mal ? <a href="#/" className="text-baja hover:underline">▲ alarmas en las descargas</a>
         : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>
         : <span>{descargas ? 'sin registro de descargas' : 'descargas …'}</span>}
@@ -243,7 +243,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
       {nRevisar > 0 && <a href="#/revision" className="text-aviso hover:underline">▲ {nRevisar} a revisar</a>}
       {comparando.length > 0 && (
         <span className="flex items-center gap-2">
-          <a href={`#/comparar/${comparando.map((f) => f.isin).join(',')}`} className="text-acento hover:underline">Comparando {comparando.length} ›</a>
+          <a href={`#/comparar/${comparando.map((f) => f.isin).join(',')}`} className="font-medium underline">Comparando {comparando.length} ›</a>
           <button onClick={vaciarBandeja} aria-label="Vaciar el comparador" className="hover:text-baja">vaciar</button>
         </span>
       )}

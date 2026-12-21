@@ -19,8 +19,8 @@ describe('jornada', () => {
   })
   it('tinta fija por id, aunque cambie el orden', () => {
     const t = tintas([7, 2, 5])
-    expect(t.get(2)).toBe('var(--color-serie1)')
-    expect(t.get(5)).toBe('var(--color-serie2)')
-    expect(t.get(7)).toBe('var(--color-serie3)')
+    expect(t.get(2)).toBe('var(--color-cartera1)')
+    expect(t.get(5)).toBe('var(--color-cartera2)')
+    expect(t.get(7)).toBe('var(--color-cartera3)')
   })
 })

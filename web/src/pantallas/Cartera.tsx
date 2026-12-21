@@ -7,6 +7,8 @@ import { divisas, exposicion } from '../calculo/exposicion'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
+import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { SIN_CARTERA, tintas, tokenDe } from '../calculo/jornada'
 import { AnoAno, costeCartera, Juntos } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaFondos } from '../componentes/FondosCartera'
 import MetricasCartera from '../componentes/MapaCartera'
@@ -30,7 +32,7 @@ type Borrador = q.CarteraEditable & { fondos: Linea[]; motivo: string }
 const PESTANAS = ['resumen', 'fondos', 'métricas', 'exposición', 'futuro', 'cambios'] as const
 type Pestana = (typeof PESTANAS)[number]
 const RANGOS = [['1A', 1], ['3A', 3], ['5A', 5], ['10A', 10], ['Todo', 0]] as const
-const campo = 'rounded-md border border-borde bg-panel px-2 py-1 text-texto outline-none focus:border-acento'
+const campo = 'rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 
 const REVISION = { diaria: 'cada día', mensual: 'cada mes', trimestral: 'cada trimestre', semestral: 'cada semestre', anual: 'cada año' }
@@ -69,10 +71,12 @@ export default function Cartera({ id }: { id: number }) {
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
   const [informe, setInforme] = useState(false)
+  const [tinta, setTinta] = useState(SIN_CARTERA) // el color de la cartera, el mismo que en Inicio
   useEffect(() => {
     leer().catch((e: Error) => setError(e.message))
     q.indicesReferencia().then(setIndices).catch((e: Error) => setError(e.message))
     q.planes().then(setPlanes).catch((e: Error) => setError(e.message))
+    q.carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)).get(id) ?? SIN_CARTERA)).catch((e: Error) => setError(e.message))
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cartera = borrador ?? (guardada ? { ...guardada.cartera, fondos: guardada.fondos } : null)
@@ -114,11 +118,12 @@ export default function Cartera({ id }: { id: number }) {
   const grafica = useMemo(() => {
     if (sim.length < 2) return []
     const desde = rango ? haceAnos(sim.at(-1)!.fecha, rango) : sim[0].fecha
-    return lineasCartera(cartera?.nombre ?? 'Cartera', base100(sim, desde < sim[0].fecha ? sim[0].fecha : desde), calc?.referenciaSerie ?? [])
-  }, [sim, rango, calc, cartera?.nombre])
+    return lineasCartera(cartera?.nombre ?? 'Cartera', base100(sim, desde < sim[0].fecha ? sim[0].fecha : desde), calc?.referenciaSerie ?? [], tokenDe(tinta))
+      .map((l, i) => ({ ...l, relleno: i === 0 }))
+  }, [sim, rango, calc, cartera?.nombre, tinta])
 
-  const movilesCartera = useMemo(() => [{ nombre: cartera?.nombre ?? 'Cartera', serie: sim, color: 'acento' },
-    ...(calc?.referenciaSerie.length ? [{ nombre: 'Referencia', serie: calc.referenciaSerie, color: 'suave' }] : [])], [sim, calc, cartera?.nombre])
+  const movilesCartera = useMemo(() => [{ nombre: cartera?.nombre ?? 'Cartera', serie: sim, color: tokenDe(tinta) },
+    ...(calc?.referenciaSerie.length ? [{ nombre: 'Referencia', serie: calc.referenciaSerie, color: 'suave' }] : [])], [sim, calc, cartera?.nombre, tinta])
 
   // ← y → cambian de pestaña, como en la ficha
   const pestanas = PESTANAS.filter((p) => p !== 'cambios' || historial.length > 0)
@@ -252,7 +257,7 @@ export default function Cartera({ id }: { id: number }) {
     <article className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="min-w-0 space-y-1.5">
-          <h1>{cartera.nombre || 'Sin nombre'}</h1>
+          <h1><MiniTarjeta tinta={tinta} className="mr-2.5 h-5! w-8! align-[-1px]" />{cartera.nombre || 'Sin nombre'}</h1>
           <p className="text-sm text-suave">Cartera modelo{cartera.objetivo && ` · ${cartera.objetivo}`} · {lineas.length} {lineas.length === 1 ? 'fondo' : 'fondos'}</p>
           {!borrador && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave">
@@ -360,14 +365,16 @@ export default function Cartera({ id }: { id: number }) {
         </section>
       )}
 
-      <div role="tablist" aria-label="Secciones de la cartera" className="flex items-end gap-0.5 overflow-x-auto border-b border-borde">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div role="tablist" aria-label="Secciones de la cartera" className="pestanas">
         {pestanas.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-cartera" onClick={() => setPestana(p)}
             className="pestana">
             {p}{p === 'fondos' ? ` · ${lineas.length}` : p === 'cambios' ? ` · ${historial.length}` : ''}
           </button>
         ))}
-        <span className="ml-auto self-center pl-3 text-xs whitespace-nowrap text-suave">← → cambiar</span>
+      </div>
+      <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar</span>
       </div>
 
       <div id="panel-cartera" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
@@ -466,10 +473,10 @@ export default function Cartera({ id }: { id: number }) {
                         <span className={`cifra text-3xl tabular ${tono(acum(0))}`}>{pct(acum(0))}</span>
                         <span className="text-sm text-suave">{rango ? `en ${rango} ${rango === 1 ? 'año' : 'años'}` : 'desde el inicio'}{acum(1) != null && ` · referencia ${pct(acum(1))}`}</span>
                       </div>
-                      <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
+                      <div role="group" aria-label="Periodo del gráfico" className="flex gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
                         {rangos.map(([etiqueta, n]) => (
                           <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n}
-                            className={`rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{etiqueta}</button>
+                            className={`rounded-sm px-3 py-0.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{etiqueta}</button>
                         ))}
                       </div>
                     </div>
@@ -499,7 +506,7 @@ export default function Cartera({ id }: { id: number }) {
                       { etiqueta: 'Coste anual', valor: coste == null ? '—' : pct(coste / 100, 2, false), pie: 'TER ponderado' },
                     ]} />
                   </div>
-                  <AnoAno metricas={calc.metricas} referencia={calc.referencia} anos={6} />
+                  <AnoAno metricas={calc.metricas} referencia={calc.referencia} anos={6} color={tinta} />
                 </>
               )}
             </div>
