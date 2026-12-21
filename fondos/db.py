@@ -31,6 +31,17 @@ def mezclar_paquetes(guardados: dict, presentes, nuevos) -> dict:
     return {k: v for k, v in guardados.items() if k in vivos}
 
 
+def empaquetar(filas: list[tuple]) -> tuple[list[tuple], dict[str, tuple[list, list, list]]]:
+    """Filas (isin, ventana, nombre, valor, percentil) → claves [(id, ventana, nombre)] y {isin: (ids, valores, percentiles)},
+    como las guardan metrica_clave y metrica_paquete."""
+    ids = {k: n for n, k in enumerate(sorted({(v, n) for _, v, n, _, _ in filas}), 1)}
+    por_fondo: dict[str, tuple[list, list, list]] = {}
+    for isin, ventana, nombre, valor, percentil in filas:
+        for lista, x in zip(por_fondo.setdefault(isin, ([], [], [])), (ids[(ventana, nombre)], valor, percentil)):
+            lista.append(x)
+    return [(n, *k) for k, n in ids.items()], por_fondo
+
+
 def leer_cache(ruta: str | None) -> tuple[dict, dt.datetime | None]:
     """Caché de precios de la ejecución anterior; sin ella (o rota), vacía: se baja todo."""
     try:
@@ -365,11 +376,14 @@ class Repo:
     def guardar_metricas(self, filas: list[tuple], refs: dict[str, tuple]):
         """Sustituye todas las métricas y las series de referencia de una vez, en una transacción: nunca se ven a medias
         (truncate no deja filas muertas; mientras dura la carga, las lecturas esperan unos segundos)."""
+        claves, por_fondo = empaquetar(filas)
+        ids = dict(self._filas('select isin, id from fondos.fondo where isin = any(%s)', (list(por_fondo),)))
         with self.cx.transaction(), self.cx.cursor() as c:
-            c.execute('truncate fondos.metrica, fondos.referencia_serie')
-            with c.copy('copy fondos.metrica (isin, ventana, nombre, valor, percentil) from stdin') as cp:
-                for fila in filas:
-                    cp.write_row(fila)
+            c.execute('truncate fondos.metrica_clave, fondos.metrica_paquete, fondos.referencia_serie')
+            c.executemany('insert into fondos.metrica_clave (id, ventana, nombre) values (%s, %s, %s)', claves)
+            with c.copy('copy fondos.metrica_paquete (fondo_id, claves, valores, percentiles) from stdin') as cp:
+                for isin, paquete in por_fondo.items():
+                    cp.write_row((ids[isin], *paquete))
             c.executemany('insert into fondos.referencia_serie (clave, semanas, valores_semana, meses, valores_mes) '
                           'values (%s, %s, %s, %s, %s)', [(k, *v) for k, v in refs.items()])
 
@@ -422,11 +436,16 @@ class Repo:
     def guardar_notas(self, lunes: dt.date, notas: list[tuple]):
         """Las notas de la semana del lunes dado (sustituye las que hubiera); se guardan 13 meses."""
         with self.cx.transaction(), self.cx.cursor() as c:
-            c.execute('delete from fondos.nota_semanal where fecha = %s or fecha < %s',
+            c.execute('delete from fondos.nota_paquete where fecha = %s or fecha < %s',
                       (lunes, lunes - dt.timedelta(days=400)))
-            with c.copy('copy fondos.nota_semanal (fecha, isin, nota, percentil, solo_3a) from stdin') as cp:
-                for fila in notas:
-                    cp.write_row((lunes, *fila))
+            if not notas:
+                return
+            c.execute("""
+                insert into fondos.nota_paquete (fecha, fondos, notas, percentiles, solo_3a)
+                select %s, array_agg(f.id order by f.id), array_agg(x.nota order by f.id),
+                       array_agg(x.percentil order by f.id), array_agg(x.solo_3a order by f.id)
+                from unnest(%s::text[], %s::real[], %s::real[], %s::boolean[]) as x(isin, nota, percentil, solo_3a)
+                join fondos.fondo f using (isin)""", (lunes, *map(list, zip(*notas))))
 
     def guardar_diversificacion(self, filas: list[tuple], carteras: dict[int, list[str]]):
         """Sustituye la diversificación de todas las carteras y anota con qué fondos de cada una se calculó (la web
@@ -441,7 +460,7 @@ class Repo:
                           [(cid, sorted(isins)) for cid, isins in carteras.items()])
 
     def n_metricas(self) -> int:
-        return self._filas('select count(*)::int from fondos.metrica')[0][0]
+        return self._filas('select coalesce(sum(cardinality(claves)), 0)::int from fondos.metrica_paquete')[0][0]
 
     def errores_recientes(self, horas: int = 36) -> list[tuple]:
         return self._filas("""select ts, fuente, isin, estado, mensaje from fondos.registro_descarga

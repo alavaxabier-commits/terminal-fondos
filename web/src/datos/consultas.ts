@@ -496,20 +496,9 @@ export async function guardarUmbral(clave: string, valor: number) {
 /** Fondos de unas categorías con su nota de la última semana guardada (para comparar y buscar alternativas). */
 export async function pares(categorias: string[]): Promise<import('../calculo/senales').Par[]> {
   if (!categorias.length) return []
-  const { data: ult, error: e } = await supabase.from('nota_semanal').select('fecha').order('fecha', { ascending: false }).limit(1)
+  const { data, error: e } = await supabase.rpc('pares', { p_categorias: categorias })
   error(e)
-  const fecha = (ult as { fecha: string }[] | null)?.[0]?.fecha
-  if (!fecha) return []
-  type Fila = { isin: string; nota: string; percentil: string | null; fondo: { nombre: string; categoria: string | null; divisa: string | null; ter: number | null; fund_id: string | null; gestion: 'activa' | 'indexada' | null } }
-  const out: import('../calculo/senales').Par[] = []
-  for (let desde = 0; ; desde += 1000) {
-    const { data, error: e2 } = await supabase.from('nota_semanal').select('isin,nota,percentil,fondo!inner(nombre,categoria,divisa,ter,fund_id,gestion)')
-      .eq('fecha', fecha).in('fondo.categoria', categorias).order('isin').range(desde, desde + 999)
-    error(e2)
-    const filas = (data ?? []) as unknown as Fila[]
-    out.push(...filas.map((r) => ({ isin: r.isin, ...r.fondo, ter: r.fondo.ter == null ? null : Number(r.fondo.ter), nota: Number(r.nota), percentil: r.percentil == null ? null : Number(r.percentil) })))
-    if (filas.length < 1000) return out
-  }
+  return data as import('../calculo/senales').Par[]
 }
 
 /** De unos ISIN, los que se pueden comprar en MyInvestor (catálogo, clase abierta). */
