@@ -1,6 +1,6 @@
 import datetime as dt
 
-from fondos.db import empaquetar, escribir_cache, leer_cache, mezclar_paquetes
+from fondos.db import abrir_paquete, empaquetar, escribir_cache, leer_cache, mezclar_paquetes
 
 
 def test_mezcla_cache_y_base(tmp_path):
@@ -16,6 +16,11 @@ def test_mezcla_cache_y_base(tmp_path):
     marca = dt.datetime(2026, 12, 4, tzinfo=dt.timezone.utc)
     escribir_cache(ruta, p, marca)
     assert leer_cache(ruta) == (p, marca)
+
+
+def test_abrir_paquete():
+    assert abrir_paquete('1011', 12345, 2, [0, 5, -50], None) == ([0, 2, 3], [123.45, 123.5, 123.0])
+    assert abrir_paquete('0100', None, None, None, [1 / 3]) == ([1], [1 / 3])
 
 
 def test_empaquetar_metricas():

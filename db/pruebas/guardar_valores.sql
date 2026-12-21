@@ -25,6 +25,17 @@ begin
   from fondos.valor_liquidativo where isin = 'ZZ000PRUEBA0';
   assert visto = esperado, format('la vista devuelve %s', visto);   -- en la misma fecha manda lo nuevo; lo demás se conserva
   assert (select bool_and(divisa = 'EUR') from fondos.valor_liquidativo where isin = 'ZZ000PRUEBA0'), 'divisa de la ficha';
+
+  -- Paquetes compactos (0058): salto enorme, muchos decimales, valor alto y 31 de diciembre de un bisiesto, sin perder nada
+  perform fondos.guardar_valores('ZZ000PRUEBA0', array['2024-01-01', '2024-06-03', '2024-12-31']::date[], v, 'morningstar')
+  from (values (array[1.1, 900000.25, 0.333333333333]::double precision[])) x(v);
+  assert (select array_agg(valor order by fecha) = array[1.1, 900000.25, 0.333333333333]::double precision[]
+                 and max(fecha) = '2024-12-31' from fondos.valor_liquidativo
+          where isin = 'ZZ000PRUEBA0' and fecha < '2025-01-01'), 'valores raros';
+  perform fondos.guardar_valores('ZZ000PRUEBA0', array['2023-01-02', '2023-01-03']::date[], array[12.3456, 12.3512], 'morningstar');
+  assert (select a.decimales = 4 and a.pasos = array[0, 56]::smallint[] and a.fuentes is null
+          from fondos.valor_anual a join fondos.fondo f on f.id = a.fondo_id
+          where f.isin = 'ZZ000PRUEBA0' and a.ano = 2023), 'cuatro decimales compactos';
   raise notice 'guardar_valores: todo bien';
 end $$;
 

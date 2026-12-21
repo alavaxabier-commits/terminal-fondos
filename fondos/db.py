@@ -6,6 +6,7 @@ import os
 import pickle
 import sys
 from array import array
+from itertools import accumulate
 
 from .ingesta import FondoIngesta
 from .validacion import Serie
@@ -20,6 +21,14 @@ def reducir(serie: Serie) -> Serie:
         semana[f.isocalendar()[:2]] = f
         mes[(f.year, f.month)] = f
     return {f: serie[f] for f in sorted(set(semana.values()) | set(mes.values()))}
+
+
+def abrir_paquete(calendario: str, base, decimales, pasos, valores) -> tuple[list[int], list[float]]:
+    """Un paquete de valor_anual → (días, valores), igual que la vista fondos.valor_anual_abierto (se abre aquí: baja menos)."""
+    dias = [d for d, bit in enumerate(calendario) if bit == '1']
+    if valores is None:
+        valores = [n / 10 ** decimales for n in accumulate(pasos, initial=base)][1:]
+    return dias, valores
 
 
 def mezclar_paquetes(guardados: dict, presentes, nuevos) -> dict:
@@ -85,8 +94,11 @@ class Repo:
             from fondos.fondo f
             left join fondos.fondo_diario d using (isin)
             left join lateral (
-              select max(fecha) as ultima, count(*) filter (where fecha > current_date - 365) as n_anyo
-              from fondos.valor_liquidativo where isin = f.isin) v on true
+              select max(dia) as ultima, count(*) filter (where dia > current_date - 365) as n_anyo
+              from (select ano, calendario from fondos.valor_anual  -- los dos últimos años bastan
+                    where fondo_id = f.id order by ano desc limit 2) a
+              cross join generate_series(0, 365) i cross join lateral (select make_date(a.ano, 1, 1) + i as dia) x
+              where get_bit(a.calendario, i) = 1) v on true
             where f.en_universo or d.isin is not null""")
         return [FondoIngesta(*f) for f in filas]
 
@@ -335,12 +347,13 @@ class Repo:
             faltan = [(i, a) for i, anos in presentes for a in anos if (i, a) not in guardados]
             with self.cx.cursor(name='paquetes') as c:
                 c.itersize = 500
-                c.execute(f"""select f.isin, a.ano, a.dias, a.valores from fondos.valor_anual a
+                c.execute(f"""select f.isin, a.ano, a.calendario, a.base, a.decimales, a.pasos, a.valores
+                              from fondos.valor_anual a
                               join fondos.fondo f on f.id = a.fondo_id
                               where ({universo}) and (a.actualizado > coalesce(%s::timestamptz, '-infinity')
                                 or (f.isin, a.ano) in (select * from unnest(%s::text[], %s::smallint[])))""",
                           (marca, [i for i, _ in faltan], [a for _, a in faltan]))
-                paquetes = mezclar_paquetes(guardados, presentes, c)
+                paquetes = mezclar_paquetes(guardados, presentes, ((i, a, *abrir_paquete(*p)) for i, a, *p in c))
         escribir_cache(ruta, paquetes, ahora)
 
         actual, dias = None, {}
