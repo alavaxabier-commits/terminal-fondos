@@ -8,6 +8,7 @@ import { BLOQUES, bloques, grupoPesos, PESOS_TIPO_DEFECTO, pesosEfectivos, queMi
 import { evolucion, type NotaSemanal } from '../calculo/senales'
 import { cubierta } from '../calculo/screener'
 import { base100, combinar, haceAnos, inicioComun, sinGastos, type Punto } from '../calculo/series'
+import EvolucionRF from '../componentes/EvolucionRF'
 import Exposicion from '../componentes/Exposicion'
 import Grafico from '../componentes/Grafico'
 import Moviles from '../componentes/Moviles'
@@ -43,6 +44,7 @@ type Datos = {
   seguido: boolean
   cambios: q.CambioGestor[]
   patrimonio: Punto[]
+  historialRf: q.HistorialRf[]
   dist: q.Distribucion | null
   umbrales: { clave: string; valor: number }[]
 }
@@ -74,10 +76,10 @@ async function cargar(isin: string): Promise<Datos | null> {
   if (!fondo) return null
   const ref = await q.referencia(fondo)
   const clave = ref.metodo === 'indice' && ref.indice ? `indice:${ref.indice.id}` : ref.metodo === 'media_categoria' ? `media:${fondo.categoria}` : null
-  const [refs, serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, dist, umbrales, todas] = await Promise.all([
+  const [refs, serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, historialRf, dist, umbrales, todas] = await Promise.all([
     clave ? q.referenciaSeries([clave]) : Promise.resolve(null), serieEur(isin, fondo.divisa), serieIndice(ref.indice), q.metricas(isin), q.composiciones([isin]), q.notasDe([isin]),
     fondo.fund_id ? q.clases(fondo.fund_id) : Promise.resolve([]), q.carterasDe(isin), q.seguimiento(),
-    q.cambiosGestor([isin]), q.historialPatrimonio(isin), fondo.en_universo && fondo.categoria ? q.distribucion(fondo.categoria) : Promise.resolve(null),
+    q.cambiosGestor([isin]), q.historialPatrimonio(isin), q.historialRf(isin), fondo.en_universo && fondo.categoria ? q.distribucion(fondo.categoria) : Promise.resolve(null),
     q.umbrales(), q.carteras(),
   ])
   const myinvestor = await q.enMyinvestor([isin, ...clases.map((c) => c.isin)])
@@ -86,7 +88,7 @@ async function cargar(isin: string): Promise<Datos | null> {
   carteras.sort((a, b) => b.peso - a.peso)
   const tinta = tintas(todas.map((c) => c.id)).get(carteras[0]?.id) ?? SIN_CARTERA
   return { fondo, ref, serie, serieRef, refAnos, metricas, comp: comps[0] ?? null, notas, clases, myinvestor, carteras, tinta,
-           seguido: seguidos.some((x) => x.isin === isin), cambios, patrimonio, dist, umbrales }
+           seguido: seguidos.some((x) => x.isin === isin), cambios, patrimonio, historialRf, dist, umbrales }
 }
 
 export const FILAS: [string, string, (v: number) => string][] = [
@@ -458,9 +460,10 @@ export default function Ficha({ isin }: { isin: string }) {
           </>
         )}
 
-        {pestana === 'exposición' && (
+        {pestana === 'exposición' && (<>
           <Exposicion fondos={[{ peso: 100, nombre: f.nombre, c: datos.comp?.datos ?? null, duracion: f.duracion_efectiva, fechaCartera: datos.comp?.fecha_cartera ?? null }]} />
-        )}
+          <EvolucionRF historial={datos.historialRf} color={tokenDe(datos.tinta)} />
+        </>)}
 
         {pestana === 'fondo' && (
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">

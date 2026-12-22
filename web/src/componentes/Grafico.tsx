@@ -16,7 +16,7 @@ const GRISES = new Set(['gris', 'serie4', 'serie5'])
 /** Número en círculo de cada línea, en la leyenda y al final: distingue las grises sin el nombre, que comía el ancho. */
 const NUMEROS = '①②③④⑤⑥⑦⑧⑨⑩'
 /** bandas: tramos de fechas sombreados (p. ej. las crisis). numerar: cada línea con su número (el comparador). */
-export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar }: { lineas: Linea[]; alto?: string; bandas?: [string, string][]; numerar?: boolean }) {
+export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar, decimales = 1 }: { lineas: Linea[]; alto?: string; bandas?: [string, string][]; numerar?: boolean; decimales?: number }) {
   const caja = useRef<HTMLDivElement>(null)
   const tema = useCambioTema()
   const [tabla, setTabla] = useState(false)
@@ -54,7 +54,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           trigger: 'axis',
           axisPointer: { type: 'line', lineStyle: { color: suave, width: 1 } },
           ...e.tooltip,
-          valueFormatter: (v: unknown) => (typeof v === 'number' ? v.toFixed(1) : String(v)),
+          valueFormatter: (v: unknown) => (typeof v === 'number' ? v.toFixed(decimales) : String(v)),
         },
         xAxis: { type: 'time', ...e.eje, axisLabel: { hideOverlap: true }, splitLine: { show: false } },
         yAxis: { type: 'value', scale: true, ...e.eje },
@@ -74,7 +74,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           lineStyle: l.color === 'suave' ? { width: 1.75, type: [5, 4], color: token('gris') } : { width: lineas.length <= 2 ? 3 : 2, color: token(l.color) },
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
-            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], 1)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
+            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], decimales)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
@@ -85,7 +85,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
       },
       { notMerge: true },
     )
-  }, [lineas, tema, tabla, ocultas, bandas, numerar])
+  }, [lineas, tema, tabla, ocultas, bandas, numerar, decimales])
 
   const alternar = (n: string) => setOcultas((o) => { const x = new Set(o); if (!x.delete(n)) x.add(n); return x })
   return (
@@ -110,13 +110,13 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           {tabla ? 'Gráfico' : 'Tabla'}
         </button>
       </div>
-      {tabla ? <TablaLineas lineas={lineas} alto={alto} /> : <div ref={caja} className={`w-full ${alto}`} />}
+      {tabla ? <TablaLineas lineas={lineas} alto={alto} decimales={decimales} /> : <div ref={caja} className={`w-full ${alto}`} />}
     </div>
   )
 }
 
 /** El gráfico en tabla: el último valor de cada mes (o cada punto, si son pocos), del más reciente al más antiguo. */
-function TablaLineas({ lineas, alto }: { lineas: Linea[]; alto: string }) {
+function TablaLineas({ lineas, alto, decimales }: { lineas: Linea[]; alto: string; decimales: number }) {
   const porMes = new Map<string, Map<string, number>>()
   for (const l of lineas) for (const p of l.serie) {
     const k = lineas[0].serie.length > 60 ? p.fecha.slice(0, 7) : p.fecha
@@ -134,7 +134,7 @@ function TablaLineas({ lineas, alto }: { lineas: Linea[]; alto: string }) {
           {filas.map((k) => (
             <tr key={k} className="border-b border-borde/60">
               <td className="py-1 text-left text-suave">{k.length === 7 ? `${k.slice(5)}/${k.slice(0, 4)}` : fecha(k)}</td>
-              {lineas.map((l) => { const v = porMes.get(k)!.get(l.nombre); return <td key={l.nombre} className="pl-4">{v == null ? '—' : cifra(v, 1)}</td> })}
+              {lineas.map((l) => { const v = porMes.get(k)!.get(l.nombre); return <td key={l.nombre} className="pl-4">{v == null ? '—' : cifra(v, decimales)}</td> })}
             </tr>
           ))}
         </tbody>

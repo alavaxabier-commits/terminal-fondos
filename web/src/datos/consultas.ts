@@ -617,6 +617,17 @@ export async function historialPatrimonio(isin: string): Promise<Punto[]> {
   return ((data ?? []) as unknown as { fecha: string; patrimonio_meur: string }[]).map((r) => ({ fecha: r.fecha, valor: Number(r.patrimonio_meur) }))
 }
 
+/** TIR (%) y duración modificada (años) de cada cartera publicada de un fondo de renta fija, de la más antigua a la última. */
+export type HistorialRf = { fecha: string; tir: number | null; duracion: number | null }
+export async function historialRf(isin: string): Promise<HistorialRf[]> {
+  const { data, error: e } = await supabase.from('historial_rf').select('fecha_cartera,tir,duracion,fondo!inner(isin)')
+    .eq('fondo.isin', isin).order('fecha_cartera')
+  error(e)
+  const num = (x: string | null) => (x == null ? null : Number(x))
+  return ((data ?? []) as unknown as { fecha_cartera: string; tir: string | null; duracion: string | null }[])
+    .map((r) => ({ fecha: r.fecha_cartera, tir: num(r.tir), duracion: num(r.duracion) }))
+}
+
 /** Lo que necesitan las novedades de unos fondos: ficha, flujo a 3 meses y cambios de gestor desde una fecha. */
 export async function datosNovedades(isins: string[], desde: string): Promise<import('../calculo/novedades').FondoNovedades[]> {
   if (!isins.length) return []
