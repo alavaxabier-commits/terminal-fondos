@@ -237,13 +237,15 @@ def leer_gestion(datos) -> dict:
     return {'gestora': gestora or None, 'gestores': sorted(gestores, key=lambda g: g['nombre']) or None}
 
 
-def cambio_gestores(antes: list[dict] | None, ahora: list[dict] | None) -> tuple[list[str], list[str]] | None:
-    """(entran, salen) por nombre si el equipo ha cambiado; None si no hay cambio o falta uno de los dos (el primer
+def cambio_gestores(antes: list[dict] | None, ahora: list[dict] | None
+                    ) -> tuple[list[str], list[str], list[str | None]] | None:
+    """(entran, salen, desde cuándo estaba cada uno de los que salen) por nombre si el equipo ha cambiado; None si no hay cambio o falta uno de los dos (el primer
     equipo que se guarda no es un cambio, y una ficha sin equipo no dice que se hayan ido todos)."""
     if not antes or not ahora:
         return None
-    a, b = {g['nombre'] for g in antes}, {g['nombre'] for g in ahora}
-    return (sorted(b - a), sorted(a - b)) if a != b else None
+    a, b = {g['nombre']: g.get('desde') for g in antes}, {g['nombre'] for g in ahora}
+    salen = sorted(a.keys() - b)
+    return (sorted(b - a.keys()), salen, [a[n] for n in salen]) if a.keys() != b else None
 
 
 def leer_serie(datos) -> Serie:

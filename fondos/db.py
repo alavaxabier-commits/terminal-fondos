@@ -197,8 +197,10 @@ class Repo:
         fondo_id, antes = filas[0]
         if cambio := cambio_gestores(antes, gestion.get('gestores')):
             self._ejecutar("""
-                insert into fondos.cambio_gestor (fondo_id, fecha, entran, salen) values (%s, current_date, %s, %s)
-                on conflict (fondo_id, fecha) do update set entran = excluded.entran, salen = excluded.salen""",
+                insert into fondos.cambio_gestor (fondo_id, fecha, entran, salen, salen_desde)
+                values (%s, current_date, %s, %s, %s::date[])
+                on conflict (fondo_id, fecha) do update set entran = excluded.entran, salen = excluded.salen,
+                  salen_desde = excluded.salen_desde""",
                 (fondo_id, *cambio))
         self._ejecutar("""
             update fondos.fondo set gestora = coalesce(%s, gestora), gestores = coalesce(%s, gestores) where id = %s""",

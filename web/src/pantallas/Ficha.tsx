@@ -22,7 +22,7 @@ import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import ListaNovedades from '../componentes/ListaNovedades'
 import EnCategoria from '../componentes/EnCategoria'
-import { novedades, umbralesNovedades } from '../calculo/novedades'
+import { novedades, salientes, umbralesNovedades } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
 
 type Datos = {
@@ -471,7 +471,7 @@ export default function Ficha({ isin }: { isin: string }) {
                     {datos.cambios.map((c) => (
                       <div key={c.fecha} className="flex justify-between gap-4 py-1">
                         <dt className="text-suave">{fecha(c.fecha)}</dt>
-                        <dd className="text-right">{[c.entran.length && `entra ${c.entran.join(', ')}`, c.salen.length && `sale ${c.salen.join(', ')}`].filter(Boolean).join(' · ')}</dd>
+                        <dd className="text-right">{[c.entran.length && `entra ${c.entran.join(', ')}`, c.salen.length && `sale ${salientes(c)}`].filter(Boolean).join(' · ')}</dd>
                       </div>
                     ))}
                   </dl>
