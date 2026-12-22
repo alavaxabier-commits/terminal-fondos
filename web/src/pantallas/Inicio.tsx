@@ -69,7 +69,7 @@ const LeerFallo = ({ e }: { e: Error }) => <Fallo>No se ha podido leer: {e.messa
 const Cargando = () => <p className="py-2 text-suave">Cargando…</p>
 
 /** Lo que sale como mucho en cada lista de abajo, para que todo quepa en una pantalla de portátil. */
-const MAX_REVISAR = 3, MAX_SEGUIDOS = 4
+const MAX_REVISAR = 3, MAX_SEGUIDOS = 6
 
 /** Las cifras de cada cartera, siempre en el mismo orden y sitio: rótulo y plazo. */
 const COLUMNAS = [['Este año', ''], ['Frente a ref.', 'este año'], ['1 año', ''], ['3 años', 'anual'], ['Sharpe', '3 años'], ['Volatilidad', '3 años'], ['Caída máx.', '3 años'], ['Semana', ''], ['A revisar', '']] as const
@@ -259,7 +259,7 @@ function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[
 function ListaSeguimiento({ seg }: { seg: Seguido[] | Error | null }) {
   const mueven = Array.isArray(seg) ? seg.filter((f) => f.novedades.length || Math.abs(f.mes) >= 2) : []
   return (
-    <Bloque titulo={<>Seguimiento <span className="text-xs font-normal text-suave">novedades y cambios de 2 puntos o más en un mes</span></>} extra={<a href="#/seguimiento" className="text-sm font-medium underline">{Array.isArray(seg) && seg.length ? `Ver los ${seg.length}` : 'Ver lista'}</a>}>
+    <Bloque titulo={<>Seguimiento{mueven.length > 0 && <span className="font-normal text-suave"> {mueven.length}</span>} <span className="text-xs font-normal text-suave">novedades y cambios de 2 puntos o más en un mes</span></>} extra={<a href="#/seguimiento" className="text-sm font-medium underline">{Array.isArray(seg) && seg.length ? `Ver los ${seg.length}` : 'Ver lista'}</a>}>
       {seg instanceof Error ? <LeerFallo e={seg} /> : !seg ? <Cargando /> : !seg.length ? <p className="py-2 text-suave">No sigues ningún fondo. Desde el screener o una ficha, «s» lo añade.</p>
         : !mueven.length ? <p className="py-1 text-suave">Nada: ni novedades ni cambios de nota.</p>
         : (
