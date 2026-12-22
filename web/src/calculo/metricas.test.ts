@@ -44,6 +44,8 @@ describe('carteras', () => {
     expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 20 }).valor.at(-1)!.valor).toBe(250)
     expect(simularCartera(ab, 'bandas', { ...BANDAS, banda: 20 })).toMatchObject({ rebalanceos: 1, ultimoRebalanceo: '2026-01-02' })
     expect(simularCartera(ab, 'anual').rebalanceos).toBe(1)
+    // el primer día se compra: no cuenta como rebalanceo ni como el último
+    expect(simularCartera(ab, 'ninguno')).toMatchObject({ rebalanceos: 0, ultimoRebalanceo: null })
     // revisada solo al final de cada año: rebalancea el 31/12 pero no el 2/1 (no cierra año)
     expect(simularCartera(ab, 'bandas', { banda: 5, tipo: 'puntos', revision: 'anual' })).toMatchObject({ rebalanceos: 1, ultimoRebalanceo: '2025-12-31' })
     // 20/80: el 31/12 «a» pesa 33,3 % (+13,3 puntos). ±15 puntos no salta hasta el 2/1 (+30); ±50 % de su peso (±10) sí

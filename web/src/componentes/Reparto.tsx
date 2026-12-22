@@ -5,23 +5,22 @@ import { pct } from '../calculo/formato'
 export const COLOR_ACTIVO: Record<string, string> = { Acciones: 'var(--color-cartera2)', Bonos: 'var(--color-nota1)', Liquidez: 'var(--color-gris)' }
 const color = (n: string) => COLOR_ACTIVO[n] ?? 'var(--color-serie3)'
 
-/** Tipo de activo en una barra partida (dataviz: un total en ≤ 6 partes, de un vistazo, mejor que un donut) y su leyenda.
- *  Las cifras, en la leyenda. */
+/** Tipo de activo en una barra partida (dataviz: un total en ≤ 6 partes, de un vistazo, mejor que un donut) y su lista con las cifras.
+ *  Lo negativo (liquidez de los fondos con derivados) no cabe en la barra, pero sí en la lista: sin ello, no suma 100. */
 export default function Reparto({ activos, cobertura = 100 }: { activos: Fila[]; cobertura?: number }) {
-  const positivos = activos.filter(([, v]) => v > 0.5)
+  const visibles = activos.filter(([, v]) => Math.abs(v) > 0.5), positivos = visibles.filter(([, v]) => v > 0)
   if (!positivos.length) return <p className="text-suave">Sin composición todavía: se descarga los domingos.</p>
   const total = positivos.reduce((t, [, v]) => t + v, 0)
   return (
     <div className="w-full min-w-0">
-      {/* Sin cifras dentro: con colores apagados no hay un color de texto legible sobre los tres; van en la leyenda. */}
-      <div className="flex h-6 gap-0.5 overflow-hidden" role="img" aria-label={`Tipo de activo: ${positivos.map(([n, v]) => `${n} ${Math.round(v)} %`).join(', ')}`}>
+      <div className="flex h-5 gap-0.5 overflow-hidden" aria-hidden="true">
         {positivos.map(([n, v]) => <span key={n} className="min-w-1" style={{ flex: v / total, background: color(n) }} />)}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {positivos.map(([n, v]) => (
-          <li key={n} className="flex items-center gap-1.5">
+      <ul className="mt-2 text-sm">
+        {visibles.map(([n, v]) => (
+          <li key={n} className="flex items-center gap-2 py-0.5" title={v < 0 ? 'En negativo: algún fondo invierte más de lo que tiene, con derivados o dinero prestado' : undefined}>
             <i aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0" style={{ background: color(n) }} />
-            <span>{n}</span><span className="tabular text-suave">{pct(v / 100, 1, false)}</span>
+            <span className="flex-1">{n}</span><span className="cifra tabular">{pct(v / 100, 0, false)}</span>
           </li>
         ))}
       </ul>

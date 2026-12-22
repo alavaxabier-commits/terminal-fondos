@@ -128,8 +128,8 @@ export default function App() {
   const plan = ruta.match(/^#\/plan(?:\/(\d+))?$/)
   const simular = ruta.match(/^#\/simular\/(\d+)(?:\/([A-Z0-9]{12})\/([A-Z0-9]{12}))?$/)
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
-  // Inicio, la ficha y el Screener ponen varios paneles lado a lado: usan hasta 96 rem (cabecera, contenido y pie, alineados)
-  const ancho = ruta === '#/screener' || fondo || (g === 'inicio' && ruta !== '#/ajustes') ? 'max-w-[96rem]' : 'max-w-7xl'
+  // Inicio, la ficha, la cartera y el Screener ponen varios paneles lado a lado: usan hasta 96 rem (cabecera, contenido y pie, alineados)
+  const ancho = ruta === '#/screener' || fondo || cartera || (g === 'inicio' && ruta !== '#/ajustes') ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
       {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, con una raya ámbar debajo. */}

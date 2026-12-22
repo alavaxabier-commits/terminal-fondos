@@ -270,7 +270,7 @@ export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebal
   const periodo = (d: string, cada: string) => `${d.slice(0, 4)}-${Math.floor((+d.slice(5, 7) - 1) / (MESES[cada] ?? 12))}`
   const finDe = (i: number, cada: string) => i < comunes.length - 1 && periodo(comunes[i], cada) !== periodo(comunes[i + 1], cada)
   const ganancias = fondos.map(() => [0])
-  let partes: number[] = [], pesosHoy = fondos.map((f) => f.peso / total), ultimo = comunes[0], rebalanceos = 0
+  let partes: number[] = [], pesosHoy = fondos.map((f) => f.peso / total), ultimo: string | null = null, rebalanceos = 0
   const fuera = (d: string, v: number) => fondos.some((f, k) => fueraDeBanda((partes[k] * mapas[k].get(d)!) / v, f.peso / total, bandas))
   const valor = comunes.map((d, i) => {
     let v = 100
@@ -285,8 +285,7 @@ export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebal
       : rebalanceo !== 'ninguno' && finDe(i, rebalanceo)
     if (i === 0 || (i > 0 && toca)) {
       partes = fondos.map((f, k) => (v * f.peso) / total / mapas[k].get(d)!)
-      ultimo = d
-      if (i > 0) rebalanceos++
+      if (i > 0) { ultimo = d; rebalanceos++ } // el primer día se compra, no se rebalancea
     }
     return { fecha: d, valor: v }
   })

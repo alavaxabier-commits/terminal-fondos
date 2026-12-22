@@ -34,6 +34,49 @@ export function AnoAno({ metricas: m, referencia, pie, anos: cuantos = 10, color
   )
 }
 
+/** Cada año de una cartera junto al de su referencia: dos barras finas con su cifra y, debajo, la diferencia. Como mucho siete años:
+ *  es lo que cabe con las cifras a la vista. Este año, que va a medias, solo con el filo. */
+export function Parejas({ metricas: m, referencia, nombreRef, color: tinta }: { metricas: Metricas; referencia: Metricas | null; nombreRef: string; color: string }) {
+  const datos = [...Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort(), ...(m.ytd ? ['ytd'] : [])].slice(-7)
+    .map((k) => ({ k, ano: k === 'ytd' ? hoy().slice(0, 4) : k, v: m[k]?.rentabilidad ?? null, ref: referencia?.[k]?.rentabilidad ?? null }))
+  const comparables = datos.filter((d) => d.v != null && d.ref != null)
+  const todos = datos.flatMap((d) => [d.v, d.ref]).filter((v): v is number => v != null)
+  if (!todos.length) return null
+  const mx = Math.max(0, ...todos), mn = Math.min(0, ...todos), ALTO = 110, y = (v: number) => 18 + ((mx - v) / (mx - mn || 1)) * ALTO
+  const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
+  const barra = (v: number, lado: string, relleno: React.CSSProperties) => (
+    <span aria-hidden="true" className={`mueve absolute w-[calc(50%-1px)] max-w-6 ${lado}`} style={{ top: y(Math.max(v, 0)), height: Math.max(1, Math.abs(y(v) - y(0))), ...relleno }} />
+  )
+  const cifraDe = (v: number, clase: string) => <span className={`absolute text-xs leading-4 whitespace-nowrap ${clase}`} style={{ top: v >= 0 ? y(v) - 17 : y(v) + 1 }}>{sinPct(v)}</span>
+  return (
+    <Tarjeta titulo="Año a año" extra={<span className="flex flex-wrap items-center gap-x-3 text-xs text-suave">
+      {comparables.length > 0 && <span>gana en {comparables.filter((d) => d.v! > d.ref!).length} de {comparables.length}</span>}
+      <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2.5 w-2.5" style={{ background: tinta }} />cartera, %</span>
+      {comparables.length > 0 && <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2.5 w-2.5 bg-gris" />{nombreRef}</span>}
+    </span>}>
+      <ol className="@container flex">
+        {datos.map(({ k, ano, v, ref }) => {
+          const d = v != null && ref != null ? v - ref : null
+          return (
+            <li key={k} className="min-w-0 flex-1 text-center text-xs tabular" title={`${ano}${k === 'ytd' ? ', hasta hoy' : ''}: ${pct(v)}${ref != null ? `, referencia ${pct(ref)}` : ''}`}>
+              <div className="relative" style={{ height: ALTO + (mn < 0 ? 36 : 20) }}>
+                <span aria-hidden="true" className="absolute inset-x-0 h-px bg-borde" style={{ top: y(0) }} />
+                {v != null && barra(v, ref == null ? 'left-1/2 -translate-x-1/2' : 'right-[calc(50%+1px)]', k === 'ytd' ? { boxShadow: `inset 0 0 0 2px ${tinta}` } : { background: tinta })}
+                {ref != null && barra(ref, 'left-[calc(50%+1px)]', { background: 'var(--color-gris)' })}
+                {v != null && cifraDe(v, `font-extrabold ${ref == null ? 'inset-x-0' : 'right-[calc(50%+2px)]'}`)}
+                {ref != null && <span className="sr-only">, referencia </span>}
+                {ref != null && cifraDe(ref, 'left-[calc(50%+2px)] @max-sm:sr-only')}
+              </div>
+              <span className="block text-suave">{ano}{k === 'ytd' && <span className="hidden @lg:inline">, hasta hoy</span>}</span>
+              {d != null && <span className={`block ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{sinPct(d)}<span className="hidden @lg:inline"> pts</span></span>}
+            </li>
+          )
+        })}
+      </ol>
+    </Tarjeta>
+  )
+}
+
 /** Los 12 últimos meses de una cartera frente a su referencia. */
 export function MesAMes({ meses, color: tinta }: { meses: CalculoCartera['meses']; color: string }) {
   return (
