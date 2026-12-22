@@ -1,6 +1,6 @@
 # Finanzas y Fondos: un solo mando · diseño
 
-Estado: **pendiente de aprobar**. Afecta a dos repositorios: este y el de Finanzas. Este es público: aquí no van
+Estado: **aprobado el 22/12/2026**. Afecta a dos repositorios: este y el de Finanzas. Este es público: aquí no van
 importes, fondos reales, direcciones de Finanzas ni claves.
 
 ## Para qué
@@ -40,7 +40,7 @@ no solo las carteras modelo. Finanzas dice **cuánto hay y cómo va**; la termin
 ### Menú
 
 - Terminal (`App.tsx`): el selector sustituye al nombre de la app en la cabecera, también en el móvil.
-- Finanzas (`index.html`, `app.js`, `app.css`, y `movil.js` para el móvil): sustituye a la marca, solo si está activada la casilla
+- Finanzas (`index.html`, `app.js`, `app.css`): sustituye a la marca (en el móvil no hay marca: va en Opciones, `movil.js`), solo si está activada la casilla
   que ya existe en Ajustes, «Enlaces a la terminal de fondos» (por dispositivo). Sin ella, todo queda como hoy.
 - Se abre en la misma pestaña. Cada app conserva su sesión: se entra una vez en cada una.
 - La dirección de Finanzas no va en este repositorio: se escribe en Ajustes › Cuenta y se guarda en los datos del usuario
