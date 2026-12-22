@@ -1,6 +1,6 @@
 import datetime as dt
 
-from fondos.db import abrir_paquete, empaquetar, escribir_cache, leer_cache, mezclar_paquetes
+from fondos.db import Repo, abrir_paquete, empaquetar, escribir_cache, leer_cache, mezclar_paquetes
 
 
 def test_mezcla_cache_y_base(tmp_path):
@@ -27,3 +27,27 @@ def test_empaquetar_metricas():
     claves, por_fondo = empaquetar([('A', '3a', 'sharpe', 1.5, 33.3), ('B', '1a', 'sharpe', 2.0, None), ('A', '1a', 'sharpe', 0.5, 0.0)])
     assert claves == [(1, '1a', 'sharpe'), (2, '3a', 'sharpe')]
     assert por_fondo == {'A': ([2, 1], [1.5, 0.5], [33.3, 0.0]), 'B': ([1], [2.0], [None])}
+
+
+def test_foto_de_notas_una_por_mes_y_sin_reescribir():
+    class Cursor:
+        def __init__(self, hechas): self.hechas, self.rowcount = hechas, 0
+        def __enter__(self): return self
+        def __exit__(self, *_): return False
+        def execute(self, sql, args):
+            assert 'update' not in sql.lower() and 'delete' not in sql.lower()
+            mes = args[0].replace(day=1)
+            self.rowcount = 0 if mes in self.hechas else 1
+            self.hechas.add(mes)
+
+    class Conexion:
+        hechas: set = set()
+        def cursor(self): return Cursor(self.hechas)
+
+    repo = Repo.__new__(Repo)
+    repo.cx = Conexion()
+    notas = [('A', 70.0, 90.0, False), ('B', 40.0, None, True)]
+    assert repo.guardar_foto(dt.date(2027, 1, 4), notas) is True
+    assert repo.guardar_foto(dt.date(2027, 1, 25), notas) is False
+    assert repo.guardar_foto(dt.date(2027, 2, 1), []) is False  # sin notas no gasta la foto del mes
+    assert repo.guardar_foto(dt.date(2027, 2, 1), notas) is True

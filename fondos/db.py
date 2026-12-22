@@ -452,6 +452,21 @@ class Repo:
                 from unnest(%s::text[], %s::real[], %s::real[], %s::boolean[]) as x(isin, nota, percentil, solo_3a)
                 join fondos.fondo f using (isin)""", (lunes, *map(list, zip(*notas))))
 
+    def guardar_foto(self, lunes: dt.date, notas: list[tuple]) -> bool:
+        """Foto de las notas publicadas, una por mes natural (índice único `nota_foto_mes`), que no se reescribe nunca: con
+        ella se mide después si la nota acierta. True si la ha guardado; False si el mes ya tenía."""
+        if not notas:
+            return False
+        isins, valores, percentiles, _ = map(list, zip(*notas))
+        with self.cx.cursor() as c:
+            c.execute("""
+                insert into fondos.nota_foto (fecha, fondos, notas, percentiles)
+                select %s, array_agg(f.id order by f.id), array_agg(x.nota order by f.id), array_agg(x.percentil order by f.id)
+                from unnest(%s::text[], %s::real[], %s::real[]) as x(isin, nota, percentil)
+                join fondos.fondo f using (isin)
+                on conflict do nothing""", (lunes, isins, valores, percentiles))
+            return c.rowcount == 1
+
     def guardar_diversificacion(self, filas: list[tuple], carteras: dict[int, list[str]]):
         """Sustituye la diversificación de todas las carteras y anota con qué fondos de cada una se calculó (la web
         avisa si la cartera ha cambiado desde entonces). En una transacción, con truncate: mientras dura la carga, las
