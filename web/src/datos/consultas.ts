@@ -140,11 +140,12 @@ export async function mercado(): Promise<Mercado> {
 
 export type { Rebalanceo } from '../calculo/metricas'
 import type { Bandas, Rebalanceo } from '../calculo/metricas'
-export type Cartera = { id: number; nombre: string; objetivo: string | null; rebalanceo: Rebalanceo; banda: number; banda_tipo: Bandas['tipo']; revision: Bandas['revision']; referencia: string | null; plan_id?: number | null } // para 'bandas'; referencia: id del índice elegido o null; plan_id: el plan del que sale
+export type Cartera = { id: number; nombre: string; objetivo: string | null; rebalanceo: Rebalanceo; banda: number; banda_tipo: Bandas['tipo']; revision: Bandas['revision']; referencia: string | null; plan_id?: number | null; recibida: string | null } // para 'bandas'; referencia: id del índice elegido o null; plan_id: el plan del que sale; recibida: cuándo llegó de Finanzas (null: cartera modelo)
 export type CarteraFondo = { peso: number; fondo: Fondo }
 
+/** Las carteras sin archivar: la real, la primera; las modelo, por nombre. */
 export async function carteras(): Promise<Cartera[]> {
-  const { data, error: e } = await supabase.from('cartera').select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,plan_id').eq('archivada', false).order('nombre')
+  const { data, error: e } = await supabase.from('cartera').select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,plan_id,recibida').eq('archivada', false).order('recibida', { nullsFirst: false }).order('nombre')
   error(e)
   return (data ?? []) as Cartera[]
 }
@@ -153,7 +154,7 @@ export async function carteras(): Promise<Cartera[]> {
 export async function cartera(id: number): Promise<{ cartera: Cartera; fondos: CarteraFondo[] } | null> {
   const { data, error: e } = await supabase
     .from('cartera')
-    .select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,plan_id,cartera_fondo(peso,fondo(*))')
+    .select('id,nombre,objetivo,rebalanceo,banda,banda_tipo,revision,referencia,plan_id,recibida,cartera_fondo(peso,fondo(*))')
     .eq('id', id)
     .maybeSingle()
   error(e)
@@ -245,17 +246,18 @@ export async function referenciaSeries(claves: string[]): Promise<Map<string, Re
 }
 
 // ------------------------------------------------------------------ edición de carteras (solo el propietario, por RLS)
-export type CarteraEditable = Omit<Cartera, 'id'>
+export type CarteraEditable = Omit<Cartera, 'id' | 'recibida'>
 export type Cambio = { fecha: string; sale: string | null; entra: string | null; motivo: string | null }
 
-/** Crea una cartera (con un número al final si el nombre ya existe) y devuelve su id. */
 /** Cartera vacía con los valores por defecto (Inicio y el menú de Carteras). */
 export const nuevaCartera = () => crearCartera({ nombre: 'Cartera nueva', objetivo: null, rebalanceo: 'anual', banda: 5, banda_tipo: 'puntos', revision: 'diaria', referencia: null })
 
+/** Crea una cartera modelo (con un número al final si el nombre ya existe) y devuelve su id. `recibida` va siempre vacía: al duplicar
+ *  la real llega la cartera entera, y solo puede haber una real. */
 export async function crearCartera(c: CarteraEditable, fondos: { isin: string; peso: number }[] = []): Promise<number> {
   for (let n = 1; n <= 20; n++) {
     const nombre = n === 1 ? c.nombre : `${c.nombre} ${n}`
-    const { data, error: e } = await supabase.from('cartera').insert({ ...c, nombre }).select('id').single()
+    const { data, error: e } = await supabase.from('cartera').insert({ ...c, nombre, recibida: null }).select('id').single()
     if (e?.code === '23505') continue // nombre repetido
     error(e)
     const id = (data as { id: number }).id

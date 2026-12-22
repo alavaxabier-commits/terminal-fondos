@@ -172,8 +172,8 @@ const diaCorto = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('es
 const puntos = (v: number | null) => (v == null ? '—' : `${v > 0 ? '+' : ''}${cifra(v * 100, 1)} pts`)
 const nFondos = (n: number) => `${n} ${n === 1 ? 'fondo' : 'fondos'}`
 
-/** Rebalanceo en pocas palabras: la banda si rebalancea por bandas; si no, el calendario. */
-const textoRebalanceo = (c: Cartera) => c.rebalanceo === 'bandas' ? `Bandas ${textoBanda({ banda: c.banda || 5, tipo: c.banda_tipo })}`
+/** Rebalanceo en pocas palabras («Real» en la que llega de Finanzas): la banda si rebalancea por bandas; si no, el calendario. */
+const textoRebalanceo = (c: Cartera) => c.recibida ? 'Real' : c.rebalanceo === 'bandas' ? `Bandas ${textoBanda({ banda: c.banda || 5, tipo: c.banda_tipo })}`
   : c.rebalanceo === 'ninguno' ? 'Sin rebalanceo' : `${c.rebalanceo[0].toUpperCase()}${c.rebalanceo.slice(1)}`
 
 /** Una cartera: su tarjeta de color con lo ganado en el periodo, la línea frente a su referencia y siete cifras.

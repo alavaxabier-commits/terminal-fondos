@@ -74,11 +74,12 @@ const signo = (v: number) => (v >= 0 ? 'text-sube' : 'text-baja')
 /** Los fondos de la cartera, uno por fila: lo que pone cada uno en la cartera (peso, peso de hoy, riesgo y coste) y, tras la raya,
  *  cómo le ha ido (rentabilidad a 1 y 3 años, Sharpe y caída a 3 años, de `metrica`). Al editar, los pesos se cambian aquí.
  *  El número de cada fondo, en su círculo, es el de la matriz de correlación (Juntos). */
-export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
+export function TablaFondos({ filas, calc, coste, metricas, bandas, editar, real }: {
   filas: Fila[]; calc: CalculoCartera | null; coste: number | null
   metricas: (isin: string) => Map<string, number> | undefined
   bandas: Bandas | null // null: rebalanceo de calendario o ninguno, no hay banda que vigilar
   editar?: { peso: (k: number, v: number) => void; quitar: (k: number) => void }
+  real?: boolean // la recibida de Finanzas: su peso ya es el de hoy, no hay desvío que enseñar
 }) {
   const total = filas.reduce((s, f) => s + (f.peso > 0 ? f.peso : 0), 0) || 1
   const suma = filas.reduce((s, f) => s + f.peso, 0)
@@ -93,7 +94,7 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
             <tr className="rotulo">
               <th className="pb-1.5 text-left font-normal">Fondo</th>
               <th className={th}>Peso</th>
-              <th className={th} title={`Peso tras moverse los precios desde el último rebalanceo${calc?.ultimoRebalanceo ? ` (${fecha(calc.ultimoRebalanceo)})` : ''}, y su desvío en puntos`}>Hoy</th>
+              {!real && <th className={th} title={`Peso tras moverse los precios desde el último rebalanceo${calc?.ultimoRebalanceo ? ` (${fecha(calc.ultimoRebalanceo)})` : ''}, y su desvío en puntos`}>Hoy</th>}
               <th className={`${th} text-left! text-acento`} title="Parte de la volatilidad de la cartera a 3 años que pone cada fondo">Riesgo que pone</th>
               <th className={`${th} text-left!`} title="Parte del gasto anual de la cartera que pone cada fondo">Coste que pone</th>
               <th className={`${th} ${sep}`}>Rent. 1a</th>
@@ -131,16 +132,16 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                           className="h-8 w-16 rounded-xs border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
                         <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 rounded-xs border border-borde bg-fondo hover:border-acento">+</button>
                       </span>
-                    ) : <span className="estrecha text-lg font-semibold">{pct(f.peso / 100, 0, false)}</span>}
+                    ) : <span className="estrecha text-lg font-semibold">{pct(f.peso / 100, real ? 1 : 0, false)}</span>}
                   </td>
-                  <td className="pl-3 text-right whitespace-nowrap">
+                  {!real && <td className="pl-3 text-right whitespace-nowrap">
                     {editar || !x ? nada : <>{pct(x.pesoHoy, 1, false)}
                       {desvio != null && Math.abs(desvio) >= 0.05 && (
                         <span className={`block text-xs ${fuera ? 'font-semibold text-aviso' : 'text-suave'}`}>
                           {desvio > 0 ? '+' : '−'}{cifra(Math.abs(desvio), 1)} pts{fuera && ' · fuera de banda'}
                         </span>
                       )}</>}
-                  </td>
+                  </td>}
                   <td className="pl-3 pr-5"><Barra v={x?.riesgo} clase="bg-acento" negrita /></td>
                   <td className="pl-3 pr-5"><Barra v={parteCoste} clase="bg-serie2" /></td>
                   <td className={`pl-3 text-right ${sep} ${r1 == null ? '' : signo(r1)}`}>{r1 == null ? nada : pct(r1)}</td>
@@ -158,7 +159,7 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
             <tr className="border-t border-borde text-suave">
               <td className="py-2 pl-6 text-left">Cartera</td>
               <td className={`pl-3 text-right ${Math.abs(suma - 100) >= 0.01 ? 'text-baja' : ''}`}>{cifra(suma, suma % 1 ? 1 : 0)} %</td>
-              <td className="pl-3 text-right">{calc && !editar ? '100 %' : ''}</td>
+              {!real && <td className="pl-3 text-right">{calc && !editar ? '100 %' : ''}</td>}
               <td className="pl-3">{calc ? `vol. ${pct(m?.['3a']?.volatilidad, 1, false)}` : ''}</td>
               <td className="pl-3">{coste == null ? '' : `TER ${pct(coste / 100, 2, false)}`}</td>
               <td className={`pl-3 text-right ${sep}`}>{m?.['1a']?.rentabilidad == null ? '' : pct(m['1a'].rentabilidad)}</td>

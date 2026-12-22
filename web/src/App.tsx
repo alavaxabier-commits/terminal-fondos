@@ -3,11 +3,13 @@ import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { grupo, SUB_FONDOS } from './calculo/ordenes'
 import { estadoDescargas, type Tarea } from './calculo/vigilancia'
 import Buscador from './componentes/Buscador'
+import CambiarApp from './componentes/CambiarApp'
 import { escribiendo } from './componentes/teclas'
 import { leerTema, ponerTema, type Tema } from './componentes/tema'
 import { aRevisar, pendientes } from './calculo/pendientes'
 import { rutaCon, useBandeja, vaciarBandeja } from './datos/bandeja'
 import { carteras as leerCarteras, nuevaCartera, tamanoBase, vigilancia } from './datos/consultas'
+import { urlFinanzas } from './datos/finanzas'
 import { revisar, type Revision as DatosRevision } from './datos/revision'
 import { supabase } from './datos/supabase'
 import Entrar from './pantallas/Entrar'
@@ -120,6 +122,7 @@ export default function App() {
   if (sesion === undefined) return <p className="p-6 text-suave">Cargando…</p>
   if (!sesion) return <Entrar />
 
+  const finanzas = urlFinanzas(sesion.user.user_metadata.finanzas_url)
   const fondo = ruta.match(/^#\/fondo\/([A-Z0-9]{12})$/)?.[1]
   const cartera = ruta.match(/^#\/cartera\/(\d+)$/)?.[1]
   const plan = ruta.match(/^#\/plan(?:\/(\d+))?$/)
@@ -138,19 +141,20 @@ export default function App() {
         return () => o.disconnect()
       }}>
         <div className={`mx-auto flex min-h-14 ${ancho} flex-wrap items-center gap-x-5 gap-y-1 px-4 lg:px-8`}>
-          <a href="#/" className="estrecha shrink-0 text-lg font-semibold leading-none">
+          {finanzas ? <CambiarApp finanzas={finanzas} /> : <a href="#/" className="estrecha shrink-0 text-lg font-semibold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
-          </a>
-          <nav aria-label="Pantallas" className="pantallas order-last flex min-h-11 w-full min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto">
+          </a>}
+          <nav aria-label="Pantallas" className={`pantallas order-last flex min-h-11 min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto ${finanzas ? 'max-md:pr-4' : 'w-full'}`}>
             {([['inicio', '#/', 'Inicio'], ['fondos', '#/screener', 'Fondos'], ['carteras', primera, 'Carteras']] as const).map(([k, h, t]) => (
               <a key={k} href={h} aria-current={g === k ? 'page' : undefined}
                 className={`flex items-center whitespace-nowrap px-3 text-base ${g === k ? 'font-semibold underline decoration-[3px] underline-offset-[7px]' : 'opacity-75 hover:opacity-100'}`}>{t}</a>
             ))}
           </nav>
-          <div className="ml-auto min-w-0 flex-1 md:max-w-sm"><Buscador /></div>
+          {/* en el móvil, el selector de apps ocupa el sitio del buscador, que baja a la fila de las pantallas */}
+          <div className={`ml-auto min-w-0 flex-1 md:max-w-sm ${finanzas ? 'max-md:order-last max-md:basis-16' : ''}`}><Buscador /></div>
           <button onClick={() => { const t = tema === 'claro' ? 'oscuro' : 'claro'; setTema(t); ponerTema(t, true) }}
             aria-label={tema === 'claro' ? 'Pasar a tema oscuro' : 'Pasar a tema claro'} title={tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}
-            className="grid h-8 w-8 shrink-0 place-items-center opacity-75 hover:opacity-100">
+            className="grid h-8 w-8 shrink-0 place-items-center opacity-75 max-md:ml-auto hover:opacity-100">
             {/* En claro, la luna (lleva al oscuro); en oscuro, el sol. */}
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               {tema === 'claro'
@@ -189,10 +193,10 @@ export default function App() {
       </header>
       <main className={`mx-auto w-full flex-1 space-y-6 px-4 pt-2 pb-4 lg:px-8 print:max-w-none print:p-0 ${ancho}`}>
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
-        {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
+        {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} finanzas={finanzas} />
           : plan ? <Plan key={plan[0]} id={plan[1] ? +plan[1] : undefined} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
-          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} /> : <Inicio estado={estado} />}
+          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} finanzas={finanzas} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} comparando={comparar ? [] : bandeja} /></Barrera>
