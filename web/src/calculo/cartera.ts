@@ -3,16 +3,11 @@ import {
   anosDeMeses, caidaEn, combinarRend, contribuciones, CRISIS, metricasFondo, rendimientos, rendMeses, riesgo,
   semanal, serieDeRendimientos, simularCartera, VENTANAS, type Bandas, type Metricas, type Rebalanceo, type Semanal,
 } from './metricas'
-import { fecha } from './formato'
 import type { Punto } from './series'
 
 /** Serie de referencia ya hecha (la escribe Python): semanal, con clave el lunes, y de cierre de mes, con clave el día 1. */
 export type RefSerie = { semanal: Semanal; meses: Map<string, number> }
 export type FondoCartera = { isin: string; peso: number; serie: Punto[]; ref: RefSerie | null; vol3: number | null }
-
-/** Cuándo llegó la cartera real desde Finanzas; vieja, con más de 5 días (el envío es de lunes a viernes). */
-export const estadoRecibida = (recibida: string, ahora: Date) =>
-  ({ texto: `recibida el ${fecha(recibida)}`, vieja: ahora.getTime() - Date.parse(recibida) > 5 * 864e5 })
 
 export type CalculoCartera = {
   desde: string

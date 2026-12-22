@@ -8,8 +8,8 @@ import { leerTema, ponerTema } from './tema'
 
 /** Informe de la cartera en dos hojas A4, para imprimir o guardar en PDF desde el navegador. Hoja 1: rentabilidad y riesgo;
  *  hoja 2: fondos y exposición. Mismos cálculos que la pantalla Cartera; siempre en tema claro. */
-export default function Informe({ real, nombre, objetivo, textoRef, rebalanceo, calc, sim, fondos, coste, expo, divisas, volver }: {
-  real: boolean; nombre: string; objetivo: string | null; textoRef: string; rebalanceo: string; calc: CalculoCartera; sim: Punto[]
+export default function Informe({ nombre, objetivo, textoRef, rebalanceo, calc, sim, fondos, coste, expo, divisas, volver }: {
+  nombre: string; objetivo: string | null; textoRef: string; rebalanceo: string; calc: CalculoCartera; sim: Punto[]
   fondos: { fondo: Fondo; peso: number }[]; coste: number | null; expo: Exposicion | null; divisas: Fila[]; volver: () => void
 }) {
   // en papel, tema claro; al salir, el que hubiera
@@ -22,14 +22,14 @@ export default function Informe({ real, nombre, objetivo, textoRef, rebalanceo, 
       </div>
       <p className="max-w-[62%] shrink-0 text-right text-[7.8pt] leading-snug text-suave">
         Informe a {fecha(new Date().toISOString())} · datos al {fecha(calc.hasta)} · hoja {hoja} de 2<br />
-        {real ? 'Cartera real' : 'Cartera modelo'}{objetivo && ` · ${objetivo}`} · {fondos.length} {fondos.length === 1 ? 'fondo' : 'fondos'}<br />
+        Cartera modelo{objetivo && ` · ${objetivo}`} · {fondos.length} {fondos.length === 1 ? 'fondo' : 'fondos'}<br />
         Referencia: {textoRef} · {rebalanceo}
       </p>
     </header>
   )
   const pie = (hoja: number, extra = '') => (
     <footer className="mt-auto flex justify-between gap-6 border-t border-regla pt-1.5 text-[6.8pt] leading-snug text-suave">
-      <span>{real ? 'Cartera real, con los pesos de hoy hacia atrás,' : 'Cartera modelo'} simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}. Valores liquidativos en euros, sin dividendos: las clases
+      <span>Cartera modelo simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}. Valores liquidativos en euros, sin dividendos: las clases
         de reparto salen bajas. Rentabilidades de más de un año, anualizadas.{extra}</span>
       <span className="font-mono whitespace-nowrap">Terminal de fondos · {hoja}/2</span>
     </footer>

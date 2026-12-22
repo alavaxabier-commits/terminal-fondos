@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularCartera, cambiosCartera, estadoRecibida, lecturaRiesgo, montecarlo, periodos, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
+import { calcularCartera, cambiosCartera, lecturaRiesgo, montecarlo, periodos, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
 import caso from './caso_metricas.json'
 import { semanal } from './metricas'
 
@@ -134,10 +134,4 @@ describe('periodos', () => {
     const largo = Array.from({ length: 26 }, (_, i) => ({ fecha: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-28`, valor: 100 * 1.21 ** (i / 24) }))
     expect(periodos(largo, 24)!.mejor.r).toBeCloseTo(0.1, 9)
   })
-})
-
-it('cuándo llegó la cartera real', () => {
-  const r = '2026-12-18T08:25:00Z'
-  expect(estadoRecibida(r, new Date('2026-12-21T08:00:00Z'))).toEqual({ texto: 'recibida el 18/12/2026', vieja: false })
-  expect(estadoRecibida(r, new Date('2026-12-23T09:00:00Z')).vieja).toBe(true) // más de 5 días
 })

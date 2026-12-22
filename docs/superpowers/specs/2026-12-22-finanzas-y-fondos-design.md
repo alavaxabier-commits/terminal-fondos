@@ -1,6 +1,7 @@
 # Finanzas y Fondos: un solo mando · diseño
 
-Estado: **aprobado el 22/12/2026**. Afecta a dos repositorios: este y el de Finanzas. Este es público: aquí no van
+Estado: **solo queda el menú común**. La cartera real se construyó y se quitó el mismo 22/12/2026 (migración 0063): dos rentabilidades,
+la real y la simulada, en la misma pantalla confundían; la real se queda en Finanzas. Lo de abajo es el diseño original. Afecta a dos repositorios: este y el de Finanzas. Este es público: aquí no van
 importes, fondos reales, direcciones de Finanzas ni claves.
 
 ## Para qué

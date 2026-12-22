@@ -145,7 +145,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         : (<>
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <p className="text-lg font-semibold">{PERIODOS.find(([k]) => k === periodo)![1]}{ultimoDato && `, hasta el ${diaCorto(ultimoDato)}`}</p>
-            {vacias.map((c) => <p key={c.id} className="text-suave">{c.nombre}: {c.recibida ? 'sin precios suficientes todavía' : 'sin fondos o sin datos suficientes'}. <a href={`#/cartera/${c.id}`} className="font-medium text-texto underline">{c.recibida ? 'Ver' : 'Añadir fondos'}</a></p>)}
+            {vacias.map((c) => <p key={c.id} className="text-suave">{c.nombre}: sin fondos o sin datos suficientes. <a href={`#/cartera/${c.id}`} className="font-medium text-texto underline">Añadir fondos</a></p>)}
             <div role="group" aria-label="Periodo de las carteras" className="pestanas ml-auto">
               {PERIODOS.map(([k, t]) => <button key={k} onClick={() => setPeriodo(k)} aria-pressed={periodo === k} className="pestana">{t}</button>)}
             </div>
@@ -172,8 +172,8 @@ const diaCorto = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('es
 const puntos = (v: number | null) => (v == null ? '—' : `${v > 0 ? '+' : ''}${cifra(v * 100, 1)} pts`)
 const nFondos = (n: number) => `${n} ${n === 1 ? 'fondo' : 'fondos'}`
 
-/** Rebalanceo en pocas palabras («Real, pesos de hoy» en la que llega de Finanzas): la banda si rebalancea por bandas; si no, el calendario. */
-const textoRebalanceo = (c: Cartera) => c.recibida ? 'Real, pesos de hoy' : c.rebalanceo === 'bandas' ? `Bandas ${textoBanda({ banda: c.banda || 5, tipo: c.banda_tipo })}`
+/** Rebalanceo en pocas palabras: la banda si rebalancea por bandas; si no, el calendario. */
+const textoRebalanceo = (c: Cartera) => c.rebalanceo === 'bandas' ? `Bandas ${textoBanda({ banda: c.banda || 5, tipo: c.banda_tipo })}`
   : c.rebalanceo === 'ninguno' ? 'Sin rebalanceo' : `${c.rebalanceo[0].toUpperCase()}${c.rebalanceo.slice(1)}`
 
 /** Una cartera: su tarjeta de color con lo ganado en el periodo, la línea frente a su referencia y siete cifras.
