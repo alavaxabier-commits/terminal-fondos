@@ -232,18 +232,23 @@ export function claveReferencia(f: Fondo, cats: Awaited<ReturnType<typeof catego
   return null
 }
 
-/** Lo que mira la señal «Copia al índice» de unos fondos: R² y exceso anual a 3 años frente a su referencia. */
+/** Lo que miran las señales frente al índice de unos fondos: R² y exceso anual a 3 años, y exceso del último año. */
 export async function frenteAlIndice(isins: string[]): Promise<Map<string, import('../calculo/senales').FrenteIndice>> {
   if (!isins.length) return new Map()
+  if (isins.length > 200) { // de 200 en 200: la lista va en la dirección y cada respuesta trae como mucho 1.000 filas
+    const [a, b] = await Promise.all([frenteAlIndice(isins.slice(0, 200)), frenteAlIndice(isins.slice(200))])
+    return new Map([...a, ...b])
+  }
   const [fichas, metricas, cats] = await Promise.all([
     supabase.from('fondo').select('isin,categoria,indice_id,gestion,distribucion').in('isin', isins),
-    supabase.from('metrica').select('isin,nombre,valor').in('isin', isins).eq('ventana', '3a').in('nombre', ['r2', 'diferencia_seguimiento']),
+    supabase.from('metrica').select('isin,ventana,nombre,valor').in('isin', isins).in('ventana', ['1a', '3a']).in('nombre', ['r2', 'diferencia_seguimiento']),
     categoriasReferencia(),
   ])
   error(fichas.error); error(metricas.error)
-  const valor = new Map(((metricas.data ?? []) as { isin: string; nombre: string; valor: number }[]).map((m) => [`${m.isin}|${m.nombre}`, Number(m.valor)]))
+  const valor = new Map(((metricas.data ?? []) as { isin: string; ventana: string; nombre: string; valor: number }[]).map((m) => [`${m.isin}|${m.ventana}|${m.nombre}`, Number(m.valor)]))
   return new Map(((fichas.data ?? []) as Fondo[]).map((f) => [f.isin, {
-    r2: valor.get(`${f.isin}|r2`) ?? null, exceso: valor.get(`${f.isin}|diferencia_seguimiento`) ?? null,
+    r2: valor.get(`${f.isin}|3a|r2`) ?? null, exceso: valor.get(`${f.isin}|3a|diferencia_seguimiento`) ?? null,
+    exceso1a: valor.get(`${f.isin}|1a|diferencia_seguimiento`) ?? null,
     conIndice: !!claveReferencia(f, cats)?.startsWith('indice:'), gestion: f.gestion ?? null, distribucion: f.distribucion ?? null,
   }]))
 }

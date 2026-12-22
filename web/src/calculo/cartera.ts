@@ -20,8 +20,7 @@ export type CalculoCartera = {
   crisis: Record<string, { cartera: [number, number] | null; referencia: [number, number] | null }>
   volatilidadMedia: number | null // media ponderada de las volatilidades a 3 años de los fondos
   correlacion: { semanas: number; matriz: (number | null)[][] } | null
-  fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number> // puntos por periodo ('ytd', este año)
-    crisis: Record<string, [number, number] | null> }[]
+  fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number> }[] // puntos por periodo ('ytd', este año)
 }
 
 function haceAnos(f: string, n: number): string {
@@ -32,7 +31,7 @@ function haceAnos(f: string, n: number): string {
 
 /**
  * La cartera simulada con su rebalanceo y sus métricas (las mismas que las de un fondo) frente a la combinación de las
- * referencias de sus fondos (o frente a `refFija`, el índice elegido para la cartera); crisis, aportación y peso de hoy de cada fondo y correlaciones. `rf`: €STR semanal.
+ * referencias de sus fondos (o frente a `refFija`, el índice elegido para la cartera); aportación y peso de hoy de cada fondo y correlaciones. `rf`: €STR semanal.
  */
 export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, rf: Map<string, number>, hoy: string, bandas?: Bandas,
   refFija?: RefSerie | null): CalculoCartera | null {
@@ -72,7 +71,6 @@ export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, 
       pesoHoy: sim.pesosHoy[k],
       riesgo: r?.partes[k] ?? null,
       aporta: Object.fromEntries(aporta.filter(([, a]) => a).map(([v, a]) => [v, a![k]])),
-      crisis: Object.fromEntries(CRISIS.map(([c, , d, h]) => [c, caidaEn(semanales[k], d, h)])),
     })),
   }
 }

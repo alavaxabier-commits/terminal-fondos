@@ -23,8 +23,6 @@ describe('calcularCartera', () => {
     const cierre = (a: string) => b.filter((p) => p.fecha < a).at(-1)!.valor
     expect(c.referencia!['2023'].rentabilidad).toBeCloseTo(cierre('2024') / cierre('2023') - 1, 9)
     expect(c.crisis.covid.cartera![0]).toBeLessThan(-0.2)
-    // la caída de cada fondo en cada crisis: B es la serie de la referencia, así que cae lo mismo que ella
-    expect(c.fondos[1].crisis.covid).toEqual(c.crisis.covid.referencia)
   })
 
   it('aportaciones que suman la acumulada y riesgo que suma 100 %', () => {

@@ -36,6 +36,26 @@ describe('señales de revisión', () => {
   })
 })
 
+describe('indexados que siguen a su índice', () => {
+  const idx = (exceso: number, exceso1a: number, r2 = 100) => ({ r2, exceso, exceso1a, conIndice: true, gestion: 'indexada', distribucion: false })
+  const f = { isin: 'A', ter: 0.12, fund_id: null }
+  const notas = [{ ...n('2025-11-17', 80), isin: 'A' }, { ...n('2026-11-09', 60), isin: 'A', percentil: 60 }]
+  const pares = [par('A', 60, 0.12), par('B', 80, 0.1)]
+  const tipos = (a: ReturnType<typeof idx>, b: ReturnType<typeof idx>) => senales(f, notas, pares, U, [], pares, new Map([['A', a], ['B', b]])).map((s) => s.tipo)
+
+  it('perder puesto entre fondos casi iguales no avisa; seguir peor al índice o que otro lo siga mejor de verdad, sí', () => {
+    expect(tipos(idx(-0.001, -0.002), idx(0, 0))).toEqual([])
+    expect(tipos(idx(-0.001, -0.004), idx(0, 0))).toEqual(['Empeora'])
+    expect(tipos(idx(-0.004, -0.004), idx(-0.001, 0))).toEqual(['Hay algo claramente mejor'])
+  })
+  it('si la referencia no es su índice (R² < 98), manda la nota', () => {
+    expect(tipos(idx(0, 0, 90), idx(0, 0))).toEqual(['Empeora', 'Hay algo claramente mejor'])
+  })
+  it('un «Empeora» por el índice no sale como nuevo cada semana', () => {
+    expect(senalesAntes(f, notas, pares, U, new Map([['A', idx(-0.001, -0.004)]]))).toEqual(['Empeora'])
+  })
+})
+
 describe('candidatos (solo MyInvestor)', () => {
   it('«algo mejor» solo mira los candidatos; la mediana del TER, toda la categoría', () => {
     const pares = [par('A', 50, 1.5), par('B', 80, 0.5), par('C', 60, 0.4)]

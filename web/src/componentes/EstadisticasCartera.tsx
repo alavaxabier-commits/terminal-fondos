@@ -77,17 +77,8 @@ export function Parejas({ metricas: m, referencia, nombreRef, color: tinta }: { 
   )
 }
 
-/** Los 12 últimos meses de una cartera frente a su referencia. */
-export function MesAMes({ meses, color: tinta }: { meses: CalculoCartera['meses']; color: string }) {
-  return (
-    <Tarjeta titulo="Mes a mes" extra={<span className="text-xs text-suave">% de cada mes{meses.some((m) => m.referencia != null) && '; la raya es la referencia'}</span>}>
-      <Columnas tinta={tinta} datos={meses.map((m, i) => ({ k: m.mes, etiqueta: new Date(`${m.mes}-15`).toLocaleDateString('es-ES', { month: 'short' }), v: m.cartera, ref: m.referencia, aMedias: i === meses.length - 1 }))} />
-    </Tarjeta>
-  )
-}
-
 /** Una columna por periodo, con la referencia en una raya, y debajo su cifra en una casilla más fuerte cuanto más gana o pierde y la
- *  diferencia con la referencia. El periodo que va a medias, solo con el filo. */
+ *  diferencia con la referencia. El periodo que va a medias, solo con el filo. Con `alto` 0, solo las casillas. */
 export function Columnas({ datos, tinta, pie, alto = 132 }: {
   datos: { k: string; etiqueta: string; v: number | null; ref: number | null; aMedias: boolean }[]; tinta: string; pie?: (k: string) => React.ReactNode; alto?: number }) {
   const todos = datos.flatMap((d) => [d.v, d.ref]).filter((v): v is number => v != null)
@@ -99,11 +90,11 @@ export function Columnas({ datos, tinta, pie, alto = 132 }: {
         const d = v != null && ref != null ? v - ref : null
         return (
           <li key={k} className="flex min-w-0 flex-col items-center tabular" title={`${etiqueta}: ${pct(v)}${ref != null ? `, referencia ${pct(ref)}` : ''}`}>
-            <div aria-hidden="true" className="relative w-full" style={{ height: alto }}>
+            {alto > 0 && <div aria-hidden="true" className="relative w-full" style={{ height: alto }}>
               <span className="mueve absolute -inset-x-1 h-px bg-texto" style={{ top: y(0) }} />
               {v != null && <span className="mueve absolute inset-x-0" style={{ top: y(Math.max(v, 0)), height: Math.max(1, Math.abs(y(v) - y(0))), ...(aMedias ? { boxShadow: `inset 0 0 0 2px ${tinta}` } : { background: tinta }) }} />}
               {ref != null && <span className="mueve absolute -inset-x-0.5 h-1 border-y border-panel bg-gris" style={{ top: y(ref) - 2 }} />}
-            </div>
+            </div>}
             <span className="mt-1.5 text-xs text-suave">{etiqueta}</span>
             <span className="mt-0.5 w-full py-1 text-center text-xs font-extrabold whitespace-nowrap"
               style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(12 + (32 * Math.abs(v)) / tope)}%, var(--color-panel))` }}>

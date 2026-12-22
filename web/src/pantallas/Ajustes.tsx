@@ -72,7 +72,7 @@ export default function Ajustes({ estado, finanzas }: { estado: Estado; finanzas
               </tbody>
             </table>
           </div>
-          <p className="text-sm text-suave">Se guarda al salir del campo.</p>
+          <p className="text-sm text-suave">Se guarda al salir del campo.{titulo === 'Señales de revisión' && ' En los indexados que siguen de cerca a su índice, «Empeora» no mira la nota, sino si lo siguen peor que antes.'}</p>
         </section>
       ))}
 

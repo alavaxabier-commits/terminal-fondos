@@ -13,7 +13,7 @@ import TarjetaCartera from '../componentes/TarjetaCartera'
 import { enRelieve } from '../calculo/ejes'
 import { textoDif } from '../calculo/frase'
 import { SIN_CARTERA, tintas, tokenDe } from '../calculo/jornada'
-import { costeCartera, Juntos, MesAMes, Parejas } from '../componentes/EstadisticasCartera'
+import { costeCartera, Juntos, Parejas } from '../componentes/EstadisticasCartera'
 import { conjunto, FranjaConjunto, TablaFondos } from '../componentes/FondosCartera'
 import MetricasCartera from '../componentes/MapaCartera'
 import { aRevisar, pendientes, textoBanda, type Pendiente } from '../calculo/pendientes'
@@ -133,8 +133,9 @@ export default function Cartera({ id }: { id: number }) {
     return lineasCartera(cartera?.nombre ?? 'Cartera', base100(sim, desde < sim[0].fecha ? sim[0].fecha : desde), calc?.referenciaSerie ?? [], tokenDe(tinta))
   }, [sim, rango, calc, cartera?.nombre, tinta])
 
+  // la referencia, desde que empieza la cartera: antes no hay con qué compararla
   const movilesCartera = useMemo(() => [{ nombre: cartera?.nombre ?? 'Cartera', serie: sim, color: tokenDe(tinta) },
-    ...(calc?.referenciaSerie.length ? [{ nombre: 'Referencia', serie: calc.referenciaSerie, color: 'suave' }] : [])], [sim, calc, cartera?.nombre, tinta])
+    ...(calc?.referenciaSerie.length ? [{ nombre: 'Referencia', serie: calc.referenciaSerie.filter((p) => p.fecha >= calc.desde), color: 'suave' }] : [])], [sim, calc, cartera?.nombre, tinta])
 
   // ← y → cambian de pestaña, como en la ficha
   const pestanas = PESTANAS.filter((p) => p !== 'cambios' || historial.length > 0)
@@ -532,10 +533,8 @@ export default function Cartera({ id }: { id: number }) {
         )}
 
         {pestana === 'métricas' && (hayCalculo && calc
-          ? <><MetricasCartera calc={calc} lineas={movilesCartera} sim={sim} textoRef={textoRef}
-            fondos={fondosE.map((f) => ({ isin: f.isin, nombre: f.nombre, peso: f.peso, metricas: datos.get(f.isin)?.metricas }))} />
-            <MesAMes meses={calc.meses} color={tinta} />
-            <Diferencia fondos={fondosCalc} sim={sim} refFija={refFija} textoRef={textoRef} nombreDe={nombreDe} coste={coste} /></>
+          ? <MetricasCartera calc={calc} lineas={movilesCartera} sim={sim} tinta={tinta}
+            diferencia={<Diferencia fondos={fondosCalc} sim={sim} refFija={refFija} nombreDe={nombreDe} coste={coste} />} />
           : sinCalculo)}
 
         {pestana === 'exposición' && (listos ? (

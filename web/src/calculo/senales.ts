@@ -38,6 +38,7 @@ export type Senal = { tipo: 'Nota baja' | 'Empeora' | 'Hay algo claramente mejor
 
 const n0 = (x: number) => Math.round(x)
 const n2 = (x: number) => x.toFixed(2).replace('.', ',')
+const conSigno = (x: number) => `${x < 0 ? '−' : '+'}${n2(Math.abs(x))}`
 
 export function mediana(xs: number[]): number | null {
   if (!xs.length) return null
@@ -53,19 +54,27 @@ export function alternativas(f: { isin: string; fund_id: string | null }, pares:
 
 /** Señales de un fondo de una cartera. `notas`: su nota semanal; `pares`: los fondos de su categoría con su nota de la
  * última semana (para la mediana del TER); `candidatos`: los que podrían sustituirlo (por defecto, los mismos pares);
- * `correlaciones`: con cada uno de los otros fondos de la cartera. */
+ * `correlaciones`: con cada uno de los otros fondos de la cartera; `indices`: cómo va cada uno frente a su índice. En un
+ * indexado que sigue a su índice la nota es un puesto entre muy pocos fondos casi iguales y salta por unas décimas:
+ * «Empeora» mira si lo sigue peor que antes y «algo mejor» pide además `MARGEN_INDICE` de ventaja al año. */
 export function senales(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales,
-  correlaciones: { nombre: string; c: number | null }[], candidatos: Par[] = pares): Senal[] {
+  correlaciones: { nombre: string; c: number | null }[], candidatos: Par[] = pares, indices?: Map<string, FrenteIndice>): Senal[] {
   const out: Senal[] = []
+  const x = indices?.get(f.isin), sigue = sigueIndice(x)
   const e = evolucion(notas, u.empeora_meses)
   if (e?.percentil != null && e.percentil < u.nota_baja_percentil)
     out.push({ tipo: 'Nota baja', motivo: `Nota ${n0(e.nota)}: percentil ${n0(e.percentil)} de su categoría (umbral ${u.nota_baja_percentil}).`,
       corto: `percentil ${n0(e.percentil)} (umbral ${u.nota_baja_percentil})` })
-  if (e?.periodo != null && e.periodo <= -u.empeora_puntos)
+  if (sigue && x?.exceso1a != null) {
+    const pierde = (x.exceso! - x.exceso1a) * 100
+    if (pierde >= MARGEN_INDICE) out.push({ tipo: 'Empeora', motivo: `Sigue peor a su índice: el último año, ${conSigno(x.exceso1a * 100)} puntos frente a él; en los 3 últimos, ${conSigno(x.exceso! * 100)} al año.`,
+      corto: `−${n2(pierde)} puntos frente a su índice` })
+  } else if (e?.periodo != null && e.periodo <= -u.empeora_puntos)
     out.push({ tipo: 'Empeora', motivo: `Ha perdido ${n0(-e.periodo)} puntos de nota en ${u.empeora_meses} meses (umbral ${u.empeora_puntos}).`,
       corto: `−${n0(-e.periodo)} puntos en ${u.empeora_meses} meses` })
   if (e && f.ter != null) {
-    const mejores = alternativas(f, candidatos, Infinity).filter((p) => p.nota >= e.nota + u.mejor_puntos && p.ter != null && p.ter <= f.ter!)
+    const mejores = alternativas(f, candidatos, Infinity).filter((p) => p.nota >= e.nota + u.mejor_puntos && p.ter != null && p.ter <= f.ter!
+      && (!sigue || (sigueIndice(indices!.get(p.isin)) && (indices!.get(p.isin)!.exceso! - x!.exceso!) * 100 >= MARGEN_INDICE)))
     if (mejores.length)
       out.push({ tipo: 'Hay algo claramente mejor', motivo: `${mejores[0].nombre} tiene ${n0(mejores[0].nota - e.nota)} puntos más de nota y un TER de ${n2(mejores[0].ter!)} %` +
         (mejores.length > 1 ? `; en total, ${mejores.length} fondos de su categoría con ${u.mejor_puntos} puntos más o más y TER igual o menor.` : '.'),
@@ -82,8 +91,13 @@ export function senales(f: { isin: string; ter: number | null; fund_id: string |
   return out
 }
 
-/** Cómo va un fondo frente a su referencia a 3 años: R² (0–100) y exceso anual. conIndice: es un índice, no la media. */
-export type FrenteIndice = { r2: number | null; exceso: number | null; conIndice: boolean; gestion: string | null; distribucion: boolean | null }
+/** Cómo va un fondo frente a su referencia a 3 años: R² (0–100) y exceso anual (`exceso1a`, el del último año). conIndice: es un índice, no la media. */
+export type FrenteIndice = { r2: number | null; exceso: number | null; exceso1a?: number | null; conIndice: boolean; gestion: string | null; distribucion: boolean | null }
+
+/** Puntos al año a partir de los cuales dos indexados no van igual. */
+const MARGEN_INDICE = 0.25
+/** Indexado que se mueve como su referencia (R² ≥ 98): si no, esa referencia no es su índice y la diferencia no dice si lo sigue bien. */
+const sigueIndice = (x: FrenteIndice | undefined) => x?.gestion === 'indexada' && x.conIndice && !x.distribucion && x.r2 != null && x.r2 >= 98 && x.exceso != null
 
 /** Fondo activo que cobra como tal, apenas se separa de su índice y no lo bate. Las clases de reparto no cuentan: su serie
  *  va sin dividendos y siempre saldrían por detrás. */
@@ -114,8 +128,9 @@ export function senalesCatalogo(enMyinvestor: boolean, ultimo: string | null, ho
  *  depende de la nota de los demás y «Caro», «Redundante» y «Copia al índice» del TER, las correlaciones y las métricas de hoy, que no se guardan por semana. */
 export const COMPARABLES: Senal['tipo'][] = ['Nota baja', 'Empeora']
 
-/** Las señales comparables que tenía el fondo la semana anterior (con sus notas sin la última semana). */
-export function senalesAntes(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales): Senal['tipo'][] {
+/** Las señales comparables que tenía el fondo la semana anterior (con sus notas sin la última semana). `indices` es el de hoy: así
+ *  un «Empeora» por el índice, que no se guarda por semana, no sale como nuevo cada vez. */
+export function senalesAntes(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales, indices?: Map<string, FrenteIndice>): Senal['tipo'][] {
   const ultima = notas.reduce((m, x) => (x.fecha > m ? x.fecha : m), '')
-  return senales(f, notas.filter((x) => x.fecha < ultima), pares, u, []).map((s) => s.tipo).filter((t) => COMPARABLES.includes(t))
+  return senales(f, notas.filter((x) => x.fecha < ultima), pares, u, [], pares, indices).map((s) => s.tipo).filter((t) => COMPARABLES.includes(t))
 }

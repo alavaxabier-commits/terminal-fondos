@@ -6,7 +6,7 @@ import { meses } from './EstadisticasCartera'
 import Grafico from './Grafico'
 import Tarjeta from './Tarjeta'
 
-const BANDAS = CRISIS.map(([, , d, h]) => [d, h] as [string, string])
+export const BANDAS = CRISIS.map(([, , d, h]) => [d, h] as [string, string])
 
 /** Caída desde el máximo anterior de cada línea (la primera, rellena), con las crisis sombreadas. Arriba, la caída de hoy
  *  (lectura del gráfico) y la peor caída y su recuperación, que vienen de las métricas (`ventana`: '10a'…), como en el resto de la web. */

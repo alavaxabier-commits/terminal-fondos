@@ -415,7 +415,7 @@ export default function Ficha({ isin }: { isin: string }) {
             <EnCategoria fondo={f} m={m} dist={datos.dist} />
             {movilesFicha.length > 0 && (
               <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-                <Tarjeta titulo="Rentabilidad móvil"><Moviles lineas={movilesFicha} /></Tarjeta>
+                <Moviles lineas={movilesFicha} />
                 <Caidas lineas={movilesFicha} peor={m.get(`${plazoCaida}|max_caida`)?.valor} recupera={recup} ventana={plazoCaida} />
               </div>
             )}

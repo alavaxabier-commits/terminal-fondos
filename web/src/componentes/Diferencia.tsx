@@ -3,6 +3,7 @@ import { atribuir } from '../calculo/atribucion'
 import type { FondoCartera, RefSerie } from '../calculo/cartera'
 import { cifra, pct } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
+import { Selector } from './EnCategoria'
 import Tarjeta from './Tarjeta'
 
 const ANOS = [1, 3, 5]
@@ -11,8 +12,8 @@ const pts = (x: number) => { const t = cifra(Math.abs(x) * 100, 2); return `${/[
 const tono = (x: number) => (Math.abs(x) < 0.00005 ? 'text-suave' : x > 0 ? 'text-sube' : 'text-baja')
 
 /** De dónde sale la diferencia anual de la cartera con su referencia: reparto, fondos elegidos y rebalanceo. */
-export default function Diferencia({ fondos, sim, refFija, textoRef, nombreDe, coste }: {
-  fondos: FondoCartera[]; sim: Punto[]; refFija: RefSerie | null; textoRef: string; nombreDe: (isin: string) => string; coste: number | null
+export default function Diferencia({ fondos, sim, refFija, nombreDe, coste }: {
+  fondos: FondoCartera[]; sim: Punto[]; refFija: RefSerie | null; nombreDe: (isin: string) => string; coste: number | null
 }) {
   const por = useMemo(() => ANOS.flatMap((n) => { const a = atribuir(fondos, sim, refFija, n); return a ? [[n, a] as const] : [] }), [fondos, sim, refFija])
   const [elegido, setElegido] = useState(3)
@@ -26,50 +27,46 @@ export default function Diferencia({ fondos, sim, refFija, textoRef, nombreDe, c
     )
   }
   const partes: [string, number, string][] = [
-    ['Reparto', a.reparto, refFija ? 'los índices de tus fondos, con tus pesos, frente a la referencia' : 'sin contar: la referencia es la de cada fondo con sus pesos. Elige un índice o un plan para verlo'],
-    ['Fondos elegidos', a.seleccion, 'cada fondo frente a su índice o a la media de su categoría'],
-    ['Rebalanceo', a.rebalanceo, 'dejar que los pesos se muevan entre rebalanceos'],
+    ['Reparto', a.reparto, refFija ? 'los índices de tus fondos frente a la referencia' : 'sin contar: elige un índice o un plan como referencia'],
+    ['Fondos elegidos', a.seleccion, 'cada fondo frente a su índice o categoría'],
+    ['Rebalanceo', a.rebalanceo, 'dejar que los pesos se muevan'],
   ]
+  const suyos = [...a.fondos].sort((x, y) => y.aporta - x.aporta)
+  const tope = Math.max(...partes.map(([, x]) => Math.abs(x)), ...suyos.map((f) => Math.abs(f.aporta))) || 1
+  const fila = (k: string, nombre: React.ReactNode, x: number) => (
+    <tr key={k} className="border-b border-borde/60">
+      <th scope="row" className="max-w-0 py-1 pr-3 text-left font-normal">{nombre}</th>
+      <td className="w-1/4 py-1"><Barra x={x} tope={tope} /></td>
+      <td className={`w-16 py-1 text-right font-semibold ${tono(x)}`}>{pts(x)}</td>
+    </tr>
+  )
   return (
-    <Tarjeta titulo="De dónde sale la diferencia" extra={por.length > 1 && (
-      <div role="group" aria-label="Plazo de la diferencia" className="pestanas">
-        {por.map(([n]) => <button key={n} onClick={() => setElegido(n)} aria-pressed={anos === n} className="pestana">{n} {n === 1 ? 'año' : 'años'}</button>)}
-      </div>
-    )}>
-      <p className="mb-3 text-sm text-suave">Referencia: {textoRef}. En puntos al año.</p>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-5 lg:grid-cols-2">
-        <table className="w-full self-start tabular">
-          <tbody>
-            {partes.map(([n, x, que]) => (
-              <tr key={n} className="border-b border-borde align-top">
-                <th scope="row" className="py-2 pr-4 text-left font-medium">{n}<span className="block text-xs font-normal text-suave">{que}</span></th>
-                <td className={`py-2 text-right font-semibold ${tono(x)}`}>{pts(x)}</td>
-              </tr>
-            ))}
-            <tr>
-              <th scope="row" className="py-2 text-left font-semibold">Diferencia</th>
-              <td className={`cifra py-2 text-right text-xl ${tono(a.total)}`}>{pts(a.total)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <table className="w-full self-start text-sm tabular">
-          <thead><tr className="border-b border-borde text-xs text-suave">
-            <th scope="col" className="pb-1.5 text-left font-normal">Lo que pone cada fondo frente a su referencia</th><th scope="col" className="pb-1.5 text-right font-normal">Puntos</th>
-          </tr></thead>
-          <tbody>
-            {[...a.fondos].sort((x, y) => y.aporta - x.aporta).map((f) => (
-              <tr key={f.isin} className="border-b border-borde/60">
-                <td className="py-1.5 pr-4"><a href={`#/fondo/${f.isin}`} className="hover:text-acento">{nombreDe(f.isin)}</a></td>
-                <td className={`py-1.5 text-right ${tono(f.aporta)}`}>{pts(f.aporta)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-3 text-xs text-suave">
-        {coste != null && `El TER medio de tus fondos, ${pct(coste / 100, 2, false)}, ya está restado en «Fondos elegidos»; los índices no llevan gastos, las medias de categoría sí. `}
-        Con {a.semanas} semanas comunes, sin la última; puede variar algo respecto a las tablas de arriba.
+    <Tarjeta titulo="De dónde sale la diferencia" extra={<span className="flex items-center gap-2 text-xs text-suave">puntos al año
+      {por.length > 1 && <Selector opciones={por.map(([n]) => [String(n), `${n}A`])} valor={String(anos)} cambiar={(v) => setElegido(Number(v))} etiqueta="Plazo de la diferencia" />}</span>}>
+      <table className="w-full table-fixed text-sm tabular">
+        <tbody>
+          {partes.map(([n, x, que]) => fila(n, <>{n}<span className="block text-xs text-suave">{que}</span></>, x))}
+          <tr className="border-b-2 border-regla">
+            <th scope="row" className="py-1.5 text-left font-semibold">Diferencia</th>
+            <td colSpan={2} className={`cifra py-1.5 text-right text-xl ${tono(a.total)}`}>{pts(a.total)}</td>
+          </tr>
+          {suyos.map((f) => fila(f.isin, <a href={`#/fondo/${f.isin}`} title={nombreDe(f.isin)} className="block truncate hover:text-acento">{nombreDe(f.isin)}</a>, f.aporta))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-suave">
+        Debajo, lo que pone cada fondo frente a su índice o categoría{coste != null && `, con su TER ya restado (${pct(coste / 100, 2, false)} de media)`}. {a.semanas} semanas comunes: puede variar algo respecto a las demás cifras.
       </p>
     </Tarjeta>
+  )
+}
+
+/** Barra desde el centro: a la derecha suma, a la izquierda resta. */
+function Barra({ x, tope }: { x: number; tope: number }) {
+  const ancho = `${(Math.abs(x) / tope) * 50}%`
+  return (
+    <span aria-hidden="true" className="relative block h-3">
+      <span className="absolute inset-y-0 left-1/2 w-px bg-regla" />
+      <span className={`mueve absolute inset-y-0 ${x > 0 ? 'bg-sube' : 'bg-baja'}`} style={{ width: ancho, [x > 0 ? 'left' : 'right']: '50%' }} />
+    </span>
   )
 }
