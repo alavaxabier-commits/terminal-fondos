@@ -12,6 +12,7 @@ from .calculo import calcular, orden_clase, preparar
 from .nucleo import metricas as m
 
 PLAZOS = (13, 26, 52, 156)  # semanas
+MAX_SIN_DATO, ESPERA = 0.2, 6  # si faltan más precios que eso, se espera hasta tantas semanas más antes de darlo por bueno
 MARGEN = 2  # semanas de espera tras vencer un plazo: los fondos del universo se descargan una vez a la semana
 
 
@@ -36,6 +37,7 @@ def medir(foto: list[tuple[str, float | None]], lunes: dt.date, semanas: int, se
             r = m.resultado_posterior(semanales.get(i, {}), refs.get(usa.get(i, '')), lunes.isocalendar()[:2], semanas)
             for grupo in ('todos', m.grupo_pesos(fondos[i]['categoria'], fondos[i].get('gestion') == 'indexada')):
                 res[(grupo, quintil)].append(r)
+    # shortcut: la categoría y la gestión son las de hoy, no las de la foto; guardarlas en nota_foto si cambian mucho
     filas = []
     for (grupo, quintil), rs in sorted(res.items()):
         con = [r for r in rs if r]
@@ -45,7 +47,8 @@ def medir(foto: list[tuple[str, float | None]], lunes: dt.date, semanas: int, se
 
 
 def reconstruir(datos: dict, hoy: dt.date, desde: dt.date = dt.date(2019, 6, 30), log=lambda x: None) -> list[tuple]:
-    """Filas (foto, semanas, *medir) con las notas recalculadas en cada fin de semestre, solo con lo que se sabía entonces."""
+    """Filas (foto, semanas, *medir) con las notas recalculadas en cada fin de semestre, con los precios de hasta
+    ese día. Son de hoy la categoría, si es indexado, el índice, el TER y el universo, y la nota va sin Gestor ni Tamaño (`recortar`)."""
     _, semanales, _, _, refs, usa = preparar(datos)
     filas = []
     for corte in cortes(desde, hoy - dt.timedelta(weeks=PLAZOS[0] + MARGEN)):

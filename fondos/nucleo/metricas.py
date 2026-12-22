@@ -534,6 +534,7 @@ def resultado_posterior(s: SerieSemanal, ref: SerieSemanal | None, desde: Semana
     if not comunes or (lunes_de(comunes[0]) - ini).days > 14 or (fin - lunes_de(comunes[-1])).days > 14:
         return None
     a, b = comunes[0], comunes[-1]
+    # shortcut: si al sustituto del índice le falta una semana, su serie encadenada se salta esa rentabilidad (1 de 28, hasta 2025)
     anual = SEMANAS_ANO / semanas if semanas > SEMANAS_ANO else 1
     caida = maxima_caida({k: v for k, v in s.items() if a <= k <= b})[0]
     return (s[b] / s[a]) ** anual - (ref[b] / ref[a]) ** anual, caida or 0.0

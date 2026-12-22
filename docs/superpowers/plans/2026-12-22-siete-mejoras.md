@@ -197,7 +197,7 @@ Por cada hueco se guarda la unión de los 10 mejores de cada combinación (tipo 
 
 - [x] Tests que fallan: 10 fondos cuyo exceso posterior sigue su nota → quintil 1 con `bate` 100 y quintil 5 con 0; un fondo sin valores al final del plazo suma en `sin_dato` y no en `n`; una categoría con menos de 5 fondos no cuenta; dos clases del mismo fondo cuentan una vez; un plazo sin terminar no devuelve filas; los valores anteriores al cierre de la semana de la foto no cambian el resultado.
 - [x] Implementar. `orden_metricas` mide solo los pares (foto, plazo) vencidos que falten en la tabla: casi todos los días, ninguno.
-- [x] `fiabilidad --reconstruir`: cortes semestrales desde junio de 2019 con `recortar` y las notas de `calcular(...)[2]`, guardados como `reconstruida`. Añadir la orden a `diario.yml` y lanzarla una vez a mano.
+- [x] `fiabilidad`: cortes semestrales desde junio de 2019 con `recortar` y las notas de `calcular(...)[2]`, guardados como `reconstruida`. Añadir la orden a `diario.yml` y lanzarla una vez a mano.
 - [x] Sección en Ajustes, junto a los pesos: por plazo, los cinco quintiles con % que bate, exceso y caída, media de las fotos y cuántas son. Dos bloques separados: «Con notas publicadas» (hasta la primera medición, «La primera, en abril de 2027 (dos semanas de margen para que lleguen los precios)») y «Reconstrucción del pasado», con su aviso. Con menos de 8 fotos: «Todavía son pocas para sacar conclusiones».
 - [ ] Migración con visto bueno, ejecutar, comprobar que los `n` cuadran con los fondos con nota. Verificador, capturas, commit.
 

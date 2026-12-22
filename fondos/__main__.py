@@ -128,28 +128,38 @@ def orden_metricas(repo, forzar: bool = False) -> int:
     repo.guardar_notas(lunes(hoy()), notas)
     repo.guardar_diversificacion(diversificacion, datos['pesos'], mejoras)
     repo.guardar_foto(lunes(hoy()), notas)
-    medir_notas(repo, datos)
+    alarmas = medir_notas(repo, datos)
     fondos = len({f[0] for f in filas})
     texto = (f'### Métricas · {hoy()}\n\n{len(filas)} métricas de {fondos} fondos, {len(notas)} notas, {len(diversificacion)} correlaciones con {len(datos["carteras"])} carteras, {len(mejoras)} mejoras '
              f'y {len(refs)} referencias · '
              f'carga {t1 - t0:.0f} s, cálculo {t2 - t1:.0f} s, guardado {time.time() - t2:.0f} s')
     print(texto)
     resumen_github(texto)
-    return avisar(repo, 'métricas', [])
+    return avisar(repo, 'métricas', alarmas)
 
 
-def medir_notas(repo, datos: dict):
-    """Cómo les ha ido a los fondos de cada foto de notas al vencer un plazo (casi todos los días, ninguno)."""
-    from . import calculo, fiabilidad
-    pendientes = repo.fotos_por_medir(fiabilidad.PLAZOS, fiabilidad.MARGEN)
-    if not pendientes:
-        return
-    _, semanales, _, _, refs, usa = calculo.preparar(datos)
-    for fecha, semanas in pendientes:
-        foto, fichas = repo.foto_notas(fecha)
-        filas = fiabilidad.medir(foto, fecha, semanas, semanales, refs, usa, fichas)
-        repo.guardar_fiabilidad('publicada', [(fecha, semanas, *f) for f in filas])
-        print(f'Notas del {fecha} medidas a {semanas} semanas: {len(filas)} grupos')
+def medir_notas(repo, datos: dict) -> list[str]:
+    """Cómo les ha ido a los fondos de cada foto de notas al vencer un plazo (casi todos los días, ninguno). Devuelve alarmas: las
+    métricas ya están guardadas y un fallo aquí no debe quitarles su resumen."""
+    from . import calculo, fiabilidad as fi
+    try:
+        pendientes = repo.fotos_por_medir(fi.PLAZOS, fi.MARGEN)
+        if not pendientes:
+            return []
+        _, semanales, _, _, refs, usa = calculo.preparar(datos)
+        for fecha, semanas in pendientes:
+            foto, fichas = repo.foto_notas(fecha)
+            filas = fi.medir(foto, fecha, semanas, semanales, refs, usa, fichas)
+            n, sin_dato = (sum(f[k] for f in filas if f[0] == 'todos') for k in (2, 3))
+            # lo guardado no se vuelve a medir: si faltan muchos precios, se espera
+            if sin_dato > fi.MAX_SIN_DATO * (n + sin_dato) and hoy() < fecha + dt.timedelta(weeks=semanas + fi.MARGEN + fi.ESPERA):
+                print(f'Notas del {fecha} a {semanas} semanas: faltan precios de {sin_dato} de {n + sin_dato} fondos; se espera')
+                continue
+            repo.guardar_fiabilidad('publicada', [(fecha, semanas, *f) for f in filas])
+            print(f'Notas del {fecha} medidas a {semanas} semanas: {len(filas)} grupos')
+    except Exception as e:
+        return [f'fiabilidad de la nota: {type(e).__name__}: {e}'[:500]]
+    return []
 
 
 def orden_fiabilidad(repo) -> int:

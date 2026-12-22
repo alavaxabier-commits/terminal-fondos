@@ -25,6 +25,8 @@ export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProb
   const [fallo, setFallo] = useState('') // al probar un fondo
   useEffect(() => {
     q.umbrales().then((us) => setVende(us.find((u) => u.clave === 'solo_myinvestor')?.valor !== 0)).catch(() => {}) // solo el valor inicial de la casilla
+  }, [])
+  useEffect(() => {
     q.mejoras(carteraId).then(setDatos).catch((e: Error) => setError(e.message))
   }, [carteraId])
 

@@ -91,3 +91,55 @@ def test_reconstruir_usa_solo_lo_que_se_sabia():
     filas = fiabilidad.reconstruir(d, HOY, desde=corte)
     assert {(f[0], f[1]) for f in filas} <= {(dt.date(2025, 6, 30), 13), (dt.date(2025, 6, 30), 26), (dt.date(2025, 6, 30), 52), (dt.date(2025, 12, 29), 13), (dt.date(2025, 12, 29), 26), (dt.date(2026, 6, 29), 13)}
     assert filas and all(len(f) == 9 for f in filas)
+
+
+def test_reconstruir_no_mira_los_precios_de_despues():
+    corte = dt.date(2025, 6, 30)
+    a, b = datos_base(), datos_base()
+    for i, s in b['valores'].items():
+        b['valores'][i] = {d: v * (1 + (hash(d) % 7) / 10 if d > corte else 1) for d, v in s.items()}
+    notas = [calculo.calcular(analisis.recortar(x, corte), corte)[2] for x in (a, b)]
+    assert notas[0] and notas[0] == notas[1]
+    fotos = {f[0] for f in fiabilidad.reconstruir(a, HOY, desde=corte)}
+    assert fotos == {dt.date(2025, 6, 30), dt.date(2025, 12, 29), dt.date(2026, 6, 29)}
+
+
+class RepoFalso:
+    def __init__(self, fecha):
+        self.fecha, self.guardado = fecha, []
+
+    def fotos_por_medir(self, plazos, margen):
+        return [(self.fecha, 13)]
+
+    def foto_notas(self, fecha):
+        return [(f'F{i}', i * 10.0) for i in range(10)], {f'F{i}': {'categoria': 'Global Equity', 'fund_id': f'F{i}'} for i in range(10)}
+
+    def guardar_fiabilidad(self, origen, filas):
+        self.guardado += filas
+
+
+def test_medir_notas_espera_si_faltan_precios_pero_no_siempre(monkeypatch):
+    from fondos import __main__ as principal
+    dias = [LUNES + dt.timedelta(days=4, weeks=k) for k in range(-5, 40)]
+    fondos = {f'F{i}': {'categoria': 'Global Equity', 'divisa': 'EUR', 'indice_id': 'x', 'en_universo': True} for i in range(10)}
+    datos = {'fondos': fondos | {'P': {'categoria': 'Global Equity', 'divisa': 'EUR', 'indice_id': None, 'en_universo': False}}, 'tipos': {}, 'estr': {d: 2.0 for d in dias},
+             'indices': {'x': {'proxy_isin': 'P', 'componentes': None}}, 'categorias': {},
+             'valores': {i: {d: 100.0 + k for k, d in enumerate(dias) if i in ('F0', 'P') or k < 10} for i in [*fondos, 'P']}}
+    for semanas, guarda in ((15, False), (21, True)):  # con casi todos sin precio: a las 2 semanas espera; a las 8, lo apunta
+        monkeypatch.setattr(principal, 'hoy', lambda: LUNES + dt.timedelta(weeks=semanas))
+        repo = RepoFalso(LUNES)
+        avisos = principal.medir_notas(repo, datos)
+        assert bool(repo.guardado) == guarda and avisos == []
+    datos['valores'] = {i: {d: 100.0 + k for k, d in enumerate(dias)} for i in datos['valores']}
+    monkeypatch.setattr(principal, 'hoy', lambda: LUNES + dt.timedelta(weeks=15))
+    repo = RepoFalso(LUNES)
+    assert principal.medir_notas(repo, datos) == [] and repo.guardado
+
+
+def test_medir_notas_no_tumba_la_tarea():
+    from fondos import __main__ as principal
+
+    class Roto(RepoFalso):
+        def fotos_por_medir(self, plazos, margen):
+            raise RuntimeError('sin tabla')
+    assert 'sin tabla' in principal.medir_notas(Roto(LUNES), {})[0]

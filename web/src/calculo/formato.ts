@@ -3,7 +3,7 @@
 /** Fecha de hoy, 'AAAA-MM-DD'. */
 export const hoy = () => new Date().toISOString().slice(0, 10)
 
-const num = (dec: number) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+export const num = (dec: number) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec })
 
 /** 0.1234 → '+12,3 %'; null → '—'. */
 export function pct(v: number | null | undefined, dec = 1, signo = true): string {

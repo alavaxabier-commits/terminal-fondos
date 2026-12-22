@@ -498,7 +498,6 @@ export async function dejarDeSeguir(isin: string) {
   error((await supabase.from('seguimiento').delete().eq('isin', isin)).error)
 }
 
-/** Umbrales de las señales (tabla ajuste). */
 export type Fiabilidad = {
   origen: 'publicada' | 'reconstruida'; semanas: number; grupo: string; quintil: number; fotos: number; n: number; sin_dato: number
   bate: number | null; exceso: number | null; caida: number | null
@@ -514,6 +513,7 @@ export async function fiabilidadNota(): Promise<{ filas: Fiabilidad[]; primeraFo
   return { filas: (f.data ?? []) as Fiabilidad[], primeraFoto: (n.data?.[0]?.fecha as string | undefined) ?? null }
 }
 
+/** Umbrales de las señales (tabla ajuste). */
 export async function umbrales(): Promise<{ clave: string; valor: number; descripcion: string }[]> {
   const { data, error: e } = await supabase.from('ajuste').select('clave,valor,descripcion').order('clave')
   error(e)
