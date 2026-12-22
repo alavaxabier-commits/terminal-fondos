@@ -70,6 +70,16 @@ describe('exposicion', () => {
     expect(x.estadisticasRf.slice(0, 3)).toEqual([['Duración efectiva', 4, 'años'], ['TIR', 3, '%'], ['Cupón medio', 2, '%']])
   })
 
+  it('la calidad con porcentajes negativos (derivados) no cuenta y se dice de qué parte de los bonos es', () => {
+    const bonos = (calidad_rf: Record<string, number>) => ({ activos: { neto: { '3': 100 } }, calidad_rf })
+    const derivados = { peso: 25, nombre: 'Derivados', c: bonos({ '2': 18, '4': -28, '9': 110 }) }
+    const y = exposicion([derivados, { peso: 75, nombre: 'Bonos', c: bonos({ '4': 100 }) }])
+    expect(y.calidad).toEqual([['A', 100]])
+    expect(y.calidadDe).toBe(75)
+    expect(exposicion([derivados]).calidad).toEqual([])
+    expect(aportaciones([derivados], 'calidad').cols).toEqual([])
+  })
+
   it('posiciones sumadas por ISIN entre fondos, acciones aparte y sin la liquidez', () => {
     expect(x.acciones).toHaveLength(1)
     expect(x.acciones[0]).toMatchObject({ isin: 'US0378331005', fondos: 2, sector: 'Tecnología', pais: 'Estados Unidos' })

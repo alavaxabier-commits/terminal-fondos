@@ -154,6 +154,7 @@ export type Exposicion = {
   estadisticasRv: Cifra[]
   sectoresRf: Fila[]
   calidad: Fila[]
+  calidadDe: number // % de los bonos de la cartera con un reparto por calidad que se puede leer
   estiloRf: Record<string, number>
   estadisticasRf: Cifra[]
   acciones: PosicionCartera[] // posiciones en acciones, % de la cartera
@@ -161,6 +162,10 @@ export type Exposicion = {
   incompletas: string[] // fondos de los que Morningstar no da todas las posiciones
   cortos: string[] // fondos con posiciones cortas (las cifras son netas)
 }
+
+/** Con derivados, Morningstar da calidades negativas y otras por encima de 100: ese reparto no se puede leer y no cuenta. */
+export const calidadLegible = (c: Composicion): Desglose | undefined =>
+  c.calidad_rf && Object.entries(c.calidad_rf).every(([k, v]) => !CALIDAD[k] || v >= -1) ? c.calidad_rf : undefined
 
 export function exposicion(fondos: Fondo[]): Exposicion {
   const con = fondos.filter((f) => f.c?.activos?.neto)
@@ -213,7 +218,8 @@ export function exposicion(fondos: Fondo[]): Exposicion {
     ),
     estadisticasRv: cifras(ESTAD_RV, rv, (c) => c.estadisticas_rv),
     sectoresRf: mezclar(parte((f) => f.peso * (neto(f, '3') + neto(f, '7')), (c) => c.sectores_rf), SECTORES_RF),
-    calidad: mezclar(parte(bonos, (c) => c.calidad_rf), CALIDAD),
+    calidad: mezclar(parte(bonos, calidadLegible), CALIDAD),
+    calidadDe: (con.filter((f) => calidadLegible(f.c!)).reduce((s, f) => s + Math.max(bonos(f), 0), 0) / (con.reduce((s, f) => s + Math.max(bonos(f), 0), 0) || 1)) * 100,
     estiloRf: caja(mezclar(parte(bonos, (c) => c.estilo_rf), CASILLAS)),
     estadisticasRf: [
       ['Duración efectiva', media(con.map((f) => ({ w: bonos(f), v: f.duracion }))), 'años'],
@@ -241,7 +247,7 @@ export type Aporte = {
 export function aportaciones(fondos: Fondo[], vista: Vista): Aporte {
   const rf = vista === 'calidad'
   const neto = (f: Fondo) => f.c?.activos?.neto?.[rf ? '3' : '1'] ?? 0
-  const desglosa = (c: Composicion) => !!(vista === 'regiones' ? c.regiones : vista === 'sectores' ? c.sectores_rv : c.calidad_rf)
+  const desglosa = (c: Composicion) => !!(vista === 'regiones' ? c.regiones : vista === 'sectores' ? c.sectores_rv : calidadLegible(c))
   const con = fondos.filter((f) => f.c && neto(f) > 0 && desglosa(f.c))
   const total = con.reduce((s, f) => s + f.peso * neto(f), 0)
   const cols = vista === 'regiones' ? BLOQUES_REGION.map(([n]) => n)
