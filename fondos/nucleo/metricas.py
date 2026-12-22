@@ -505,6 +505,27 @@ def correlacion_media(r: dict[Semana, float], cartera: list[dict[Semana, float]]
     return fmean(cs) if cs else None
 
 
+def correlacion(a: list[float], b: list[float]) -> float | None:
+    return correlation(a, b) if len(a) >= 2 and pstdev(a) > 0 and pstdev(b) > 0 else None
+
+
+def resumen_riesgo(r: list[float], rf: list[float]) -> tuple[float, float, float, float] | None:
+    """(Sharpe, rentabilidad anual, volatilidad, peor caída) de unas rentabilidades semanales seguidas, con las mismas
+    fórmulas que `metricas_fondo`; None si no se mueven."""
+    vol = volatilidad(r)
+    if not vol or vol < 1e-9:
+        return None
+    valor = pico = 1.0
+    caida = 0.0
+    for x in r:
+        valor *= 1 + x
+        pico = max(pico, valor)
+        caida = min(caida, valor / pico - 1)
+    anual = valor ** (SEMANAS_ANO / len(r)) - 1
+    rf_anual = (1 + fmean(rf)) ** SEMANAS_ANO - 1 if rf else 0.0
+    return (anual - rf_anual) / vol, anual, vol, caida
+
+
 # ------------------------------------------------------------------ nota del screener
 # Pesos por defecto sin Diversificación (que depende de la cartera elegida): la nota de nota_semanal y de las señales.
 # Elegidos con `python -m fondos analisis` (noviembre de 2026): el coste es lo que mejor se repite y la protección

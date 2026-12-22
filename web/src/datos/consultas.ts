@@ -557,6 +557,23 @@ export async function baseDiversificacion(carteraId: number): Promise<{ isins: s
   return data as { isins: string[]; calculada_en: string } | null
 }
 
+export type Mejora = {
+  sale: string; entra: string; sharpe_3a: number; sharpe_5a: number | null; rentabilidad_3a: number; volatilidad_3a: number; caida_3a: number
+  misma_categoria: boolean; myinvestor: boolean; fondo: Pick<Fondo, 'nombre' | 'categoria' | 'ter'>
+}
+/** Fondos que mejorarían la cartera en lugar de uno de los suyos (los calcula `metricas`), de mejor a peor en cada hueco, y con
+ *  qué fondos y pesos se calcularon. */
+export async function mejoras(carteraId: number): Promise<{ filas: Mejora[]; base: { isins: string[]; pesos: number[] | null; calculada_en: string } | null }> {
+  const [m, b] = await Promise.all([
+    supabase.from('cartera_mejora').select('sale,entra,sharpe_3a,sharpe_5a,rentabilidad_3a,volatilidad_3a,caida_3a,misma_categoria,myinvestor,fondo!cartera_mejora_entra_fkey(nombre,categoria,ter)')
+      .eq('cartera_id', carteraId).order('orden').order('sale').limit(1000),
+    supabase.from('diversificacion_base').select('isins,pesos,calculada_en').eq('cartera_id', carteraId).maybeSingle(),
+  ])
+  error(m.error)
+  error(b.error)
+  return { filas: (m.data ?? []) as unknown as Mejora[], base: b.data as { isins: string[]; pesos: number[] | null; calculada_en: string } | null }
+}
+
 /** Aviso si la diversificación de una cartera se calculó con otros fondos de los que tiene ahora (null si está al día). */
 export function avisoDiversificacion(base: { isins: string[]; calculada_en: string } | null, isins: string[]): string | null {
   const ahora = [...isins].sort().join()

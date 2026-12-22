@@ -216,10 +216,90 @@ def diversificacion(rend: dict[str, dict], fondos: dict[str, dict], carteras: di
     return filas
 
 
-def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], list[tuple], list[tuple]]:
-    """datos: fondos, valores, tipos, estr, indices, categorias y carteras ({id: [isin]}) → (filas (isin, ventana,
+MEJORA_MINIMA = 0.02  # de Sharpe, en cada plazo: menos es ruido
+
+
+def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dict[str, float]], notas_pct: dict[str, float | None],
+            rf: dict, redundante: float, n: int = 10) -> list[tuple]:
+    """Qué fondo mejoraría cada cartera si sustituyera a uno de los suyos con el mismo peso, un cambio cada vez: (cartera,
+    sale, entra, Sharpe a 3 y a 5 años (None sin historia), rentabilidad, volatilidad y caída a 3 años, misma categoría,
+    MyInvestor, orden), en diferencias con la cartera de hoy.
+
+    Candidatos: del universo, con nota en la mitad de arriba, mismo tipo de activo y no otra clase de un fondo de la cartera;
+    una clase por fondo, mejor la que vende MyInvestor. Tienen que subir el Sharpe sin más volatilidad ni caída, a 3 años y,
+    si hay historia, a 5, y no repetir (correlación < `redundante`) otro fondo de la cartera. Pesos constantes, semanal.
+    De cada hueco, los `n` mejores de cada filtro de la web (tipo o categoría, todos o solo MyInvestor)."""
+    unicos: dict[str, str] = {}
+    orden = orden_clase(fondos)
+    for i in sorted((i for i in notas_pct if fondos[i].get('en_universo') and i in rend),
+                    key=lambda i: (not fondos[i].get('myinvestor'), orden(i))):
+        unicos.setdefault(fondos[i].get('fund_id') or i, i)
+    candidatos: dict[str, list[str]] = defaultdict(list)
+    for i in unicos.values():
+        if (notas_pct[i] or 0) >= 50:
+            candidatos[m.tipo_activo(fondos[i].get('categoria'))].append(i)
+
+    tres, cinco = 3 * m.SEMANAS_ANO, 5 * m.SEMANAS_ANO
+    filas = []
+    for cid, ps in pesos.items():
+        total = sum(ps.values())
+        if total <= 0 or any(i not in rend for i in ps):
+            continue
+        w = {i: p / total for i, p in ps.items() if p > 0}
+        # sin la última semana, que va a medias: cada fondo puede llegar a un día distinto
+        comunes = sorted(set.intersection(*(set(rend[i]) for i in w)))[:-1]
+        suyos = {fondos[i].get('fund_id') or i for i in w}
+
+        base: dict[tuple, tuple] = {}  # semanas → (€STR, cartera de hoy por plazo, cartera sin cada fondo)
+
+        def de_hoy(ks: tuple) -> tuple:
+            if ks not in base:
+                r = {i: [p * rend[i][k] for k in ks] for i, p in w.items()}
+                hoy = [sum(xs) for xs in zip(*r.values())]
+                tipos = [rf.get(k, 0.0) for k in ks]
+                base[ks] = (tipos, {v: m.resumen_riesgo(hoy[-v:], tipos[-v:]) for v in (tres, cinco) if len(ks) >= v},
+                            {i: [a - b for a, b in zip(hoy, r[i])] for i in w})
+            return base[ks]
+
+        for sale in w:
+            tipo, encontrados = m.tipo_activo(fondos[sale].get('categoria')), []
+            for entra in candidatos[tipo]:
+                f, re = fondos[entra], rend[entra]
+                if (f.get('fund_id') or entra) in suyos:
+                    continue
+                ks = tuple(k for k in comunes if k in re)[-cinco:]
+                if len(ks) < tres:
+                    continue
+                tipos, antes, sin = de_hoy(ks)
+                nueva = [a + w[sale] * re[k] for a, k in zip(sin[sale], ks)]
+                difs = {}
+                for v, a in antes.items():
+                    b = m.resumen_riesgo(nueva[-v:], tipos[-v:])
+                    if not a or not b or b[0] - a[0] < MEJORA_MINIMA or b[2] > a[2] + 1e-9 or b[3] < a[3] - 1e-9:
+                        break
+                    difs[v] = [y - x for x, y in zip(a, b)]
+                if len(difs) < len(antes):
+                    continue
+                r3 = [re[k] for k in ks[-tres:]]
+                if any((m.correlacion(r3, [rend[i][k] for k in ks[-tres:]]) or 0) >= redundante for i in w if i != sale):
+                    continue
+                encontrados.append((entra, difs[tres], difs.get(cinco), f.get('categoria') == fondos[sale].get('categoria'),
+                                    bool(f.get('myinvestor'))))
+            # primero las que mejoran en los dos plazos y, entre ellas, por el plazo en que menos mejoran
+            encontrados.sort(key=lambda x: (x[2] is None, -min(x[1][0], x[2][0] if x[2] else x[1][0]), x[0]))
+            guardar = set()
+            for categoria in (False, True):
+                for vende in (False, True):
+                    guardar |= {x[0] for x in [x for x in encontrados if x[3] >= categoria and x[4] >= vende][:n]}
+            filas += [(cid, sale, entra, d3[0], d5[0] if d5 else None, *d3[1:], misma, mi, k)
+                      for k, (entra, d3, d5, misma, mi) in enumerate((x for x in encontrados if x[0] in guardar), 1)]
+    return filas
+
+
+def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], list[tuple], list[tuple], list[tuple]]:
+    """datos: fondos, valores, tipos, estr, indices, categorias, carteras ({id: [isin]}) y sus pesos → (filas (isin, ventana,
     nombre, valor, percentil), {clave de referencia: (lunes, valores semanales, meses, valores de cierre de mes)},
-    notas (isin, nota, percentil, solo_3a), diversificación (cartera_id, isin, correlación, percentil))."""
+    notas (isin, nota, percentil, solo_3a), diversificación (cartera_id, isin, correlación, percentil), mejoras)."""
     fondos, tipos = datos['fondos'], datos['tipos']
     en_eur = {isin: serie_eur(v, fondos[isin].get('divisa'), tipos) for isin, v in datos['valores'].items() if isin in fondos}
     semanales = {isin: m.semanal(v) for isin, v in en_eur.items()}
@@ -271,4 +351,7 @@ def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], 
     refs = {clave: ([m.lunes_de(k) for k in s], list(s.values()),
                     [dt.date(a, mes, 1) for a, mes in ref_mes.get(clave, {})], list(ref_mes.get(clave, {}).values()))
             for clave, s in series_ref.items()}
-    return filas, refs, notas_filas, diversificacion(rend, fondos, datos.get('carteras', {}))
+    carteras = datos.get('carteras', {})
+    pesos = {c: p for c, p in datos.get('pesos', {}).items() if c in carteras}  # sin carteras (`notas`, `analisis`), nada
+    return (filas, refs, notas_filas, diversificacion(rend, fondos, carteras),
+            mejoras(rend, fondos, pesos, {i: p for i, _, p, _ in notas_filas}, estr_semanal, datos.get('redundante', 0.95)))

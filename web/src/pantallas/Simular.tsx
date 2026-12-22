@@ -9,6 +9,7 @@ import { evolucion, type NotaSemanal } from '../calculo/senales'
 import Buscador from '../componentes/Buscador'
 import Franja from '../componentes/Franja'
 import Tarjeta from '../componentes/Tarjeta'
+import Mejoras from '../componentes/Mejoras'
 import Grafico from '../componentes/Grafico'
 import * as q from '../datos/consultas'
 import { cargarFondo, type DatosFondo } from '../datos/series'
@@ -50,6 +51,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const [mantener, setMantener] = useState(true)
   // la última propuesta calculada: de qué pesos salió (para probar otro método sin perder los fondos que dejó a cero) y qué decir
   const [calculada, setCalculada] = useState<{ de: Pesos; pesos: string; ceros: string[]; motivo: string; aviso: string } | null>(null)
+  const [probados, setProbados] = useState<Map<string, string>>(new Map()) // fondo de la cartera → el que se prueba en su lugar
   const [notas, setNotas] = useState<Map<string, number>>(new Map()) // ISIN → nota de la semana
 
   useEffect(() => {
@@ -155,6 +157,20 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     setMotivo((m) => (!m || m === calculada?.motivo ? texto : m))
     setCalculada({ de, pesos: clave(nueva), ceros: isins.filter((i) => !nueva.get(i)), motivo: texto,
       aviso: `Calculado con ${c.semanas} semanas comunes.${r.topado ? ` Con estos fondos no se puede cumplir el ${max}: se ha pasado lo justo.` : ''}${enTope ? ' El máximo por fondo impide igualar del todo el riesgo.' : ''}` })
+  }
+
+  /** Pasa a la propuesta el cambio de un fondo por otro con el peso que tenga; si en ese hueco ya se probaba otro, lo sustituye. */
+  async function probar(sale: string, entra: string) {
+    const nuevo = fondos.find((f) => f.isin === entra) ?? await q.fondo(entra)
+    if (!nuevo) throw new Error('ese fondo ya no está en la base')
+    const otro = probados.get(sale)
+    const origen = otro && (propuesta.get(otro) ?? 0) > 0 ? otro : sale
+    const peso = propuesta.get(origen) || (actual.get(sale) ?? 0) // si se había quitado a mano, con el suyo
+    setFondos((fs) => (fs.some((f) => f.isin === entra) ? fs : [...fs, nuevo]))
+    setPropuesta((p) => new Map(p).set(origen, 0).set(entra, peso))
+    setProbados((m) => new Map(m).set(sale, entra))
+    const texto = (nombre: string) => `Cambio de ${nombreDe(sale)} por ${nombre}`
+    setMotivo((m) => (!m || m === calculada?.motivo || (otro && m === texto(nombreDe(otro))) ? texto(nuevo.nombre) : m))
   }
 
   async function aplicar() {
@@ -271,6 +287,9 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         </div>
         {Math.abs(total - 100) >= 0.01 && <p className="mt-2 text-aviso">Los pesos de la propuesta suman {cifra(total, 1)} %: se simula igual (repartidos en proporción), pero para aplicarla tienen que sumar 100 %.</p>}
       </Tarjeta>
+
+      <Mejoras carteraId={id} fondos={guardada.fondos.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso }))} onProbar={probar}
+        usados={new Set([...propuesta].filter(([, x]) => x > 0).map(([i]) => i))} sinHistoria={!!a && !a.calc?.metricas['3a']} />
 
       {!listos ? <p className="text-suave">Cargando precios…</p> : !a || !b ? <p className="text-suave">Algún fondo no tiene precios todavía.</p> : (
         <>

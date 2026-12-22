@@ -303,14 +303,15 @@ class Repo:
         fondos = {isin: {'categoria': cat, 'divisa': div, 'indice_id': iid, 'en_universo': uni, 'fund_id': fid,
                          'ter': None if ter is None else float(ter), 'gestion': ges, 'tir': None if tir is None else float(tir),
                          'patrimonio_meur': None if pat is None else float(pat),
-                         'gestor_anos': None if ges_a is None else float(ges_a), 'distribucion': dis}
-                  for isin, cat, div, iid, uni, fid, ter, ges, tir, pat, ges_a, dis in self._filas("""
+                         'gestor_anos': None if ges_a is None else float(ges_a), 'distribucion': dis, 'myinvestor': mi}
+                  for isin, cat, div, iid, uni, fid, ter, ges, tir, pat, ges_a, dis, mi in self._filas("""
             select f.isin, f.categoria, f.divisa, f.indice_id, f.en_universo, f.fund_id, f.ter, f.gestion,
                    case when jsonb_typeof(c.datos->'estadisticas_rf'->'YieldToMaturity') = 'number'
                         then (c.datos->'estadisticas_rf'->>'YieldToMaturity')::numeric end,  -- TIR de la última cartera, %
                    f.patrimonio_meur,
                    (select (current_date - max(g.fecha)) / 365.25 from fondos.cambio_gestor g where g.fondo_id = f.id),
-                   f.distribucion
+                   f.distribucion,
+                   exists (select 1 from fondos.myinvestor v where v.isin = f.isin and v.abierto)
             from fondos.fondo f
             left join fondos.composicion c using (isin)
             where f.en_universo or f.isin in (select isin from fondos.fondo_diario)""")}
@@ -367,16 +368,18 @@ class Repo:
                    for i, p, c in self._filas('select id, proxy_isin, componentes from fondos.indice')}
         categorias = {cat: {'indice_id': iid, 'metodo': met}
                       for cat, iid, met in self._filas('select categoria, indice_id, metodo from fondos.categoria_referencia')}
-        carteras: dict[int, list[str]] = {}
-        for cid, isin in self._filas('''select cf.cartera_id, cf.isin from fondos.cartera_fondo cf
+        pesos: dict[int, dict[str, float]] = {}
+        for cid, isin, peso in self._filas('''select cf.cartera_id, cf.isin, cf.peso from fondos.cartera_fondo cf
                                         join fondos.cartera c on c.id = cf.cartera_id where not c.archivada'''):
-            carteras.setdefault(cid, []).append(isin)
+            pesos.setdefault(cid, {})[isin] = float(peso)
+        redundante = self._filas("select valor from fondos.ajuste where clave = 'redundante_correlacion'")
         patrimonio: dict[str, dict] = {}  # para los flujos
         for isin, fecha, pat in self._filas('''select f.isin, h.fecha, h.patrimonio_meur from fondos.historial_patrimonio h
                                                join fondos.fondo f on f.id = h.fondo_id'''):
             patrimonio.setdefault(isin, {})[fecha] = float(pat)
         return {'fondos': fondos, 'valores': valores, 'diarios': diarios, 'tipos': tipos, 'estr': estr,
-                'indices': indices, 'categorias': categorias, 'carteras': carteras, 'patrimonio': patrimonio}
+                'indices': indices, 'categorias': categorias, 'carteras': {c: list(p) for c, p in pesos.items()}, 'pesos': pesos,
+                'redundante': float(redundante[0][0]) if redundante else 0.95, 'patrimonio': patrimonio}
 
     def guardar_metricas(self, filas: list[tuple], refs: dict[str, tuple]):
         """Sustituye todas las métricas y las series de referencia de una vez, en una transacción: nunca se ven a medias
@@ -467,17 +470,21 @@ class Repo:
                 on conflict do nothing""", (lunes, isins, valores, percentiles))
             return c.rowcount == 1
 
-    def guardar_diversificacion(self, filas: list[tuple], carteras: dict[int, list[str]]):
-        """Sustituye la diversificación de todas las carteras y anota con qué fondos de cada una se calculó (la web
-        avisa si la cartera ha cambiado desde entonces). En una transacción, con truncate: mientras dura la carga, las
+    def guardar_diversificacion(self, filas: list[tuple], pesos: dict[int, dict[str, float]], mejoras: list[tuple]):
+        """Sustituye la diversificación y las mejoras de todas las carteras y anota con qué fondos y pesos de cada una se
+        calcularon (la web avisa si la cartera ha cambiado desde entonces). En una transacción, con truncate: mientras dura la carga, las
         lecturas esperan unos segundos."""
         with self.cx.transaction(), self.cx.cursor() as c:
-            c.execute('truncate fondos.diversificacion, fondos.diversificacion_base')
+            c.execute('truncate fondos.diversificacion, fondos.diversificacion_base, fondos.cartera_mejora')
             with c.copy('copy fondos.diversificacion (cartera_id, isin, correlacion, percentil) from stdin') as cp:
                 for fila in filas:
                     cp.write_row(fila)
-            c.executemany('insert into fondos.diversificacion_base (cartera_id, isins) values (%s, %s)',
-                          [(cid, sorted(isins)) for cid, isins in carteras.items()])
+            with c.copy('copy fondos.cartera_mejora (cartera_id, sale, entra, sharpe_3a, sharpe_5a, rentabilidad_3a, '
+                        'volatilidad_3a, caida_3a, misma_categoria, myinvestor, orden) from stdin') as cp:
+                for fila in mejoras:
+                    cp.write_row(fila)
+            c.executemany('insert into fondos.diversificacion_base (cartera_id, isins, pesos) values (%s, %s, %s)',
+                          [(cid, sorted(ps), [ps[i] for i in sorted(ps)]) for cid, ps in pesos.items()])
 
     def n_metricas(self) -> int:
         return self._filas('select coalesce(sum(cardinality(claves)), 0)::int from fondos.metrica_paquete')[0][0]

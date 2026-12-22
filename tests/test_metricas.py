@@ -349,3 +349,14 @@ def test_rendimiento_reciente_monetarios_y_renta_fija_corta():
     assert not rendimiento_reciente('Long/Short Equity - Europe')
     assert not rendimiento_reciente('EUR Diversified Bond')
     assert not rendimiento_reciente(None)
+
+
+def test_resumen_riesgo():
+    r = [0.02, -0.01] * 52
+    sharpe, rent, vol, caida = m.resumen_riesgo(r, [0.0002] * 104)
+    assert rent == pytest.approx((1.02 * 0.99) ** 26 - 1)
+    assert vol == pytest.approx(0.015 * math.sqrt(52))
+    assert caida == pytest.approx(-0.01)
+    assert sharpe == pytest.approx((rent - (1.0002 ** 52 - 1)) / vol)
+    assert m.resumen_riesgo([0.01] * 104, [0.0] * 104) is None and m.resumen_riesgo([], []) is None
+    assert m.resumen_riesgo([-0.1, 0.05], [0, 0])[3] == pytest.approx(-0.1)  # la caída cuenta desde el principio

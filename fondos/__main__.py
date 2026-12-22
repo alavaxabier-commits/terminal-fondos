@@ -120,16 +120,16 @@ def orden_metricas(repo, forzar: bool = False) -> int:
     t0 = time.time()
     datos = repo.datos_metricas()
     t1 = time.time()
-    filas, refs, notas, diversificacion = calculo.calcular(datos, hoy())
+    filas, refs, notas, diversificacion, mejoras = calculo.calcular(datos, hoy())
     t2 = time.time()
     if not forzar and (alarmas := vigilancia.metricas(len(filas), repo.n_metricas())):  # antes de guardar: se quedan las de ayer
         return avisar(repo, 'métricas', alarmas)
     repo.guardar_metricas(filas, refs)
     repo.guardar_notas(lunes(hoy()), notas)
-    repo.guardar_diversificacion(diversificacion, datos['carteras'])
+    repo.guardar_diversificacion(diversificacion, datos['pesos'], mejoras)
     repo.guardar_foto(lunes(hoy()), notas)
     fondos = len({f[0] for f in filas})
-    texto = (f'### Métricas · {hoy()}\n\n{len(filas)} métricas de {fondos} fondos, {len(notas)} notas, {len(diversificacion)} correlaciones con {len(datos["carteras"])} carteras '
+    texto = (f'### Métricas · {hoy()}\n\n{len(filas)} métricas de {fondos} fondos, {len(notas)} notas, {len(diversificacion)} correlaciones con {len(datos["carteras"])} carteras, {len(mejoras)} mejoras '
              f'y {len(refs)} referencias · '
              f'carga {t1 - t0:.0f} s, cálculo {t2 - t1:.0f} s, guardado {time.time() - t2:.0f} s')
     print(texto)
