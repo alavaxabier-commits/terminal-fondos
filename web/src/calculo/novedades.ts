@@ -2,11 +2,12 @@
 // (editables en Ajustes). Los flujos salen de la tabla metrica (fondos/nucleo/metricas.py, metricas_flujos).
 import { fecha, millones, pct } from './formato'
 
+export type CambioEquipo = { fecha: string; entran: string[]; salen: string[]; salen_desde: (string | null)[] } // salen_desde: en el orden de salen
 export type FondoNovedades = {
   isin: string; nombre: string
   patrimonio: number | null // millones de euros
   flujo3m: number | null; flujoPct3m: number | null // flujo neto a 3 meses: millones y tanto por uno del patrimonio
-  cambios: { fecha: string; entran: string[]; salen: string[] }[]
+  cambios: CambioEquipo[]
 }
 export type Novedad = { isin: string; nombre: string; tipo: 'gestor' | 'salidas' | 'entradas' | 'patrimonio'; titulo: string; texto: string; fecha: string | null }
 
@@ -17,6 +18,13 @@ export const umbralesNovedades = (filas: { clave: string; valor: number }[]): Um
   ({ ...UMBRALES_NOVEDADES, ...Object.fromEntries(filas.filter((f) => f.clave in UMBRALES_NOVEDADES).map((f) => [f.clave, f.valor])) })
 
 const nombres = (xs: string[]) => xs.join(', ')
+/** Los que salen, con los años que llevaban en el fondo si se sabe desde cuándo: 'Luis (8 años), Ana'. */
+export const salientes = (c: CambioEquipo) => nombres(c.salen.map((n, i) => {
+  const desde = c.salen_desde[i]
+  if (!desde) return n
+  const a = Math.floor((Date.parse(c.fecha) - Date.parse(desde)) / (365.25 * 864e5))
+  return `${n} (${a < 1 ? 'menos de 1 año' : a === 1 ? '1 año' : `${a} años`})`
+}))
 
 /** Novedades de unos fondos: primero los cambios de gestor (más recientes antes), después lo que pasa con su patrimonio. */
 export function novedades(fondos: FondoNovedades[], u: UmbralesNovedades): Novedad[] {
@@ -25,7 +33,7 @@ export function novedades(fondos: FondoNovedades[], u: UmbralesNovedades): Noved
     const base = { isin: f.isin, nombre: f.nombre }
     const m = (v: number) => millones(Math.abs(v))
     for (const c of f.cambios) {
-      const partes = [c.salen.length && `Sale ${nombres(c.salen)}`, c.entran.length && `entra ${nombres(c.entran)}`].filter(Boolean) as string[]
+      const partes = [c.salen.length && `Sale ${salientes(c)}`, c.entran.length && `entra ${nombres(c.entran)}`].filter(Boolean) as string[]
       if (!partes.length) continue
       const texto = partes.join('; ')
       gestor.push({ ...base, tipo: 'gestor', titulo: 'Cambio de gestor', fecha: c.fecha, texto: `${texto[0].toUpperCase()}${texto.slice(1)}.` })

@@ -211,7 +211,7 @@ export async function metricasDe(isins: string[]): Promise<(Metrica & { isin: st
 
 /** Composición (X-Ray) de varios fondos: desgloses y posiciones, como los guarda la descarga. */
 export async function composiciones(isins: string[]): Promise<{ isin: string; fecha_cartera: string | null; datos: Composicion }[]> {
-  const { data, error: e } = await supabase.from('composicion').select('isin,fecha_cartera,datos').in('isin', isins)
+  const { data, error: e } = await supabase.from('composicion_completa').select('isin,fecha_cartera,datos').in('isin', isins)
   error(e)
   return (data ?? []) as { isin: string; fecha_cartera: string | null; datos: Composicion }[]
 }
@@ -583,11 +583,11 @@ export async function metricasCategoria(categoria: string, ventana: string, prop
   return clases.map((c) => ({ isin: c.isin, nombre: c.nombre, valores: valores.get(c.isin)!, myinvestor: conMi.has(c.fund_id ?? c.isin) }))
 }
 
-export type CambioGestor = { isin: string; fecha: string; entran: string[]; salen: string[] }
+export type CambioGestor = { isin: string; fecha: string; entran: string[]; salen: string[]; salen_desde: (string | null)[] }
 /** Cambios en el equipo gestor de unos fondos, desde una fecha (los más recientes primero). */
 export async function cambiosGestor(isins: string[], desde = '1900-01-01'): Promise<CambioGestor[]> {
   if (!isins.length) return []
-  const { data, error: e } = await supabase.from('cambio_gestor').select('fecha,entran,salen,fondo!inner(isin)')
+  const { data, error: e } = await supabase.from('cambio_gestor').select('fecha,entran,salen,salen_desde,fondo!inner(isin)')
     .in('fondo.isin', isins).gte('fecha', desde).order('fecha', { ascending: false })
   error(e)
   return ((data ?? []) as unknown as (Omit<CambioGestor, 'isin'> & { fondo: { isin: string } })[]).map(({ fondo, ...c }) => ({ ...c, isin: fondo.isin }))

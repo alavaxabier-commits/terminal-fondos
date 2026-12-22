@@ -171,17 +171,7 @@ class Repo:
         """Una descarga floja no pisa lo bueno: sin desglose se queda el anterior, y si esta vez no llegan todas las posiciones,
         se quedan las completas de antes con su fecha (`fecha_posiciones`)."""
         from psycopg.types.json import Jsonb
-        self._ejecutar("""
-            insert into fondos.composicion (isin, fecha_cartera, datos) values (%s, %s, %s)
-            on conflict (isin) do update set
-              fecha_cartera = case when excluded.datos = '{}' then composicion.fecha_cartera else excluded.fecha_cartera end,
-              datos = case
-                when excluded.datos = '{}' then composicion.datos
-                when composicion.datos ? 'posiciones_todas' and not excluded.datos ? 'posiciones_todas'
-                  then excluded.datos || jsonb_build_object('posiciones', composicion.datos->'posiciones', 'posiciones_todas', true,
-                    'fecha_posiciones', coalesce(composicion.datos->'fecha_posiciones', to_jsonb(composicion.fecha_cartera)))
-                else excluded.datos end,
-              descargada_en = now()""", (isin, fecha, Jsonb(datos)))
+        self._ejecutar('select fondos.guardar_composicion(%s, %s, %s)', (isin, fecha, Jsonb(datos)))
         self.guardar_historial_rf(isin, fecha, datos)
 
     def guardar_historial_rf(self, isin: str, fecha: dt.date | None, datos: dict):
@@ -207,8 +197,10 @@ class Repo:
         fondo_id, antes = filas[0]
         if cambio := cambio_gestores(antes, gestion.get('gestores')):
             self._ejecutar("""
-                insert into fondos.cambio_gestor (fondo_id, fecha, entran, salen) values (%s, current_date, %s, %s)
-                on conflict (fondo_id, fecha) do update set entran = excluded.entran, salen = excluded.salen""",
+                insert into fondos.cambio_gestor (fondo_id, fecha, entran, salen, salen_desde)
+                values (%s, current_date, %s, %s, %s::date[])
+                on conflict (fondo_id, fecha) do update set entran = excluded.entran, salen = excluded.salen,
+                  salen_desde = excluded.salen_desde""",
                 (fondo_id, *cambio))
         self._ejecutar("""
             update fondos.fondo set gestora = coalesce(%s, gestora), gestores = coalesce(%s, gestores) where id = %s""",
