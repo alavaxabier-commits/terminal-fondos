@@ -28,7 +28,7 @@
 | 6 | Diferencia = reparto + fondos elegidos + rebalanceo. | Suma exacta con series que la web ya tiene. Con la referencia combinada de sus fondos, el reparto es 0. |
 | 7 | Tres golpes por separado, editables: bolsa −20 %, tipos +1 punto, dólar −10 %. No se suman. | El MSCI World en euros ya lleva dentro parte del dólar. |
 | 9 | Activo, R² a 3 años ≥ 95 con su índice, TER ≥ 1 % y sin batirlo. Umbrales en Ajustes. | Hoy lo cumplen 40 fondos del universo. |
-| 14 | Con 2 datos, una frase; desde 3, gráfico. | Hoy 1.063 fondos tienen 2 datos y ninguno 3: el gráfico irá apareciendo. |
+| 14 | Con 2 datos, una frase; desde 3, gráfico. | Hoy unos 420 fondos tienen 2 datos con cifras y ninguno 3: el gráfico irá apareciendo. No sale en los de bolsa. |
 
 ## Global Constraints
 
@@ -83,10 +83,10 @@ Ocupa unos 50 KB al mes.
 - `senalCopia(f: { ter: number | null; gestion?: string | null; distribucion?: boolean | null }, x: { r2: number | null; exceso: number | null; conIndice: boolean }, u: Umbrales): Senal[]`.
 - `q.frenteAlIndice(isins: string[]): Promise<Map<string, { r2: number | null; exceso: number | null }>>`: `metrica`, ventana `3a`, `r2` y `diferencia_seguimiento`.
 
-- [ ] Tests que fallan: activo con R² 97, TER 1,5 y exceso −0,01 → una señal cuyo motivo contiene «R² 97» y «1,50 %». Sin señal si es indexado, si R² es 94, si TER es 0,9, si exceso es 0,002, si es clase de reparto, si su referencia es la media de la categoría o si falta el R².
-- [ ] Implementar la función y sumarla a las señales en `revisar` y `senalesSeguidos`. `conIndice` = `claveReferencia` empieza por `indice:`.
-- [ ] En `revisar`, si tiene esta señal, sus alternativas incluyen primero los indexados de su categoría que pasen los filtros de MyInvestor y divisa.
-- [ ] Comprobar que Revisión, Cartera, Inicio y Seguimiento la enseñan sin tocar sus listas (buscar usos de `Senal['tipo']`). Migración, tests, commit.
+- [x] Tests que fallan: activo con R² 97, TER 1,5 y exceso −0,01 → una señal cuyo motivo contiene «R² 97» y «1,50 %». Sin señal si es indexado, si R² es 94, si TER es 0,9, si exceso es 0,002, si es clase de reparto, si su referencia es la media de la categoría o si falta el R².
+- [x] Implementar la función y sumarla a las señales en `revisar` y `senalesSeguidos`. `conIndice` = `claveReferencia` empieza por `indice:`.
+- [x] En `revisar`, si tiene esta señal, sus alternativas incluyen primero los indexados de su categoría que pasen los filtros de MyInvestor y divisa.
+- [x] Comprobar que Revisión, Cartera, Inicio y Seguimiento la enseñan sin tocar sus listas (buscar usos de `Senal['tipo']`). Migración, tests, commit.
 
 ### Task 3: Evolución de la TIR y la duración (n.º 14)
 
@@ -94,8 +94,8 @@ Ocupa unos 50 KB al mes.
 
 **Produces:** `q.historialRf(isin: string): Promise<{ fecha: string; tir: number | null; duracion: number | null }[]>`, con el cruce `fondo!inner(isin)` de `historialPatrimonio` y orden por `fecha_cartera`.
 
-- [ ] Componente en la pestaña «Exposición», solo con 2 fechas o más. Con 2: «TIR 3,20 % → 3,45 % · duración 4,1 → 3,9 años», con las fechas. Desde 3: dos `Grafico`, uno por magnitud, porque no comparten unidad.
-- [ ] Una magnitud sin al menos 2 valores no se dibuja. Typecheck, build, capturas, commit.
+- [x] Componente en la pestaña «Exposición», solo con 2 fechas o más. Con 2: «TIR 3,20 % → 3,45 % · duración 4,1 → 3,9 años», con las fechas. Desde 3: dos `Grafico`, uno por magnitud, porque no comparten unidad.
+- [x] Una magnitud sin al menos 2 valores no se dibuja. Typecheck, build, capturas, commit.
 
 ### Task 4: De dónde sale la diferencia con la referencia (n.º 6)
 

@@ -84,8 +84,9 @@ export type FrenteIndice = { r2: number | null; exceso: number | null; conIndice
 export function senalCopia(ter: number | null, x: FrenteIndice | undefined, u: Umbrales): Senal[] {
   if (!x?.conIndice || x.gestion === 'indexada' || x.distribucion || ter == null || x.r2 == null || x.exceso == null
     || u.indice_r2 == null || u.indice_ter == null || x.r2 < u.indice_r2 || ter < u.indice_ter || x.exceso > 0) return []
-  return [{ tipo: 'Copia al índice', motivo: `Se mueve casi igual que su índice (R² ${n0(x.r2)} a 3 años), cobra un ${n2(ter)} % y ha quedado `
-    + `${(-x.exceso * 100).toFixed(1).replace('.', ',')} puntos al año por detrás (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).` }]
+  const detras = (-x.exceso * 100).toFixed(1).replace('.', ',')
+  return [{ tipo: 'Copia al índice', motivo: `Se mueve casi igual que su índice (R² ${n0(x.r2)} a 3 años), cobra un ${n2(ter)} % y `
+    + `${detras === '0,0' ? 'no lo ha batido' : `ha quedado ${detras} puntos al año por detrás`} (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).` }]
 }
 
 /** Días naturales sin valor liquidativo a partir de los cuales avisa (los fondos de las carteras se descargan cada día hábil). */

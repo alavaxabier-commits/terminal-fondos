@@ -126,8 +126,8 @@ def orden_metricas(repo, forzar: bool = False) -> int:
         return avisar(repo, 'métricas', alarmas)
     repo.guardar_metricas(filas, refs)
     repo.guardar_notas(lunes(hoy()), notas)
-    repo.guardar_foto(lunes(hoy()), notas)
     repo.guardar_diversificacion(diversificacion, datos['carteras'])
+    repo.guardar_foto(lunes(hoy()), notas)
     fondos = len({f[0] for f in filas})
     texto = (f'### Métricas · {hoy()}\n\n{len(filas)} métricas de {fondos} fondos, {len(notas)} notas, {len(diversificacion)} correlaciones con {len(datos["carteras"])} carteras '
              f'y {len(refs)} referencias · '

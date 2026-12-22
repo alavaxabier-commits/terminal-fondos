@@ -67,8 +67,8 @@ export async function revisar(ids?: number[]): Promise<Revision> {
         const copia = senalCopia(f.ter, indice.get(fondo.isin), u)
         const s = [...senalesCatalogo(mi.has(fondo.isin), series.get(fondo.isin)!.at(-1)?.fecha ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos), ...copia]
         // si copia al índice, primero lo que haría lo mismo por menos: los indexados de su categoría
-        const indexados = copia.length ? alternativas(f, candidatosDe({ ...fondo, gestion: 'indexada' }, pares, u, mi), 2) : []
-        const alts = s.length ? [...indexados, ...alternativas(f, candidatos)].slice(0, 3) : []
+        const indexados = copia.length ? alternativas(f, candidatosDe({ ...fondo, gestion: 'indexada' }, pares, u, mi).filter((p) => p.ter != null && p.ter < f.ter!), 2) : []
+        const alts = s.length ? [...indexados, ...alternativas(f, candidatos)] : []
         return { fondo, peso, nota: evolucion(suyas, u.empeora_meses), senales: s, alternativas: alts.map((a) => ({ ...a, myinvestor: mi.has(a.isin), c: null })),
           antes: senalesAntes(f, suyas, pares, u) }
       }),

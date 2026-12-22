@@ -75,7 +75,7 @@ describe('copia al índice', () => {
     expect(mas).toEqual([])
     expect(s.tipo).toBe('Copia al índice')
     expect(s.motivo).toMatch(/R² 97.*1,50 %.*1,0 puntos/)
-    expect(senalCopia(1, { ...x, r2: 95, exceso: 0 }, u)).toHaveLength(1) // los umbrales cuentan
+    expect(senalCopia(1, { ...x, r2: 95, exceso: 0 }, u)[0].motivo).toMatch(/no lo ha batido/) // los umbrales cuentan
   })
   it.each([
     ['indexado', 1.5, { gestion: 'indexada' }], ['se separa del índice', 1.5, { r2: 94 }], ['barato', 0.9, {}],

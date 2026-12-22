@@ -4,7 +4,7 @@ import Percentil from '../componentes/Percentil'
 import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
 import { AnoAno } from '../componentes/EstadisticasCartera'
 import type { Composicion } from '../calculo/exposicion'
-import { BLOQUES, bloques, grupoPesos, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, type Bloque } from '../calculo/nota'
+import { tipoActivo, BLOQUES, bloques, grupoPesos, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, type Bloque } from '../calculo/nota'
 import { evolucion, type NotaSemanal } from '../calculo/senales'
 import { cubierta } from '../calculo/screener'
 import { base100, combinar, haceAnos, inicioComun, sinGastos, type Punto } from '../calculo/series'
@@ -462,7 +462,8 @@ export default function Ficha({ isin }: { isin: string }) {
 
         {pestana === 'exposición' && (<>
           <Exposicion fondos={[{ peso: 100, nombre: f.nombre, c: datos.comp?.datos ?? null, duracion: f.duracion_efectiva, fechaCartera: datos.comp?.fecha_cartera ?? null }]} />
-          <EvolucionRF historial={datos.historialRf} color={tokenDe(datos.tinta)} />
+          {/* en bolsa, unos pocos bonos sueltos también traen TIR: no dicen nada del fondo */}
+          {tipoActivo(f.categoria) !== 'renta variable' && <EvolucionRF historial={datos.historialRf} color={tokenDe(datos.tinta)} />}
         </>)}
 
         {pestana === 'fondo' && (
