@@ -125,14 +125,14 @@ export function Juntos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoE[
   const { pareja } = lecturaRiesgo(calc, fondos.map((f) => f.peso))
   return (
     <Tarjeta titulo="Cómo se mueven juntos">
+      <MatrizCorrelacion compacta nombres={fondos.map((f) => f.nombre)} matriz={calc.correlacion.matriz} />
       {pareja && (
-        <p className="mb-3">
+        <p className="mt-2 text-sm">
           La pareja que más se parece: <strong>{corto(fondos[pareja.a].nombre)}</strong> y <strong>{corto(fondos[pareja.b].nombre)}</strong>, {cifra(pareja.c)}.
           <span className="text-suave"> {pareja.c >= 0.9 ? 'Son casi el mismo fondo.' : 'Ninguna pasa de 0,9.'}</span>
         </p>
       )}
-      <MatrizCorrelacion nombres={fondos.map((f) => f.nombre)} matriz={calc.correlacion.matriz} />
-      <p className="mt-2 text-xs text-suave">Rentabilidades semanales de {calc.correlacion.semanas} semanas; cerca de 0 o negativa, diversifican.</p>
+      <p className="mt-1 text-xs text-suave">Rentabilidades semanales de {calc.correlacion.semanas} semanas; cerca de 0 o negativa, diversifican.</p>
     </Tarjeta>
   )
 }
@@ -143,28 +143,29 @@ export function Numero({ n }: { n: number }) {
 }
 
 /** Cinco tramos, como el X-Ray de Morningstar: de 1 a 0,6 el más intenso; de −0,6 a −1 casi blanco. */
-const TRAMOS = [[0.6, 45, '1,00 a 0,60'], [0.2, 32, '0,60 a 0,20'], [-0.2, 20, '0,20 a −0,20'], [-0.6, 9, '−0,20 a −0,60'], [-Infinity, 3, '−0,60 a −1,00']] as const
+const TRAMOS = [[0.6, 45, '1 a 0,6'], [0.2, 32, '0,6 a 0,2'], [-0.2, 20, '0,2 a −0,2'], [-0.6, 9, '−0,2 a −0,6'], [-Infinity, 3, '−0,6 a −1']] as const
 const tinte = (p: number) => `color-mix(in srgb, var(--color-acento) ${p}%, var(--color-panel))`
 export const tramo = (v: number) => TRAMOS.findIndex(([desde]) => v >= desde)
 
 /** Matriz de correlación al modo del X-Ray: rejilla completa, triángulo de abajo con la diagonal (1,00), cada celda con el
  *  color de su tramo y la leyenda de los cinco tramos debajo. */
-export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matriz: (number | null)[][] }) {
-  const celda = 'h-9 w-16 border border-borde text-center'
+export function MatrizCorrelacion({ nombres, matriz, compacta }: { nombres: string[]; matriz: (number | null)[][]; compacta?: boolean }) {
+  const celda = `border border-borde text-center ${compacta ? 'h-8' : 'h-9 w-16'}`
+  const conNombre = !compacta || nombres.length <= 7 // `compacta` llena su panel sin desplazarse: con muchos fondos, solo el número, que la tabla de al lado explica
   return (
     <div className="overflow-x-auto">
-      <table className="tabular border-collapse whitespace-nowrap text-sm">
+      <table className={`tabular border-collapse whitespace-nowrap ${compacta ? 'w-full max-w-2xl table-fixed text-xs' : 'text-sm'}`}>
         <thead>
           <tr>
-            <th className="border border-borde" />
+            <th className={`border border-borde ${!compacta ? '' : conNombre ? 'w-[40%]' : 'w-8'}`} />
             {nombres.map((f, j) => <th key={j} className={`${celda} font-normal`} title={f}><Numero n={j + 1} /></th>)}
           </tr>
         </thead>
         <tbody>
           {nombres.map((f, i) => (
             <tr key={i}>
-              <th scope="row" className="border border-borde px-2 text-left font-normal" title={f}>
-                <span className="flex items-center gap-2"><Numero n={i + 1} /><span className="max-w-48 truncate">{corto(f)}</span></span>
+              <th scope="row" className={`border border-borde text-left font-normal ${compacta ? 'px-1' : 'px-2'}`} title={f}>
+                <span className={`flex items-center ${compacta ? 'gap-1' : 'gap-2'}`}><Numero n={i + 1} /><span className={conNombre ? 'max-w-48 truncate' : 'sr-only'}>{corto(f)}</span></span>
               </th>
               {nombres.map((g, j) => {
                 const v = i === j ? 1 : j < i ? matriz[i][j] : null
@@ -179,9 +180,9 @@ export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matr
           ))}
         </tbody>
       </table>
-      <div className="mt-3 grid max-w-xl grid-cols-5 gap-px text-xs text-suave">
+      <div className="mt-2 grid max-w-xl grid-cols-5 gap-px text-xs text-suave">
         {TRAMOS.map(([, p, t]) => (
-          <div key={t}><span className="block h-3" style={{ background: tinte(p) }} /><span className="mt-1 block tabular">{t}</span></div>
+          <div key={t}><span className="block h-2" style={{ background: tinte(p) }} /><span className="mt-0.5 block tabular">{t}</span></div>
         ))}
       </div>
     </div>

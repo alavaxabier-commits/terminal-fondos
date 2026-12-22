@@ -1,6 +1,9 @@
+import { Fragment } from 'react'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
-import { cifra, fecha, pct } from '../calculo/formato'
-import { fueraDeBanda, type Bandas } from '../calculo/metricas'
+import { cifra, pct } from '../calculo/formato'
+import { aRevisar, type Pendiente } from '../calculo/pendientes'
+import type { FondoRevisado } from '../datos/revision'
+import CajaNota from './CajaNota'
 import { corto, Numero } from './EstadisticasCartera'
 import Tarjeta from './Tarjeta'
 
@@ -58,72 +61,81 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
 
 type Fila = { isin: string; nombre: string; peso: number; ter: number | null; categoria: string | null }
 
-function Barra({ v, clase, negrita }: { v: number | null | undefined; clase: string; negrita?: boolean }) {
-  if (v == null) return <span className="text-suave">—</span>
+/** Una barra fina con su cifra; `max` es el valor que la llena. En el móvil solo queda la cifra. */
+function Barra({ v, max, color, fuerte }: { v: number | null; max: number; color: string; fuerte?: boolean }) {
   return (
-    <span className="flex min-w-32 items-center gap-2">
-      <span aria-hidden="true" className="relative h-2.5 flex-1 bg-borde/55"><span className={`absolute inset-y-0 left-0 ${clase}`} style={{ width: `${Math.min(100, Math.max(0, v * 100))}%` }} /></span>
-      <span className={`w-10 text-right ${negrita ? 'font-semibold' : ''}`}>{pct(v, 0, false)}</span>
+    <span className="flex items-center gap-2 leading-4.5">
+      <span aria-hidden="true" className="h-2.5 flex-1 max-sm:hidden">{v != null && <span className="mueve block h-full" style={{ width: `${Math.min(100, Math.max(0, (v / max) * 100))}%`, background: color }} />}</span>
+      <span className={`w-10 shrink-0 text-right max-sm:w-full ${fuerte ? 'font-extrabold' : 'text-suave'}`}>{v == null ? '—' : pct(Math.round(v * 100) / 100 || 0, 0, false)}</span>
     </span>
   )
 }
 
 const nada = <span className="text-suave">—</span>
-const signo = (v: number) => (v >= 0 ? 'text-sube' : 'text-baja')
 
-/** Los fondos de la cartera, uno por fila: lo que pone cada uno en la cartera (peso, peso de hoy, riesgo y coste) y, tras la raya,
- *  cómo le ha ido (rentabilidad a 1 y 3 años, Sharpe y caída a 3 años, de `metrica`). Al editar, los pesos se cambian aquí.
+/** Los fondos de la cartera, uno por fila: su peso junto al riesgo que pone, su nota y cómo le ha ido (de `metrica`), también frente
+ *  a su referencia. Debajo del que pide revisión, por qué y el fondo que lo mejoraría. Al editar, los pesos se cambian aquí.
  *  El número de cada fondo, en su círculo, es el de la matriz de correlación (Juntos). */
-export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
-  filas: Fila[]; calc: CalculoCartera | null; coste: number | null
+export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, porRevisar, idCartera, editar }: {
+  filas: Fila[]; calc: CalculoCartera | null; coste: number | null; tinta: string; idCartera: number
   metricas: (isin: string) => Map<string, number> | undefined
-  bandas: Bandas | null // null: rebalanceo de calendario o ninguno, no hay banda que vigilar
+  revision: Map<string, FondoRevisado>; porRevisar: Pendiente[]
   editar?: { peso: (k: number, v: number) => void; quitar: (k: number) => void }
 }) {
   const total = filas.reduce((s, f) => s + (f.peso > 0 ? f.peso : 0), 0) || 1
   const suma = filas.reduce((s, f) => s + f.peso, 0)
-  const m = calc?.metricas
-  const th = 'pb-1.5 pl-3 text-right font-normal'
-  const sep = 'border-l border-borde'
+  const m = calc?.metricas, m3 = m?.['3a'], n = aRevisar(porRevisar)
+  const deCalc = new Map(calc?.fondos.map((f, i) => [f.isin, { ...f, n: i + 1 }]))
+  const max = Math.max(...filas.map((f) => Math.max(f.peso / total, deCalc.get(f.isin)?.riesgo ?? 0)), 0.01)
+  const th = 'pb-1.5 pl-2 text-right align-bottom font-normal', td = 'pl-2 text-right', ancho = 'max-md:hidden'
+  const siCabe = editar ? ancho : '' // en el móvil, al editar, solo el nombre y su peso
+  const dif = (v: number | null | undefined) => v == null ? nada
+    : <span className={Math.abs(v) < 0.0005 ? 'text-suave' : v > 0 ? 'text-sube' : 'text-baja'}>{Math.abs(v) < 0.0005 ? 'igual' : `${v > 0 ? '+' : ''}${cifra(v * 100, 1)}`}</span>
+  const uno = (v: number | null | undefined) => (v == null ? nada : pct(v))
   return (
-    <Tarjeta titulo="Los fondos" extra={<span className="text-xs text-suave">hasta la raya, lo que pone cada uno en la cartera; tras ella, cómo le ha ido al fondo</span>}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[68rem] tabular text-sm">
-          <thead>
-            <tr className="rotulo">
-              <th className="pb-1.5 text-left font-normal">Fondo</th>
-              <th className={th}>Peso</th>
-              <th className={th} title={`Peso tras moverse los precios desde el último rebalanceo${calc?.ultimoRebalanceo ? ` (${fecha(calc.ultimoRebalanceo)})` : ''}, y su desvío en puntos`}>Hoy</th>
-              <th className={`${th} text-left! text-acento`} title="Parte de la volatilidad de la cartera a 3 años que pone cada fondo">Riesgo que pone</th>
-              <th className={`${th} text-left!`} title="Parte del gasto anual de la cartera que pone cada fondo">Coste que pone</th>
-              <th className={`${th} ${sep}`}>Rent. 1a</th>
-              <th className={th} title="Anualizada">Rent. 3a</th>
-              <th className={th}>Sharpe 3a</th>
-              <th className={th}>Caída 3a</th>
-              {editar && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f, k) => {
-              const i = calc?.fondos.findIndex((x) => x.isin === f.isin) ?? -1, x = i < 0 ? null : calc!.fondos[i]
-              const objetivo = f.peso / total, desvio = x ? (x.pesoHoy - objetivo) * 100 : null
-              const fuera = x != null && bandas != null && fueraDeBanda(x.pesoHoy, objetivo, bandas)
-              const parteCoste = coste && f.ter != null && f.peso > 0 ? (f.peso * f.ter) / total / coste : null
-              const v = metricas(f.isin), r1 = v?.get('1a|rentabilidad'), r3 = v?.get('3a|rentabilidad')
-              const sh = v?.get('3a|sharpe'), caida = v?.get('3a|max_caida')
-              return (
-                <tr key={f.isin} className="border-t border-borde/60">
-                  <td className="py-2 pr-3 text-left">
+    <Tarjeta titulo="Los fondos" extra={!editar && n > 0 && <a href="#/revision" className="text-xs font-semibold text-baja hover:underline">▲ {n} a revisar</a>}>
+      <table className="w-full tabular text-sm">
+        <thead>
+          <tr className="rotulo">
+            <th scope="col" className="pb-1.5 text-left align-bottom font-normal">Fondo</th>
+            {editar && <th scope="col" className={th}>Peso, %</th>}
+            <th scope="col" className={`${th} ${siCabe} sm:w-32 sm:text-left! min-[87.5rem]:w-44`} title="Peso en la cartera y, debajo, la parte de la volatilidad a 3 años que pone el fondo">
+              <span className="inline-flex flex-wrap justify-end gap-x-2.5 sm:justify-start">
+                <span className="flex items-center gap-1"><i aria-hidden="true" className="h-2.5 w-2.5 max-sm:hidden" style={{ background: tinta }} />Peso</span>
+                <span className="flex items-center gap-1"><i aria-hidden="true" className="h-2.5 w-2.5 bg-gris max-sm:hidden" />Riesgo<span className="max-sm:hidden"> que pone</span></span>
+              </span>
+            </th>
+            <th scope="col" className={`${th} ${siCabe}`} title="Nota de la semana y su percentil en la categoría">Nota</th>
+            <th scope="col" className={`${th} ${ancho}`}>TER</th>
+            <th scope="col" className={`${th} ${ancho}`}>1 año</th>
+            <th scope="col" className={`${th} ${siCabe}`} title="Rentabilidad anualizada">3 años</th>
+            <th scope="col" className={`${th} ${ancho}`} title="Puntos al año, a 3 años, frente a su referencia: su índice o, si no tiene, la media de su categoría">Frente a ref.</th>
+            <th scope="col" className={`${th} ${ancho}`} title="A 3 años">Sharpe</th>
+            <th scope="col" className={`${th} ${ancho}`} title="Máxima caída en 3 años">Caída</th>
+            {editar && <th scope="col"><span className="sr-only">Quitar</span></th>}
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f, k) => {
+            const x = deCalc.get(f.isin), peso = Math.max(0, f.peso) / total, v = metricas(f.isin)
+            const r = revision.get(f.isin), nota = r?.nota, alt = r?.alternativas[0], frente = v?.get('3a|diferencia_seguimiento')
+            // con el sustituto delante, «hay algo mejor» lo dice ya él
+            const motivos = editar ? [] : porRevisar.filter((p) => p.isin === f.isin && !(alt && p.titulo === 'Hay algo claramente mejor'))
+            const avisado = !editar && porRevisar.some((p) => p.isin === f.isin)
+            return (
+              <Fragment key={f.isin}>
+                <tr className="border-t border-borde">
+                  <td className="py-1.5 text-left">
                     <span className="flex items-baseline gap-2">
-                      {i < 0 ? <span className="w-5 shrink-0" /> : <Numero n={i + 1} />}
+                      {x ? <Numero n={x.n} /> : <span className="w-5 shrink-0" />}
                       <span className="min-w-0">
-                        <a href={`#/fondo/${f.isin}`} className="font-semibold hover:text-acento">{f.nombre}</a>
-                        <span className="block text-xs text-suave">{f.categoria ?? 'sin categoría'}</span>
+                        <a href={`#/fondo/${f.isin}`} className="font-semibold hover:underline">{f.nombre}</a>
+                        <span className="block text-xs text-suave max-md:hidden">{f.categoria ?? 'sin categoría'}</span>
                       </span>
                     </span>
                   </td>
-                  <td className="pl-3 text-right">
-                    {editar ? (
+                  {editar && (
+                    <td className={td}>
                       <span className="inline-flex items-center gap-0.5">
                         <button onClick={() => editar.peso(k, Math.max(0, f.peso - 1))} aria-label={`Bajar el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">−</button>
                         <input type="number" min={0} max={100} step={0.5} value={f.peso} aria-label={`Peso de ${f.nombre}`}
@@ -131,45 +143,50 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                           className="h-8 w-16 border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
                         <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">+</button>
                       </span>
-                    ) : <span className="estrecha text-lg font-semibold">{pct(f.peso / 100, 0, false)}</span>}
+                    </td>
+                  )}
+                  <td className={`pl-2 ${siCabe}`} title={x && !editar ? `Hoy pesa ${pct(x.pesoHoy, 1, false)}, tras moverse los precios` : undefined}>
+                    <Barra v={peso} max={max} color={tinta} fuerte /><Barra v={x?.riesgo ?? null} max={max} color="var(--color-gris)" />
                   </td>
-                  <td className="pl-3 text-right whitespace-nowrap">
-                    {editar || !x ? nada : <>{pct(x.pesoHoy, 1, false)}
-                      {desvio != null && Math.abs(desvio) >= 0.05 && (
-                        <span className={`block text-xs ${fuera ? 'font-semibold text-aviso' : 'text-suave'}`}>
-                          {desvio > 0 ? '+' : '−'}{cifra(Math.abs(desvio), 1)} pts{fuera && ' · fuera de banda'}
-                        </span>
-                      )}</>}
-                  </td>
-                  <td className="pl-3 pr-5"><Barra v={x?.riesgo} clase="bg-acento" negrita /></td>
-                  <td className="pl-3 pr-5"><Barra v={parteCoste} clase="bg-serie2" /></td>
-                  <td className={`pl-3 text-right ${sep} ${r1 == null ? '' : signo(r1)}`}>{r1 == null ? nada : pct(r1)}</td>
-                  <td className={`pl-3 text-right ${r3 == null ? '' : signo(r3)}`}>{r3 == null ? nada : pct(r3)}</td>
-                  <td className="pl-3 text-right">{sh == null ? nada : cifra(sh)}</td>
-                  <td className="pl-3 text-right">{caida == null ? nada : pct(caida)}</td>
+                  <td className={`${td} ${siCabe} whitespace-nowrap`}>{nota ? <><CajaNota nota={nota.nota} className="h-6 w-8 text-sm" />{nota.percentil != null && <span className="ml-1.5 inline-block w-7 text-left text-xs text-suave max-md:hidden">p{Math.round(nota.percentil)}</span>}</> : nada}</td>
+                  <td className={`${td} ${ancho} whitespace-nowrap`}>{f.ter == null ? nada : pct(f.ter / 100, 2, false)}</td>
+                  <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(v?.get('1a|rentabilidad'))}</td>
+                  <td className={`${td} ${siCabe} font-semibold whitespace-nowrap`}>{uno(v?.get('3a|rentabilidad'))}<span className="block text-xs font-normal md:hidden">{dif(frente)}</span></td>
+                  <td className={`${td} ${ancho}`}>{dif(frente)}</td>
+                  <td className={`${td} ${ancho}`}>{v?.get('3a|sharpe') == null ? nada : cifra(v.get('3a|sharpe'))}</td>
+                  <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(v?.get('3a|max_caida'))}</td>
                   {editar && (
-                    <td className="pl-3 text-right">
-                      <button onClick={() => editar.quitar(k)} aria-label={`Quitar ${f.nombre}`} className="min-h-8 px-3 text-suave hover:bg-baja/10 hover:text-baja">Quitar</button>
+                    <td className={td}>
+                      <button onClick={() => editar.quitar(k)} aria-label={`Quitar ${f.nombre}`} className="min-h-8 px-3 text-suave max-md:px-0 hover:bg-baja/10 hover:text-baja">Quitar</button>
                     </td>
                   )}
                 </tr>
-              )
-            })}
-            <tr className="border-t border-borde text-suave">
-              <td className="py-2 pl-6 text-left">Cartera</td>
-              <td className={`pl-3 text-right ${Math.abs(suma - 100) >= 0.01 ? 'text-baja' : ''}`}>{cifra(suma, suma % 1 ? 1 : 0)} %</td>
-              <td className="pl-3 text-right">{calc && !editar ? '100 %' : ''}</td>
-              <td className="pl-3">{calc ? `vol. ${pct(m?.['3a']?.volatilidad, 1, false)}` : ''}</td>
-              <td className="pl-3">{coste == null ? '' : `TER ${pct(coste / 100, 2, false)}`}</td>
-              <td className={`pl-3 text-right ${sep}`}>{m?.['1a']?.rentabilidad == null ? '' : pct(m['1a'].rentabilidad)}</td>
-              <td className="pl-3 text-right">{m?.['3a']?.rentabilidad == null ? '' : pct(m['3a'].rentabilidad)}</td>
-              <td className="pl-3 text-right">{m?.['3a']?.sharpe == null ? '' : cifra(m['3a'].sharpe)}</td>
-              <td className="pl-3 text-right">{m?.['3a']?.max_caida == null ? '' : pct(m['3a'].max_caida)}</td>
-              {editar && <td />}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                {avisado && (
+                  <tr>
+                    <td colSpan={9} className="pb-1.5 pl-7 text-left text-xs">
+                      <span className="font-semibold text-baja" title={motivos.map((p) => p.texto).join(' ')}>▲ {motivos.length ? motivos.map((p) => `${p.titulo}: ${p.corto}`).join(' · ') : 'Hay algo claramente mejor'}</span>
+                      {alt && nota && <> · <a href={`#/simular/${idCartera}/${f.isin}/${alt.isin}`} className="underline">Probar {alt.nombre}</a> <span className="text-suave">({cifra(nota.nota, 0)} → {cifra(alt.nota, 0)} de nota)</span></>}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
+          <tr className="border-t border-borde text-suave">
+            <td className="py-1.5 pl-7 text-left">Cartera</td>
+            {editar && <td className={`${td} md:hidden`}>{cifra(suma, suma % 1 ? 1 : 0)} %</td>}{editar && <td className={ancho} />}
+            <td className={`${td} ${siCabe}`}><span className={Math.abs(suma - 100) >= 0.01 ? 'text-baja' : ''}>{cifra(suma, suma % 1 ? 1 : 0)} %</span></td>
+            <td className={siCabe} />
+            <td className={`${td} ${ancho} whitespace-nowrap`}>{coste == null ? '' : pct(coste / 100, 2, false)}</td>
+            <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(m?.['1a']?.rentabilidad)}</td>
+            <td className={`${td} ${siCabe} font-semibold whitespace-nowrap`}>{uno(m3?.rentabilidad)}</td>
+            <td className={`${td} ${ancho}`}>{dif(m3?.diferencia_seguimiento)}</td>
+            <td className={`${td} ${ancho}`}>{m3?.sharpe == null ? nada : cifra(m3.sharpe)}</td>
+            <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(m3?.max_caida)}</td>
+            {editar && <td />}
+          </tr>
+        </tbody>
+      </table>
     </Tarjeta>
   )
 }

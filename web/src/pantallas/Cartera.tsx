@@ -24,7 +24,7 @@ import MonteCarlo from '../componentes/MonteCarlo'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
 import * as q from '../datos/consultas'
-import { revisar } from '../datos/revision'
+import { revisar, type FondoRevisado } from '../datos/revision'
 import { cargarFondo, type DatosFondo } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
@@ -53,6 +53,7 @@ export default function Cartera({ id }: { id: number }) {
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [porRevisar, setPorRevisar] = useState<Pendiente[]>([])
+  const [revision, setRevision] = useState<Map<string, FondoRevisado>>(new Map()) // nota de la semana y alternativas de cada fondo
   const [avisoDiv, setAvisoDiv] = useState<string | null>(null)
   const [pestana, setPestana] = useState<Pestana>('resumen')
   const [rango, setRango] = useState<number>(ESTE_ANO)
@@ -69,7 +70,10 @@ export default function Cartera({ id }: { id: number }) {
     setRefFija(c ? await q.refCartera(c.cartera) : null)
     if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch((e: Error) => setError(e.message))
     // lo pendiente de sus fondos: la ▲ junto a cada uno; el detalle, en Revisión
-    revisar([id]).then((r) => setPorRevisar(r.carteras.flatMap(pendientes))).catch((e: Error) => setError(e.message))
+    revisar([id]).then((r) => {
+      setPorRevisar(r.carteras.flatMap(pendientes))
+      setRevision(new Map(r.carteras.flatMap((x) => x.fondos.map((f) => [f.fondo.isin, f]))))
+    }).catch((e: Error) => setError(e.message))
     if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
   const [informe, setInforme] = useState(false)
@@ -280,7 +284,7 @@ export default function Cartera({ id }: { id: number }) {
   const panelCartera = (conCifra: boolean) => (
     <TarjetaCartera tinta={tinta} className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-3.5 pb-2">
-        <div className="min-w-0 grow basis-72">
+        <div className={conCifra ? 'min-w-0 grow basis-72' : 'flex min-w-0 flex-wrap items-baseline gap-x-6'}>
           <h1 className="text-xl!">{cartera.nombre || 'Sin nombre'}{cartera.objetivo && <span className="ml-3 text-sm font-normal tracking-normal">Objetivo: {cartera.objetivo}</span>}</h1>
           {ajustes}
         </div>
@@ -518,12 +522,12 @@ export default function Cartera({ id }: { id: number }) {
             {/* la cartera en conjunto ya está en el Resumen: aquí solo al editar, frente a la guardada */}
             {borrador && hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
             {!hayCalculo && lineas.length > 0 && sinCalculo}
+            <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${borrador || !calc?.correlacion ? '' : 'xl:grid-cols-[minmax(0,1fr)_23rem]'}`}>
             <TablaFondos filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
               calc={hayCalculo ? calc : null} coste={coste} metricas={(isin) => datos.get(isin)?.metricas}
-              bandas={reb === 'bandas' ? bandas : null} editar={editarPesos} />
-            {hayCalculo && calc && (
-              <Juntos calc={calc} fondos={fondosE} />
-            )}
+              tinta={tinta} revision={revision} porRevisar={porRevisar} idCartera={id} editar={editarPesos} />
+            {hayCalculo && calc && <Juntos calc={calc} fondos={fondosE} />}
+            </div>
           </>
         )}
 
