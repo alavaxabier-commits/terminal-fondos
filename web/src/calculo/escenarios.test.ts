@@ -40,9 +40,20 @@ describe('escenarios', () => {
   it('dólar: acciones de EE. UU. sin cubrir; cubierta, cero; divisa desconocida, sin dato', () => {
     expect(escenarios([f({ peso: 50 }), rf({ peso: 50 })], mundo, GOLPES).dolar.total).toBeCloseTo(-5, 8)
     expect(escenarios([f({ nombre: 'Fondo EUR Hedged' })], mundo, GOLPES).dolar.total).toBeCloseTo(0, 10)
-    const e = escenarios([rf({ categoria: 'USD Corporate Bond' })], mundo, GOLPES).dolar
+    const e = escenarios([rf({ categoria: 'Global Flexible Bond' })], mundo, GOLPES).dolar
     expect(e.fondos[0].efecto).toBeNull()
     expect(e.sinDato).toBe(100)
+  })
+  it('bonos y liquidez de una categoría en dólares son dólar, salvo la clase cubierta', () => {
+    const caja: Composicion = { activos: { neto: { '4': 100 } } }
+    expect(escenarios([rf({ categoria: 'USD Money Market', c: caja })], mundo, GOLPES).dolar).toMatchObject({ total: -10, sinDato: 0 })
+    expect(escenarios([rf({ categoria: 'USD Corporate Bond' })], mundo, GOLPES).dolar).toMatchObject({ total: -10, sinDato: 0 })
+    expect(escenarios([rf({ categoria: 'USD Corporate Bond', nombre: 'Fondo EUR Hedged' })], mundo, GOLPES).dolar.total).toBeCloseTo(0, 10)
+  })
+  it('tipos: los convertibles cuentan como bonos y los bonos en negativo sin duración no pasan por cero', () => {
+    const conv: Composicion = { activos: { neto: { '6': 100 } } }
+    expect(escenarios([rf({ c: conv, duracion: 2 })], mundo, GOLPES).tipos.total).toBeCloseTo(-2, 8)
+    expect(escenarios([rf({ c: { activos: { neto: { '3': -30, '4': 130 } } } })], mundo, GOLPES).tipos).toMatchObject({ sinDato: 30, fondos: [{ efecto: null }] })
   })
   it('los pesos se reparten sobre su suma', () => {
     expect(escenarios([f({ peso: 30 })], mundo, GOLPES).bolsa.total).toBeCloseTo(-20, 8)

@@ -31,12 +31,15 @@ function riesgoIgualado(cov: number[][]): number[] {
 /** Redondea a pasos de 0,5 por restos mayores sin cambiar la suma ni pasar del tope; lo que no llega a un paso, al mayor. */
 function redondear(w: number[], total: number, tope: number): number[] {
   const n = w.map((x) => Math.floor(x / PASO + 1e-6))
-  const limite = Math.ceil(tope / PASO - 1e-6)
+  const justo = Math.floor(tope / PASO + 1e-6)
+  const limite = justo * w.length * PASO >= total ? justo : justo + 1 // solo pasa del tope si no cabe de otra forma
   let faltan = Math.floor(total / PASO + 1e-6) - suma(n)
   const orden = w.map((x, i) => [x / PASO - n[i], i]).sort((a, b) => b[0] - a[0])
   while (faltan > 0) for (const [, i] of orden) if (faltan > 0 && n[i] < limite) { n[i]++; faltan-- }
   const out = n.map((x) => x * PASO)
-  out[out.indexOf(Math.max(...out))] += total - suma(out)
+  const resto = total - suma(out)
+  const caben = out.filter((x) => x + resto <= tope + 1e-6)
+  out[out.indexOf(Math.max(...(caben.length ? caben : out)))] += resto
   return out.map((x) => Math.round(x * 1e6) / 1e6)
 }
 
@@ -58,10 +61,18 @@ export function proponer(cov: number[][], pesos: number[], grupos: string[], met
   }
   if (metodo === 'riesgo') poner((is, peso) => riesgoIgualado(is.map((i) => is.map((j) => s[i][j]))).map((x) => x * peso))
   else {
-    const paso = 1 / suma(s.map((f, i) => f[i])) // 1/traza: nunca se pasa del mínimo
-    for (let k = 0; k < 5000; k++) {
-      const g = s.map((f) => f.reduce((t, x, j) => t + x * w[j], 0))
-      poner((is) => is.map((i) => w[i] - paso * g[i]))
+    // mínimo de wᵀΣw pasando peso entre cada pareja del mismo grupo, siempre lo justo; converge al óptimo por ser convexo
+    poner((is) => is.map((i) => w[i]))
+    for (let vuelta = 0, mayor = 1; vuelta < 1000 && mayor > 1e-6; vuelta++) {
+      mayor = 0
+      for (const { is, tope: t } of partes) for (const i of is) for (const j of is) {
+        const curva = s[i][i] + s[j][j] - 2 * s[i][j]
+        if (j <= i || curva < 1e-14) continue
+        const g = w.reduce((x, wk, k) => x + wk * (s[i][k] - s[j][k]), 0)
+        const d = Math.max(-w[i], w[j] - t, Math.min(t - w[i], w[j], -g / curva))
+        w[i] += d; w[j] -= d
+        mayor = Math.max(mayor, Math.abs(d))
+      }
     }
   }
   const out = [...w]

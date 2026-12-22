@@ -2,6 +2,7 @@
 import { divisas, type Composicion } from './exposicion'
 import { regresion, rendimientos, semanal, type Semanal } from './metricas'
 import { tipoActivo } from './nota'
+import { cubierta } from './screener'
 import type { Punto } from './series'
 
 /** Bolsa mundial y dólar en %; tipos en puntos. */
@@ -24,18 +25,25 @@ function bolsa(f: FondoGolpe, mundo: Map<string, number>, golpe: number): Parcia
   return beta == null ? [null, 100] : [beta * golpe, 0]
 }
 
+/** Bonos y convertibles (códigos 3 y 6) por su duración. */
 function tipos(f: FondoGolpe, golpe: number): Parcial {
   if (tipoActivo(f.categoria) === 'monetario') return [0, 0]
   const neto = f.c?.activos?.neto
   if (!neto) return [null, 100]
-  const bonos = neto['3'] ?? 0, modificada = f.c?.estadisticas_rf?.ModifiedDuration
+  const bonos = (neto['3'] ?? 0) + (neto['6'] ?? 0), modificada = f.c?.estadisticas_rf?.ModifiedDuration
   const duracion = f.duracion ?? (typeof modificada === 'number' ? modificada : null)
-  if (duracion == null) return bonos < POCOS_BONOS ? [0, 0] : [null, Math.min(bonos, 100)]
+  if (duracion == null) return Math.abs(bonos) < POCOS_BONOS ? [0, 0] : [null, Math.min(Math.abs(bonos), 100)]
   return [bonos ? (-bonos / 100) * duracion * golpe : 0, 0]
 }
 
 function dolar(f: FondoGolpe, golpe: number): Parcial {
   const d = new Map(divisas([{ ...f, peso: 100 }]))
+  // en una categoría en dólares sin cubrir, los bonos y la liquidez también lo son (`divisas` no se atreve o los pone en euros)
+  const neto = f.c?.activos?.neto
+  if (neto && /\bUSD\b/.test(f.categoria ?? '') && !cubierta(f.nombre)) {
+    const rv = neto['1'] ?? 0, sinRegion = d.get('Acciones sin región') ?? 0
+    return [(((d.get('Dólar') ?? 0) + Math.max(0, 100 - rv)) / 100) * golpe, sinRegion]
+  }
   const sin = SIN_DIVISA.reduce((s, k) => s + (d.get(k) ?? 0), 0), en = d.get('Dólar') ?? 0
   return [!en && sin >= 50 ? null : (en / 100) * golpe, sin]
 }

@@ -30,6 +30,20 @@ describe('propuesta de pesos', () => {
       expect(suma(proponer(con3, [10, 10, 10], ['x', 'x', 'x'], metodo, 33, true).pesos)).toBeCloseTo(100, 9)
     }
   })
+  it('llega al mínimo aunque convivan un monetario y bolsa muy parecida, desde cualquier peso', () => {
+    const vol = [0.003, 0.006, 0.17, 0.18, 0.19, 0.18, 0.17, 0.16].map((x) => x / Math.sqrt(52))
+    const s = vol.map((a, i) => vol.map((b, j) => a * b * (i === j ? 1 : i > 1 && j > 1 ? 0.95 : 0)))
+    const g = vol.map(() => 'x')
+    const a = proponer(s, vol.map(() => 12.5), g, 'volatilidad', 100, false).pesos
+    expect(a.slice(0, 2)).toEqual([80, 20]) // 0,6² : 0,3² = 4 : 1; la bolsa no llega a medio punto
+    expect(proponer(s, [0, 0, 0, 0, 0, 0, 0, 100], g, 'volatilidad', 100, false).pesos).toEqual(a)
+  })
+  it('el redondeo no pasa del tope si cabe', () => {
+    expect(Math.max(...proponer(con3, [10, 45, 45], ['x', 'x', 'x'], 'volatilidad', 40.3, false).pesos)).toBeLessThanOrEqual(40.3)
+    const p = proponer(con3, [33.333, 33.334, 33.333], ['rv', 'rv', 'rf'], 'volatilidad', 40, true)
+    expect(Math.max(...p.pesos)).toBeLessThanOrEqual(40)
+    expect(suma(p.pesos)).toBeCloseTo(100, 6)
+  })
   it('un solo fondo, todo para él', () => {
     expect(proponer([[0.01]], [100], ['a'], 'riesgo', 40, true)).toEqual({ pesos: [100], topado: true })
   })

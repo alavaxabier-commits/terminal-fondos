@@ -40,18 +40,19 @@ export default function Escenarios({ fondos }: { fondos: FondoGolpe[] }) {
                       className="w-20 rounded-sm border border-gris bg-panel px-3 py-1 text-right text-texto outline-none focus:border-foco" />
                     <span className="text-suave">{unidad}</span>
                   </label>
-                  <p className={`cifra text-2xl ${tono(e.total)}`}>{conSigno(e.total)} <span className="text-sm font-normal">pts</span></p>
+                  {e.fondos.every((f) => f.efecto == null) ? <p className="cifra text-2xl text-suave">sin dato</p>
+                    : <p className={`cifra text-2xl ${tono(e.total)}`}>{conSigno(e.total)} <span className="text-sm font-normal">pts</span></p>}
                   {mayor && Math.abs(mayor.efecto!) >= 0.05 && <p className="text-xs text-suave">El que más pone: {nombre.get(mayor.isin)}, {conSigno(mayor.efecto!)}.</p>}
-                  {e.sinDato >= 0.5 && <p className="text-xs text-aviso">Falta por contar el {pct(e.sinDato / 100, 0, false)} de la cartera: {k === 'bolsa' ? 'sin un año de historia' : k === 'tipos' ? 'bonos sin duración conocida' : 'sin divisa conocida'}.</p>}
+                  {e.sinDato >= 0.5 && <p className="text-xs text-aviso">Falta por contar el {pct(e.sinDato / 100, 0, false)} de la cartera: {k === 'bolsa' ? 'sin un año de historia' : k === 'tipos' ? 'sin composición o sin duración conocida' : 'sin composición o sin divisa conocida'}.</p>}
                 </div>
               )
             })}
           </div>
           <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[26rem] text-right text-sm tabular [&_tr>*+*]:pl-4">
+            <table className="w-full text-right text-sm tabular [&_tr>*+*]:pl-2 sm:[&_tr>*+*]:pl-4">
               <thead><tr className="border-b border-borde text-xs text-suave">
                 <th scope="col" className="pb-1.5 text-left font-normal">Fondo</th>
-                {COLUMNAS.map(([k, , , corto]) => <th key={k} scope="col" className="w-20 pb-1.5 font-normal">{corto}</th>)}
+                {COLUMNAS.map(([k, , , corto]) => <th key={k} scope="col" className="w-14 pb-1.5 font-normal sm:w-20">{corto}</th>)}
               </tr></thead>
               <tbody>
                 {fondos.map((f, i) => (
@@ -68,8 +69,8 @@ export default function Escenarios({ fondos }: { fondos: FondoGolpe[] }) {
           </div>
           <p className="mt-3 text-xs text-suave">
             Estimación lineal de un golpe cada vez: no se suman, porque la bolsa mundial en euros ya lleva parte del dólar. Bolsa: lo que se ha movido cada
-            fondo con el MSCI World en euros en los últimos 3 años. Tipos: bonos por su duración, con la misma subida en todos los plazos y países. Dólar: acciones
-            de Estados Unidos sin cubrir. En una crisis real los golpes suelen llegar juntos y ser mayores.
+            fondo con el MSCI World en euros en los últimos 3 años. Tipos: bonos y convertibles por su duración, con la misma subida en todos los plazos y países. Dólar: acciones
+            de Estados Unidos y fondos de categorías en dólares, sin cubrir. En una crisis real los golpes suelen llegar juntos y ser mayores.
           </p>
         </>
       )}

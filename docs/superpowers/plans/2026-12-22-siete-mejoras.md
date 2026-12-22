@@ -111,12 +111,13 @@ function atribuir(fondos: FondoCartera[], sim: Punto[], refFija: RefSerie | null
 Sobre las semanas comunes a todas las series, con rentabilidad anualizada `A(·)` y pesos constantes: `K` = fondos con sus pesos, `I` = los índices de esos fondos con los mismos pesos, `F` = `refFija ?? I`.
 
 - `reparto = A(I) − A(F)`; `seleccion = A(K) − A(I)`; `rebalanceo = A(sim) − A(K)`; `total = A(sim) − A(F)`.
-- Por fondo: `a_i = 52 · media(w_i · (r_i − índice_i))` y `aporta_i = a_i + w_i · (seleccion − Σa)`, para que sumen la selección.
+- Por fondo: `a_i = Σ_t w_i·(r_i − índice_i)_t · Π_{s<t}(1+K_s) · Π_{s>t}(1+I_s)`, escalado a la selección anual: suma exacta y un fondo clavado a su índice aporta 0.
+- Los fondos se leen solo en las fechas de la simulación y se deja fuera la última semana: si uno publica más tarde, no parece rebalanceo.
 
-- [ ] Tests que fallan: con fondo al 0,2 % semanal, su índice al 0,1 % y `refFija` al 0,05 %, `seleccion = 1,002^52 − 1,001^52` y `reparto = 1,001^52 − 1,0005^52`; la suma de las tres partes es `total` (tolerancia 1e-12); la suma de `aporta` es `seleccion`; con `refFija` nula, `reparto` es 0; un fondo sin referencia o menos de `anos · 52` semanas → `null`.
-- [ ] Implementar con `semanal`, `rendimientos` y `combinarRend`.
-- [ ] Componente: selector 1, 3 y 5 años (solo los disponibles), la suma en una línea y la tabla de fondos de más a menos aportación. Al pie: «Los índices no llevan gastos: el TER medio, X %, ya está dentro de los fondos elegidos».
-- [ ] Verificador, capturas, commit.
+- [x] Tests que fallan: con fondo al 0,2 % semanal, su índice al 0,1 % y `refFija` al 0,05 %, `seleccion = 1,002^52 − 1,001^52` y `reparto = 1,001^52 − 1,0005^52`; la suma de las tres partes es `total` (tolerancia 1e-12); la suma de `aporta` es `seleccion`; con `refFija` nula, `reparto` es 0; un fondo sin referencia o menos de `anos · 52` semanas → `null`.
+- [x] Implementar con `semanal`, `rendimientos` y `combinarRend`.
+- [x] Componente: selector 1, 3 y 5 años (solo los disponibles), la suma en una línea y la tabla de fondos de más a menos aportación. Al pie: «Los índices no llevan gastos: el TER medio, X %, ya está dentro de los fondos elegidos».
+- [x] Verificador, capturas, commit.
 
 ### Task 5: Escenarios (n.º 7)
 
@@ -135,10 +136,10 @@ function escenarios(fondos: FondoGolpe[], mundo: Semanal, g: Golpes): Record<key
 - **Tipos:** −peso × parte en bonos × duración × golpe. Duración = `duracion_efectiva` o, si falta, `ModifiedDuration`. Sin bonos o monetario, 0. Con bonos y sin duración, sin dato.
 - **Dólar:** peso × parte en dólares de `divisas([fondo])` × golpe. «Bonos sin divisa conocida», «Acciones sin región» y «Sin composición» suman en `sinDato`.
 
-- [ ] Tests que fallan: 60 % con beta 1 y −20 → −12; 40 % todo en bonos con duración 5 y +1 → −2; ese fondo sin duración → `efecto: null` y `sinDato: 40`; monetario sin duración → 0; clase cubierta con acciones de Estados Unidos → dólar 0.
-- [ ] Implementar. La serie se pide con `q.referenciaSeries(['indice:msci-world'])` al abrir la pestaña.
-- [ ] Componente: los tres golpes editables, el efecto en la cartera, el fondo que más pone y el desglose. Texto: «Estimación lineal, un golpe cada vez: no se suman. Bolsa: MSCI World en euros». Con `sinDato` > 0, qué % queda fuera.
-- [ ] Verificador, capturas, commit.
+- [x] Tests que fallan: 60 % con beta 1 y −20 → −12; 40 % todo en bonos con duración 5 y +1 → −2; ese fondo sin duración → `efecto: null` y `sinDato: 40`; monetario sin duración → 0; clase cubierta con acciones de Estados Unidos → dólar 0.
+- [x] Implementar. La serie se pide con `q.referenciaSeries(['indice:msci-world'])` al abrir la pestaña.
+- [x] Componente: los tres golpes editables, el efecto en la cartera, el fondo que más pone y el desglose. Texto: «Estimación lineal, un golpe cada vez: no se suman. Bolsa: MSCI World en euros». Con `sinDato` > 0, qué % queda fuera.
+- [x] Verificador, capturas, commit.
 
 ### Task 6: Propuesta de pesos (n.º 5)
 
@@ -153,14 +154,14 @@ function proponer(cov: number[][], pesos: number[], grupos: string[], metodo: Me
 ```
 
 - Con `mantener`, cada grupo (`tipoActivo(categoria)`) conserva su suma; sin él hay un solo grupo. En el grupo que no pueda cumplir el `tope`, sube al mínimo posible (peso del grupo entre sus fondos), y `topado` lo indica.
-- **Mínima volatilidad:** gradiente proyectado de `wᵀΣw`. La proyección de cada grupo a `{0 ≤ w ≤ tope, Σ = peso del grupo}` se hace por bisección. 500 pasos de tamaño `1 / traza(Σ)`.
+- **Mínima volatilidad:** mínimo de `wᵀΣw` pasando peso entre parejas del mismo grupo (el gradiente no convergía con monetarios).
 - **Riesgo igualado:** en cada grupo, descenso por coordenadas de `½wᵀΣw − Σ ln w`, es decir `w_i = (−c_i + √(c_i² + 4σ_ii)) / 2σ_ii` con `c_i = Σ_{j≠i} σ_ij w_j`; se normaliza al peso del grupo y se proyecta al tope.
 - Redondeo a 0,5 por restos mayores, sin pasar del tope. Un grupo cuya suma no sea múltiplo de 0,5 deja el resto en su fondo mayor.
 
-- [ ] Tests que fallan, con volatilidades 10 % y 20 % sin correlación y tope 100 si no se dice otro: mínima volatilidad 80/20; riesgo igualado 66,5/33,5; mínima volatilidad con tope 60 → 60/40; dos fondos con tope 40 → 50/50 y `topado`. Con un tercer fondo solo en otro grupo (60 + 40) y `mantener`: 48/12/40 y 40/20/40. Siempre suman 100. `riesgo` da lo mismo que antes de sacar `covarianzas` (sus tests no cambian).
-- [ ] Implementar.
-- [ ] En el simulador, «Proponer pesos»: método, tope (40 %) y «mantener el reparto por tipo de activo» (marcado). Rellena la columna «Propuesta» y el motivo; **no guarda nada**. Un fondo con peso 0 en la propuesta no entra. Sin un año común, dice qué falta.
-- [ ] Verificador, capturas, commit.
+- [x] Tests que fallan, con volatilidades 10 % y 20 % sin correlación y tope 100 si no se dice otro: mínima volatilidad 80/20; riesgo igualado 66,5/33,5; mínima volatilidad con tope 60 → 60/40; dos fondos con tope 40 → 50/50 y `topado`. Con un tercer fondo solo en otro grupo (60 + 40) y `mantener`: 48/12/40 y 40/20/40. Siempre suman 100. `riesgo` da lo mismo que antes de sacar `covarianzas` (sus tests no cambian).
+- [x] Implementar.
+- [x] En el simulador, «Proponer pesos»: método, tope (40 %) y «mantener el reparto por tipo de activo» (marcado). Rellena la columna «Propuesta» y el motivo; **no guarda nada**. Un fondo con peso 0 en la propuesta no entra. Sin un año común, dice qué falta.
+- [x] Verificador, capturas, commit.
 
 ### Task 7: Qué fondo mejoraría la cartera (n.º 4)
 

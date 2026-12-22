@@ -27,7 +27,7 @@ export default function Diferencia({ fondos, sim, refFija, textoRef, nombreDe, c
   }
   const partes: [string, number, string][] = [
     ['Reparto', a.reparto, refFija ? 'los índices de tus fondos, con tus pesos, frente a la referencia' : 'sin contar: la referencia es la de cada fondo con sus pesos. Elige un índice o un plan para verlo'],
-    ['Fondos elegidos', a.seleccion, 'tus fondos frente a sus índices'],
+    ['Fondos elegidos', a.seleccion, 'cada fondo frente a su índice o a la media de su categoría'],
     ['Rebalanceo', a.rebalanceo, 'dejar que los pesos se muevan entre rebalanceos'],
   ]
   return (
@@ -36,7 +36,7 @@ export default function Diferencia({ fondos, sim, refFija, textoRef, nombreDe, c
         {por.map(([n]) => <button key={n} onClick={() => setElegido(n)} aria-pressed={anos === n} className="pestana">{n} {n === 1 ? 'año' : 'años'}</button>)}
       </div>
     )}>
-      <p className="mb-3 text-sm text-suave">Frente a {textoRef}, en puntos al año.</p>
+      <p className="mb-3 text-sm text-suave">Referencia: {textoRef}. En puntos al año.</p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-5 lg:grid-cols-2">
         <table className="w-full self-start tabular">
           <tbody>
@@ -54,7 +54,7 @@ export default function Diferencia({ fondos, sim, refFija, textoRef, nombreDe, c
         </table>
         <table className="w-full self-start text-sm tabular">
           <thead><tr className="border-b border-borde text-xs text-suave">
-            <th scope="col" className="pb-1.5 text-left font-normal">Lo que pone cada fondo frente a su índice</th><th scope="col" className="pb-1.5 text-right font-normal">Puntos</th>
+            <th scope="col" className="pb-1.5 text-left font-normal">Lo que pone cada fondo frente a su referencia</th><th scope="col" className="pb-1.5 text-right font-normal">Puntos</th>
           </tr></thead>
           <tbody>
             {[...a.fondos].sort((x, y) => y.aporta - x.aporta).map((f) => (
@@ -67,8 +67,8 @@ export default function Diferencia({ fondos, sim, refFija, textoRef, nombreDe, c
         </table>
       </div>
       <p className="mt-3 text-xs text-suave">
-        {coste != null && `Los índices no llevan gastos: el TER medio, ${pct(coste / 100, 2, false)}, ya está restado en los fondos elegidos. `}
-        Con las últimas {a.semanas} semanas comunes; puede variar algo respecto a las tablas de arriba.
+        {coste != null && `El TER medio de tus fondos, ${pct(coste / 100, 2, false)}, ya está restado en «Fondos elegidos»; los índices no llevan gastos, las medias de categoría sí. `}
+        Con {a.semanas} semanas comunes, sin la última; puede variar algo respecto a las tablas de arriba.
       </p>
     </Tarjeta>
   )

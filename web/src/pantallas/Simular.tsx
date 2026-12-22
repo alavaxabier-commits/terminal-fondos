@@ -49,7 +49,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const [tope, setTope] = useState(40)
   const [mantener, setMantener] = useState(true)
   // la última propuesta calculada: de qué pesos salió (para probar otro método sin perder los fondos que dejó a cero) y qué decir
-  const [calculada, setCalculada] = useState<{ de: Pesos; pesos: string; motivo: string; aviso: string } | null>(null)
+  const [calculada, setCalculada] = useState<{ de: Pesos; pesos: string; ceros: string[]; motivo: string; aviso: string } | null>(null)
   const [notas, setNotas] = useState<Map<string, number>>(new Map()) // ISIN → nota de la semana
 
   useEffect(() => {
@@ -122,7 +122,11 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     return fs.every(([i]) => fondos.find((f) => f.isin === i)?.ter != null)
       ? fs.reduce((s, [i, x]) => s + x * Number(fondos.find((f) => f.isin === i)!.ter), 0) / (suma(p) || 1) : null
   }
-  const cambia = (isin: string, peso: number) => setPropuesta((p) => new Map(p).set(isin, peso))
+  const cambia = (isin: string, peso: number) => {
+    setPropuesta((p) => new Map(p).set(isin, peso))
+    setMotivo((m) => (m && m === calculada?.motivo ? '' : m)) // a mano ya no es la propuesta calculada: que no quede así en el historial
+    setCalculada((c) => c && { ...c, ceros: c.ceros.filter((i) => i !== isin) })
+  }
   const total = suma(propuesta)
   const igual = clave(new Map([...propuesta].filter(([, x]) => x > 0))) === clave(actual)
   const desde = a?.sim[0] && b?.sim[0] ? [a.sim[0].fecha, b.sim[0].fecha].sort()[1] : null
@@ -133,21 +137,24 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
 
   function proponerPesos() {
     const de = calculada && calculada.pesos === clave(propuesta) ? calculada.de : propuesta
-    const isins = [...de].filter(([, x]) => x > 0).map(([i]) => i)
-    const aviso = (texto: string) => setCalculada({ de, pesos: clave(propuesta), motivo: calculada?.motivo ?? '', aviso: texto })
-    if (!isins.length) return aviso('Pon algún peso en la propuesta: se reparte entre los fondos que lo tengan.')
+    // también los que el cálculo anterior dejó a cero: con otro método pueden volver
+    const isins = [...de].filter(([i, x]) => x > 0 || calculada?.ceros.includes(i)).map(([i]) => i)
+    const aviso = (texto: string) => setCalculada({ de, pesos: clave(propuesta), ceros: calculada?.ceros ?? [], motivo: calculada?.motivo ?? '', aviso: texto })
+    if (!isins.some((i) => de.get(i)! > 0)) return aviso('Pon algún peso en la propuesta: se reparte entre los fondos que lo tengan.')
     const c = covarianzas(isins.map((i) => rendimientos(semanal(datos.get(i)!.serie))))
     if (!c) {
       const ultimo = [...isins].sort((x, y) => (datos.get(y)!.serie[0]?.fecha ?? '9').localeCompare(datos.get(x)!.serie[0]?.fecha ?? '9'))[0]
-      return aviso(`Hace falta un año de precios común a todos: ${nombreDe(ultimo)} ${datos.get(ultimo)!.serie.length ? `empieza el ${fecha(datos.get(ultimo)!.serie[0].fecha)}` : 'no tiene precios'}.`)
+      return aviso(`Hace falta un año de precios común a todos; ${nombreDe(ultimo)} ${datos.get(ultimo)!.serie.length ? `es el que empieza más tarde, el ${fecha(datos.get(ultimo)!.serie[0].fecha)}` : 'no tiene precios'}.`)
     }
     const r = proponer(c.cov, isins.map((i) => de.get(i)!), isins.map((i) => tipoActivo(fondos.find((f) => f.isin === i)!.categoria)), metodo, tope, mantener)
     const nueva: Pesos = new Map([...propuesta].map(([i]) => [i, r.pesos[isins.indexOf(i)] ?? 0]))
-    const texto = `Pesos por ${metodo === 'riesgo' ? 'riesgo igualado' : 'mínima volatilidad'}, tope ${cifra(tope, 0)} %${mantener ? ', mismo reparto por tipo de activo' : ''}`
+    const max = `${String(tope).replace('.', ',')} %`
+    const enTope = metodo === 'riesgo' && isins.length > 1 && r.pesos.some((p) => p >= tope - 1e-6)
+    const texto = `Pesos por ${metodo === 'riesgo' ? 'riesgo igualado' : 'mínima volatilidad'}, tope ${max}${r.topado ? ' (superado)' : ''}${mantener ? ', mismo reparto por tipo de activo' : ''}`
     setPropuesta(nueva)
     setMotivo((m) => (!m || m === calculada?.motivo ? texto : m))
-    setCalculada({ de, pesos: clave(nueva), motivo: texto,
-      aviso: `Calculado con ${c.semanas} semanas comunes.${r.topado ? ` Con estos fondos no se puede cumplir el ${cifra(tope, 0)} %: se ha pasado lo justo.` : ''}` })
+    setCalculada({ de, pesos: clave(nueva), ceros: isins.filter((i) => !nueva.get(i)), motivo: texto,
+      aviso: `Calculado con ${c.semanas} semanas comunes.${r.topado ? ` Con estos fondos no se puede cumplir el ${max}: se ha pasado lo justo.` : ''}${enTope ? ' El máximo por fondo impide igualar del todo el riesgo.' : ''}` })
   }
 
   async function aplicar() {
@@ -193,7 +200,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
 
       <Tarjeta titulo="Pesos">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-right tabular [&_tr>*+*]:pl-3">
+        <table className="w-full text-right tabular sm:min-w-[36rem] [&_tr>*+*]:pl-2 sm:[&_tr>*+*]:pl-3">
           <thead className="rotulo">
             <tr className="border-b border-borde">
               <th className="py-1 text-left font-normal">Fondo</th><th className="font-normal">Actual</th><th className="font-normal">Propuesta</th><th />
@@ -208,7 +215,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                     <a href={`#/fondo/${f.isin}`} className="hover:text-acento">{f.nombre}</a>
                     <span className="ml-2 text-xs text-suave">{f.ter != null && `TER ${cifra(Number(f.ter))} %`}{notas.has(f.isin) && ` · nota ${Math.round(notas.get(f.isin)!)}`}</span>
                   </td>
-                  <td className="text-suave">{pa ? pct(pa / 100, 1, false) : '—'}</td>
+                  <td className="whitespace-nowrap text-suave">{pa ? pct(pa / 100, 1, false) : '—'}</td>
                   <td>
                     <input type="number" min={0} max={100} step={0.5} value={pb} aria-label={`Peso propuesto de ${f.nombre}`}
                       onChange={(e) => cambia(f.isin, Number(e.target.value))}
@@ -222,7 +229,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
               )
             })}
             <tr className="text-suave">
-              <td className="py-1 text-left">Suma</td><td>{pct(suma(actual) / 100, 1, false)}</td>
+              <td className="py-1 text-left">Suma</td><td className="whitespace-nowrap">{pct(suma(actual) / 100, 1, false)}</td>
               <td className={Math.abs(total - 100) >= 0.01 ? 'text-baja' : ''}>{pct(total / 100, 1, false)}</td><td />
             </tr>
           </tbody>
@@ -247,7 +254,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
           <button onClick={proponerPesos} disabled={!listos || !(tope > 0 && tope <= 100)} className="boton">Calcular</button>
         </div>
         <p className="mt-1.5 text-xs text-suave">
-          {metodo === 'riesgo' ? 'Riesgo igualado: cada fondo pone el mismo riesgo' + (mantener ? ' dentro de su tipo de activo.' : ' en la cartera.') : 'Mínima volatilidad: la mezcla que menos se ha movido; puede dejar fondos a cero.'}
+          {metodo === 'riesgo' ? 'Riesgo igualado: busca que cada fondo ponga el mismo riesgo' + (mantener ? ' dentro de su tipo de activo.' : ' en la cartera.') : 'Mínima volatilidad: la mezcla que menos se ha movido; puede dejar fondos a cero.'}
           {' '}Solo mira el riesgo de los últimos 3 años, no la rentabilidad.
         </p>
         {calculada && calculada.pesos === clave(propuesta) && <p role="status" className="mt-1 text-sm">{calculada.aviso}</p>}
