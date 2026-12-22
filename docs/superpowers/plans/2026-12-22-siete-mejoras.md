@@ -182,7 +182,7 @@ Por cada hueco se guarda la unión de los 10 mejores de cada combinación (tipo 
 - [x] Implementar con pesos constantes semanales para la cartera de hoy y para la candidata. La suma de la cartera sin el fondo que sale se calcula una vez por hueco. Medir cuánto añade a `metricas`: si pasa de 60 s, limitar a los 300 candidatos con mejor nota por tipo y combinación (hoy hay 2.266 fondos candidatos, 757 en MyInvestor).
 - [x] Se guardan en la misma transacción que la diversificación (`guardar_diversificacion`), con los pesos usados en `diversificacion_base.pesos`. El registro solo dice cuántas filas.
 - [x] En el simulador, tarjeta «Fondos que la mejorarían»: selector del fondo que sale, «Mismo tipo de activo / Misma categoría», casilla «Solo los que vende MyInvestor», y hasta 10 propuestas con categoría, nota, TER, si se vende en MyInvestor y cuánto cambian Sharpe (3 y 5 años), rentabilidad, volatilidad y caída, por separado. «Probar» la pone en la columna «Propuesta», que recalcula con el rebalanceo real, y quita ese fondo de los demás huecos. Vacía: «Nada mejora claramente este hueco». Texto: «Calculado con el pasado: sirve para elegir qué probar, no para predecir». Reutilizar `avisoDiversificacion` si la cartera ha cambiado y, además, avisar si solo cambian los pesos.
-- [ ] Migración con visto bueno, lanzar `metricas`, comparar una propuesta con lo que da el simulador (misma dirección; la magnitud varía algo por el rebalanceo). Verificador, commit.
+- [x] Migración con visto bueno, lanzar `metricas`, comparar una propuesta con lo que da el simulador (misma dirección; la magnitud varía algo por el rebalanceo). Verificador, commit.
 
 ### Task 8: Fiabilidad de la nota (n.º 3, segunda parte)
 
