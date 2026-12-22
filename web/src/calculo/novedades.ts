@@ -9,7 +9,7 @@ export type FondoNovedades = {
   flujo3m: number | null; flujoPct3m: number | null // flujo neto a 3 meses: millones y tanto por uno del patrimonio
   cambios: CambioEquipo[]
 }
-export type Novedad = { isin: string; nombre: string; tipo: 'gestor' | 'salidas' | 'entradas' | 'patrimonio'; titulo: string; texto: string; fecha: string | null }
+export type Novedad = { isin: string; nombre: string; tipo: 'gestor' | 'salidas' | 'entradas' | 'patrimonio'; titulo: string; texto: string; corto: string; fecha: string | null }
 
 export const UMBRALES_NOVEDADES = { novedad_salidas_pct: 10, novedad_entradas_pct: 25, novedad_patrimonio_meur: 50, novedad_dias: 30 }
 export type UmbralesNovedades = typeof UMBRALES_NOVEDADES
@@ -36,16 +36,16 @@ export function novedades(fondos: FondoNovedades[], u: UmbralesNovedades): Noved
       const partes = [c.salen.length && `Sale ${salientes(c)}`, c.entran.length && `entra ${nombres(c.entran)}`].filter(Boolean) as string[]
       if (!partes.length) continue
       const texto = partes.join('; ')
-      gestor.push({ ...base, tipo: 'gestor', titulo: 'Cambio de gestor', fecha: c.fecha, texto: `${texto[0].toUpperCase()}${texto.slice(1)}.` })
+      gestor.push({ ...base, tipo: 'gestor', titulo: 'Cambio de gestor', fecha: c.fecha, texto: `${texto[0].toUpperCase()}${texto.slice(1)}.`, corto: `${texto[0].toLowerCase()}${texto.slice(1)}` })
     }
     if (f.flujoPct3m != null && f.flujo3m != null) {
       if (f.flujoPct3m <= -u.novedad_salidas_pct / 100)
-        patrimonio.push({ ...base, tipo: 'salidas', titulo: 'Salidas fuertes', fecha: null, texto: `Salidas netas de ${m(f.flujo3m)} en 3 meses: ${pct(f.flujoPct3m, 0)} del patrimonio, descontada la rentabilidad.` })
+        patrimonio.push({ ...base, tipo: 'salidas', titulo: 'Salidas fuertes', fecha: null, texto: `Salidas netas de ${m(f.flujo3m)} en 3 meses: ${pct(f.flujoPct3m, 0)} del patrimonio, descontada la rentabilidad.`, corto: `${pct(f.flujoPct3m, 0)} en 3 meses` })
       else if (f.flujoPct3m >= u.novedad_entradas_pct / 100)
-        patrimonio.push({ ...base, tipo: 'entradas', titulo: 'Entradas fuertes', fecha: null, texto: `Entradas netas de ${m(f.flujo3m)} en 3 meses: ${pct(f.flujoPct3m, 0)} del patrimonio.` })
+        patrimonio.push({ ...base, tipo: 'entradas', titulo: 'Entradas fuertes', fecha: null, texto: `Entradas netas de ${m(f.flujo3m)} en 3 meses: ${pct(f.flujoPct3m, 0)} del patrimonio.`, corto: `${pct(f.flujoPct3m, 0)} en 3 meses` })
     }
     if (f.patrimonio != null && f.patrimonio < u.novedad_patrimonio_meur)
-      patrimonio.push({ ...base, tipo: 'patrimonio', titulo: 'Patrimonio bajo', fecha: null, texto: `${m(f.patrimonio)}, por debajo de ${millones(u.novedad_patrimonio_meur)}: puede salir del universo o cerrarse.` })
+      patrimonio.push({ ...base, tipo: 'patrimonio', titulo: 'Patrimonio bajo', fecha: null, texto: `${m(f.patrimonio)}, por debajo de ${millones(u.novedad_patrimonio_meur)}: puede salir del universo o cerrarse.`, corto: m(f.patrimonio) })
   }
   return [...gestor.sort((a, b) => b.fecha!.localeCompare(a.fecha!)), ...patrimonio]
 }

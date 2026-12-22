@@ -33,7 +33,8 @@ export type Umbrales = {
 }
 /** Un fondo con su nota de la última semana (los de su categoría son los «pares»). */
 export type Par = { isin: string; nombre: string; categoria: string | null; divisa?: string | null; gestion?: 'activa' | 'indexada' | null; ter: number | null; fund_id: string | null; nota: number; percentil: number | null }
-export type Senal = { tipo: 'Nota baja' | 'Empeora' | 'Hay algo claramente mejor' | 'Caro' | 'Redundante' | 'Copia al índice' | 'Fuera de MyInvestor' | 'Sin valores'; motivo: string }
+/** `corto`: el motivo en pocas palabras, para la lista de Inicio. */
+export type Senal = { tipo: 'Nota baja' | 'Empeora' | 'Hay algo claramente mejor' | 'Caro' | 'Redundante' | 'Copia al índice' | 'Fuera de MyInvestor' | 'Sin valores'; motivo: string; corto: string }
 
 const n0 = (x: number) => Math.round(x)
 const n2 = (x: number) => x.toFixed(2).replace('.', ',')
@@ -58,21 +59,26 @@ export function senales(f: { isin: string; ter: number | null; fund_id: string |
   const out: Senal[] = []
   const e = evolucion(notas, u.empeora_meses)
   if (e?.percentil != null && e.percentil < u.nota_baja_percentil)
-    out.push({ tipo: 'Nota baja', motivo: `Nota ${n0(e.nota)}: percentil ${n0(e.percentil)} de su categoría (umbral ${u.nota_baja_percentil}).` })
+    out.push({ tipo: 'Nota baja', motivo: `Nota ${n0(e.nota)}: percentil ${n0(e.percentil)} de su categoría (umbral ${u.nota_baja_percentil}).`,
+      corto: `percentil ${n0(e.percentil)} (umbral ${u.nota_baja_percentil})` })
   if (e?.periodo != null && e.periodo <= -u.empeora_puntos)
-    out.push({ tipo: 'Empeora', motivo: `Ha perdido ${n0(-e.periodo)} puntos de nota en ${u.empeora_meses} meses (umbral ${u.empeora_puntos}).` })
+    out.push({ tipo: 'Empeora', motivo: `Ha perdido ${n0(-e.periodo)} puntos de nota en ${u.empeora_meses} meses (umbral ${u.empeora_puntos}).`,
+      corto: `−${n0(-e.periodo)} puntos en ${u.empeora_meses} meses` })
   if (e && f.ter != null) {
     const mejores = alternativas(f, candidatos, Infinity).filter((p) => p.nota >= e.nota + u.mejor_puntos && p.ter != null && p.ter <= f.ter!)
     if (mejores.length)
       out.push({ tipo: 'Hay algo claramente mejor', motivo: `${mejores[0].nombre} tiene ${n0(mejores[0].nota - e.nota)} puntos más de nota y un TER de ${n2(mejores[0].ter!)} %` +
-        (mejores.length > 1 ? `; en total, ${mejores.length} fondos de su categoría con ${u.mejor_puntos} puntos más o más y TER igual o menor.` : '.') })
+        (mejores.length > 1 ? `; en total, ${mejores.length} fondos de su categoría con ${u.mejor_puntos} puntos más o más y TER igual o menor.` : '.'),
+        corto: `otro con +${n0(mejores[0].nota - e.nota)} de nota` })
   }
   const med = mediana(pares.map((p) => p.ter).filter((t): t is number => t != null))
   if (f.ter != null && med != null && f.ter - med >= u.caro_puntos_ter - 1e-9)
-    out.push({ tipo: 'Caro', motivo: `TER ${n2(f.ter)} % frente a una mediana de ${n2(med)} % en su categoría: +${n2(f.ter - med)} puntos (umbral ${n2(u.caro_puntos_ter)}).` })
+    out.push({ tipo: 'Caro', motivo: `TER ${n2(f.ter)} % frente a una mediana de ${n2(med)} % en su categoría: +${n2(f.ter - med)} puntos (umbral ${n2(u.caro_puntos_ter)}).`,
+      corto: `+${n2(f.ter - med)} puntos de TER` })
   const juntos = correlaciones.filter((x) => x.c != null && x.c >= u.redundante_correlacion)
   if (juntos.length)
-    out.push({ tipo: 'Redundante', motivo: `Correlación de ${juntos.map((x) => `${n2(x.c!)} con ${x.nombre}`).join(' y ')} (umbral ${n2(u.redundante_correlacion)}).` })
+    out.push({ tipo: 'Redundante', motivo: `Correlación de ${juntos.map((x) => `${n2(x.c!)} con ${x.nombre}`).join(' y ')} (umbral ${n2(u.redundante_correlacion)}).`,
+      corto: `se mueve como ${juntos.map((x) => x.nombre).join(' y ')}` })
   return out
 }
 
@@ -86,7 +92,7 @@ export function senalCopia(ter: number | null, x: FrenteIndice | undefined, u: U
     || u.indice_r2 == null || u.indice_ter == null || x.r2 < u.indice_r2 || ter < u.indice_ter || x.exceso > 0) return []
   const detras = (-x.exceso * 100).toFixed(1).replace('.', ',')
   return [{ tipo: 'Copia al índice', motivo: `Se mueve casi igual que su índice (R² ${n0(x.r2)} a 3 años), cobra un ${n2(ter)} % y `
-    + `${detras === '0,0' ? 'no lo ha batido' : `ha quedado ${detras} puntos al año por detrás`} (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).` }]
+    + `${detras === '0,0' ? 'no lo ha batido' : `ha quedado ${detras} puntos al año por detrás`} (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).`, corto: `R² ${n0(x.r2)} y TER ${n2(ter)} %` }]
 }
 
 /** Días naturales sin valor liquidativo a partir de los cuales avisa (los fondos de las carteras se descargan cada día hábil). */
@@ -96,10 +102,11 @@ export const DIAS_SIN_VALOR = 10
  *  o que ha dejado de publicar valores (liquidado, fusionado o la descarga falla). `ultimo`: fecha de su último valor. */
 export function senalesCatalogo(enMyinvestor: boolean, ultimo: string | null, hoy: string): Senal[] {
   const out: Senal[] = []
-  if (!enMyinvestor) out.push({ tipo: 'Fuera de MyInvestor', motivo: 'Ya no está en el catálogo de MyInvestor o su clase está cerrada: no se puede comprar.' })
+  if (!enMyinvestor) out.push({ tipo: 'Fuera de MyInvestor', motivo: 'Ya no está en el catálogo de MyInvestor o su clase está cerrada: no se puede comprar.', corto: 'ya no se puede comprar' })
   const dias = ultimo ? Math.round((Date.parse(hoy) - Date.parse(ultimo)) / 864e5) : null
   if (dias == null || dias >= DIAS_SIN_VALOR)
-    out.push({ tipo: 'Sin valores', motivo: ultimo ? `Último valor del ${ultimo.split('-').reverse().join('/')}: ${dias} días sin publicar (¿liquidado o fusionado?).` : 'No tiene valores.' })
+    out.push({ tipo: 'Sin valores', motivo: ultimo ? `Último valor del ${ultimo.split('-').reverse().join('/')}: ${dias} días sin publicar (¿liquidado o fusionado?).` : 'No tiene valores.',
+      corto: ultimo ? `${dias} días sin publicar` : 'ninguno' })
   return out
 }
 

@@ -130,7 +130,7 @@ Do:
 - Do enseñar el percentil con un solo lenguaje (`Percentil`): «▲ pNN» sobre `tinte-sube` en el mejor cuarto (≥ 75), «▼ pNN» sobre `tinte-baja` en el peor (< 25), «pNN» sin fondo en medio.
 - Do usar `pestanas` + `pestana` (`estilos.css`) para elegir entre opciones.
 - Do marcar los enlaces con subrayado (siempre dentro de un texto; al pasar el ratón en nombres y menús): la tinta de la acción es la del texto.
-- Do hacer que Inicio quepa casi entero en una pantalla de portátil (1440 × 800).
+- Do hacer que Inicio quepa entero en una pantalla de portátil (1440 × 720 útiles, con tres carteras y sin alarmas).
 - Do poner a la vista, en una leyenda, lo que dice cada marca de una tabla; el `title` solo repite.
 - Do sacar puesto y movimiento de la nota guardada (`nota_semanal`), y tachar con su fecha un dato que no es de esta semana.
 - Do cambiar los colores de los controles en 80 ms lineales.
