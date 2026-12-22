@@ -69,7 +69,7 @@ export default function Cartera({ id, finanzas }: { id: number; finanzas: string
     revisar([id]).then((r) => {
       setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))
     }).catch((e: Error) => setError(e.message))
-    if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
+    if (c && !c.fondos.length && !c.cartera.recibida) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
   const [informe, setInforme] = useState(false)
   const [tinta, setTinta] = useState(SIN_CARTERA) // el color de la cartera, el mismo que en Inicio
