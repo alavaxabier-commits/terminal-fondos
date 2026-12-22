@@ -14,7 +14,7 @@ describe('evolución de la nota', () => {
   })
 })
 
-import { senales, senalesAntes, type Par, type Umbrales } from './senales'
+import { senalCopia, senales, senalesAntes, type Par, type Umbrales } from './senales'
 
 const U: Umbrales = { nota_baja_percentil: 50, empeora_puntos: 15, empeora_meses: 12, mejor_puntos: 15, caro_puntos_ter: 0.5, redundante_correlacion: 0.95 }
 const par = (isin: string, nota: number, ter: number, fund_id: string | null = null): Par => ({ isin, nombre: isin, categoria: 'C', ter, fund_id, nota, percentil: null })
@@ -64,5 +64,29 @@ describe('fondos que ya no se pueden comprar o no publican valores', () => {
     expect(senalesCatalogo(false, '2026-11-15', '2026-11-25').map((s) => s.tipo)).toEqual(['Fuera de MyInvestor', 'Sin valores'])
     expect(senalesCatalogo(true, '2026-11-15', '2026-11-25')[0].motivo).toMatch(/15\/11\/2026: 10 días/)
     expect(senalesCatalogo(true, null, '2026-11-25')[0].tipo).toBe('Sin valores')
+  })
+})
+
+describe('copia al índice', () => {
+  const u = { ...U, indice_r2: 95, indice_ter: 1 }
+  const x = { r2: 97, exceso: -0.01, conIndice: true, gestion: 'activa', distribucion: false }
+  it('activo caro, pegado a su índice y sin batirlo', () => {
+    const [s, ...mas] = senalCopia(1.5, x, u)
+    expect(mas).toEqual([])
+    expect(s.tipo).toBe('Copia al índice')
+    expect(s.motivo).toMatch(/R² 97.*1,50 %.*1,0 puntos/)
+    expect(senalCopia(1, { ...x, r2: 95, exceso: 0 }, u)).toHaveLength(1) // los umbrales cuentan
+  })
+  it.each([
+    ['indexado', 1.5, { gestion: 'indexada' }], ['se separa del índice', 1.5, { r2: 94 }], ['barato', 0.9, {}],
+    ['bate al índice', 1.5, { exceso: 0.002 }], ['clase de reparto (serie sin dividendos)', 1.5, { distribucion: true }],
+    ['su referencia es la media de la categoría', 1.5, { conIndice: false }], ['sin R²', 1.5, { r2: null }],
+    ['sin exceso', 1.5, { exceso: null }], ['sin TER', null, {}],
+  ] as const)('sin señal: %s', (_, ter, cambio) => {
+    expect(senalCopia(ter, { ...x, ...cambio }, u)).toEqual([])
+  })
+  it('sin datos del fondo o sin umbrales, nada', () => {
+    expect(senalCopia(1.5, undefined, u)).toEqual([])
+    expect(senalCopia(1.5, x, U)).toEqual([])
   })
 })

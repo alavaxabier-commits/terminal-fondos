@@ -29,10 +29,11 @@ export function evolucion(notas: NotaSemanal[], meses = 12) {
 export type Umbrales = {
   nota_baja_percentil: number; empeora_puntos: number; empeora_meses: number
   mejor_puntos: number; caro_puntos_ter: number; redundante_correlacion: number; solo_myinvestor?: number; misma_divisa?: number
+  indice_r2?: number; indice_ter?: number
 }
 /** Un fondo con su nota de la última semana (los de su categoría son los «pares»). */
 export type Par = { isin: string; nombre: string; categoria: string | null; divisa?: string | null; gestion?: 'activa' | 'indexada' | null; ter: number | null; fund_id: string | null; nota: number; percentil: number | null }
-export type Senal = { tipo: 'Nota baja' | 'Empeora' | 'Hay algo claramente mejor' | 'Caro' | 'Redundante' | 'Fuera de MyInvestor' | 'Sin valores'; motivo: string }
+export type Senal = { tipo: 'Nota baja' | 'Empeora' | 'Hay algo claramente mejor' | 'Caro' | 'Redundante' | 'Copia al índice' | 'Fuera de MyInvestor' | 'Sin valores'; motivo: string }
 
 const n0 = (x: number) => Math.round(x)
 const n2 = (x: number) => x.toFixed(2).replace('.', ',')
@@ -75,6 +76,18 @@ export function senales(f: { isin: string; ter: number | null; fund_id: string |
   return out
 }
 
+/** Cómo va un fondo frente a su referencia a 3 años: R² (0–100) y exceso anual. conIndice: es un índice, no la media. */
+export type FrenteIndice = { r2: number | null; exceso: number | null; conIndice: boolean; gestion: string | null; distribucion: boolean | null }
+
+/** Fondo activo que cobra como tal, apenas se separa de su índice y no lo bate. Las clases de reparto no cuentan: su serie
+ *  va sin dividendos y siempre saldrían por detrás. */
+export function senalCopia(ter: number | null, x: FrenteIndice | undefined, u: Umbrales): Senal[] {
+  if (!x?.conIndice || x.gestion === 'indexada' || x.distribucion || ter == null || x.r2 == null || x.exceso == null
+    || u.indice_r2 == null || u.indice_ter == null || x.r2 < u.indice_r2 || ter < u.indice_ter || x.exceso > 0) return []
+  return [{ tipo: 'Copia al índice', motivo: `Se mueve casi igual que su índice (R² ${n0(x.r2)} a 3 años), cobra un ${n2(ter)} % y ha quedado `
+    + `${(-x.exceso * 100).toFixed(1).replace('.', ',')} puntos al año por detrás (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).` }]
+}
+
 /** Días naturales sin valor liquidativo a partir de los cuales avisa (los fondos de las carteras se descargan cada día hábil). */
 export const DIAS_SIN_VALOR = 10
 
@@ -90,7 +103,7 @@ export function senalesCatalogo(enMyinvestor: boolean, ultimo: string | null, ho
 }
 
 /** Señales que se pueden comparar con la semana anterior: solo dependen de las notas del propio fondo. «Algo mejor»
- *  depende de la nota de los demás y «Caro» y «Redundante» del TER y las correlaciones de hoy, que no se guardan por semana. */
+ *  depende de la nota de los demás y «Caro», «Redundante» y «Copia al índice» del TER, las correlaciones y las métricas de hoy, que no se guardan por semana. */
 export const COMPARABLES: Senal['tipo'][] = ['Nota baja', 'Empeora']
 
 /** Las señales comparables que tenía el fondo la semana anterior (con sus notas sin la última semana). */

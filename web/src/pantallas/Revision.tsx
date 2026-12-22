@@ -210,7 +210,9 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
                   </div>
                   <p className="text-sm text-suave">
                     {f.nota && a.ter != null && ter != null
-                      ? <><span className={color(Math.round(a.nota - f.nota.nota))}>{signo(Math.round(a.nota - f.nota.nota))}{Math.round(a.nota - f.nota.nota)} de nota</span>
+                      ? <>{(a.gestion === 'indexada') !== (f.fondo.gestion === 'indexada')
+                          ? <span title="Su nota mide otra cosa: no se compara con la de un fondo activo">indexado</span> /* otra escala */
+                          : <span className={color(Math.round(a.nota - f.nota.nota))}>{signo(Math.round(a.nota - f.nota.nota))}{Math.round(a.nota - f.nota.nota)} de nota</span>}
                         {' · '}<span className={color(ter - a.ter)}>{signo(a.ter - ter)}{cifra(a.ter - ter)} pts de TER</span></>
                       : <>TER {a.ter == null ? '—' : `${cifra(a.ter)} %`}</>} · correlación {a.c == null ? '—' : cifra(a.c)} · {a.myinvestor ? <span className="text-sube">en MyInvestor</span> : 'no está en MyInvestor'}
                   </p>

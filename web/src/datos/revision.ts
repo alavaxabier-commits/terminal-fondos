@@ -3,7 +3,7 @@
 // de estado, que cuentan lo pendiente con calculo/pendientes.ts.
 import { riesgo, rendimientos, semanal, simularCartera } from '../calculo/metricas'
 import { novedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
-import { alternativas, evolucion, senales, senalesAntes, senalesCatalogo, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
+import { alternativas, evolucion, senalCopia, senales, senalesAntes, senalesCatalogo, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
 import { serieEur } from './series'
 import * as q from './consultas'
 import { hoy } from '../calculo/formato'
@@ -37,8 +37,8 @@ export async function revisar(ids?: number[]): Promise<Revision> {
   const isins = [...fondos.keys()]
   const categorias = [...new Set([...fondos.values()].map((f) => f.categoria).filter((c): c is string => !!c))]
   const un = umbralesNovedades(umbrales)
-  const [notas, todosPares, datosNov] = await Promise.all([q.notasDe(isins), q.pares(categorias),
-    q.datosNovedades(isins, new Date(Date.now() - un.novedad_dias * 864e5).toISOString().slice(0, 10))])
+  const [notas, todosPares, datosNov, indice] = await Promise.all([q.notasDe(isins), q.pares(categorias),
+    q.datosNovedades(isins, new Date(Date.now() - un.novedad_dias * 864e5).toISOString().slice(0, 10)), q.frenteAlIndice(isins)])
   const nov = novedades(datosNov, un)
   const mi = await q.enMyinvestor([...new Set([...isins, ...todosPares.map((p) => p.isin)])])
   const rend = new Map<string, Map<string, number>>()
@@ -64,8 +64,11 @@ export async function revisar(ids?: number[]): Promise<Revision> {
         const suyas = notas.filter((n) => n.isin === fondo.isin)
         const corr = fs.map((x, j) => ({ nombre: x.fondo.nombre, c: j === i ? null : r?.matriz[i][j] ?? null }))
         const f = { isin: fondo.isin, ter: fondo.ter == null ? null : Number(fondo.ter), fund_id: fondo.fund_id ?? null }
-        const s = [...senalesCatalogo(mi.has(fondo.isin), series.get(fondo.isin)!.at(-1)?.fecha ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos)]
-        const alts = s.length ? alternativas({ isin: fondo.isin, fund_id: fondo.fund_id ?? null }, candidatos) : []
+        const copia = senalCopia(f.ter, indice.get(fondo.isin), u)
+        const s = [...senalesCatalogo(mi.has(fondo.isin), series.get(fondo.isin)!.at(-1)?.fecha ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos), ...copia]
+        // si copia al índice, primero lo que haría lo mismo por menos: los indexados de su categoría
+        const indexados = copia.length ? alternativas(f, candidatosDe({ ...fondo, gestion: 'indexada' }, pares, u, mi), 2) : []
+        const alts = s.length ? [...indexados, ...alternativas(f, candidatos)].slice(0, 3) : []
         return { fondo, peso, nota: evolucion(suyas, u.empeora_meses), senales: s, alternativas: alts.map((a) => ({ ...a, myinvestor: mi.has(a.isin), c: null })),
           antes: senalesAntes(f, suyas, pares, u) }
       }),
@@ -85,12 +88,13 @@ export async function revisar(ids?: number[]): Promise<Revision> {
 export async function senalesSeguidos(fondos: { isin: string; categoria: string | null; divisa: string | null; gestion?: string | null; ter: number | null; fund_id: string | null }[],
   notas: NotaSemanal[]): Promise<Map<string, Senal[]>> {
   const categorias = [...new Set(fondos.map((f) => f.categoria).filter((c): c is string => !!c))]
-  const [umbrales, todosPares] = await Promise.all([q.umbrales(), q.pares(categorias)])
+  const [umbrales, todosPares, indice] = await Promise.all([q.umbrales(), q.pares(categorias), q.frenteAlIndice(fondos.map((f) => f.isin))])
   const u = Object.fromEntries(umbrales.map((x) => [x.clave, x.valor])) as Umbrales
   const mi = u.solo_myinvestor ? await q.enMyinvestor(todosPares.map((p) => p.isin)) : new Set<string>()
   return new Map(fondos.map((f) => {
     const pares = todosPares.filter((p) => p.categoria === f.categoria)
     const ter = f.ter == null ? null : Number(f.ter)
-    return [f.isin, senales({ isin: f.isin, ter, fund_id: f.fund_id }, notas.filter((n) => n.isin === f.isin), pares, u, [], candidatosDe(f, pares, u, mi))]
+    return [f.isin, [...senales({ isin: f.isin, ter, fund_id: f.fund_id }, notas.filter((n) => n.isin === f.isin), pares, u, [], candidatosDe(f, pares, u, mi)),
+      ...senalCopia(ter, indice.get(f.isin), u)]]
   }))
 }

@@ -232,6 +232,22 @@ export function claveReferencia(f: Fondo, cats: Awaited<ReturnType<typeof catego
   return null
 }
 
+/** Lo que mira la señal «Copia al índice» de unos fondos: R² y exceso anual a 3 años frente a su referencia. */
+export async function frenteAlIndice(isins: string[]): Promise<Map<string, import('../calculo/senales').FrenteIndice>> {
+  if (!isins.length) return new Map()
+  const [fichas, metricas, cats] = await Promise.all([
+    supabase.from('fondo').select('isin,categoria,indice_id,gestion,distribucion').in('isin', isins),
+    supabase.from('metrica').select('isin,nombre,valor').in('isin', isins).eq('ventana', '3a').in('nombre', ['r2', 'diferencia_seguimiento']),
+    categoriasReferencia(),
+  ])
+  error(fichas.error); error(metricas.error)
+  const valor = new Map(((metricas.data ?? []) as { isin: string; nombre: string; valor: number }[]).map((m) => [`${m.isin}|${m.nombre}`, Number(m.valor)]))
+  return new Map(((fichas.data ?? []) as Fondo[]).map((f) => [f.isin, {
+    r2: valor.get(`${f.isin}|r2`) ?? null, exceso: valor.get(`${f.isin}|diferencia_seguimiento`) ?? null,
+    conIndice: !!claveReferencia(f, cats)?.startsWith('indice:'), gestion: f.gestion ?? null, distribucion: f.distribucion ?? null,
+  }]))
+}
+
 /** Series de referencia ya hechas por Python (semanal y de cierre de mes). */
 export async function referenciaSeries(claves: string[]): Promise<Map<string, RefSerie>> {
   if (!claves.length) return new Map()
