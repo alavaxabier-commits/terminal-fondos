@@ -54,7 +54,7 @@ export default function FiabilidadNota() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-suave">Media de {fotos} {fotos === 1 ? 'medición' : 'mediciones'}{sinDato > 0 && `; sin dato al final del plazo, el ${pct(sinDato / (n + sinDato), 1, false)} de los fondos`}.</p>
+            <p className="mt-2 text-xs text-suave">Media de {fotos} {fotos === 1 ? 'medición' : 'mediciones'}{sinDato > 0 && `; sin referencia o sin datos al final del plazo, el ${pct(sinDato / (n + sinDato), 1, false)} de los fondos`}.</p>
           </>
         )}
       </div>

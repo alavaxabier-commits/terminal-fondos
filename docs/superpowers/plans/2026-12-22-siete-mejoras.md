@@ -199,12 +199,12 @@ Por cada hueco se guarda la unión de los 10 mejores de cada combinación (tipo 
 - [x] Implementar. `orden_metricas` mide solo los pares (foto, plazo) vencidos que falten en la tabla: casi todos los días, ninguno.
 - [x] `fiabilidad`: cortes semestrales desde junio de 2019 con `recortar` y las notas de `calcular(...)[2]`, guardados como `reconstruida`. Añadir la orden a `diario.yml` y lanzarla una vez a mano.
 - [x] Sección en Ajustes, junto a los pesos: por plazo, los cinco quintiles con % que bate, exceso y caída, media de las fotos y cuántas son. Dos bloques separados: «Con notas publicadas» (hasta la primera medición, «La primera, en abril de 2027 (dos semanas de margen para que lleguen los precios)») y «Reconstrucción del pasado», con su aviso. Con menos de 8 fotos: «Todavía son pocas para sacar conclusiones».
-- [ ] Migración con visto bueno, ejecutar, comprobar que los `n` cuadran con los fondos con nota. Verificador, capturas, commit.
+- [x] Migración con visto bueno, ejecutar, comprobar que los `n` cuadran con los fondos con nota. Verificador, capturas, commit.
 
 ### Task 9: Cierre
 
-- [ ] Revisión independiente de cada entrega antes de publicarla.
-- [ ] `CLAUDE.md`: tablas nuevas, orden `fiabilidad`, ficheros de `calculo/` y que `nota_foto` no se reescribe nunca.
+- [x] Revisión independiente de cada entrega antes de publicarla.
+- [x] `CLAUDE.md`: tablas nuevas, orden `fiabilidad`, ficheros de `calculo/` y que `nota_foto` no se reescribe nunca.
 - [ ] Tras la primera ejecución nocturna de cada entrega: `registro_descarga` sin alarmas, duración de `metricas` y tamaño de la base.
 
 ## Fuera de este plan
