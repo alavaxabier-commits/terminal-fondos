@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Estética «Tarjetas»: fintech actual. Suelo gris frío, paneles blancos sin borde muy redondeados y, dentro, una tarjeta de color
+/* Estética «Tarjetas»: fintech actual. Paleta «Azulejo mate» (los pigmentos de la cerámica, con poca saturación): suelo azul grisáceo, tinta azul, paneles blancos sin borde muy redondeados y, dentro, una tarjeta de color
    por cartera (como la de un banco): cada cartera tiene su color en todas las pantallas, y un fondo lleva el de la cartera en la que está
    (gris si no está en ninguna). La acción principal y lo elegido van en tinta, no en un color, para que el color sea siempre una cartera.
    Outfit para todo, con cifras tabulares. Botones, campos, etiquetas y selectores en píldora.
@@ -24,35 +24,35 @@
   --radius-sm: 20px;
   --radius-md: 24px;
   --radius-lg: 18px;
-  --color-fondo: #ecedf2;
+  --color-fondo: #e8edf4;
   --color-panel: #ffffff;
-  --color-borde: #e2e3e8;
-  --color-regla: #b4b8c2;
-  --color-texto: #171a21;
-  --color-suave: #5a5f6b;
-  --color-acento: #171a21;
+  --color-borde: #dbe1ea;
+  --color-regla: #aeb7c7;
+  --color-texto: #17264a;
+  --color-suave: #4e5d7b;
+  --color-acento: #17264a;
   --color-sobre-acento: #ffffff;
   --color-sube: #0b7056;
   --color-baja: #b8321f;
   --color-aviso: #755c00;
-  --color-gris: #8c909c;
-  --color-cabecera: #ecedf2;
-  --color-sobre-cabecera: #171a21;
-  --color-once: #171a21;
+  --color-gris: #808ca3;
+  --color-cabecera: #e8edf4;
+  --color-sobre-cabecera: #17264a;
+  --color-once: #17264a;
   --color-sobre-once: #ffffff;
-  --color-tuyo: #eceef6;
+  --color-tuyo: #eef1f7;
   /* Tintes de las celdas de métricas: sube y baja suaves sobre el panel; encima, texto normal (las flechas dicen la zona). */
   --color-tinte-sube: #d8f3ea;
   --color-tinte-baja: #fde2da;
-  --color-segmento: #dfe1e8;
+  --color-segmento: #d7dee7;
   --color-foco: #2f6bff;
   /* Carteras, por orden de creación (tintas() en calculo/jornada.ts): la tinta de su línea y, en su tarjeta, el degradado (a → b) y el texto (t). */
-  --color-cartera1: #d94a26; --color-cartera1-a: #ff7a59; --color-cartera1-b: #ff9a76; --color-cartera1-t: #2b0d04;
-  --color-cartera2: #1d2b53; --color-cartera2-a: #1d2b53; --color-cartera2-b: #34467c; --color-cartera2-t: #ffffff;
-  --color-cartera3: #0e7f61; --color-cartera3-a: #8fdcc4; --color-cartera3-b: #b4ebd9; --color-cartera3-t: #06281e;
-  --color-cartera4: #966a00; --color-cartera4-a: #f6cc62; --color-cartera4-b: #fbdf9b; --color-cartera4-t: #2b1f00;
-  --color-cartera5: #7349c4; --color-cartera5-a: #c4b2f2; --color-cartera5-b: #dccff9; --color-cartera5-t: #1e1140;
-  --color-sincartera: #454a57; --color-sincartera-a: #c9ccd6; --color-sincartera-b: #dee0e7; --color-sincartera-t: #171a21;
+  --color-cartera1: #213f7e; --color-cartera1-a: #3a5a9c; --color-cartera1-b: #4f70b3; --color-cartera1-t: #ffffff;
+  --color-cartera2: #90720b; --color-cartera2-a: #e6c25f; --color-cartera2-b: #efd48a; --color-cartera2-t: #1f1400;
+  --color-cartera3: #5b9f8a; --color-cartera3-a: #74b8a2; --color-cartera3-b: #9acdbc; --color-cartera3-t: #001c14;
+  --color-cartera4: #75507f; --color-cartera4-a: #75507f; --color-cartera4-b: #896393; --color-cartera4-t: #ffffff;
+  --color-cartera5: #702e00; --color-cartera5-a: #d98b61; --color-cartera5-b: #e5a884; --color-cartera5-t: #2a0b00;
+  --color-sincartera: #4e5d7b; --color-sincartera-a: #c7cedb; --color-sincartera-b: #d5dbe6; --color-sincartera-t: #11161f;
   --color-serie1: #4a7ad5;
   --color-serie2: #ac7809;
   --color-serie3: #b96095;
@@ -65,13 +65,13 @@
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #11131a; --color-panel: #1c1f29; --color-borde: #2e3240; --color-regla: #4a5062; --color-texto: #f2f3f7; --color-suave: #a9afbe;
-    --color-acento: #f2f3f7; --color-sobre-acento: #171a21; --color-sube: #5fd4ae; --color-baja: #ff8f7a; --color-aviso: #f1c961; --color-gris: #6c7284;
-    --color-cabecera: #11131a; --color-sobre-cabecera: #f2f3f7; --color-once: #f2f3f7; --color-sobre-once: #171a21; --color-tuyo: #232734; --color-tinte-sube: #12372d; --color-tinte-baja: #44231b;
-    --color-segmento: #2a2e3b; --color-foco: #7fa4ff;
-    /* de noche cambian las líneas; las tarjetas de color son las mismas, salvo la azul marino y la gris, que se fundirían con el panel */
-    --color-cartera1: #ff8a6b; --color-cartera2: #93a9ea; --color-cartera3: #6fd9b8; --color-cartera4: #f0c65a; --color-cartera5: #c3a8f7; --color-sincartera: #c5cad7;
-    --color-cartera2-a: #33477f; --color-cartera2-b: #4a62a6; --color-sincartera-a: #3a3f4f; --color-sincartera-b: #4d5366; --color-sincartera-t: #f2f3f7;
+    --color-fondo: #0e1420; --color-panel: #192231; --color-borde: #2f3746; --color-regla: #4c5461; --color-texto: #f2f3f6; --color-suave: #a5a8af;
+    --color-acento: #f2f3f6; --color-sobre-acento: #0e1420; --color-sube: #5fd4ae; --color-baja: #ff8f7a; --color-aviso: #f1c961; --color-gris: #6b727e;
+    --color-cabecera: #0e1420; --color-sobre-cabecera: #f2f3f6; --color-once: #f2f3f6; --color-sobre-once: #0e1420; --color-tuyo: #232c3a; --color-tinte-sube: #12372d; --color-tinte-baja: #44231b;
+    --color-segmento: #293241; --color-foco: #7fa4ff;
+    /* de noche cambian las líneas; las tarjetas de color son las mismas, salvo la gris, que se fundiría con el panel */
+    --color-cartera1: #4d6fb2; --color-cartera2: #e6c25f; --color-cartera3: #a0e5ce; --color-cartera4: #aa83b5; --color-cartera5: #d98b61; --color-sincartera: #a5a8af;
+    --color-sincartera-a: #414957; --color-sincartera-b: #515966; --color-sincartera-t: #ffffff;
     --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #b0b0b4; --color-serie5: #707076;
     color-scheme: dark;
   }
@@ -173,5 +173,5 @@ h1 { font-family: var(--font-sans); font-weight: 600; font-size: var(--text-2xl)
   @page { size: A4; margin: 0; }
   html, body, #raiz { height: auto; background: var(--color-panel); }
   /* En papel, las líneas de tinta: el gris de pantalla apenas se ve impreso. */
-  :root, :root[data-tema="oscuro"] { --color-regla: #171a21; }
+  :root, :root[data-tema="oscuro"] { --color-regla: #17264a; }
 }

@@ -191,7 +191,7 @@ function ColumnaCartera({ c, r, tinta, referencia, revisar, periodo, cursor, alM
       <TarjetaCartera tinta={tinta} className="px-4 pt-2.5 pb-3">
         <div className="flex min-h-7 items-center justify-between gap-3">
           <h2 className="min-w-0 text-lg font-semibold leading-tight"><a href={`#/cartera/${c.id}`} className="block truncate hover:underline">{c.nombre}</a></h2>
-          {revisar > 0 && <a href="#/revision" className="shrink-0 rounded-sm bg-[#171a21] px-2.5 py-0.5 text-sm font-medium text-white hover:underline">▲ {revisar} a revisar</a>}
+          {revisar > 0 && <a href="#/revision" className="shrink-0 rounded-sm bg-[#17264a] px-2.5 py-0.5 text-sm font-medium text-white hover:underline">▲ {revisar} a revisar</a>}
         </div>
         <div className="mt-2 flex items-end justify-between gap-3">
           <span className="cifra whitespace-nowrap text-3xl">{p ? pct(p.r) : '…'}</span>
