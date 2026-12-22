@@ -19,7 +19,7 @@
 | 3 | Mientras no haya fotos con recorrido, se enseña aparte una reconstrucción del pasado, siempre rotulada. | Solo tiene fondos que siguen vivos y los pesos se eligieron con esos mismos años: sale mejor de lo real. |
 | 4 | Sustituir un fondo por otro con el mismo peso, a elegir entre **mismo tipo de activo** (por defecto) o **misma categoría**. No propone añadir fondos. | Sin ese límite ganaría siempre cambiar bolsa por bonos. Añadir uno cambia el reparto, y eso lo decide Xabier en el simulador. |
 | 4 | Casilla «Solo los que vende MyInvestor», marcada al principio según el ajuste `solo_myinvestor`. | Se puede ver también qué hay fuera, sin mezclarlo con lo que se puede comprar. |
-| 4 | Ni la volatilidad ni la caída máxima de la cartera pueden empeorar, a 3 años y a 5 si hay datos. | Una mejora no puede venir de arriesgar más. |
+| 4 | Ni la rentabilidad, ni la volatilidad ni la caída máxima de la cartera pueden empeorar, a 3 años y a 5 si hay datos. | Una mejora no puede venir de arriesgar más, ni de tener menos bolsa y ganar menos (visto con datos reales: 62 de 138). |
 | 4 | El candidato debe tener una correlación menor que `redundante_correlacion` (0,95) con cada uno de los **otros** fondos. | Evita acabar con dos fondos casi iguales. |
 | 4 | El Sharpe de la cartera sube al menos 0,02 en los dos plazos; se ordena por la **menor** de las dos mejoras. Si nadie llega: «Nada mejora claramente este hueco». | Un solo plazo premia lo que acaba de subir, y menos de 0,02 es ruido. |
 | 4 | Se cambia un fondo cada vez. El mismo candidato puede salir en dos huecos como alternativa; al probarlo en uno, desaparece del otro. | Al cambiar uno, la mejor opción para el otro puede ser distinta. |

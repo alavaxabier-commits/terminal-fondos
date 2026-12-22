@@ -332,8 +332,8 @@ def test_mejoras_no_repite_lo_que_ya_hay():
     d['rend']['RV2'] = fondo_sim(0.0005, 0.02, M1, 0.012, 13)
     d['fondos']['RV2'] = {'categoria': 'Global Equity', 'en_universo': True, 'fund_id': 'FRV2', 'ter': 1.0}
     d['pesos'][7] = {'RV': 40.0, 'RV2': 20.0, 'RF': 40.0}
-    c('PEGADO', {k: v * 0.8 + 0.001 for k, v in d['rend']['RV'].items()})  # casi igual que RV
-    c('DISTINTO', fondo_sim(0.0025, 0.010, M1, 0.010, 41))
+    c('PEGADO', {k: v * 0.8 + 0.002 for k, v in d['rend']['RV'].items()})  # casi igual que RV
+    c('DISTINTO', fondo_sim(0.0050, 0.010, M1, 0.010, 41))
     c('OTRACLASE', {k: v + 0.002 for k, v in d['rend']['RV2'].items()}, fund_id='FRV2')
     pares = {(f[1], f[2]) for f in mejoras(d)}
     assert ('RV', 'PEGADO') in pares and ('RV2', 'PEGADO') not in pares
@@ -409,4 +409,16 @@ def test_mejoras_cartera_con_un_fondo_parado_o_a_cero():
     d['pesos'][7]['SINPRECIO'] = 0.0
     assert [f[2] for f in mejoras(d)] == ['BUENO']
     d['rend']['RF'] = {k: v for k, v in d['rend']['RF'].items() if k < SEMANAS[-20]}
+    assert mejoras(d) == []
+
+
+def test_mejoras_no_propone_ganar_menos_a_cambio_de_menos_riesgo():
+    d, c = caso_mejoras()
+    c('NEUTRAL', fondo_sim(0.0016, 0.001, M1, 0.0005, 91))  # casi sin bolsa: mucho más Sharpe, menos rentabilidad
+    malo5 = fondo_sim(0.0040, 0.008, M1, 0.0005, 92)        # gana más a 3 años y menos a 5
+    c('MENOSA5', {k: v - (0.0045 if i < len(SEMANAS) - 157 else 0) for i, (k, v) in enumerate(malo5.items())})
+    con = lambda i, n: calculo.m.resumen_riesgo([0.6 * d['rend'][i][k] + 0.4 * d['rend']['RF'][k] for k in SEMANAS[-n - 1:-1]], [0.0003] * n)
+    for i, n, baja in (('NEUTRAL', 156, True), ('MENOSA5', 156, False), ('MENOSA5', 260, True)):
+        antes, luego = con('RV', n), con(i, n)
+        assert luego[0] > antes[0] + 0.02 and luego[2] < antes[2] and luego[3] > antes[3] and (luego[1] < antes[1]) == baja, (i, n, antes, luego)
     assert mejoras(d) == []

@@ -234,8 +234,9 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
     MyInvestor, orden), en diferencias con la cartera de hoy.
 
     Candidatos: del universo, con nota en la mitad de arriba, mismo tipo de activo y no otra clase de un fondo de la cartera;
-    una clase por fondo, mejor la que vende MyInvestor. Tienen que subir el Sharpe sin más volatilidad ni caída, a 3 años y,
-    si hay historia, a 5, y no repetir (correlación < `redundante`) otro fondo de la cartera. Pesos constantes, semanal.
+    una clase por fondo, mejor la que vende MyInvestor. Tienen que subir el Sharpe sin menos rentabilidad (sería tener menos
+    bolsa, no un fondo mejor) ni más volatilidad ni caída, a 3 años y, si hay historia, a 5, y no repetir (correlación
+    < `redundante`) otro fondo de la cartera. Pesos constantes, semanal.
     De cada hueco, los `n` mejores de cada filtro de la web (tipo o categoría, todos o solo MyInvestor)."""
     unicos: dict[str, str] = {}
     orden = orden_clase(fondos)
@@ -297,7 +298,7 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
                 difs = {}
                 for v, a in antes.items():
                     b = m.resumen_riesgo(nueva[-v:], tipos[-v:])
-                    if not a or not b or b[0] - a[0] < MEJORA_MINIMA or b[2] > a[2] + 1e-9 or b[3] < a[3] - 1e-9:
+                    if not a or not b or b[0] - a[0] < MEJORA_MINIMA or b[1] < a[1] - 1e-9 or b[2] > a[2] + 1e-9 or b[3] < a[3] - 1e-9:
                         break
                     difs[v] = [y - x for x, y in zip(a, b)]
                 if len(difs) < len(antes):

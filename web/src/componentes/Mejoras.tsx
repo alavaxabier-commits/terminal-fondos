@@ -8,7 +8,7 @@ const CIFRAS: [string, keyof Pick<q.Mejora, 'sharpe_3a' | 'sharpe_5a' | 'rentabi
   ['Volatilidad', 'volatilidad_3a', 100, -1], ['Caída máxima', 'caida_3a', 100, 1],
 ]
 
-/** Fondos que, en lugar de uno de la cartera, habrían dado mejor Sharpe sin más volatilidad ni caída. «Probar» pasa el cambio a la propuesta. */
+/** Fondos que, en lugar de uno de la cartera, habrían dado mejor Sharpe sin menos rentabilidad ni más volatilidad o caída. «Probar» pasa el cambio a la propuesta. */
 export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProbar }: {
   carteraId: number; fondos: { isin: string; nombre: string; peso: number; reparto: boolean }[] // los de la cartera guardada
   usados: Set<string> // los que ya tienen peso en la propuesta
@@ -107,7 +107,7 @@ export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProb
           )}
           <p className="mt-3 text-xs text-suave">
             Cada cifra es lo que cambiaría la cartera guardada con ese único cambio y el mismo peso (rentabilidad, volatilidad y caída, a 3 años). Solo salen fondos con nota
-            en la mitad de arriba de su categoría que suben el Sharpe sin más volatilidad ni caída y sin repetir otro fondo tuyo. Calculado con el pasado: sirve para elegir qué probar, no para predecir.
+            en la mitad de arriba de su categoría que suben el Sharpe sin menos rentabilidad ni más volatilidad o caída, y sin repetir otro fondo tuyo. Calculado con el pasado: sirve para elegir qué probar, no para predecir.
           </p>
         </>
       )}
