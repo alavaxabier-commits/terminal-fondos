@@ -1,7 +1,7 @@
 import { cifra } from './formato'
 
 /** Diferencia con la referencia, en palabras; por debajo de media décima de punto son iguales. */
-const IGUAL = 0.0005
+export const IGUAL = 0.0005
 export const textoDif = (d: number) => Math.abs(d) < IGUAL ? 'Igual que su referencia' : `${cifra(Math.abs(d) * 100, 1)} pts ${d > 0 ? 'más' : 'menos'} que su referencia`
 
 const N = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve']

@@ -8,7 +8,7 @@ import { parte } from './TarjetaCartera'
 /** Una cartera (o un fondo) en relieve sobre su panel de color, con su referencia en una línea fina, en tanto por uno desde el principio
  *  del periodo. A la derecha, las cifras del último día o del que señala el cursor. `escala` y `cursor` los pone quien enseña varios a la
  *  vez, para que compartan los dos. `finRef`: la cifra de la referencia al final, si se calcula de otra forma (cierres de mes).
- *  `grande`: con rejilla y el botón «Tabla», para no depender del ratón. `className` pone el alto (el mínimo, si es `grande`: llena su panel). */
+ *  `grande`: con rejilla y el botón «Tabla», para no depender del ratón; sin él, sin cifras a la derecha (las da quien lo pone) y con las del cursor junto a su día. `className` pone el alto (el mínimo, si es `grande`: llena su panel). */
 export default function Relieve({ serie, referencia, tinta, escala, cursor: deFuera, alMover, finRef, grande = false, etiqueta, className }: {
   serie: Punto[]; referencia: Punto[]; tinta: string; escala?: [number, number]; cursor?: string | null; alMover?: (fecha: string | null) => void
   finRef?: number | null; grande?: boolean; etiqueta: string; className: string
@@ -21,17 +21,17 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
   const t = (f: string) => Date.parse(f)
   const t0 = t(serie[0].fecha), t1 = t(serie.at(-1)!.fecha)
   const x = (f: string) => Math.min(1, Math.max(0, (t(f) - t0) / (t1 - t0))) * 100
-  const y = (v: number) => 80 - ((v - mn) / (mx - mn || 1)) * 68 // arriba, sitio para la cifra; abajo, para los meses
+  const y = (v: number) => 80 - ((v - mn) / (mx - mn || 1)) * (grande ? 68 : 76) // arriba, sitio para la cifra; abajo, para los meses
   const linea = (s: Punto[]) => 'M' + s.map((p) => `${x(p.fecha).toFixed(2)},${y(p.valor).toFixed(2)}`).join('L')
   const punto = cursor ? cercano(serie, cursor) : serie.at(-1)!
   const ref = referencia.length > 1 ? (cursor ? cercano(referencia, punto.fecha) : referencia.at(-1)!) : null
   const vRef = ref && (cursor == null && finRef != null ? finRef : ref.valor)
-  const hueco = grande ? 9 : 12
+  const hueco = 9
   const [yp, yr] = separar(y(punto.valor), ref && y(ref.valor), hueco)
   const libre = (v: number) => Math.min(Math.abs(y(v) - yp), yr == null ? 99 : Math.abs(y(v) - yr)) > hueco
   const marcas = grande ? marcasValor(mn, mx) : [0]
   const dibujo = (
-    <div className={`flex text-xs ${grande ? 'absolute inset-0' : className}`} aria-label={etiqueta} role="img" style={{ color: parte(tinta, 't') }}>
+    <div className={`flex text-xs ${grande ? 'absolute inset-0' : `pr-3 ${className}`}`} aria-label={etiqueta} role="img" style={{ color: parte(tinta, 't') }}>
       <div className="relative min-w-0 flex-1 cursor-crosshair touch-pan-y" onPointerLeave={() => mover(null)}
         onPointerMove={(e) => {
           const c = e.currentTarget.getBoundingClientRect(), k = Math.min(1, Math.max(0, (e.clientX - c.left) / c.width))
@@ -44,15 +44,15 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
           <path d={linea(serie)} fill="none" stroke="currentColor" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         {cursor && <span className="absolute inset-y-0 w-px bg-current" style={{ left: `${x(punto.fecha)}%` }} />}
-        {cursor && <span className="absolute top-0 whitespace-nowrap px-1.5 py-0.5" style={{ background: parte(tinta, 'a'), ...(x(punto.fecha) < 50 ? { left: `${x(punto.fecha)}%` } : { right: `${100 - x(punto.fecha)}%` }) }}>{fecha(punto.fecha)}</span>}
+        {cursor && <span className="absolute top-0 whitespace-nowrap px-1.5 py-0.5" style={{ background: parte(tinta, 'a'), ...(x(punto.fecha) < 50 ? { left: `${x(punto.fecha)}%` } : { right: `${100 - x(punto.fecha)}%` }) }}>{fecha(punto.fecha)}{!grande && <><b className="font-extrabold"> {pct(punto.valor)}</b>{ref && ` · ref. ${pct(vRef)}`}</>}</span>}
         <span className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" style={{ left: `${x(punto.fecha)}%`, top: `${y(punto.valor)}%` }} />
         {marcasFecha(serie[0].fecha, serie.at(-1)!.fecha).map(([f, texto], i, xs) => x(f) < 96 && <span key={f} className={`absolute bottom-1 pl-1 ${xs.length > 6 && i % 2 ? 'hidden' : ''}`} style={{ left: `${x(f)}%` }}>{texto}</span>)}
       </div>
-      <div className="relative w-19 shrink-0 whitespace-nowrap">
+      {grande && <div className="relative w-19 shrink-0 whitespace-nowrap">
         <b className="absolute left-2.5 -translate-y-1/2 text-sm font-extrabold" style={{ top: `${yp}%` }}>{pct(punto.valor)}</b>
         {ref && <span className="absolute left-2.5 -translate-y-1/2" style={{ top: `${yr}%` }}><span className="sr-only">referencia </span>{pct(vRef)}</span>}
         {marcas.filter(libre).map((v) => <span key={v} className="absolute left-2.5 -translate-y-1/2 opacity-85" style={{ top: `${y(v)}%` }}>{v > 0 && '+'}{cifra(v * 100, 0)} %</span>)}
-      </div>
+      </div>}
     </div>
   )
   if (!grande) return dibujo

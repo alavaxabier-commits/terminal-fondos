@@ -63,7 +63,7 @@ describe('series', () => {
   })
 
   it('simula una cartera 50/50 y rebalancea al cerrar el año', () => {
-    const a = [{ fecha: '2025-06-30', valor: 10 }, { fecha: '2025-12-31', valor: 20 }, { fecha: '2026-06-30', valor: 40 }, { fecha: '2026-07-01', valor: 1 }]
+    const a = [{ fecha: '2025-06-30', valor: 10 }, { fecha: '2025-12-31', valor: 20 }, { fecha: '2026-06-30', valor: 40 }, { fecha: '2026-07-20', valor: 1 }]
     const b = [{ fecha: '2025-06-30', valor: 10 }, { fecha: '2025-12-31', valor: 10 }, { fecha: '2026-06-30', valor: 10 }]
     const fondos = [{ serie: a, peso: 50 }, { serie: b, peso: 50 }]
     // 100 → 150 (a se duplica); en el cierre vuelve a 75/75; a se duplica otra vez → 225

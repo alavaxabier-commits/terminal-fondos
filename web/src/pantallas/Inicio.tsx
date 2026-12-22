@@ -1,41 +1,39 @@
 import { useEffect, useState } from 'react'
 import { calcularCartera } from '../calculo/cartera'
-import { fecha, hoy, pct } from '../calculo/formato'
+import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
-import { rendimientos, simularCartera } from '../calculo/metricas'
-import { haceAnos, haceDias, variacion, type Punto } from '../calculo/series'
+import { atrasados, rendimientos, simularCartera } from '../calculo/metricas'
+import { haceDias, variacion, type Punto } from '../calculo/series'
 import { tramo } from '../calculo/ejes'
-import { textoDif, titular } from '../calculo/frase'
+import { IGUAL, titular } from '../calculo/frase'
 import type { Tarea } from '../calculo/vigilancia'
 import { evolucion, type NotaSemanal } from '../calculo/senales'
-import { porRevisar, type PorRevisar as PorRevisarFondo } from '../calculo/pendientes'
+import { aRevisar, pendientes, porRevisar, type PorRevisar as PorRevisarFondo } from '../calculo/pendientes'
+import type { Metricas } from '../calculo/metricas'
 import type { Estado } from '../App'
 import CajaNota from '../componentes/CajaNota'
-import FrenteReferencia from '../componentes/FrenteReferencia'
 import Relieve from '../componentes/Relieve'
 import TarjetaCartera, { MiniTarjeta } from '../componentes/TarjetaCartera'
 import { cartera as leerCartera, categoriasReferencia, indicesReferencia, nuevaCartera, carteras as leerCarteras, notasDe, referenciaSeries, refCartera, seguidos, type Cartera, fondosEnCarteras, datosNovedades, umbrales } from '../datos/consultas'
 import { cargarFondo } from '../datos/series'
+import type { Revision } from '../datos/revision'
 import { novedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
 
-/** El periodo de las tarjetas: el mismo para todas. */
-const PERIODOS = [['ytd', 'Este año'], ['1a', '1 año'], ['3a', '3 años']] as const
-type Periodo = (typeof PERIODOS)[number][0]
-/** La cartera y su referencia en un periodo: lo que ganan (sin anualizar) y su línea. */
-type Tramo = { r: number | null; ref: number | null; linea: Punto[]; lineaRef: Punto[] }
+/** Una cartera y su referencia: lo que ganan este año (y su línea) y sus métricas, las mismas de su pantalla. */
 type ResumenCartera = {
-  periodos: Record<Periodo, Tramo>
+  linea: Punto[]; lineaRef: Punto[]
   semana: number | null
   ultimo: string // día del último valor simulado
-  tres?: Record<string, number>; tresRef?: Record<string, number> // a 3 años, la cartera y su referencia
+  sinPrecio: number // fondos que aún no han publicado el de ese día
+  m: Metricas; ref: Metricas | null
 }
 type Seguido = { isin: string; nombre: string; categoria: string | null; nota: number | null; mes: number; nuevo: boolean; novedades: Novedad[] } // mes: puntos de nota ganados en un mes, redondeados
 
 type Comun = { cats: Awaited<ReturnType<typeof categoriasReferencia>>; rf: Map<string, number> }
 
 /** La cartera simulada con su rebalanceo, calculada como en su pantalla (mismas referencias, €STR y bandas), más la línea
- *  de cada periodo frente a su referencia. */
+ *  de este año frente a su referencia. */
 async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera | null> {
   const d = await leerCartera(c.id)
   const lineas = d?.fondos.filter((l) => l.peso > 0) ?? []
@@ -49,26 +47,20 @@ async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera 
   const calc = calcularCartera(fs, c.rebalanceo, rf, hoy(), bandas, await refCartera(c))
   const m = calc?.metricas
   if (!calc || !m || !sim.length) return null
-  const ultimo = sim.at(-1)!.fecha
-  // sin historia hasta el principio del periodo, ni cifra ni línea: no se compara desde otra fecha
-  const periodo = (desde: string): Tramo => ({
-    r: variacion(sim, desde), ref: variacion(calc.referenciaSerie, desde), linea: tramo(sim, desde), lineaRef: tramo(calc.referenciaSerie, desde),
-  })
+  const ultimo = sim.at(-1)!.fecha, desde = `${+ultimo.slice(0, 4) - 1}-12-31`
   return {
-    ultimo,
-    // la del año de la referencia, con cierres de mes exactos, como en la pantalla de la cartera
-    periodos: { ytd: { ...periodo(`${+ultimo.slice(0, 4) - 1}-12-31`), ref: calc.referencia?.ytd?.rentabilidad ?? null }, '1a': periodo(haceAnos(ultimo, 1)), '3a': periodo(haceAnos(ultimo, 3)) },
+    ultimo, m, ref: calc.referencia, sinPrecio: atrasados(fs, ultimo).length,
+    linea: tramo(sim, desde), lineaRef: tramo(calc.referenciaSerie, desde),
     semana: variacion(sim, haceDias(ultimo, 7)),
-    tres: m['3a'], tresRef: calc.referencia?.['3a'],
   }
 }
 
 const tono = (v: number) => (v >= 0 ? 'text-sube' : 'text-baja')
 /** Bloque en panel: título y, a la derecha, su enlace. */
-const Bloque = ({ titulo, extra, className = '', children }: { className?: string; titulo: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) => (
-  <section className={`min-w-0 panel px-4.5 py-3.5 ${className}`}>
+const Bloque = ({ titulo, extra, children }: { titulo: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) => (
+  <section className="min-w-0 panel px-4.5 py-3">
     <div className="mb-1 flex items-baseline justify-between gap-3">
-      <h2 className="text-lg">{titulo}</h2>{extra}
+      <h2 className="text-lg">{titulo}</h2><span className="shrink-0">{extra}</span>
     </div>
     {children}
   </section>
@@ -76,12 +68,16 @@ const Bloque = ({ titulo, extra, className = '', children }: { className?: strin
 const LeerFallo = ({ e }: { e: Error }) => <Fallo>No se ha podido leer: {e.message}</Fallo>
 const Cargando = () => <p className="py-2 text-suave">Cargando…</p>
 
-/** Lo que sale como mucho en «Por revisar» y, entre las dos listas de la derecha, para que no sean más altas que tres carteras. */
-const MAX_REVISAR = 6, MAX_DERECHA = 8
+/** Lo que sale como mucho en cada lista de abajo, para que todo quepa en una pantalla de portátil. */
+const MAX_REVISAR = 3, MAX_SEGUIDOS = 4
 
-/** Inicio, en una pantalla de portátil: a la izquierda, una fila por cartera modelo (su panel de color), con el mismo periodo, la misma escala y el mismo
- *  día señalado en todas; a la derecha, lo que hay que revisar y el seguimiento. Los índices están en Mercado. Descargas y revisión
- *  llegan de App, que las lee una vez para la barra de estado. */
+/** Las cifras de cada cartera, siempre en el mismo orden y sitio: rótulo y plazo. */
+const COLUMNAS = [['Este año', ''], ['Frente a ref.', 'este año'], ['1 año', ''], ['3 años', 'anual'], ['Sharpe', '3 años'], ['Volatilidad', '3 años'], ['Caída máx.', '3 años'], ['Semana', ''], ['A revisar', '']] as const
+const REJILLA = 'xl:grid-cols-[6.25rem_5.5rem_4.75rem_4.75rem_4rem_5.25rem_5.25rem_4.75rem_4.25rem]'
+
+/** Inicio, en una pantalla de portátil: una fila por cartera modelo, con su panel de color y sus cifras sobre las de su referencia,
+ *  todas con la misma escala y el mismo día señalado; debajo, lo que hay que revisar, con su cambio, y el seguimiento. Los índices
+ *  están en Mercado. Descargas y revisión llegan de App, que las lee una vez para la barra de estado. */
 export default function Inicio({ estado: { descargas, revision, error: errorEstado } }: { estado: Estado }) {
   // Cada parte: null mientras carga, Error si falla su lectura (lo dice ella misma, no se queda «cargando»).
   const [carteras, setCarteras] = useState<Cartera[] | Error | null>(null)
@@ -89,7 +85,6 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   const [resumenes, setResumenes] = useState<Map<number, ResumenCartera | null | Error>>(new Map())
   const [seg, setSeg] = useState<Seguido[] | Error | null>(null)
   const [error, setError] = useState('')
-  const [periodo, setPeriodo] = useState<Periodo>('ytd')
   const [cursor, setCursor] = useState<string | null>(null) // el día señalado, en todas las tarjetas a la vez
 
   useEffect(() => {
@@ -123,7 +118,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   // una cartera sin fondos no gasta una tarjeta: se dice en la barra
   const vacias = cs.filter((c) => resumenes.has(c.id) && resumenes.get(c.id) === null)
   const conTarjeta = cs.filter((c) => !vacias.includes(c))
-  const valores = [...resumenes.values()].flatMap((r) => (r && !(r instanceof Error) ? [...r.periodos[periodo].linea, ...r.periodos[periodo].lineaRef] : [])).map((p) => p.valor)
+  const valores = [...resumenes.values()].flatMap((r) => (r && !(r instanceof Error) ? [...r.linea, ...r.lineaRef] : [])).map((p) => p.valor)
   const escala: [number, number] = [Math.min(0, ...valores), Math.max(0, ...valores)] // la misma en todas, para compararlas
 
   return (
@@ -134,34 +129,34 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
       {descargas && <AlarmasDescargas tareas={descargas} />}
 
       {Array.isArray(carteras) && carteras.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-4">
-            <p className="text-xl font-extrabold tracking-tight sm:text-2xl">{titular(conTarjeta.map((c) => {
-              const r = resumenes.get(c.id), p = r && !(r instanceof Error) ? r.periodos[periodo] : null
-              return { nombre: c.nombre, r: p?.r ?? null, ref: p?.ref ?? null }
-            })) || 'Calculando las carteras…'}</p>
-            <p className="text-sm text-suave">{ultimoDato && `hasta el ${diaCorto(ultimoDato)} · `}línea fina, la referencia</p>
-          </div>
+        <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="text-xl font-extrabold tracking-tight">{titular(conTarjeta.map((c) => {
+            const r = resumenes.get(c.id), ok = r && !(r instanceof Error) ? r : null
+            return { nombre: c.nombre, r: ok?.m.ytd?.rentabilidad ?? null, ref: ok?.ref?.ytd?.rentabilidad ?? null }
+          })) || 'Calculando las carteras…'}</p>
+          <p className="text-sm text-suave">Este año, simuladas con sus pesos de hoy{ultimoDato && ` · hasta el ${diaCorto(ultimoDato)}`}</p>
           {vacias.map((c) => <p key={c.id} className="text-suave">{c.nombre}: sin fondos o sin datos suficientes. <a href={`#/cartera/${c.id}`} className="font-medium text-texto underline">Añadir fondos</a></p>)}
-          <div role="group" aria-label="Periodo de las carteras" className="pestanas ml-auto">
-            {PERIODOS.map(([k, t]) => <button key={k} onClick={() => setPeriodo(k)} aria-pressed={periodo === k} className="pestana">{t}</button>)}
-          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-[minmax(0,1fr)_21.5rem]">
-        <div className="flex min-w-0 flex-col gap-2.5">
-          {!carteras ? <Cargando />
-            : carteras instanceof Error ? <LeerFallo e={carteras} />
-            : !carteras.length ? <p className="py-2 text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento underline">+ nueva cartera</button></p>
-            : !conTarjeta.length ? <p className="py-2 text-suave">Ninguna cartera tiene fondos todavía.</p>
-            : conTarjeta.map((c) => <FilaCartera key={c.id} c={c} r={resumenes.get(c.id)} tinta={tinta.get(c.id)!} periodo={periodo} escala={escala} baja={conTarjeta.length > 3} cursor={cursor} alMover={setCursor}
-              referencia={c.referencia ? indices.get(c.referencia) ?? c.referencia : 'Ref. de sus fondos'} />)}
-        </div>
-        <div className="flex min-w-0 flex-col gap-2.5">
-          <PorRevisar lista={revisar} fallo={!!errorEstado} tinta={tinta} />
-          <ListaSeguimiento seg={seg} n={MAX_DERECHA - Math.min(revisar?.length ?? 0, MAX_REVISAR)} />
-        </div>
+      {!carteras ? <Cargando />
+        : carteras instanceof Error ? <LeerFallo e={carteras} />
+        : !carteras.length ? <p className="py-2 text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento underline">+ nueva cartera</button></p>
+        : !conTarjeta.length ? <p className="py-2 text-suave">Ninguna cartera tiene fondos todavía.</p>
+        : <>
+          <div aria-hidden="true" className="panel hidden items-center py-1.5 text-xs text-suave xl:flex">
+            <p className="flex-1 pl-5">Línea gruesa, la cartera; fina, la referencia. En cada cifra, debajo, la de la referencia</p>
+            <div className={`grid gap-x-1.5 pr-4 text-right ${REJILLA}`}>{COLUMNAS.map(([t, plazo]) => <span key={t}>{t}{plazo && <span className="block">{plazo}</span>}</span>)}</div>
+          </div>
+          {conTarjeta.map((c) => {
+            const rev = revision?.carteras.find((x) => x.cartera.id === c.id)
+            return <FilaCartera key={c.id} c={c} r={resumenes.get(c.id)} tinta={tinta.get(c.id)!} escala={escala} baja={conTarjeta.length > 3} cursor={cursor} alMover={setCursor}
+              porRevisar={rev ? aRevisar(pendientes(rev)) : null} referencia={c.referencia ? indices.get(c.referencia) ?? c.referencia : 'Ref. de sus fondos'} />
+          })}
+        </>}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+        <PorRevisar lista={revisar} revision={revision} fallo={!!errorEstado} tinta={tinta} />
+        <ListaSeguimiento seg={seg} />
       </div>
     </div>
   )
@@ -169,47 +164,59 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
 
 const diaCorto = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
 
-/** Una cartera: su panel de color, con lo ganado en el periodo y su relieve frente a la referencia, y sus cifras a 3 años, siempre en el
- *  mismo sitio para compararlas entre filas. Se calcula por su cuenta: mientras tanto, o si falla, lo dice ella. */
-function FilaCartera({ c, r, tinta, referencia, periodo, escala, baja, cursor, alMover }: {
-  c: Cartera; r: ResumenCartera | null | Error | undefined; tinta: string; referencia: string
-  periodo: Periodo; escala: [number, number]; baja: boolean; cursor: string | null; alMover: (fecha: string | null) => void
+/** Una cartera: su panel de color, con su relieve frente a la referencia, y sus cifras sobre las de la referencia. Se calcula por su
+ *  cuenta: mientras tanto, o si falla, lo dice ella. */
+function FilaCartera({ c, r, tinta, referencia, porRevisar: n, escala, baja, cursor, alMover }: {
+  c: Cartera; r: ResumenCartera | null | Error | undefined; tinta: string; referencia: string; porRevisar: number | null
+  escala: [number, number]; baja: boolean; cursor: string | null; alMover: (fecha: string | null) => void
 }) {
   const ok = r && !(r instanceof Error) ? r : null
-  const p = ok?.periodos[periodo]
-  const nombrePeriodo = PERIODOS.find(([k]) => k === periodo)![1].toLowerCase()
-  const alto = baja ? 'min-h-32' : 'min-h-43' // con cuatro carteras o más, filas más bajas
-  const { tres, tresRef } = ok ?? {}
+  const alto = baja ? 'h-16' : 'h-22' // con cuatro carteras o más, filas más bajas
+  const { m, ref } = ok ?? {}
+  const ytd = m?.ytd?.rentabilidad, ytdRef = ref?.ytd?.rentabilidad
+  const dif = ytd != null && ytdRef != null ? ytd - ytdRef : null
+  const a3 = (k: string, f: (v: number | undefined) => string): [string, string] => [f(m?.['3a']?.[k]), f(ref?.['3a']?.[k])]
+  const cifras: [React.ReactNode, React.ReactNode][] = [
+    [<span className="text-xl">{pct(ytd)}</span>, pct(ytdRef)],
+    [dif == null ? '—' : Math.abs(dif) < IGUAL ? 'igual' : <span className={tono(dif)}>{dif > 0 ? '▲' : '▼'}<span className="sr-only">{dif > 0 ? 'más' : 'menos'}</span> {cifra(Math.abs(dif) * 100, 1)} pts</span>, null],
+    [pct(m?.['1a']?.rentabilidad), pct(ref?.['1a']?.rentabilidad)],
+    a3('rentabilidad', (v) => pct(v)), a3('sharpe', (v) => cifra(v)), a3('volatilidad', (v) => pct(v, 1, false)), a3('max_caida', (v) => pct(v)),
+    [pct(ok?.semana), null],
+    [n == null ? '…' : n ? <a href="#/revision" className="text-aviso hover:underline">▲ {n}</a> : <span className="font-normal text-suave">nada</span>, null],
+  ]
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] grow md:grid-cols-[minmax(0,1fr)_17.5rem]">
-      <TarjetaCartera tinta={tinta} className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-[15.5rem_minmax(0,1fr)]">
-        <div className={`flex flex-col justify-between gap-1.5 py-3.5 pr-2 pl-5 ${baja ? 'sm:h-32 sm:py-2.5' : 'sm:h-43'}`}>
-          <div>
-            <h2 className="text-lg leading-tight"><a href={`#/cartera/${c.id}`} className="line-clamp-2 hover:underline">{c.nombre}</a></h2>
-            <p className="truncate text-sm" title={referencia}>{referencia.replace(/ \(.*/, '')}</p>
-          </div>
-          <p className={`cifra whitespace-nowrap leading-none ${baja ? 'text-2xl' : 'text-3xl'}`}>{p ? pct(p.r) : '…'}</p>
-          <p className="text-sm font-semibold">{p?.r != null && p.ref != null ? textoDif(p.r - p.ref) : p ? 'Sin referencia en este periodo' : r instanceof Error ? 'Sin calcular' : 'Calculando…'}</p>
+    <section className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_auto]">
+      <TarjetaCartera tinta={tinta}>
+        <div className="flex flex-wrap items-baseline gap-x-2 pt-2 pr-3 pl-5">
+          <h2 className="text-lg leading-tight"><a href={`#/cartera/${c.id}`} className="hover:underline">{c.nombre}</a></h2>
+          <p className="text-sm" title={referencia}>{referencia.replace(/ \(.*/, '')}</p>
+          {ok && ok.sinPrecio > 0 && <p className="ml-auto text-xs" title="Fondos que aún no han publicado el del último día: cuentan con el precio anterior">{ok.sinPrecio === 1 ? 'falta 1 precio' : `faltan ${ok.sinPrecio} precios`}</p>}
         </div>
-        {p && (p.linea.length > 1
-          ? <Relieve serie={p.linea} referencia={p.lineaRef} finRef={p.ref} tinta={tinta} escala={escala} cursor={cursor} alMover={alMover} className={alto}
-            etiqueta={`${c.nombre}, ${nombrePeriodo}: ${pct(p.r)}${p.ref != null ? `; ${referencia}, ${pct(p.ref)}` : ''}`} />
-          : <p className={`grid place-items-center text-sm ${alto}`}>Sin historia suficiente para este periodo.</p>)}
+        {ok && ok.linea.length > 1
+          ? <Relieve serie={ok.linea} referencia={ok.lineaRef} finRef={ytdRef} tinta={tinta} escala={escala} cursor={cursor} alMover={alMover} className={alto}
+            etiqueta={`${c.nombre}, este año: ${pct(ytd)}${ytdRef != null ? `; ${referencia}, ${pct(ytdRef)}` : ''}`} />
+          : <p className={`grid place-items-center text-sm ${alto}`}>{ok ? 'Sin historia suficiente para este año.' : r instanceof Error ? 'Sin calcular' : 'Calculando…'}</p>}
       </TarjetaCartera>
-      <div className="flex items-center bg-panel px-5 py-2.5">
-        {r instanceof Error ? <LeerFallo e={r} /> : ok && <FrenteReferencia filas={[
-          ['3 años, anual', pct(tres?.rentabilidad), pct(tresRef?.rentabilidad)],
-          ['Volatilidad', pct(tres?.volatilidad, 1, false), pct(tresRef?.volatilidad, 1, false)],
-          ['Caída máxima', pct(tres?.max_caida), pct(tresRef?.max_caida)],
-          ['Semana', pct(ok.semana), null],
-        ]} />}
+      <div className="flex items-center bg-panel px-4 py-2.5 xl:py-0 xl:pr-4 xl:pl-0">
+        {r instanceof Error ? <LeerFallo e={r} /> : (
+          <dl className={`grid w-full grid-cols-3 gap-x-1.5 gap-y-2 text-right md:grid-cols-9 ${REJILLA}`}>
+            {cifras.map(([v, vRef], i) => (
+              <div key={COLUMNAS[i][0]} className="flex flex-col xl:justify-center">
+                <dt className="min-h-9 text-xs text-suave xl:sr-only">{COLUMNAS[i][0]} {COLUMNAS[i][1] && <span className="block">{COLUMNAS[i][1]}</span>}</dt>
+                <dd className="cifra whitespace-nowrap">{ok || i === 8 ? v : '…'}</dd>
+                {vRef != null && <dd className="text-sm whitespace-nowrap text-suave"><span className="sr-only">referencia </span>{ok ? vRef : '…'}</dd>}
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
     </section>
   )
 }
 
-/** Los fondos de las carteras con algo pendiente, los mismos que cuenta la barra de estado: dos líneas cada uno; el detalle, en Revisión. */
-function PorRevisar({ lista, fallo, tinta }: { lista: PorRevisarFondo[] | null; fallo: boolean; tinta: Map<number, string> }) {
+/** Los fondos de las carteras con algo pendiente, los mismos que cuenta la barra de estado: qué pasa y, si la hay, su mejor alternativa, para
+ *  probarla en el simulador; el detalle, en Revisión. */
+function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[] | null; revision: Revision | null; fallo: boolean; tinta: Map<number, string> }) {
   const n = lista?.length ?? 0
   return (
     <Bloque titulo={<>Por revisar{n > 0 && <span className="font-normal text-suave"> {n}</span>}</>}
@@ -218,32 +225,46 @@ function PorRevisar({ lista, fallo, tinta }: { lista: PorRevisarFondo[] | null; 
         : !n ? <p className="py-1 text-suave">Nada: ni señales, ni fondos fuera de banda, ni novedades.</p>
         : (
           <ul className="divide-y divide-borde">
-            {lista.slice(0, MAX_REVISAR).map((f) => (
-              <li key={f.isin} className="py-1.5 last:pb-0">
+            {lista.slice(0, MAX_REVISAR).map((f) => {
+              const x = revision?.carteras.find((c) => c.cartera.id === f.carteras[0].id)?.fondos.find((y) => y.fondo.isin === f.isin), alt = x?.alternativas[0]
+              // la nota de un indexado y la de un activo no van en la misma escala
+              const mas = alt && x.nota && (alt.gestion === 'indexada') === (x.fondo.gestion === 'indexada') ? Math.round(alt.nota - x.nota.nota) : null
+              // que hay algo mejor ya lo dice la alternativa de al lado
+              const otros = alt ? f.motivos.filter((m) => m.titulo !== 'Hay algo claramente mejor') : [], motivos = otros.length ? otros : f.motivos
+              return (
+              <li key={f.isin} className="grid grid-cols-[minmax(0,1fr)] gap-x-4 py-1.5 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="min-w-0">
                 <p className="flex items-center gap-1.5">
-                  <a href={`#/fondo/${f.isin}`} title={f.nombre} className="min-w-0 flex-1 truncate leading-snug font-semibold hover:underline">{f.nombre}</a>
                   {f.carteras.map((c) => <MiniTarjeta key={c.id} tinta={tinta.get(c.id)} nombre={c.nombre} />)}
+                  <a href={`#/fondo/${f.isin}`} title={f.nombre} className="min-w-0 truncate leading-snug font-semibold hover:underline">{f.nombre}</a>
                 </p>
                 <p className="truncate text-sm leading-snug" title={f.motivos.map((m) => `${m.titulo}: ${m.texto}`).join(' ')}>
-                  <span className="font-semibold text-baja">{[...new Set(f.motivos.map((m) => m.titulo))].join(' y ')}</span>: {f.motivos.map((m) => m.corto).join(', ')}
+                  <span className="font-semibold text-baja">{[...new Set(motivos.map((m) => m.titulo))].join(' y ')}</span>: {motivos.map((m) => m.corto).join(', ')}
                 </p>
+                </div>
+                {alt && <div className="min-w-0">
+                  <a href={`#/simular/${f.carteras[0].id}/${f.isin}/${alt.isin}`} title={`Probar ${alt.nombre} en ${f.carteras[0].nombre}`} className="block truncate leading-snug font-medium underline">Probar {alt.nombre}</a>
+                  <p className="truncate text-sm leading-snug text-suave">{mas != null && `${mas > 0 ? '+' : ''}${mas} de nota · `}{alt.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</p>
+                </div>}
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
     </Bloque>
   )
 }
 
-/** Los `n` primeros del seguimiento: los que tienen novedades (gestor, flujos, patrimonio) y los que más cambian de nota en un mes. */
-function ListaSeguimiento({ seg, n }: { seg: Seguido[] | Error | null; n: number }) {
+/** Lo que se mueve en el seguimiento: los que tienen novedades (gestor, flujos, patrimonio) y los que cambian 2 puntos de nota o más en un mes. */
+function ListaSeguimiento({ seg }: { seg: Seguido[] | Error | null }) {
+  const mueven = Array.isArray(seg) ? seg.filter((f) => f.novedades.length || Math.abs(f.mes) >= 2) : []
   return (
-    <Bloque className="flex-1" titulo="Seguimiento" extra={<a href="#/seguimiento" className="text-sm font-medium underline">{Array.isArray(seg) && seg.length ? `Ver los ${seg.length}` : 'Ver lista'}</a>}>
+    <Bloque titulo={<>Seguimiento <span className="text-xs font-normal text-suave">novedades y cambios de 2 puntos o más en un mes</span></>} extra={<a href="#/seguimiento" className="text-sm font-medium underline">{Array.isArray(seg) && seg.length ? `Ver los ${seg.length}` : 'Ver lista'}</a>}>
       {seg instanceof Error ? <LeerFallo e={seg} /> : !seg ? <Cargando /> : !seg.length ? <p className="py-2 text-suave">No sigues ningún fondo. Desde el screener o una ficha, «s» lo añade.</p>
-        : (<>
-          <p className="text-xs text-suave">Los que más cambian de nota en un mes</p>
-          <ul>
-            {seg.slice(0, n).map((f) => (
+        : !mueven.length ? <p className="py-1 text-suave">Nada: ni novedades ni cambios de nota.</p>
+        : (
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2">
+            {mueven.slice(0, MAX_SEGUIDOS).map((f) => (
               <li key={f.isin}>
                 <a href={`#/fondo/${f.isin}`} className="group flex items-center gap-2.5 py-[3px]">
                   {f.nota == null ? <span className="grid h-9 w-9 shrink-0 place-items-center text-suave" title="Sin nota">—</span> : <CajaNota nota={f.nota} className="h-8 w-9 text-base" />}
@@ -257,7 +278,7 @@ function ListaSeguimiento({ seg, n }: { seg: Seguido[] | Error | null; n: number
               </li>
             ))}
           </ul>
-        </>)}
+        )}
     </Bloque>
   )
 }

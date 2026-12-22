@@ -235,8 +235,14 @@ export function anosDeMeses(r: Map<string, number>, hoy: string): Metricas {
 
 export type Simulacion = { valor: Punto[]; ganancias: number[][]; pesosHoy: number[]; ultimoRebalanceo: string | null; rebalanceos: number }
 
+/** Días que se mantiene el último precio de un fondo que publica más tarde que los demás; pasados, está parado (senales.ts). */
+const DIAS_ESPERA = 10
+/** Los fondos sin precio del último día de la cartera, que se quedan con el suyo. */
+export const atrasados = <F extends { serie: Punto[] }>(fondos: F[], hasta: string) => fondos.filter((f) => f.serie.length && f.serie.at(-1)!.fecha < hasta)
+
 /**
- * Cartera en base 100 sobre las fechas comunes a todos sus fondos: parte de los pesos y vuelve a ellos el último día
+ * Cartera en base 100 sobre las fechas comunes a todos sus fondos; al final, los que aún no han publicado se quedan con su último
+ * precio, para que llegue al mismo día que su referencia: parte de los pesos y vuelve a ellos el último día
  * con dato de cada mes, trimestre, semestre o año; 'bandas': cuando, al revisarla (cada día o al final de cada periodo),
  * algún fondo se ha alejado de su peso más de la banda; 'ninguno': derivan. Da también lo que gana cada fondo cada día y su peso al final
  * (antes de rebalancear, si toca el último día).
@@ -253,6 +259,11 @@ export const fueraDeBanda = (peso: number, objetivo: number, b: Bandas) =>
 export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebalanceo: Rebalanceo, bandas: Bandas = BANDAS): Simulacion {
   if (!fondos.length || fondos.some((f) => !f.serie.length)) return { valor: [], ganancias: [], pesosHoy: [], ultimoRebalanceo: null, rebalanceos: 0 }
   const mapas = fondos.map((f) => new Map(f.serie.map((p) => [p.fecha, p.valor])))
+  const fechas = [...new Set(mapas.flatMap((m) => [...m.keys()]))].sort(), fin = fechas.at(-1)!
+  fondos.forEach((f, k) => {
+    const ultimo = f.serie.at(-1)!
+    if (diasEntre(ultimo.fecha, fin) < DIAS_ESPERA) for (const d of fechas) if (d > ultimo.fecha) mapas[k].set(d, ultimo.valor)
+  })
   const comunes = [...mapas[0].keys()].filter((d) => mapas.every((m) => m.has(d))).sort()
   if (!comunes.length) return { valor: [], ganancias: [], pesosHoy: [], ultimoRebalanceo: null, rebalanceos: 0 }
   const total = fondos.reduce((s, f) => s + f.peso, 0)

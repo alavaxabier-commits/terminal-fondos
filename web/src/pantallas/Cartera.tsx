@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, cambiosCartera, type RefSerie } from '../calculo/cartera'
 import { frentePlan } from '../calculo/plan'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
-import { fueraDeBanda, rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
+import { atrasados, fueraDeBanda, rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
 import { divisas, exposicion } from '../calculo/exposicion'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
@@ -262,6 +262,7 @@ export default function Cartera({ id }: { id: number }) {
   const refTarde = grafica[1] && Date.parse(grafica[1].serie[0].fecha) - Date.parse(inicio!) > 10 * 864e5 // no se comparan desde fechas distintas
   // este año, los dos con cierres de mes exactos, como en «Frente a su referencia»
   const [ganado, ganadoRef] = rango === ESTE_ANO ? [m?.ytd?.rentabilidad ?? acum(0), ref.ytd?.rentabilidad ?? acum(1)] : [acum(0), acum(1)]
+  const sinPrecio = sim.length ? atrasados(fondosCalc, sim.at(-1)!.fecha).length : 0
   const panelCartera = (conCifra: boolean) => (
     <TarjetaCartera tinta={tinta} className={`flex flex-col ${conCifra ? 'lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 pt-4 pb-3.5 lg:col-span-2">
@@ -280,7 +281,7 @@ export default function Cartera({ id }: { id: number }) {
           <p className="cifra whitespace-nowrap text-3xl leading-none">{pct(ganado)}</p>
           <p className="text-sm font-semibold">{ganado != null && ganadoRef != null && !refTarde ? textoDif(ganado - ganadoRef) : `Desde el ${fecha(inicio)}`}</p>
           <p className="text-xs lg:mt-auto">
-            Desde el {fecha(inicio)}{inicio === sim[0].fecha && limita && `, donde empieza ${nombreDe(limita.isin)}`} · {simulacion.rebalanceos} {simulacion.rebalanceos === 1 ? 'rebalanceo' : 'rebalanceos'} en toda la historia
+            Desde el {fecha(inicio)}{inicio === sim[0].fecha && limita && `, donde empieza ${nombreDe(limita.isin)}`} · {simulacion.rebalanceos} {simulacion.rebalanceos === 1 ? 'rebalanceo' : 'rebalanceos'} en toda la historia{sinPrecio > 0 && ` · ${sinPrecio} ${sinPrecio === 1 ? 'fondo' : 'fondos'} sin precio aún del ${fecha(sim.at(-1)!.fecha)}: con el último suyo`}
             {grafica[1] && <> · línea fina, {textoRef}{refTarde && `, desde el ${fecha(grafica[1].serie[0].fecha)}`}</>}.
           </p>
         </div>

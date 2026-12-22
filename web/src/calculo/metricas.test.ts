@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import caso from './caso_metricas.json'
-import { anosDeMeses, BANDAS, caidaEn, contribuciones, metricasFondo, rendMeses, riesgo, semanal, simularCartera } from './metricas'
+import { anosDeMeses, atrasados, BANDAS, caidaEn, contribuciones, metricasFondo, rendMeses, riesgo, semanal, simularCartera } from './metricas'
 
 const puntos = (xs: number[][] | (string | number)[][]) => xs.map(([f, v]) => ({ fecha: String(f), valor: Number(v) }))
 
@@ -83,4 +83,14 @@ describe('carteras', () => {
     expect(anosDeMeses(rendMeses(t), '2026-04-02').ytd.rentabilidad).toBeCloseTo(1.01 ** 3 - 1)
     expect(anosDeMeses(rendMeses(t), '2026-06-10').ytd).toBeUndefined()
   })
+})
+
+it('un fondo que publica tarde se queda con su último precio; uno parado, no', () => {
+  const p = (fecha: string, valor: number) => ({ fecha, valor })
+  const a = [p('2026-12-16', 100), p('2026-12-17', 100), p('2026-12-18', 110), p('2026-12-21', 120)]
+  const tarde = [p('2026-12-16', 100), p('2026-12-17', 110)], fs = [{ serie: a, peso: 50 }, { serie: tarde, peso: 50 }]
+  expect(simularCartera(fs, 'ninguno').valor.map((x) => [x.fecha, Math.round(x.valor)])).toEqual([['2026-12-16', 100], ['2026-12-17', 105], ['2026-12-18', 110], ['2026-12-21', 115]])
+  expect(atrasados(fs, '2026-12-21')).toEqual([fs[1]])
+  const lejos = [...a, p('2026-12-28', 130)]
+  expect(simularCartera([{ serie: lejos, peso: 50 }, { serie: tarde, peso: 50 }], 'ninguno').valor.at(-1)!.fecha).toBe('2026-12-17')
 })

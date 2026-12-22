@@ -124,7 +124,7 @@ Don't:
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales.
 Do:
 - Do usar `TarjetaCartera` (`componentes/`) para el panel de color y `MiniTarjeta` (el cuadradito) delante de un nombre, con la tinta de `tintas()` (`web/src/calculo/jornada.ts`). Un fondo lleva la de la cartera donde más pesa; si no está en ninguna, `sincartera` (gris).
-- Do dibujar el gráfico de un panel de color con `Relieve` (relleno `-b`, línea `-t`, la referencia más fina y tenue, con sus cifras al final de la línea); en los demás, `Grafico`, con lo tuyo a 3 px en su tinta y la referencia fina en gris.
+- Do dibujar el gráfico de un panel de color con `Relieve` (relleno `-b`, línea `-t`, la referencia más fina y tenue, con sus cifras al final de la línea; en Inicio, en las columnas de al lado); en los demás, `Grafico`, con lo tuyo a 3 px en su tinta y la referencia fina en gris.
 - Do enseñar la nota con `CajaNota`: casilla teñida, más fuerte cuanto más alta (`nota1` … `nota4`).
 - Do enseñar el percentil con un solo lenguaje (`Percentil`): «▲ pNN» sobre `tinte-sube` en el mejor cuarto (≥ 75), «▼ pNN» sobre `tinte-baja` en el peor (< 25), «pNN» sin fondo en medio.
 - Do usar `pestanas` + `pestana` (`estilos.css`) para elegir entre opciones: casillas pegadas, la elegida en tinta; dentro de un panel de color, con la clase `sobre`.
