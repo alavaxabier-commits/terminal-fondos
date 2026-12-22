@@ -36,7 +36,7 @@ test('contraste del texto ≥ 4,5:1 en los dos temas', () => {
 })
 test('sobre-acento legible sobre el acento', () => { for (const tema of [claro, oscuro]) expect(contraste(tema['sobre-acento'], tema.acento)).toBeGreaterThanOrEqual(4.5) })
 test('aviso y baja se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.aviso, tema.baja)).toBeGreaterThanOrEqual(15) })
-test('las tarjetas de cartera: texto legible en los dos extremos del degradado, y líneas que se ven sobre el panel', () => {
+test('las tarjetas de cartera: texto legible sobre el panel y sobre el relleno del gráfico, y líneas que se ven sobre el panel', () => {
   for (const tema of [claro, oscuro]) for (const c of ['cartera1', 'cartera2', 'cartera3', 'cartera4', 'cartera5', 'sincartera']) {
     for (const e of ['a', 'b']) expect(contraste(tema[`${c}-t`], tema[`${c}-${e}`])).toBeGreaterThanOrEqual(4.5)
     expect(contraste(tema[c], tema.panel)).toBeGreaterThanOrEqual(3)

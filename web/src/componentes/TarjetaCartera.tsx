@@ -1,13 +1,16 @@
 import { SIN_CARTERA } from '../calculo/jornada'
 
-/** Tarjeta de color, como la de un banco: el color es el de la cartera (`tinta`, de `tintas()`); gris si no hay ninguna. */
+/** Una parte de la tinta de una cartera: `a`, el fondo de su panel; `b`, el relleno de su gráfico; `t`, el texto encima. */
+export const parte = (tinta: string, p: 'a' | 'b' | 't') => tinta.replace(')', `-${p})`)
+
+/** Panel de color liso: el color es el de la cartera (`tinta`, de `tintas()`); gris si no hay ninguna. */
 export default function TarjetaCartera({ tinta = SIN_CARTERA, className = '', children }: { tinta?: string; className?: string; children: React.ReactNode }) {
-  const parte = (p: string) => tinta.replace(')', `-${p})`)
-  return <div className={`rounded-lg ${className}`} style={{ background: `linear-gradient(115deg, ${parte('a')} 45%, ${parte('b')})`, color: parte('t') }}>{children}</div>
+  return <div className={className} style={{ background: parte(tinta, 'a'), color: parte(tinta, 't') }}>{children}</div>
 }
 
-/** La misma tarjeta en pequeño, delante de un nombre: de qué cartera es. Con `nombre`, lo dice también a quien no la ve. */
+/** El mismo color en un cuadrito, delante de un nombre: de qué cartera es. Con `nombre`, lo dice también a quien no lo ve. El
+ *  filo, de la tinta de su línea, lo separa del panel en los dos temas. */
 export function MiniTarjeta({ tinta = SIN_CARTERA, nombre, className = '' }: { tinta?: string; nombre?: string; className?: string }) {
   return <i {...(nombre ? { role: 'img', title: `En la cartera ${nombre}`, 'aria-label': `En la cartera ${nombre}` } : { 'aria-hidden': true })}
-    className={`inline-block h-3 w-[1.125rem] shrink-0 rounded-xs ${className}`} style={{ background: tinta.replace(')', '-a)') }} />
+    className={`inline-block h-3 w-3 shrink-0 ${className}`} style={{ background: parte(tinta, 'a'), boxShadow: `inset 0 0 0 1.5px ${tinta}` }} />
 }

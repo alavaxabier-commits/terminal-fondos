@@ -62,7 +62,7 @@ function Barra({ v, clase, negrita }: { v: number | null | undefined; clase: str
   if (v == null) return <span className="text-suave">—</span>
   return (
     <span className="flex min-w-32 items-center gap-2">
-      <span aria-hidden="true" className="relative h-2.5 flex-1 rounded-xs bg-borde/55"><span className={`absolute inset-y-0 left-0 rounded-xs ${clase}`} style={{ width: `${Math.min(100, Math.max(0, v * 100))}%` }} /></span>
+      <span aria-hidden="true" className="relative h-2.5 flex-1 bg-borde/55"><span className={`absolute inset-y-0 left-0 ${clase}`} style={{ width: `${Math.min(100, Math.max(0, v * 100))}%` }} /></span>
       <span className={`w-10 text-right ${negrita ? 'font-semibold' : ''}`}>{pct(v, 0, false)}</span>
     </span>
   )
@@ -125,11 +125,11 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                   <td className="pl-3 text-right">
                     {editar ? (
                       <span className="inline-flex items-center gap-0.5">
-                        <button onClick={() => editar.peso(k, Math.max(0, f.peso - 1))} aria-label={`Bajar el peso de ${f.nombre}`} className="h-8 w-7 rounded-xs border border-borde bg-fondo hover:border-acento">−</button>
+                        <button onClick={() => editar.peso(k, Math.max(0, f.peso - 1))} aria-label={`Bajar el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">−</button>
                         <input type="number" min={0} max={100} step={0.5} value={f.peso} aria-label={`Peso de ${f.nombre}`}
                           onChange={(e) => editar.peso(k, Number(e.target.value))}
-                          className="h-8 w-16 rounded-xs border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
-                        <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 rounded-xs border border-borde bg-fondo hover:border-acento">+</button>
+                          className="h-8 w-16 border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
+                        <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">+</button>
                       </span>
                     ) : <span className="estrecha text-lg font-semibold">{pct(f.peso / 100, 0, false)}</span>}
                   </td>
@@ -149,7 +149,7 @@ export function TablaFondos({ filas, calc, coste, metricas, bandas, editar }: {
                   <td className="pl-3 text-right">{caida == null ? nada : pct(caida)}</td>
                   {editar && (
                     <td className="pl-3 text-right">
-                      <button onClick={() => editar.quitar(k)} aria-label={`Quitar ${f.nombre}`} className="min-h-8 rounded-sm px-3 text-suave hover:bg-baja/10 hover:text-baja">Quitar</button>
+                      <button onClick={() => editar.quitar(k)} aria-label={`Quitar ${f.nombre}`} className="min-h-8 px-3 text-suave hover:bg-baja/10 hover:text-baja">Quitar</button>
                     </td>
                   )}
                 </tr>

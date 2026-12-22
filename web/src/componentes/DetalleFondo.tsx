@@ -28,7 +28,7 @@ export default function DetalleFondo({ isin, nombre, divisa, datos, cats, nota, 
       <div className="space-y-1.5">
         <a href={`#/fondo/${isin}`} className="block text-xl font-semibold leading-tight tracking-tight hover:text-acento">{nombre}</a>
         <div className="flex flex-wrap gap-1 text-xs text-suave">
-          {datos.map((d) => <span key={d} className="rounded-sm bg-borde/50 px-2">{d}</span>)}
+          {datos.map((d) => <span key={d} className="bg-borde/50 px-2">{d}</span>)}
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button onClick={() => alternar({ isin, nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}

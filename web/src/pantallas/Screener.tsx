@@ -12,6 +12,7 @@ import { useTeclasLista } from '../componentes/teclas'
 import { alternar } from '../datos/bandeja'
 import * as q from '../datos/consultas'
 import Fallo from '../componentes/Fallo'
+import CajaNota from '../componentes/CajaNota'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 const POR_PAGINA = 100
@@ -24,7 +25,7 @@ type Jornada = { puestos: Map<string, Puestos>; ultima: string; carteras: Map<st
 const BARRA: [string, Panel[]][] = [['Filtrar', ['liga', 'coste', 'metricas', 'exposicion', 'donde']], ['Nota', ['perfil', 'pesos', 'cartera']]]
 const TITULO_TU_NOTA = 'Con tus pesos y plazo; la de la ficha es la guardada el lunes con los pesos por defecto'
 const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-const control = 'rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
+const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 
 // Lo elegido se guarda en la pestaña (sessionStorage) para encontrarlo igual al volver de una ficha.
@@ -52,7 +53,7 @@ const COLS: Record<string, Col> = {
   nota: { texto: 'Nota', orden: 'nota', izq: true, celda: (f, x) => (
     <td className="pl-3 text-left">
       {f.nota == null ? <span className="text-xs text-suave">{x.plazo ? `sin ${anos(x.plazo)}` : 'sin historial'}</span>
-        : <span className="cifra text-xl leading-none">{Math.round(f.nota)}</span>}
+        : <CajaNota nota={f.nota} />}
     </td>) },
   ter: { texto: 'TER', orden: 'ter', celda: (f) => <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td> },
   srri: { texto: 'SRRI', orden: 'srri', celda: (f) => <td className="pl-3">{f.srri ?? <span className="text-suave">—</span>}</td> },
@@ -387,10 +388,10 @@ export default function Screener() {
         </fieldset>
         <div className="space-y-1.5">
           <span className="text-sm">Gestión</span>
-          <div role="group" aria-label="Gestión" className="flex gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
+          <div role="group" aria-label="Gestión" className="flex casillas text-xs">
             {GESTIONES.map(([k, t]) => (
               <button key={k} aria-pressed={gestionVista === k} onClick={() => elegirGestion(k)}
-                className={`flex-1 rounded-sm px-2 py-1 ${gestionVista === k ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+                className={`flex-1 px-2 py-1 ${gestionVista === k ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
             ))}
           </div>
           <p className="text-xs text-suave">«Separadas»: dos tablas, indexados y activos. Sin gestión conocida, un fondo cuenta como activo.</p>
@@ -418,7 +419,7 @@ export default function Screener() {
           <span className="flex gap-0.5" role="group" aria-label="SRRI máximo">
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <button key={i} onClick={() => filtrar({ srriMax: filtros.srriMax === i ? undefined : i })} aria-pressed={filtros.srriMax === i}
-                className={`grid h-5 w-5 place-items-center rounded-sm text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
+                className={`grid h-5 w-5 place-items-center text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
             ))}
           </span>
         </Campo>
@@ -504,10 +505,10 @@ export default function Screener() {
             {GRUPOS_PESOS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </Campo>
-        <div role="group" aria-label="Plazo de las métricas de la nota" className="flex gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
+        <div role="group" aria-label="Plazo de las métricas de la nota" className="flex casillas text-xs">
           {(['', ...PLAZOS] as const).map((p) => (
             <button key={p} aria-pressed={plazo === p} onClick={() => setPlazo(p)}
-              className={`flex-1 rounded-sm px-2 py-0.5 ${plazo === p ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{p ? p.toUpperCase() : 'Auto'}</button>
+              className={`flex-1 px-2 py-0.5 ${plazo === p ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{p ? p.toUpperCase() : 'Auto'}</button>
           ))}
         </div>
         {BLOQUES_NOTA.map((k) => (
@@ -582,7 +583,7 @@ export default function Screener() {
             {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
               <div key={d.k} data-desplegable className="relative min-w-0">
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-                  className={`flex min-h-9 max-w-56 items-center gap-1.5 rounded-sm border px-3 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+                  className={`flex min-h-9 max-w-56 items-center gap-1.5 border px-3 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
                     : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-gris bg-panel text-texto hover:border-acento'}`}>
                   <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-xs">▾</span>
                 </button>
@@ -594,7 +595,7 @@ export default function Screener() {
         {activos.length > 0 && (
           <div role="group" aria-label="Filtros activos" className="flex flex-wrap items-center gap-1.5 text-xs">
             {activos.map(([, texto, quitar], i) => (
-              <button key={i} onClick={quitar} aria-label={`Quitar ${texto}`} className="rounded-sm bg-segmento px-2.5 py-0.5 text-texto hover:underline">
+              <button key={i} onClick={quitar} aria-label={`Quitar ${texto}`} className="bg-segmento px-2.5 py-0.5 text-texto hover:underline">
                 {texto} <span aria-hidden="true">✕</span>
               </button>
             ))}
@@ -654,7 +655,7 @@ export default function Screener() {
 
 /** Qué quiere decir cada marca de la tabla: un botón que abre la lista en una ventana emergente (Esc o fuera la cierra). */
 function Leyenda({ monetarios }: { monetarios: boolean }) {
-  const marca = 'rounded-sm px-1 text-xs'
+  const marca = 'px-1 text-xs'
   const filas: [React.ReactNode, string][] = [
     [<MiniTarjeta tinta="var(--color-cartera1)" className="align-[-1px]" />, 'En una de tus carteras, del color de cada una'],
     ...(monetarios ? [] : [
@@ -695,7 +696,7 @@ const Campo = ({ etiqueta, children }: { etiqueta: string; children: React.React
 /** Pastilla que se activa o desactiva. */
 const Opcion = ({ on, onClick, disabled, children }: { on: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} aria-pressed={on} disabled={disabled}
-    className={`rounded-sm px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
+    className={`px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
 )
 
 const numero = (v: string) => {
@@ -737,9 +738,9 @@ function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; c
       {jornada.carteras.get(f.isin)?.map((c) => (
         <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5 align-[-1px]" />
       ))}
-      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.nombre}</a>
-      {f.myinvestor && !sinMI && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
-      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.divisa}{cubierta(f.nombre) && ' cubierta'}</span>}
+      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:underline">{f.nombre}</a>
+      {f.myinvestor && !sinMI && <span className="ml-1.5 border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
+      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.divisa}{cubierta(f.nombre) && ' cubierta'}</span>}
       {extra}
       {conCategoria && <span className="block text-xs text-suave">{f.categoria}</span>}
     </td>
@@ -758,11 +759,11 @@ function Fila({ f, i, k, sel, setSel, abrir, ficha, abierta: hayFicha, columnas,
     {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
     <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
       className={`scroll-mt-[calc(var(--alto-cabecera,48px)+2.5rem)] scroll-mb-10 cursor-pointer border-t ${k > 0 ? 'border-borde/70' : 'border-transparent'} ${fondo}`}>
-      <td className={`estrecha py-2 pl-3 text-left text-xs leading-none ${elegida ? 'text-acento' : 'text-suave'}`}>{i ?? ''}</td>
+      <td className={`${elegida ? 'shadow-[inset_4px_0_0_var(--color-acento)]' : ''} estrecha py-2 pl-3 text-left text-xs leading-none ${elegida ? 'text-acento' : 'text-suave'}`}>{i ?? ''}</td>
       {children}
       <td className="pl-2">
         <button onClick={(e) => { e.stopPropagation(); if (!seguidos.has(f.isin)) seguir(f.isin) }} aria-label={seguidos.has(f.isin) ? 'En seguimiento' : 'Añadir a seguimiento'}
-          className={`min-h-7 min-w-7 rounded-sm ${seguidos.has(f.isin) ? 'text-acento' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
+          className={`min-h-7 min-w-7 ${seguidos.has(f.isin) ? 'text-acento' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
       </td>
     </tr>
     {elegida && ficha != null && (
@@ -832,8 +833,8 @@ function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, 
               <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
                 {f.nota != null && <span className="estrecha ml-1.5 text-lg font-semibold sm:hidden">· {Math.round(f.nota)}</span>}
                 <MovilMovimiento p={jornada.puestos.get(f.isin)} />
-                {f.solo3a && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-xs text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
-                {pocos(f) > 0 && <span className="ml-1.5 rounded-sm bg-aviso/15 px-1.5 align-[1px] text-xs text-aviso" title={`Su categoría solo tiene ${pocos(f)} fondos en el universo: el percentil dice poco`}>de {pocos(f)}</span>}
+                {f.solo3a && <span className="ml-1.5 bg-aviso/15 px-1.5 align-[1px] text-xs text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
+                {pocos(f) > 0 && <span className="ml-1.5 bg-aviso/15 px-1.5 align-[1px] text-xs text-aviso" title={`Su categoría solo tiene ${pocos(f)} fondos en el universo: el percentil dice poco`}>de {pocos(f)}</span>}
               </>} />
               {cols.map((c, j) => <Fragment key={j}>{c.celda(f, { jornada, plazo })}</Fragment>)}
             </Fila>

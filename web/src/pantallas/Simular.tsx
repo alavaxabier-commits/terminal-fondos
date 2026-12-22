@@ -206,7 +206,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const compara = (x: number | null | undefined, y: number | null | undefined, signo: 1 | -1) =>
     x == null || y == null || Math.abs(x - y) < 1e-9 ? null : (y - x) * signo > 0
 
-  // Veredicto a 3 años: propuesta − actual, en verde azulado si mejora y en coral si empeora.
+  // Veredicto a 3 años: propuesta − actual, en verde azulado si mejora y en teja si empeora.
   const color = (mejor: boolean | null) => (mejor == null ? 'text-suave' : mejor ? 'text-sube' : 'text-baja')
   const m3 = (x: typeof a, k: string) => x?.calc?.metricas['3a']?.[k]
   const veredicto = a && b ? [
@@ -262,14 +262,14 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <label className="flex items-center gap-2">Proponer pesos
-            <select value={metodo} onChange={(e) => setMetodo(e.target.value as Metodo)} className="rounded-sm border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
+            <select value={metodo} onChange={(e) => setMetodo(e.target.value as Metodo)} className="border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
               <option value="riesgo">riesgo igualado</option>
               <option value="volatilidad">mínima volatilidad</option>
             </select>
           </label>
           <label className="flex items-center gap-2">máximo por fondo
             <input type="number" min={5} max={100} step={5} value={tope} onChange={(e) => setTope(Number(e.target.value))}
-              className="w-20 rounded-sm border border-gris bg-panel px-3 py-1.5 text-right outline-none focus:border-foco" /> %
+              className="w-20 border border-gris bg-panel px-3 py-1.5 text-right outline-none focus:border-foco" /> %
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={mantener} onChange={(e) => setMantener(e.target.checked)} className="accent-acento" />
@@ -339,7 +339,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
               </table>
             </Tarjeta>
           </section>
-          <p className="text-suave">En verde azulado, lo que mejora la propuesta; en coral, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
+          <p className="text-suave">En verde azulado, lo que mejora la propuesta; en teja, lo que empeora. Cada ventana acaba en el último dato y solo sale con la historia completa.</p>
         </>
       )}
     </div>

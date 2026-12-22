@@ -23,7 +23,7 @@ export function frente(k: string, c: number, r: number | null | undefined): 1 | 
   const d = MENOS.has(k) ? r - c : c - r
   return Math.abs(d) < Math.abs(r) * 0.05 ? 0 : d > 0 ? 1 : -1
 }
-// Frente a la referencia: celda verde azulado y ▲ si es mejor, coral y ▼ si es peor (encima, texto normal, como en la ficha).
+// Frente a la referencia: celda verde azulado y ▲ si es mejor, teja y ▼ si es peor (encima, texto normal, como en la ficha).
 const marcaRef = (f: 1 | 0 | -1 | null) => (f == null || f === 0 ? ['text-suave', '', 'bg-panel'] : f > 0 ? ['font-semibold', '▲ ', 'bg-tinte-sube'] : ['font-semibold', '▼ ', 'bg-tinte-baja'])
 
 type FondoMapa = { isin: string; nombre: string; peso: number; metricas: Map<string, number> | undefined }
@@ -135,7 +135,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
     const fs = filas.flatMap((g) => g.claves.map(([k]) => (m[v]?.[k] == null ? null : frente(k, m[v][k], ref[v]?.[k])))).filter((x) => x != null)
     return { mejor: fs.filter((x) => x > 0).length, peor: fs.filter((x) => x < 0).length, hay: !!m[v] }
   })
-  const fila = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
+  const fila = 'grid grid-cols-4 gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
   return (
     <div className="space-y-3">
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-suave">
@@ -146,8 +146,8 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
       </ul>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,52rem)_22rem]">
       <div className="flex flex-col gap-[3px]">
-          <div className={`${fila} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
-            <span className="rotulo">Métrica</span>
+          <div className={`${fila} sticky top-(--alto-cabecera,48px) z-[5] bg-panel py-1.5`}>
+            <span className="rotulo max-sm:hidden">Métrica</span>
             {PLAZOS.map(([v, t]) => <span key={v} className="rotulo text-center">{t}</span>)}
           </div>
           {filas.map((g) => (
@@ -158,16 +158,16 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
               </h3>
               {g.claves.map(([k]) => (
                 <div key={k} className={fila}>
-                  <span className="self-center pr-2 text-sm leading-tight">{etiqueta(k)[1]}</span>
+                  <span className="self-center pr-2 text-sm leading-tight max-sm:col-span-full max-sm:mt-1.5">{etiqueta(k)[1]}</span>
                   {PLAZOS.map(([v, t]) => {
                     const c = m[v]?.[k], r = ref[v]?.[k], clave = `${v}|${k}`, fmt = etiqueta(k)[2]
                     if (c == null) return <span key={v} className="rayado grid min-h-11 place-items-center text-xs text-suave">{m[v] ? '—' : 'sin historia común'}</span>
                     return (
                       <button key={v} onClick={() => elegir(clave)} aria-pressed={sel === clave} aria-controls="detalle-cartera"
                         aria-label={`${etiqueta(k)[1]}, ${t}: cartera ${fmt(c)}${r == null ? '' : `, referencia ${fmt(r)}`}`}
-                        className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2 ${marcaRef(frente(k, c, r))[2]} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
-                        <span className="estrecha text-sm font-semibold whitespace-nowrap sm:text-lg">{fmt(c)}</span>
-                        {r != null && <span className={`text-xs whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span>ref. {fmt(r)}</span>}
+                        className={`flex min-h-11 flex-col items-end justify-center px-1.5 py-1 text-right sm:px-2 ${marcaRef(frente(k, c, r))[2]} ${sel === clave ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'}`}>
+                        <span className="estrecha text-sm font-semibold whitespace-nowrap sm:text-base">{fmt(c)}</span>
+                        {r != null && <span className={`text-xs whitespace-nowrap ${marcaRef(frente(k, c, r))[0]}`}><span aria-hidden="true">{marcaRef(frente(k, c, r))[1]}</span><span className="max-sm:hidden">ref. </span>{fmt(r)}</span>}
                       </button>
                     )
                   })}
@@ -176,7 +176,7 @@ function Mapa({ calc, fondos, elegirPlazo }: { calc: CalculoCartera; fondos: Fon
             </section>
           ))}
           <div className={`${fila} mt-2 border-t border-borde pt-1.5 text-xs text-suave`}>
-            <span>Mejor · peor que la ref.</span>
+            <span className="max-sm:col-span-full">Mejor · peor que la ref.</span>
             {totales.map((t, i) => <span key={i} className="text-center tabular">{t.hay ? <><span className="text-sube">{t.mejor}</span> · <span className="text-baja">{t.peor}</span></> : '—'}</span>)}
           </div>
       </div>
@@ -308,7 +308,7 @@ function Meses({ sim }: { sim: Punto[] }) {
       <div className="mt-1 grid grid-cols-12 gap-1 border-t border-regla pt-1 text-center text-xs text-suave tabular">
         {tramos.map((t, i) => <span key={t.desde}>{i === 0 ? `< ${t.desde + 1}` : i === tramos.length - 1 ? `> ${t.desde}` : t.desde > 0 ? `+${t.desde}` : t.desde}</span>)}
       </div>
-      <p className="mt-1 text-xs text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); coral, meses en negativo.</p>
+      <p className="mt-1 text-xs text-suave">Rentabilidad de cada mes natural, en tramos de 1 punto (%); teja, meses en negativo.</p>
     </Tarjeta>
   )
 }

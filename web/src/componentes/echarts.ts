@@ -16,7 +16,7 @@ export function estiloGrafico() {
   return {
     texto: { fontFamily: fuente, color: suave, fontSize: 12 },
     tooltip: { backgroundColor: panel, borderColor: borde, borderWidth: 1, padding: [8, 12], textStyle: { color: texto, fontFamily: fuente, fontSize: 12 },
-      extraCssText: 'border-radius:14px;box-shadow:0 12px 32px -12px rgb(0 0 0 / 0.28),0 2px 6px -2px rgb(0 0 0 / 0.12);' },
+      extraCssText: 'box-shadow:0 12px 32px -12px rgb(0 0 0 / 0.28),0 2px 6px -2px rgb(0 0 0 / 0.12);' },
     eje: { axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: borde, opacity: 0.7 } } },
   }
 }

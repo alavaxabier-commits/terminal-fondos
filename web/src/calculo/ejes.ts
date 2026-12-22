@@ -36,3 +36,20 @@ export function marcasFecha(desde: string, hasta: string): [string, string][] {
   }
   return out.length > 13 ? out.filter(([f]) => f.slice(5, 7) === '01').map(([f]) => [f, f.slice(0, 4)]) : out
 }
+
+/** Dos alturas (en %, 0 arriba) separadas al menos `hueco` para que sus cifras no se pisen, sin cambiar cuál va encima. */
+export function separar(a: number, b: number | null, hueco: number): [number, number | null] {
+  if (b == null || Math.abs(a - b) >= hueco) return [a, b]
+  const m = (a + b) / 2, s = a <= b ? -1 : 1
+  return [m + (s * hueco) / 2, m - (s * hueco) / 2]
+}
+
+/** Líneas en una misma escala, en tanto por uno desde el primer valor de la primera; como mucho unos `tope` puntos cada una, siempre
+ *  con el primero y el último. */
+export function enRelieve(lineas: { serie: Punto[] }[], tope = 260): Punto[][] {
+  const base = lineas[0]?.serie[0]?.valor
+  return lineas.map(({ serie: s }) => {
+    const paso = Math.ceil(s.length / tope)
+    return s.filter((_, k) => k === 0 || (s.length - 1 - k) % paso === 0).map((p) => ({ fecha: p.fecha, valor: p.valor / base! - 1 }))
+  })
+}

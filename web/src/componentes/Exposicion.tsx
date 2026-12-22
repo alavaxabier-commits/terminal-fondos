@@ -63,7 +63,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
     <div className="space-y-4">
       <Tarjeta titulo="Exposición" extra={conDatos.length > 1 && (
         <select value={elegido} onChange={(e) => setElegido(e.target.value)} aria-label="Ver la exposición de"
-          className="max-w-full rounded-sm border border-borde bg-panel px-3 py-1 text-texto">
+          className="max-w-full border border-borde bg-panel px-3 py-1 text-texto">
           <option value="">Toda la cartera</option>
           {conDatos.map((f) => <option key={f.nombre} value={f.nombre}>{f.nombre}</option>)}
         </select>
@@ -79,10 +79,10 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
         </dl>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-4">
           {partes.length > 1 && (
-            <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap gap-0.5 rounded-sm bg-segmento p-0.5 text-sm">
+            <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap casillas text-sm">
               {partes.map(([k, t, v]) => (
                 <button key={k} type="button" aria-pressed={k === tab} onClick={() => setParte(k)}
-                  className={`rounded-sm px-3 py-1 ${k === tab ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
+                  className={`px-3 py-1 ${k === tab ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
                   {t} · <span className="tabular">{p1(v, 0)}</span>
                 </button>
               ))}
@@ -191,7 +191,7 @@ function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fi
               <span className="block truncate text-sm text-suave">{g.nombre}</span>
               <span className="cifra tabular block text-xl leading-tight">{p1(g.pct)}</span>
             </>}
-            <span className="mt-1 block h-4 min-w-0.5 rounded-xs" style={{ background: g.color }} />
+            <span className="mt-1 block h-4 min-w-0.5" style={{ background: g.color }} />
           </div>
         ))}
       </div>
@@ -199,14 +199,14 @@ function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fi
         {con.map((g) => (
           <div key={g.nombre} className="min-w-0">
             <h3 className="rotulo mb-1 flex items-center gap-2 border-b border-borde pb-1.5">
-              <i className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs" style={{ background: g.color }} />
+              <i className="inline-block h-2.5 w-2.5 shrink-0" style={{ background: g.color }} />
               <span className="truncate">{g.nombre}</span>
               <span className="tabular ml-auto text-texto">{p1(g.pct)}</span>
             </h3>
             {g.filas.filter(([, v]) => v >= 0.05).map(([n, v]) => (
               <div key={n} className="border-b border-borde/60 py-1.5">
                 <div className="flex justify-between gap-2"><span className="truncate">{n}</span><span className="cifra tabular text-lg">{p1(v)}</span></div>
-                <div className="mt-1 h-1 rounded-xs bg-borde/50"><div className="h-1 min-w-0.5 rounded-xs" style={{ width: `${(v / g.pct) * 100}%`, background: g.color }} /></div>
+                <div className="mt-1 h-1 bg-borde/50"><div className="h-1 min-w-0.5" style={{ width: `${(v / g.pct) * 100}%`, background: g.color }} /></div>
               </div>
             ))}
           </div>
@@ -235,26 +235,26 @@ function Barra({ filas, etiqueta, grande }: { filas: { n: string; v: number; col
             <div key={f.n} className="min-w-0 overflow-hidden whitespace-nowrap pb-1" style={{ flex: `${f.v} 1 0` }}>
               {ancho(f.v) && <>
                 <span className="block truncate text-sm text-suave">{f.n}</span>
-                <span className={`tabular block ${grande ? 'cifra text-xl leading-tight' : 'text-base'}`}>{p1(f.v)}</span>
+                <span className={`tabular block whitespace-nowrap ${grande ? 'cifra text-xl leading-tight' : 'text-base'}`}>{p1(f.v)}</span>
               </>}
             </div>
           ))}
         </div>
         <div className={`flex gap-0.5 ${grande ? 'h-4' : 'h-2.5'}`} aria-hidden="true">
-          {pos.map((f) => <span key={f.n} className="min-w-0.5 rounded-xs" style={{ flex: `${f.v} 1 0`, background: f.color }} />)}
+          {pos.map((f) => <span key={f.n} className="min-w-0.5" style={{ flex: `${f.v} 1 0`, background: f.color }} />)}
         </div>
         {estrechos.length > 0 && (
           <p className="tabular mt-1.5 flex flex-wrap gap-x-4 text-sm text-suave" aria-hidden="true">
             {estrechos.map((f) => (
               <span key={f.n} className="flex items-center gap-1.5">
-                <i className="inline-block h-2.5 w-2.5 rounded-xs" style={{ background: f.color }} /><span className="text-texto">{f.n}</span> {p1(f.v)}
+                <i className="inline-block h-2.5 w-2.5" style={{ background: f.color }} /><span className="text-texto">{f.n}</span> {p1(f.v)}
               </span>
             ))}
           </p>
         )}
       </div>
       {neg.map((f) => (
-        <div key={f.n} className="shrink-0 rounded-xs border border-dashed border-baja px-3 py-1.5 text-sm" title="Posición corta neta">
+        <div key={f.n} className="shrink-0 border border-dashed border-baja px-3 py-1.5 text-sm" title="Posición corta neta">
           <span className="block">{f.n}</span><span className="tabular text-baja">{p1(f.v)} neto corto</span>
         </div>
       ))}
@@ -267,7 +267,7 @@ function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila
   const max = Math.max(...grupos.flatMap((g) => g.filas.map(([, v]) => v)), 1)
   return (
     <div className="overflow-x-auto">
-      <div className="grid min-w-[40rem] grid-cols-[4fr_4fr_3fr] gap-6">
+      <div className="grid min-w-[64rem] grid-cols-[4fr_4fr_3fr] gap-6">
         {grupos.map((g) => (
           <figure key={g.nombre} className="min-w-0" role="img" aria-label={`${g.nombre} ${p1(g.pct)}: ${g.filas.map(([n, v]) => `${n} ${p1(v)}`).join(', ')}`}>
             <figcaption className="mb-2 flex justify-between border-b border-borde pb-1.5"><span>{g.nombre}</span><span className="tabular text-acento">{p1(g.pct)}</span></figcaption>
@@ -275,7 +275,7 @@ function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila
               {g.filas.map(([n, v]) => (
                 <div key={n} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1">
                   <span className="cifra text-center text-lg">{p1(v)}</span>
-                  <span className="rounded-xs" style={{ height: `${(Math.max(v, 0) / max) * 80}%`, background: v === max ? 'var(--color-acento)' : tono(45) }} />
+                  <span style={{ height: `${(Math.max(v, 0) / max) * 80}%`, background: v === max ? 'var(--color-acento)' : tono(45) }} />
                 </div>
               ))}
             </div>
@@ -311,7 +311,7 @@ function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, num
           ...cols.map((c, j) => {
             const v = valores[String(i * 3 + j + 1)] ?? 0
             return (
-              <span key={`${f}-${c}`} className="rounded-xs py-3 tabular" style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(v / 50, 1) * 70}%, color-mix(in srgb, var(--color-borde) 40%, transparent))`, color: v >= 36 ? 'var(--color-sobre-acento)' : undefined }} title={`${f} · ${c}: ${p1(v)}`}>
+              <span key={`${f}-${c}`} className="py-3 tabular" style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))`, color: v >= 36 ? 'var(--color-sobre-acento)' : undefined }} title={`${f} · ${c}: ${p1(v)}`}>
                 {Math.round(v)}
               </span>
             )
@@ -375,8 +375,8 @@ function Posiciones({ titulo, filas, total, resto, incompletas }: { titulo: stri
         )}
       </div>
       <div className="mt-1.5 flex h-3.5 gap-0.5" role="img" aria-label={`Las ${top.length} mayores suman ${p1(suma)}; ${resto.toLowerCase()}, ${p1(fuera)}`}>
-        {top.map((p, i) => <span key={p.isin || p.nombre} className="min-w-0.5 rounded-xs" style={{ flex: `${p.peso} 1 0`, background: tono(80 - i * 4) }} />)}
-        {fuera >= 0.05 && <span className="rounded-xs bg-borde/70" style={{ flex: `${fuera} 1 0` }} />}
+        {top.map((p, i) => <span key={p.isin || p.nombre} className="min-w-0.5" style={{ flex: `${p.peso} 1 0`, background: tono(80 - i * 4) }} />)}
+        {fuera >= 0.05 && <span className="bg-borde/70" style={{ flex: `${fuera} 1 0` }} />}
       </div>
       <ol className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-7 sm:grid-flow-col sm:grid-cols-2" style={{ gridTemplateRows: `repeat(${Math.ceil(top.length / 2)}, auto)` }}>
         {top.map((p, i) => (
@@ -410,10 +410,10 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
   const rejilla = { gridTemplateColumns: `minmax(12rem,16rem) repeat(${a.cols.length}, minmax(3.25rem,1fr))` }
   return (
     <Tarjeta titulo="Quién aporta qué" extra={
-      <div role="group" aria-label="Desglose" className="flex flex-wrap gap-0.5 rounded-sm bg-segmento p-0.5 text-sm">
+      <div role="group" aria-label="Desglose" className="flex flex-wrap casillas text-sm">
         {datos.map(([k, t]) => (
           <button key={k} type="button" aria-pressed={k === v} onClick={() => setVista(k)}
-            className={`rounded-sm px-3 py-1 ${k === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+            className={`px-3 py-1 ${k === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
         ))}
       </div>
     }>
@@ -441,12 +441,12 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
                   </th>
                   {r.valores ? r.valores.map((x, i) => (
                     <td key={a.cols[i]} title={`${r.nombre} · ${a.cols[i]}: ${cifra(x, 1)} puntos`}
-                      className={`cifra flex items-center justify-center rounded-xs text-lg ${x < 0 ? 'border border-dashed border-baja text-baja' : Math.abs(x) < 0.05 ? 'text-suave' : ''}`}
-                      style={x > 0 ? { background: tono(Math.min(x / max, 1) * 50) } : undefined}>
+                      className={`cifra flex items-center justify-center text-lg ${x < 0 ? 'border border-dashed border-baja text-baja' : Math.abs(x) < 0.05 ? 'text-suave' : ''}`}
+                      style={x > 0 ? { background: tono(Math.min(x / max, 1) * 42) } : undefined}>
                       {Math.abs(x) < 0.05 ? '·' : cifra(x, 1)}
                     </td>
                   )) : (
-                    <td className="flex items-center rounded-xs border border-dashed border-borde px-3 text-suave" style={{ gridColumn: `2 / span ${a.cols.length}` }}>{r.sin}</td>
+                    <td className="flex items-center border border-dashed border-borde px-3 text-suave" style={{ gridColumn: `2 / span ${a.cols.length}` }}>{r.sin}</td>
                   )}
                 </tr>
               )
@@ -458,7 +458,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
           </tbody>
         </table>
       </div>
-      {a.filas.some((r) => r.valores?.some((x) => x < 0)) && <p className="mt-2 text-xs text-suave">Las cifras son netas: lo marcado en coral es una posición corta.</p>}
+      {a.filas.some((r) => r.valores?.some((x) => x < 0)) && <p className="mt-2 text-xs text-suave">Las cifras son netas: lo marcado en teja es una posición corta.</p>}
     </Tarjeta>
   )
 }
@@ -491,8 +491,8 @@ function MatrizSolapes({ fondos }: { fondos: { nombre: string; c: FondoX['c'] }[
                     const x = de(fila, col)
                     const v = x?.pct ?? 0
                     return (
-                      <td key={col} className={`cifra rounded-xs px-2 py-3 text-center text-lg ${v >= 0.05 ? '' : 'text-suave'}`}
-                        style={{ background: v >= 0.05 ? tono(Math.min(15 + v * 1.5, 60)) : 'color-mix(in srgb, var(--color-borde) 40%, transparent)' }}
+                      <td key={col} className={`cifra px-2 py-3 text-center text-lg ${v >= 0.05 ? '' : 'text-suave'}`}
+                        style={{ background: v >= 0.05 ? tono(Math.min(15 + v * 1.5, 42)) : 'color-mix(in srgb, var(--color-borde) 40%, transparent)' }}
                         title={x?.comunes.length ? `En común: ${x.comunes.join(', ')}` : undefined}>
                         {x && !x.completo ? '≥ ' : ''}{v >= 0.05 ? p1(v) : '0'}
                       </td>

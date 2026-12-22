@@ -1,6 +1,6 @@
 import type { Composicion } from '../calculo/exposicion'
 import { solapamiento } from '../calculo/exposicion'
-import { cifra, pct } from '../calculo/formato'
+import { cifra, hoy, pct } from '../calculo/formato'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
 import type { Metricas } from '../calculo/metricas'
 import { Titulo } from './Exposicion'
@@ -18,50 +18,61 @@ export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
   return fondos.length && fondos.every((f) => f.ter != null) ? fondos.reduce((s, f) => s + (f.peso * f.ter!) / total, 0) : null
 }
 
-/** Rentabilidad de cada año natural (los 10 últimos y este año) frente a la referencia, en una fila: por año, las dos barras,
- *  la cifra de la cartera (o del fondo), la de la referencia, la diferencia y, si se da, algo más (`pie`, el percentil en la ficha). */
-export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos: cuantos = 10, color: tinta = 'var(--color-acento)' }: {
-  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode; anos?: number; color?: string }) {
-  const ref = referencia ?? {}
+/** Rentabilidad de cada año natural (los 10 últimos y este año) en columnas; `pie`, el percentil en la ficha. */
+export function AnoAno({ metricas: m, referencia, pie, anos: cuantos = 10, color: tinta = 'var(--color-acento)' }: {
+  metricas: Metricas; referencia: Metricas | null; pie?: (ano: string) => React.ReactNode; anos?: number; color?: string }) {
   const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-cuantos)
   if (m.ytd) anos.push('ytd')
   if (!anos.length) return null
-  const c = (a: string) => m[a]?.rentabilidad ?? null
-  const r = (a: string) => ref[a]?.rentabilidad ?? null
-  const todos = anos.flatMap((a) => [c(a), r(a)]).filter((v): v is number => v != null)
-  const sube = Math.max(0, ...todos), baja = Math.max(0, ...todos.map((v) => -v)), alto = 72
-  const cero = (sube / (sube + baja || 1)) * alto
-  const barra = (v: number | null) => (v == null ? { display: 'none' } : { top: v >= 0 ? cero - (v / (sube + baja || 1)) * alto : cero, height: Math.max(1, (Math.abs(v) / (sube + baja || 1)) * alto) })
-  const comparables = anos.filter((a) => c(a) != null && r(a) != null)
-  const gana = comparables.filter((a) => c(a)! > r(a)!).length
+  const datos = anos.map((a) => ({ k: a, etiqueta: a === 'ytd' ? hoy().slice(0, 4) : a, v: m[a]?.rentabilidad ?? null, ref: referencia?.[a]?.rentabilidad ?? null, aMedias: a === 'ytd' }))
+  const comparables = datos.filter((d) => d.v != null && d.ref != null)
   return (
-    <Tarjeta titulo="Por año natural" extra={
-      <span className="flex flex-wrap items-center gap-x-3 text-xs text-suave">
-        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs" style={{ background: tinta }} />{nombre}</span>
-        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-regla" />referencia</span>
-        {comparables.length > 0 && <span>gana a la referencia en {gana} de {comparables.length}</span>}
-      </span>}>
-      <div className="@container"><ol className="grid grid-cols-4 gap-y-4 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ '--n': anos.length } as React.CSSProperties}>
-        {anos.map((a) => {
-          const d = c(a) != null && r(a) != null ? c(a)! - r(a)! : null
-          return (
-            <li key={a} className="flex flex-col items-center gap-0.5 px-1 tabular"
-              title={`${a === 'ytd' ? 'Este año' : a}: ${nombre} ${pct(c(a))}${r(a) != null ? `, referencia ${pct(r(a))}` : ''}`}>
-              <div aria-hidden="true" className="relative w-full" style={{ height: alto }}>
-                <span className="mueve absolute inset-x-0 h-px bg-gris" style={{ top: cero }} />
-                <span className="mueve absolute left-[22%] w-[24%] rounded-xs" style={{ ...barra(c(a)), background: tinta }} />
-                <span className="mueve absolute left-[52%] w-[24%] rounded-xs bg-regla" style={barra(r(a))} />
-              </div>
-              <span className="estrecha text-sm font-medium text-suave">{a === 'ytd' ? new Date().getFullYear() : a}</span>
-              <span className={`cifra text-sm leading-tight whitespace-nowrap @4xl:text-lg ${color(c(a))}`}>{pct(c(a))}</span>
-              {r(a) != null && <span className="whitespace-nowrap text-xs text-suave"><span className="sr-only">referencia </span>{pct(r(a))}</span>}
-              {d != null && <span className={`text-xs font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
-              {pie?.(a)}
-            </li>
-          )
-        })}
-      </ol></div>
+    <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">
+      % de cada año{comparables.length > 0 && <>; la raya es la referencia: le gana en {comparables.filter((d) => d.v! > d.ref!).length} de {comparables.length}</>}</span>}>
+      <Columnas datos={datos} tinta={tinta} pie={pie} />
     </Tarjeta>
+  )
+}
+
+/** Los 12 últimos meses de una cartera frente a su referencia. */
+export function MesAMes({ meses, color: tinta }: { meses: CalculoCartera['meses']; color: string }) {
+  return (
+    <Tarjeta titulo="Mes a mes" extra={<span className="text-xs text-suave">% de cada mes{meses.some((m) => m.referencia != null) && '; la raya es la referencia'}</span>}>
+      <Columnas tinta={tinta} datos={meses.map((m, i) => ({ k: m.mes, etiqueta: new Date(`${m.mes}-15`).toLocaleDateString('es-ES', { month: 'short' }), v: m.cartera, ref: m.referencia, aMedias: i === meses.length - 1 }))} />
+    </Tarjeta>
+  )
+}
+
+/** Una columna por periodo, con la referencia en una raya, y debajo su cifra en una casilla más fuerte cuanto más gana o pierde y la
+ *  diferencia con la referencia. El periodo que va a medias, solo con el filo. */
+export function Columnas({ datos, tinta, pie, alto = 132 }: {
+  datos: { k: string; etiqueta: string; v: number | null; ref: number | null; aMedias: boolean }[]; tinta: string; pie?: (k: string) => React.ReactNode; alto?: number }) {
+  const todos = datos.flatMap((d) => [d.v, d.ref]).filter((v): v is number => v != null)
+  const mx = Math.max(0, ...todos), mn = Math.min(0, ...todos), y = (v: number) => ((mx - v) / (mx - mn || 1)) * alto
+  const tope = Math.max(...datos.map((d) => Math.abs(d.v ?? 0))) || 1
+  return (
+    <div className="@container"><ol className="grid grid-cols-6 gap-x-1.5 gap-y-4 @lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ '--n': datos.length } as React.CSSProperties}>
+      {datos.map(({ k, etiqueta, v, ref, aMedias }) => {
+        const d = v != null && ref != null ? v - ref : null
+        return (
+          <li key={k} className="flex min-w-0 flex-col items-center tabular" title={`${etiqueta}: ${pct(v)}${ref != null ? `, referencia ${pct(ref)}` : ''}`}>
+            <div aria-hidden="true" className="relative w-full" style={{ height: alto }}>
+              <span className="mueve absolute -inset-x-1 h-px bg-texto" style={{ top: y(0) }} />
+              {v != null && <span className="mueve absolute inset-x-0" style={{ top: y(Math.max(v, 0)), height: Math.max(1, Math.abs(y(v) - y(0))), ...(aMedias ? { boxShadow: `inset 0 0 0 2px ${tinta}` } : { background: tinta }) }} />}
+              {ref != null && <span className="mueve absolute -inset-x-0.5 h-1 border-y border-panel bg-gris" style={{ top: y(ref) - 2 }} />}
+            </div>
+            <span className="mt-1.5 text-xs text-suave">{etiqueta}</span>
+            <span className="mt-0.5 w-full py-1 text-center text-xs font-extrabold whitespace-nowrap"
+              style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(12 + (32 * Math.abs(v)) / tope)}%, var(--color-panel))` }}>
+              {v == null ? '—' : pct(v).replace(/\s*%/, '')}</span>
+            {d != null && <span className={`mt-0.5 text-xs whitespace-nowrap ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{pct(d).replace(/\s*%/, '')}</span>}
+            {pie?.(k)}
+          </li>
+        )
+      })}
+    </ol>
+    {todos.length > 0 && datos.some((d) => d.v != null && d.ref != null) && <p className="mt-2 text-xs text-suave">Debajo de cada casilla, los puntos de más o de menos que la referencia.</p>}
+    </div>
   )
 }
 
@@ -89,7 +100,7 @@ export function Numero({ n }: { n: number }) {
 }
 
 /** Cinco tramos, como el X-Ray de Morningstar: de 1 a 0,6 el más intenso; de −0,6 a −1 casi blanco. */
-const TRAMOS = [[0.6, 55, '1,00 a 0,60'], [0.2, 36, '0,60 a 0,20'], [-0.2, 20, '0,20 a −0,20'], [-0.6, 9, '−0,20 a −0,60'], [-Infinity, 3, '−0,60 a −1,00']] as const
+const TRAMOS = [[0.6, 45, '1,00 a 0,60'], [0.2, 32, '0,60 a 0,20'], [-0.2, 20, '0,20 a −0,20'], [-0.6, 9, '−0,20 a −0,60'], [-Infinity, 3, '−0,60 a −1,00']] as const
 const tinte = (p: number) => `color-mix(in srgb, var(--color-acento) ${p}%, var(--color-panel))`
 export const tramo = (v: number) => TRAMOS.findIndex(([desde]) => v >= desde)
 
@@ -127,7 +138,7 @@ export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matr
       </table>
       <div className="mt-3 grid max-w-xl grid-cols-5 gap-px text-xs text-suave">
         {TRAMOS.map(([, p, t]) => (
-          <div key={t}><span className="block h-3 rounded-xs" style={{ background: tinte(p) }} /><span className="mt-1 block tabular">{t}</span></div>
+          <div key={t}><span className="block h-3" style={{ background: tinte(p) }} /><span className="mt-1 block tabular">{t}</span></div>
         ))}
       </div>
     </div>

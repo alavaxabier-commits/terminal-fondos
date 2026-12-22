@@ -7,6 +7,7 @@ import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado, type Revision as Datos } from '../datos/revision'
 import Fallo from '../componentes/Fallo'
 import Percentil from '../componentes/Percentil'
+import CajaNota from '../componentes/CajaNota'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type EnCartera = { cartera: q.Cartera; peso: number }
@@ -89,7 +90,7 @@ export default function Revision() {
       {datos.carteras.length === 0 && <p className="text-suave">No hay carteras que revisar. <a href="#/" className="font-medium underline">Crea una en Inicio</a>.</p>}
 
       {marcados.length > 0 && (
-        <ol className="border-b border-borde">
+        <ol className="space-y-2.5">
           {marcados.map((f) => <Marcado key={f.fondo.isin} f={f} tinta={tinta} seguir={seguir} seguidos={seguidos} />)}
         </ol>
       )}
@@ -150,8 +151,8 @@ function Nota({ f, pequena }: { f: Fondo; pequena?: boolean }) {
   if (!f.nota) return <span className="text-suave">sin nota</span>
   const s = f.nota.semana == null ? null : Math.round(f.nota.semana)
   return (
-    <span className="inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap">
-      <span className={`cifra leading-none ${pequena ? 'text-lg' : 'text-2xl font-extrabold'}`}>{Math.round(f.nota.nota)}</span>
+    <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+      <CajaNota nota={f.nota.nota} className={pequena ? 'h-7 w-8 text-base' : 'h-10 w-11 text-xl'} />
       <Percentil p={f.nota.percentil} className="text-xs" />
       {s != null && (s === 0
         ? <span className="text-xs text-suave">= <span className="sr-only">igual que la semana anterior</span></span>
@@ -170,7 +171,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
   const color = (v: number) => (v > 0 ? 'text-sube' : v < 0 ? 'text-baja' : 'text-suave')
   const signo = (v: number) => (v > 0 ? '+' : '')
   return (
-    <li className="grid gap-x-10 gap-y-4 border-t border-borde py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+    <li className="panel grid gap-x-10 gap-y-4 px-4.5 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <div className="min-w-0 space-y-3">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
@@ -206,7 +207,7 @@ function Marcado({ f, tinta, seguir, seguidos }: { f: Fondo; tinta: Map<number, 
                 <li key={a.isin} className="space-y-1 py-2">
                   <div className="flex items-baseline justify-between gap-3">
                     <a href={`#/fondo/${a.isin}`} className="min-w-0 leading-snug hover:text-acento">{a.nombre}</a>
-                    <span className="cifra shrink-0 text-lg leading-none">{Math.round(a.nota)}</span>
+                    <CajaNota nota={a.nota} className="h-7 w-8 text-base" />
                   </div>
                   <p className="text-sm text-suave">
                     {f.nota && a.ter != null && ter != null

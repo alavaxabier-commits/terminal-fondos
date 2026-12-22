@@ -14,6 +14,7 @@ import { senalesSeguidos } from '../datos/revision'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import Percentil from '../componentes/Percentil'
+import CajaNota from '../componentes/CajaNota'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type Fila = Awaited<ReturnType<typeof q.seguidos>>[number]
@@ -164,9 +165,9 @@ export default function Seguimiento() {
                       <MiniTarjeta key={c.id} nombre={c.nombre} tinta={tinta.get(c.id)} className="mr-1.5 align-[-1px]" />
                     ))}
                     <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.fondo.nombre}</a>
-                    {f.myinvestor && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
-                    {(f.fondo.divisa !== 'EUR' || cubierta(f.fondo.nombre)) && <span className="ml-1.5 rounded-sm bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.fondo.divisa}{cubierta(f.fondo.nombre) && ' cubierta'}</span>}
-                    {senales.get(f.isin)?.map((s) => <span key={s.tipo} title={s.motivo} className="ml-1.5 inline-block rounded-sm bg-aviso/15 px-1.5 align-[1px] text-xs whitespace-nowrap text-aviso">{s.tipo}</span>)}
+                    {f.myinvestor && <span className="ml-1.5 border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
+                    {(f.fondo.divisa !== 'EUR' || cubierta(f.fondo.nombre)) && <span className="ml-1.5 bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.fondo.divisa}{cubierta(f.fondo.nombre) && ' cubierta'}</span>}
+                    {senales.get(f.isin)?.map((s) => <span key={s.tipo} title={s.motivo} className="ml-1.5 inline-block bg-aviso/15 px-1.5 align-[1px] text-xs whitespace-nowrap text-aviso">{s.tipo}</span>)}
                     <span className="block text-xs text-suave">{categoria(f)}</span>
                     {f.nota && <span className="block truncate text-xs text-suave" title={f.nota}>{f.nota}</span>}
                   </td>
@@ -224,7 +225,7 @@ export default function Seguimiento() {
           )}
         </div>
       )}
-      <p className="max-w-[75ch] text-xs text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, coral el peor. Tu nota se guarda al salir del campo.</p>
+      <p className="max-w-[75ch] text-xs text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, teja el peor. Tu nota se guarda al salir del campo.</p>
     </div>
   )
 }
@@ -241,8 +242,7 @@ function CeldaNota({ n, ultimo }: { n: Nota | undefined; ultimo: string }) {
   if (n.fecha < ultimo) return <td className="pl-3 text-left text-suave" title={`Sin nota esta semana: la última es del ${fechaCorta(n.fecha)}`}><s>{Math.round(n.nota)}</s> <span className="text-xs text-baja">{fechaCorta(n.fecha)}</span></td>
   return (
     <td className="pl-3 text-left" title={n.percentil == null ? undefined : `Percentil ${Math.round(n.percentil)} en su categoría (100 = mejor)`}>
-      <span className="cifra text-xl font-extrabold leading-none">{Math.round(n.nota)}</span>
-      <Percentil p={n.percentil} className="ml-1.5 text-xs" />
+      <span className="flex items-center gap-1.5"><CajaNota nota={n.nota} /><Percentil p={n.percentil} /></span>
     </td>
   )
 }
@@ -253,8 +253,8 @@ function NotaPanel({ n, monetario }: { n: Nota | undefined; monetario: boolean }
   if (!n) return <p className="text-suave">Sin nota: fuera del universo o menos de 3 años de historia.</p>
   const mov = (v: number | null, et: string) => v == null ? null : <span>{et} <span className={Math.round(v) > 0 ? 'text-sube' : Math.round(v) < 0 ? 'text-baja' : ''}>{v > 0 ? '+' : ''}{Math.round(v)}</span></span>
   return (
-    <div className="flex items-baseline gap-3">
-      <span className="cifra text-2xl font-extrabold leading-none">{Math.round(n.nota)}</span>
+    <div className="flex items-center gap-3">
+      <CajaNota nota={n.nota} className="h-10 w-11 text-xl" />
       <p className="text-xs text-suave tabular">
         {n.percentil != null && <>mejor que el {Math.round(n.percentil)} % de su categoría<br /></>}
         {mov(n.semana, 'semana')}{n.semana != null && n.periodo != null && ' · '}{mov(n.periodo, '12 meses')}

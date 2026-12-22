@@ -123,10 +123,10 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
   const cats = new Set(fondos.map((d) => d.fondo.categoria))
   const plazo = (
-    <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
+    <div role="group" aria-label="Plazo" className="flex casillas text-xs">
       {RANGOS.map((n) => (
         <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
-          className={`min-h-6 rounded-sm px-3 py-0.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n}A</button>
+          className={`min-h-6 px-3 py-0.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n}A</button>
       ))}
     </div>
   )
@@ -140,12 +140,12 @@ export default function Comparar({ isins }: { isins: string[] }) {
         </div>
         <ul className="flex flex-wrap gap-2">
           {isins.map((i, k) => (
-            <li key={i} className={`flex items-center gap-2 rounded-lg border border-borde px-3 py-1.5 ${fondos.find((d) => d.fondo.isin === i)?.carteras.length ? 'bg-tuyo' : 'bg-panel'}`}>
+            <li key={i} className={`flex items-center gap-2 border border-borde px-3 py-1.5 ${fondos.find((d) => d.fondo.isin === i)?.carteras.length ? 'bg-tuyo' : 'bg-panel'}`}>
               <span style={{ color: `var(--color-${COLORES[k]})` }} aria-hidden="true">●</span>
               <span className="min-w-0">
                 <a href={`#/fondo/${i}`} className="block hover:text-acento">
                   {fondos.find((d) => d.fondo.isin === i) && <Tinta d={fondos.find((d) => d.fondo.isin === i)!} />}{nombre(i)}
-                  {datos.get(i)?.mi && <span className="ml-1.5 rounded-sm border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
+                  {datos.get(i)?.mi && <span className="ml-1.5 border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
                 </a>
                 <span className="block text-xs text-suave">{datos.get(i)?.fondo.categoria ?? (datos.get(i) === null ? 'no existe' : '')}</span>
               </span>
@@ -156,7 +156,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
           <li className="flex">
             {isins.length < MAX_BANDEJA
               ? <button onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a"
-                  className="rounded-lg border border-dashed border-borde px-4 py-1.5 text-suave hover:border-acento hover:text-acento">
+                  className="border border-dashed border-borde px-4 py-1.5 text-suave hover:border-acento hover:text-acento">
                   + Añadir fondo <span className="ml-1 text-xs">a</span>
                 </button>
               : <span className="self-center text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>}
@@ -254,7 +254,7 @@ function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
   })
   const barra = (v: number | null | undefined, resaltar: boolean) => v == null ? <span className="text-suave">—</span> : (
     <span className="inline-flex w-full max-w-36 items-center gap-2">
-      <span className="relative h-1 flex-1 rounded-sm bg-borde/70"><span className="absolute inset-y-0 left-0 rounded-sm bg-acento" style={{ width: `${v}%` }} /></span>
+      <span className="relative h-1 flex-1 bg-borde/70"><span className="absolute inset-y-0 left-0 bg-acento" style={{ width: `${v}%` }} /></span>
       <span className={resaltar ? 'font-semibold' : ''}>{resaltar && <Mejor />}{Math.round(v)}</span>
     </span>
   )
@@ -392,8 +392,8 @@ function ComposicionFondos({ fondos, color, corr }: Props & { corr: ReturnType<t
               const v = m.get(n)
               return xs[k] == null ? <span className="text-suave">—</span> : (
                 <span className="inline-flex w-full max-w-36 items-center gap-2">
-                  <span className="relative h-1 flex-1 rounded-sm bg-borde/70">
-                    <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${Math.min(100, Math.max(0, v ?? 0))}%`, background: `var(--color-${color(fondos[k])})` }} />
+                  <span className="relative h-1 flex-1 bg-borde/70">
+                    <span className="absolute inset-y-0 left-0" style={{ width: `${Math.min(100, Math.max(0, v ?? 0))}%`, background: `var(--color-${color(fondos[k])})` }} />
                   </span>
                   <span className="w-10">{v == null ? '0' : cifra(v, 1)}</span>
                 </span>

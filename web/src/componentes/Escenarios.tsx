@@ -37,7 +37,7 @@ export default function Escenarios({ fondos }: { fondos: FondoGolpe[] }) {
                   <label className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">{titulo}</span>
                     <input type="number" step={k === 'tipos' ? 0.25 : 5} value={textos[k]} onChange={(ev) => setTextos((t) => ({ ...t, [k]: ev.target.value }))}
-                      className="w-20 rounded-sm border border-gris bg-panel px-3 py-1 text-right text-texto outline-none focus:border-foco" />
+                      className="w-20 border border-gris bg-panel px-3 py-1 text-right text-texto outline-none focus:border-foco" />
                     <span className="text-suave">{unidad}</span>
                   </label>
                   {e.fondos.every((f) => f.efecto == null) ? <p className="cifra text-2xl text-suave">sin dato</p>

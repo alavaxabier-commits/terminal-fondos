@@ -12,7 +12,7 @@ const POR_PAGINA = 50
 const tono = (v: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 type Col = 'nota' | 'ter' | 'rent' | 'vol' | 'caida'
 type Fila = { isin: string; nombre: string; categoria: string | null; p: Puntuado | null }
-const control = 'min-w-0 rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
+const control = 'min-w-0 border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 
 /** La categoría que más se repite entre los fondos que se comparan: de ahí salen los filtros de partida. */
 function masComun(cats: (string | null)[]): string | null {

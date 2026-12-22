@@ -4,7 +4,7 @@ import { cifra, fecha } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
 import { token, useCambioTema } from './tema'
 
-/** color: nombre de un token (acento, cartera1, serie2…), que se resuelve con el tema actual; «suave» es la referencia, a trazos.
+/** color: nombre de un token (acento, cartera1, serie2…), que se resuelve con el tema actual; «suave» es la referencia, en línea fina y gris.
  *  relleno: área bajo la línea. */
 type Linea = { nombre: string; serie: Punto[]; color: string; relleno?: boolean }
 /** Colores grises: su valor al final va en gris suave. */
@@ -47,7 +47,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
         animation: dibujar, animationDuration: 450, animationEasing: 'cubicOut',
         textStyle: e.texto,
         aria: { enabled: true },
-        grid: { left: 44, right: 52, top: 12, bottom: 48 },
+        grid: { left: 4, right: lineas.some((l) => l.serie.some((p) => Math.abs(p.valor) >= 1000)) ? 72 : 52, top: 12, bottom: 34, containLabel: true },
         // La leyenda va en HTML, encima (se parte en varias filas y no pisa el gráfico); aquí solo dice qué líneas se ven.
         legend: { show: false, selected: Object.fromEntries(lineas.map((l) => [l.nombre, !ocultas.has(l.nombre)])) },
         tooltip: {
@@ -57,7 +57,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           valueFormatter: (v: unknown) => (typeof v === 'number' ? v.toFixed(decimales) : String(v)),
         },
         xAxis: { type: 'time', ...e.eje, axisLabel: { hideOverlap: true }, splitLine: { show: false } },
-        yAxis: { type: 'value', scale: true, ...e.eje },
+        yAxis: { type: 'value', scale: true, ...e.eje, axisLabel: { formatter: (v: number) => v.toLocaleString('es-ES') } },
         dataZoom: [{ type: 'inside' }, {
           type: 'slider', height: 18, bottom: 8, borderColor: borde, textStyle: { color: suave },
           // Colores del tema (ECharts trae un azul propio): tramo elegido en acento suave, asas y fondo con los tokens.
@@ -70,15 +70,15 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           name: l.nombre,
           type: 'line',
           showSymbol: false,
-          // la referencia, a trazos y más fina: se distingue de la tuya sin depender del color
-          lineStyle: l.color === 'suave' ? { width: 1.75, type: [5, 4], color: token('gris') } : { width: lineas.length <= 2 ? 3 : 2, color: token(l.color) },
+          // la referencia, más fina: se distingue de la tuya sin depender del color
+          lineStyle: l.color === 'suave' ? { width: 1.75, color: token('gris') } : { width: lineas.length <= 2 ? 3 : 2, color: token(l.color) },
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
-            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], decimales)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
+            formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], Math.abs(p.value[1]) >= 1000 ? 0 : decimales)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
-          ...(l.relleno && { areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: `${token(l.color)}3d` }, { offset: 1, color: `${token(l.color)}00` }]) } }),
+          ...(l.relleno && { areaStyle: { color: `${token(l.color)}24` } }),
           ...(i === 0 && bandas?.length && { markArea: { silent: true, itemStyle: { color: borde, opacity: 0.45 }, data: bandas.map(([a, b]) => [{ xAxis: a }, { xAxis: b }]) } }),
           data: l.serie.map((p) => [p.fecha, Number(p.valor.toFixed(2))]),
         })),
@@ -97,7 +97,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
               <li key={l.nombre} className="min-w-0 max-w-full">
                 <button type="button" onClick={() => alternar(l.nombre)} aria-pressed={!ocultas.has(l.nombre)} title={l.nombre}
                   className={`flex max-w-full items-center gap-1.5 text-left ${ocultas.has(l.nombre) ? 'text-suave line-through' : 'text-texto hover:text-acento'}`}>
-                  <span aria-hidden className={`w-3.5 shrink-0 ${l.color === 'suave' ? 'border-t-2 border-dashed border-gris' : 'h-[3px]'}`} style={l.color === 'suave' ? undefined : { background: `var(--color-${l.color})` }} />
+                  <span aria-hidden className={`w-3.5 shrink-0 ${l.color === 'suave' ? 'h-0.5 bg-gris' : 'h-[3px]'}`} style={l.color === 'suave' ? undefined : { background: `var(--color-${l.color})` }} />
                   {numerar && <span className="tabular text-suave">{NUMEROS[i]}</span>}
                   <span className="truncate">{l.nombre}</span>
                 </button>
@@ -106,7 +106,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           </ul>
         )}
         <button type="button" onClick={() => setTabla((t) => !t)} aria-pressed={tabla}
-          className={`ml-auto shrink-0 rounded-sm px-2.5 py-0.5 text-xs ${tabla ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
+          className={`ml-auto shrink-0 px-2.5 py-0.5 text-xs ${tabla ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
           {tabla ? 'Gráfico' : 'Tabla'}
         </button>
       </div>
@@ -116,7 +116,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
 }
 
 /** El gráfico en tabla: el último valor de cada mes (o cada punto, si son pocos), del más reciente al más antiguo. */
-function TablaLineas({ lineas, alto, decimales }: { lineas: Linea[]; alto: string; decimales: number }) {
+export function TablaLineas({ lineas, alto, decimales }: { lineas: Linea[]; alto: string; decimales: number }) {
   const porMes = new Map<string, Map<string, number>>()
   for (const l of lineas) for (const p of l.serie) {
     const k = lineas[0].serie.length > 60 ? p.fecha.slice(0, 7) : p.fecha

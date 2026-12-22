@@ -82,7 +82,7 @@ export default function EnCategoria({ fondo, m, dist }: Props) {
       )}
 
       <Tarjeta titulo="Cada cifra en su categoría">
-        <p className="mb-2 text-xs text-suave">El sombreado es el percentil en su categoría: verde azulado, el mejor 25 % (▲); coral, el peor 25 % (▼).{conCategoria && ' Al pulsar una cifra, a la derecha, cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
+        <p className="mb-2 text-xs text-suave">El sombreado es el percentil en su categoría: verde azulado, el mejor 25 % (▲); teja, el peor 25 % (▼).{conCategoria && ' Al pulsar una cifra, a la derecha, cómo se reparte su categoría, y el gráfico de arriba se pone en ese plazo y esa métrica.'}</p>
         <Mapa m={m} dist={dist} filas={filas} abierta={abierta} abrir={abrir} />
       </Tarjeta>
     </div>
@@ -91,17 +91,17 @@ export default function EnCategoria({ fondo, m, dist }: Props) {
 
 export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: (readonly [string, string])[]; valor: string; cambiar: (v: string) => void; etiqueta: string }) {
   return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
+    <div role="group" aria-label={etiqueta} className="flex flex-wrap casillas text-xs">
       {opciones.map(([v, t]) => (
         <button key={v} onClick={() => cambiar(v)} aria-pressed={valor === v}
-          className={`rounded-sm px-3 py-0.5 ${valor === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+          className={`px-3 py-0.5 ${valor === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
       ))}
     </div>
   )
 }
 
 type Filas = { grupo: string; ayuda: string; claves: string[] }[]
-const FILA = 'grid grid-cols-[minmax(0,7.5rem)_repeat(4,minmax(0,1fr))] gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
+const FILA = 'grid grid-cols-4 gap-[3px] sm:grid-cols-[13rem_repeat(4,minmax(0,9.5rem))]'
 
 /** Métrica × plazo, con columnas estrechas para que cifra y percentil se lean juntos; al lado, el detalle de la celda elegida. */
 function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; dist: q.Distribucion | null; filas: Filas; abierta: string | null; abrir: (v: string, k: string) => void }) {
@@ -122,7 +122,7 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
         className={`flex min-h-10 flex-col items-end justify-center px-1.5 py-1 text-right sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 sm:px-2.5 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
-        <span className="estrecha text-sm font-semibold whitespace-nowrap sm:text-lg">{fmt(Number(x.valor))}</span>
+        <span className="estrecha text-sm font-semibold whitespace-nowrap sm:text-base">{fmt(Number(x.valor))}</span>
         <Percentil p={p} className={tinte ? 'text-xs text-texto!' : 'text-xs'} />
       </button>
     )
@@ -131,8 +131,8 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,52rem)_22rem]">
     <div className="flex flex-col gap-[3px]">
       {/* La cabecera de los plazos baja con la tabla, justo bajo la cabecera de la web (--alto-cabecera, de App). */}
-      <div className={`${FILA} sticky top-(--alto-cabecera,48px) z-[5] bg-fondo py-1.5`}>
-        <span className="rotulo">Métrica</span>
+      <div className={`${FILA} sticky top-(--alto-cabecera,48px) z-[5] bg-panel py-1.5`}>
+        <span className="rotulo max-sm:hidden">Métrica</span>
         {PLAZOS.map(([v, t]) => <span key={v} className="rotulo text-center">{t}</span>)}
       </div>
       {filas.map((g) => (
@@ -143,7 +143,7 @@ function Mapa({ m, dist, filas, abierta, abrir }: { m: Map<string, q.Metrica>; d
           </h3>
           {g.claves.map((k) => (
             <div key={k} className={FILA}>
-              <span className="self-center pr-2 text-sm leading-tight" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
+              <span className="self-center pr-2 text-sm leading-tight max-sm:col-span-full max-sm:mt-1.5" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
               {k === 'consistencia' ? celda('hist', k, 'col-span-4') : PLAZOS.map(([v]) => celda(v, k))}
             </div>
           ))}

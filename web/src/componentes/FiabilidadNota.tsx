@@ -74,7 +74,7 @@ export default function FiabilidadNota() {
               {PLAZOS.map(([s, t]) => <button key={s} onClick={() => setSemanas(s)} aria-pressed={semanas === s} className="pestana">{t}</button>)}
             </div>
             <label className="flex items-center gap-2 text-sm">Fondos
-              <select value={grupo} onChange={(e) => setGrupo(e.target.value)} className="rounded-sm border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
+              <select value={grupo} onChange={(e) => setGrupo(e.target.value)} className="border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
                 {GRUPOS.filter((g) => g === 'todos' || datos.filas.some((f) => f.grupo === g)).map((g) => <option key={g}>{g}</option>)}
               </select>
             </label>

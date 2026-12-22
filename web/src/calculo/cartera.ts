@@ -15,11 +15,13 @@ export type CalculoCartera = {
   ultimoRebalanceo: string | null
   metricas: Metricas
   referencia: Metricas | null // periodos con la serie semanal; años naturales de cierre a cierre de mes
+  meses: { mes: string; cartera: number; referencia: number | null }[] // los 12 últimos (AAAA-MM), con el que va a medias
   referenciaSerie: Punto[] // la referencia combinada, semanal (fechada el viernes), para la gráfica
   crisis: Record<string, { cartera: [number, number] | null; referencia: [number, number] | null }>
   volatilidadMedia: number | null // media ponderada de las volatilidades a 3 años de los fondos
   correlacion: { semanas: number; matriz: (number | null)[][] } | null
-  fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number>; crisis: Record<string, [number, number] | null> }[]
+  fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number> // puntos por periodo ('ytd', este año)
+    crisis: Record<string, [number, number] | null> }[]
 }
 
 function haceAnos(f: string, n: number): string {
@@ -42,14 +44,16 @@ export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, 
   // un índice elegido para la cartera o, si no, la referencia de cada fondo combinada con sus pesos
   const refs: [RefSerie, number][] | null = refFija ? [[refFija, 1]] : fondos.every((f) => f.ref) ? fondos.map((f) => [f.ref!, f.peso / total]) : null
   const ref = refs ? serieDeRendimientos(combinarRend(refs.map(([r, p]) => [rendimientos(r.semanal), p]))) : null
-  let referencia: Metricas | null = null
+  let referencia: Metricas | null = null, mesesRef = new Map<string, number>()
   if (refs && ref) {
     const periodos = metricasFondo(ref, null, rf, hoy)
-    const meses = combinarRend(refs.map(([r, p]) => [rendMeses(r.meses), p]))
-    referencia = { ...Object.fromEntries(VENTANAS.filter(([v]) => periodos[v]).map(([v]) => [v, periodos[v]])), ...anosDeMeses(meses, hoy) }
+    mesesRef = combinarRend(refs.map(([r, p]) => [rendMeses(r.meses), p]))
+    referencia = { ...Object.fromEntries(VENTANAS.filter(([v]) => periodos[v]).map(([v]) => [v, periodos[v]])), ...anosDeMeses(mesesRef, hoy) }
   }
   const hasta = sim.valor.at(-1)!.fecha
-  const aporta = VENTANAS.map(([v, n]) => [v, contribuciones(sim, haceAnos(hasta, n))] as const)
+  const cierre = sim.valor.filter((p) => p.fecha < `${hasta.slice(0, 4)}-01-01`).at(-1)?.fecha // el del año pasado
+  const aporta = [...VENTANAS.map(([v, n]) => [v, contribuciones(sim, haceAnos(hasta, n))] as const), ['ytd', cierre ? contribuciones(sim, cierre) : null] as const]
+  const meses = [...rendMeses(new Map(sim.valor.map((p) => [`${p.fecha.slice(0, 7)}-01`, p.valor])))].slice(-12)
   const semanales = fondos.map((f) => semanal(f.serie))
   const r = riesgo(semanales.map(rendimientos), fondos.map((f) => f.peso))
   return {
@@ -58,6 +62,7 @@ export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, 
     ultimoRebalanceo: sim.ultimoRebalanceo,
     metricas: metricasFondo(s, ref, rf, hoy, sim.valor),
     referencia,
+    meses: meses.map(([k, v]) => ({ mes: k.slice(0, 7), cartera: v, referencia: mesesRef.get(k) ?? null })),
     referenciaSerie: ref ? [...ref].map(([k, v]) => ({ fecha: new Date(Date.parse(k) + 4 * 864e5).toISOString().slice(0, 10), valor: v })) : [],
     crisis: Object.fromEntries(CRISIS.map(([k, , d, h]) => [k, { cartera: caidaEn(s, d, h), referencia: ref ? caidaEn(ref, d, h) : null }])),
     volatilidadMedia: fondos.every((f) => f.vol3 != null) ? fondos.reduce((acc, f) => acc + f.peso * f.vol3!, 0) / total : null,

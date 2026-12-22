@@ -9,7 +9,7 @@ const COLOR = ['gris', 'suave', 'acento', 'suave', 'gris'] // P5 y P95 llevan su
 const MIN_MESES = 36
 const CADA = [[1, 'mes'], [3, 'trimestre'], [6, 'semestre'], [12, 'año']] as const
 const euros = (v: number) => `${cifra(v, 0)} €`
-const control = 'w-24 rounded-sm border border-gris bg-panel px-3 py-1.5 text-right text-texto outline-none focus:border-foco'
+const control = 'w-24 border border-gris bg-panel px-3 py-1.5 text-right text-texto outline-none focus:border-foco'
 
 /** Campo de euros o %: vacío o no numérico cuenta como 0. */
 const Numero = ({ etiqueta, valor, cambiar, ayuda }: { etiqueta: string; valor: number; cambiar: (v: number) => void; ayuda?: string }) => (
@@ -51,16 +51,16 @@ export default function MonteCarlo({ sim, de }: { sim: Punto[]; de?: { anos: num
           <Numero etiqueta="Aportación (€)" valor={aporte} cambiar={setAporte} ayuda="Cada aportación entra al empezar su mes" />
           <label className="flex items-center gap-2 text-sm">
             <span>cada</span>
-            <select value={cada} onChange={(e) => setCada(+e.target.value)} className="rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco">
+            <select value={cada} onChange={(e) => setCada(+e.target.value)} className="border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco">
               {CADA.map(([n, t]) => <option key={n} value={n}>{t}</option>)}
             </select>
           </label>
           <Numero etiqueta="Sube al año (%)" valor={subida} cambiar={setSubida} ayuda="Aumenta la aportación cada 12 meses (p. ej. con la inflación)" />
         </div>
-        <div role="group" aria-label="Horizonte de la simulación" className="flex gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
+        <div role="group" aria-label="Horizonte de la simulación" className="flex casillas text-xs">
           {horizontes.map((n) => (
             <button key={n} onClick={() => setAnos(n)} aria-pressed={anos === n}
-              className={`rounded-sm px-3 py-0.5 ${anos === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n} años</button>
+              className={`px-3 py-0.5 ${anos === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n} años</button>
           ))}
         </div>
       </div>

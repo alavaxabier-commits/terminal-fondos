@@ -34,6 +34,16 @@ describe('calcularCartera', () => {
     expect(c.volatilidadMedia).toBeCloseTo(0.066)
   })
 
+  it('meses y aportaciones de este año', () => {
+    expect(c.meses).toHaveLength(12)
+    expect(c.meses.at(-1)!.mes).toBe(c.hasta.slice(0, 7))
+    const deEsteAno = c.meses.filter((m) => m.mes.startsWith(c.hasta.slice(0, 4)))
+    const ytd = (k: 'cartera' | 'referencia') => deEsteAno.reduce((r, m) => r * (1 + m[k]!), 1) - 1
+    expect(ytd('cartera')).toBeCloseTo(c.metricas.ytd.rentabilidad, 9)
+    expect(ytd('referencia')).toBeCloseTo(c.referencia!.ytd.rentabilidad, 9)
+    expect(c.fondos.reduce((s, f) => s + f.aporta.ytd, 0)).toBeCloseTo(c.metricas.ytd.rentabilidad, 9)
+  })
+
   it('con un índice elegido, la referencia es ese índice', () => {
     const solo = calcularCartera([{ isin: 'A', peso: 100, serie: a, ref: null, vol3: null }], 'anual', rf, caso.hoy, undefined, ref)!
     expect(solo.referencia!['2023'].rentabilidad).toBeCloseTo(c.referencia!['2023'].rentabilidad!, 9)

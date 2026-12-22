@@ -38,7 +38,7 @@ export default function Entrar() {
     else setEnviado(true)
   }
 
-  const campo = 'w-full rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
+  const campo = 'w-full border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
   return (
     <div className="flex min-h-full items-center justify-center p-6">
       {enviado ? (

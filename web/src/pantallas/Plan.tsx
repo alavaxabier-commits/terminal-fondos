@@ -12,7 +12,7 @@ import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import * as q from '../datos/consultas'
 
-const campo = 'rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
+const campo = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 // [nombre, clave, formato]
 const CIFRAS: [string, string, (v: number | undefined) => string][] = [
   ['Rentabilidad anual', 'rentabilidad', (v) => pct(v)],
@@ -122,7 +122,7 @@ export default function Plan({ id }: { id?: number }) {
           {planes.length > 1 && (
             <nav aria-label="Planes" className="flex flex-wrap gap-1.5">
               {planes.map((p) => <a key={p.id} href={`#/plan/${p.id}`} aria-current={p.id === borrador.id ? 'page' : undefined}
-                className={`rounded-sm border px-2 py-0.5 text-xs ${p.id === borrador.id ? 'border-acento text-acento' : 'border-borde text-suave hover:text-texto'}`}>{p.nombre}</a>)}
+                className={`border px-2 py-0.5 text-xs ${p.id === borrador.id ? 'border-acento text-acento' : 'border-borde text-suave hover:text-texto'}`}>{p.nombre}</a>)}
             </nav>
           )}
         </div>
@@ -171,7 +171,7 @@ export default function Plan({ id }: { id?: number }) {
                     <button onClick={() => ponHuecos(huecos.filter((_, j) => j !== k))} aria-label={`Quitar ${nombreDe(h.indice_id)}`}
                       className="min-h-7 min-w-7 text-suave hover:text-baja">✕</button>
                   </div>
-                  <span aria-hidden="true" className="block h-1 overflow-hidden rounded-xs bg-borde/55">
+                  <span aria-hidden="true" className="block h-1 overflow-hidden bg-borde/55">
                     <span className="block h-full bg-acento" style={{ width: `${Math.min(h.peso, 100)}%` }} />
                   </span>
                   <button onClick={() => buscar(h.indice_id)} disabled={!categoriasDe(h.indice_id, cats, indices).length}
@@ -214,7 +214,7 @@ export default function Plan({ id }: { id?: number }) {
                     </tbody>
                   </table>
                 </Tarjeta>
-                <AnoAno metricas={calc.metricas} referencia={null} nombre="plan" />
+                <AnoAno metricas={calc.metricas} referencia={null} />
                 <Tarjeta titulo="Montecarlo">
                   <MonteCarlo key={`${guardado.id}|${borrador.horizonte}|${borrador.inicial}|${borrador.aporte}`} sim={calc.serie}
                     de={{ anos: borrador.horizonte, inicial: borrador.inicial, aporte: borrador.aporte }} />

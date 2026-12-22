@@ -63,12 +63,12 @@ export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProb
         <>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <label className="flex min-w-0 max-w-full items-center gap-2"><span className="shrink-0">En lugar de</span>
-              <select value={sale} onChange={(e) => setElegido(e.target.value)} className="min-w-0 rounded-sm border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
+              <select value={sale} onChange={(e) => setElegido(e.target.value)} className="min-w-0 border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
                 {fondos.map((f) => <option key={f.isin} value={f.isin}>{f.nombre} ({de(f.isin).length})</option>)}
               </select>
             </label>
             <label className="flex items-center gap-2">del mismo
-              <select value={categoria ? 'c' : 't'} onChange={(e) => setCategoria(e.target.value === 'c')} className="rounded-sm border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
+              <select value={categoria ? 'c' : 't'} onChange={(e) => setCategoria(e.target.value === 'c')} className="border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
                 <option value="t">tipo de activo</option>
                 <option value="c">categoría</option>
               </select>
