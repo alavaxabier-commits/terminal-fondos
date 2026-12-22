@@ -57,4 +57,5 @@ Fuera de alcance: impuestos y operaciones reales (las carteras son modelo: fondo
 - Desde aquí sí hay acceso a Supabase (herramientas MCP) y a GitHub (`gh api …`, sin GraphQL; las acciones se lanzan con `POST …/actions/workflows/<fichero>/dispatches`). No hay acceso a Morningstar ni a Yahoo: se prueba con una acción (`prueba-red`).
 - Los cambios pueden ir directos a `main`. Las migraciones las aplica Claude con Supabase y Xabier aprueba si se le pide.
 - Al escribir argumentos en Actions, el Mac cambia `--` por una raya; `diario.yml` lo corrige.
+- Revisar o rediseñar una pantalla: skill `revisar-seccion` (`.claude/skills/`), con capturas de la web con datos reales sin entrar en ella.
 - Al terminar un cambio, actualiza esta nota **solo si cambia algo de lo que dice**; no describas pantallas aquí.
