@@ -128,6 +128,7 @@ def orden_metricas(repo, forzar: bool = False) -> int:
     repo.guardar_notas(lunes(hoy()), notas)
     repo.guardar_diversificacion(diversificacion, datos['pesos'], mejoras)
     repo.guardar_foto(lunes(hoy()), notas)
+    medir_notas(repo, datos)
     fondos = len({f[0] for f in filas})
     texto = (f'### Métricas · {hoy()}\n\n{len(filas)} métricas de {fondos} fondos, {len(notas)} notas, {len(diversificacion)} correlaciones con {len(datos["carteras"])} carteras, {len(mejoras)} mejoras '
              f'y {len(refs)} referencias · '
@@ -135,6 +136,34 @@ def orden_metricas(repo, forzar: bool = False) -> int:
     print(texto)
     resumen_github(texto)
     return avisar(repo, 'métricas', [])
+
+
+def medir_notas(repo, datos: dict):
+    """Cómo les ha ido a los fondos de cada foto de notas al vencer un plazo (casi todos los días, ninguno)."""
+    from . import calculo, fiabilidad
+    pendientes = repo.fotos_por_medir(fiabilidad.PLAZOS, fiabilidad.MARGEN)
+    if not pendientes:
+        return
+    _, semanales, _, _, refs, usa = calculo.preparar(datos)
+    for fecha, semanas in pendientes:
+        foto, fichas = repo.foto_notas(fecha)
+        filas = fiabilidad.medir(foto, fecha, semanas, semanales, refs, usa, fichas)
+        repo.guardar_fiabilidad('publicada', [(fecha, semanas, *f) for f in filas])
+        print(f'Notas del {fecha} medidas a {semanas} semanas: {len(filas)} grupos')
+
+
+def orden_fiabilidad(repo) -> int:
+    """Reconstruye con cortes pasados cómo habría acertado la nota de hoy (se lanza a mano)."""
+    from . import fiabilidad
+    filas = fiabilidad.reconstruir(repo.datos_metricas(), hoy(), log=lambda x: print(x, flush=True))
+    if not filas:
+        print('Nada que guardar')
+        return 1
+    repo.guardar_fiabilidad('reconstruida', filas)
+    texto = f'### Fiabilidad de la nota · {hoy()}\n\n{len({f[0] for f in filas})} cortes, {len(filas)} filas'
+    print(texto)
+    resumen_github(texto)
+    return 0
 
 
 def orden_notas(repo, semanas: int) -> int:
@@ -307,6 +336,7 @@ def main(argv=None) -> int:
     n.add_argument('--semanas', type=int, default=52, help='semanas anteriores a calcular (52)')
     sub.add_parser('estado')
     sub.add_parser('analisis', help='análisis de los pesos de la nota con cortes pasados (no escribe nada)')
+    sub.add_parser('fiabilidad', help='reconstruye con cortes pasados si la nota acertaba (nota_fiabilidad)')
     sub.add_parser('myinvestor')
     u = sub.add_parser('universo')
     u.add_argument('--limite', type=int, help='solo las primeras N fichas (pruebas)')
@@ -348,6 +378,8 @@ def ejecutar(args, repo) -> int:
         print(texto)
         resumen_github(texto)
         return 0
+    if args.orden == 'fiabilidad':
+        return orden_fiabilidad(repo)
     if args.orden == 'universo':
         return orden_universo(repo, args.limite, args.min_patrimonio, args.min_anos, args.tope, args.max_minima)
     if args.orden == 'estado':

@@ -470,6 +470,31 @@ class Repo:
                 on conflict do nothing""", (lunes, isins, valores, percentiles))
             return c.rowcount == 1
 
+    def fotos_por_medir(self, plazos: tuple[int, ...], margen: int) -> list[tuple[dt.date, int]]:
+        """(foto, semanas) de las notas publicadas con el plazo vencido (y `margen` semanas más) que aún no se han medido."""
+        return self._filas("""select n.fecha, p.semanas from fondos.nota_foto n cross join unnest(%s::int[]) p(semanas)
+                              where n.fecha + 7 * (p.semanas + %s) <= current_date
+                                and not exists (select 1 from fondos.nota_fiabilidad f
+                                                where f.origen = 'publicada' and f.foto = n.fecha and f.semanas = p.semanas)
+                              order by 1, 2""", (list(plazos), margen))
+
+    def foto_notas(self, fecha: dt.date) -> tuple[list[tuple[str, float | None]], dict[str, dict]]:
+        """La foto de una semana: [(isin, percentil)] y las fichas de sus fondos, también de los que ya no están en el universo."""
+        filas = self._filas("""select f.isin, x.percentil, f.categoria, f.fund_id, f.ter, f.distribucion, f.gestion
+                               from fondos.nota_foto n cross join unnest(n.fondos, n.percentiles) x(id, percentil)
+                               join fondos.fondo f on f.id = x.id where n.fecha = %s""", (fecha,))
+        return [(i, p) for i, p, *_ in filas], {i: {'categoria': cat, 'fund_id': fid, 'ter': None if ter is None else float(ter),
+                                                    'distribucion': dis, 'gestion': ges} for i, _, cat, fid, ter, dis, ges in filas}
+
+    def guardar_fiabilidad(self, origen: str, filas: list[tuple]):
+        """Filas (foto, semanas, grupo, quintil, n, sin_dato, bate, exceso, caida). Las publicadas se añaden; la reconstrucción se
+        sustituye entera."""
+        with self.cx.transaction(), self.cx.cursor() as c:
+            if origen == 'reconstruida':
+                c.execute("delete from fondos.nota_fiabilidad where origen = 'reconstruida'")
+            c.executemany("""insert into fondos.nota_fiabilidad (origen, foto, semanas, grupo, quintil, n, sin_dato, bate, exceso, caida)
+                             values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""", [(origen, *f) for f in filas])
+
     def guardar_diversificacion(self, filas: list[tuple], pesos: dict[int, dict[str, float]], mejoras: list[tuple]):
         """Sustituye la diversificación y las mejoras de todas las carteras y anota con qué fondos y pesos de cada una se
         calcularon (la web avisa si la cartera ha cambiado desde entonces). En una transacción, con truncate: mientras dura la carga, las

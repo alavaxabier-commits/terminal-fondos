@@ -499,6 +499,21 @@ export async function dejarDeSeguir(isin: string) {
 }
 
 /** Umbrales de las señales (tabla ajuste). */
+export type Fiabilidad = {
+  origen: 'publicada' | 'reconstruida'; semanas: number; grupo: string; quintil: number; fotos: number; n: number; sin_dato: number
+  bate: number | null; exceso: number | null; caida: number | null
+}
+/** Cómo les fue después a los fondos según su nota (media de las fotos, fondos/fiabilidad.py) y la fecha de la primera foto publicada. */
+export async function fiabilidadNota(): Promise<{ filas: Fiabilidad[]; primeraFoto: string | null }> {
+  const [f, n] = await Promise.all([
+    supabase.from('nota_fiabilidad_media').select('*'),
+    supabase.from('nota_foto').select('fecha').order('fecha').limit(1),
+  ])
+  error(f.error)
+  error(n.error)
+  return { filas: (f.data ?? []) as Fiabilidad[], primeraFoto: (n.data?.[0]?.fecha as string | undefined) ?? null }
+}
+
 export async function umbrales(): Promise<{ clave: string; valor: number; descripcion: string }[]> {
   const { data, error: e } = await supabase.from('ajuste').select('clave,valor,descripcion').order('clave')
   error(e)

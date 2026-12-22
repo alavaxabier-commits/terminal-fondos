@@ -526,6 +526,19 @@ def resumen_riesgo(r: list[float], rf: list[float]) -> tuple[float, float, float
     return (anual - rf_anual) / vol, anual, vol, caida
 
 
+def resultado_posterior(s: SerieSemanal, ref: SerieSemanal | None, desde: Semana, semanas: int) -> tuple[float, float] | None:
+    """(exceso sobre la referencia, caída máxima) desde el cierre de la semana `desde` y durante `semanas`: acumulado hasta un
+    año y anual si son más. Inicio y final, en la misma semana para los dos, a dos semanas como mucho; si no, None."""
+    ini, fin = lunes_de(desde), lunes_de(desde) + dt.timedelta(weeks=semanas)
+    comunes = [k for k in s if ref and k in ref and ini <= lunes_de(k) <= fin]
+    if not comunes or (lunes_de(comunes[0]) - ini).days > 14 or (fin - lunes_de(comunes[-1])).days > 14:
+        return None
+    a, b = comunes[0], comunes[-1]
+    anual = SEMANAS_ANO / semanas if semanas > SEMANAS_ANO else 1
+    caida = maxima_caida({k: v for k, v in s.items() if a <= k <= b})[0]
+    return (s[b] / s[a]) ** anual - (ref[b] / ref[a]) ** anual, caida or 0.0
+
+
 # ------------------------------------------------------------------ nota del screener
 # Pesos por defecto sin Diversificación (que depende de la cartera elegida): la nota de nota_semanal y de las señales.
 # Elegidos con `python -m fondos analisis` (noviembre de 2026): el coste es lo que mejor se repite y la protección

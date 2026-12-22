@@ -59,13 +59,16 @@ def cortes(desde: dt.date, hasta: dt.date) -> list[dt.date]:
     return out
 
 
+def recortar(datos: dict, corte: dt.date) -> dict:
+    """Los datos como si fuera `corte`: precios hasta ese día y sin la TIR, el patrimonio ni los gestores de hoy."""
+    return {**{k: v for k, v in datos.items() if k not in ('diarios', 'patrimonio')}, 'carteras': {},
+            'fondos': {i: {**f, 'tir': None, 'patrimonio_meur': None, 'gestor_anos': None} for i, f in datos['fondos'].items()},
+            'valores': {i: {d: v for d, v in s.items() if d <= corte} for i, s in datos['valores'].items()}}
+
+
 def foto(datos: dict, corte: dt.date) -> dict[str, dict]:
     """Todo calculado como si fuera `corte`: {isin: {'bloques': {...}, 'valores': {(ventana, nombre): valor}}}."""
-    recortados = {**datos, 'carteras': {},
-                  # la TIR, el patrimonio y los cambios de gestor de hoy no se sabían entonces
-                  'fondos': {i: {**f, 'tir': None, 'patrimonio_meur': None, 'gestor_anos': None}
-                             for i, f in datos['fondos'].items()},
-                  'valores': {i: {d: v for d, v in s.items() if d <= corte} for i, s in datos['valores'].items()}}
+    recortados = recortar(datos, corte)
     filas = calcular(recortados, corte)[0]
     valores: dict[str, dict] = defaultdict(dict)
     todos: dict[str, dict] = defaultdict(dict)

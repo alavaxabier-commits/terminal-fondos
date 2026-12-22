@@ -224,6 +224,17 @@ def tramo_final(semanas: list) -> list:
     return semanas[max(i, 0):]
 
 
+def preparar(datos: dict) -> tuple[dict, dict, dict, dict, dict[str, dict], dict[str, str]]:
+    """(series en euros, semanales, €STR semanal, rentabilidades semanales, series de referencia, referencia de cada fondo)."""
+    fondos, tipos = datos['fondos'], datos['tipos']
+    en_eur = {isin: serie_eur(v, fondos[isin].get('divisa'), tipos) for isin, v in datos['valores'].items() if isin in fondos}
+    semanales = {isin: m.semanal(v) for isin, v in en_eur.items()}
+    semanales = {i: s for i, s in semanales.items() if len(s) >= 2}
+    estr_semanal = m.tasa_semanal(datos['estr'])
+    rend = {i: m.rendimientos(s) for i, s in semanales.items()}
+    return en_eur, semanales, estr_semanal, rend, *referencias(fondos, rend, datos['indices'], datos['categorias'], estr_semanal)
+
+
 MEJORA_MINIMA = 0.02  # de Sharpe, en cada plazo: menos es ruido
 
 
@@ -324,13 +335,7 @@ def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], 
     nombre, valor, percentil), {clave de referencia: (lunes, valores semanales, meses, valores de cierre de mes)},
     notas (isin, nota, percentil, solo_3a), diversificación (cartera_id, isin, correlación, percentil), mejoras)."""
     fondos, tipos = datos['fondos'], datos['tipos']
-    en_eur = {isin: serie_eur(v, fondos[isin].get('divisa'), tipos) for isin, v in datos['valores'].items() if isin in fondos}
-    semanales = {isin: m.semanal(v) for isin, v in en_eur.items()}
-    semanales = {i: s for i, s in semanales.items() if len(s) >= 2}
-    estr_semanal = m.tasa_semanal(datos['estr'])
-    rend = {i: m.rendimientos(s) for i, s in semanales.items()}
-    series_ref, usa = referencias(fondos, rend,
-                                  datos['indices'], datos['categorias'], estr_semanal)
+    en_eur, semanales, estr_semanal, rend, series_ref, usa = preparar(datos)
 
     resultados: dict[str, dict] = {}
     for isin, s in semanales.items():

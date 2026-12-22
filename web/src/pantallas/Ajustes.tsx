@@ -3,6 +3,7 @@ import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, NOMBRE_BLOQUE, PESOS_T
 import type { Estado } from '../App'
 import { cifra, fecha } from '../calculo/formato'
 import CambiarContrasena from '../componentes/CambiarContrasena'
+import FiabilidadNota from '../componentes/FiabilidadNota'
 import Fallo from '../componentes/Fallo'
 import * as q from '../datos/consultas'
 import { guardarFinanzas } from '../datos/finanzas'
@@ -48,6 +49,8 @@ export default function Ajustes({ estado, finanzas }: { estado: Estado; finanzas
           : perfiles.length === 0 ? <p className="text-suave">No hay perfiles: guárdalos desde el Screener.</p>
           : perfiles.map((p) => <EditorPerfil key={`${p.id}${JSON.stringify(p.pesos)}`} p={p} hecho={leerPerfiles} falla={falla} />)}
       </section>
+
+      <FiabilidadNota />
 
       {grupos.map(([titulo, filas]) => (
         <section key={titulo} className="max-w-3xl space-y-2">
