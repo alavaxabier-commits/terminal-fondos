@@ -209,7 +209,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         <Buscador texto="añadir fondo a la propuesta: nombre o ISIN"
           onElegir={(f) => { if (!fondos.some((x) => x.isin === f.isin)) { setFondos((fs) => [...fs, f]); cambia(f.isin, 0) } }} />
         <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial si se aplica)"
-          aria-label="Motivo del cambio" className="flex-1 border border-borde bg-panel px-2 py-1 outline-none focus:border-acento" />
+          aria-label="Motivo del cambio" className="flex-1 border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco" />
         <button onClick={aplicar} disabled={ocupado || igual || Math.abs(total - 100) >= 0.01 || [...propuesta.values()].some((x) => x < 0)}
           className="boton-pri">Aplicar a la cartera</button>
         </div>

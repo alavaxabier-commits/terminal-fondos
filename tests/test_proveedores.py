@@ -175,7 +175,8 @@ def test_gestora_y_equipo_gestor():
     assert leer_gestion({'ProviderCompany': {'Name': 'X S.A.'}}) == {'gestora': 'X S.A.', 'gestores': None}
     assert leer_gestion(None) == {'gestora': None, 'gestores': None}
     nuevo = [{'nombre': 'Harvey Bradley'}, {'nombre': 'Harry Jones'}]
-    assert cambio_gestores(g['gestores'], nuevo) == (['Harry Jones'], ['Shaun Casey'])
+    assert cambio_gestores(g['gestores'], nuevo) == (['Harry Jones'], ['Shaun Casey'], ['2021-12-03'])
+    assert cambio_gestores(nuevo, g['gestores']) == (['Shaun Casey'], ['Harry Jones'], [None])  # sin fecha en la ficha
     assert cambio_gestores(g['gestores'], g['gestores']) is None
     assert cambio_gestores(None, nuevo) is None and cambio_gestores(nuevo, None) is None
 

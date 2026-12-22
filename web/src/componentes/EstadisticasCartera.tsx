@@ -19,9 +19,9 @@ export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
 }
 
 /** Rentabilidad de cada año natural (los 10 últimos y este año) frente a la referencia, en una fila: por año, las dos barras,
- *  la cifra de la cartera (o del fondo), la de la referencia, la diferencia y, si se da, algo más (`pie`, el cuartil en la ficha). */
-export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos: cuantos = 10 }: {
-  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode; anos?: number }) {
+ *  la cifra de la cartera (o del fondo), la de la referencia, la diferencia y, si se da, algo más (`pie`, el percentil en la ficha). */
+export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos: cuantos = 10, color: tinta = 'var(--color-acento)' }: {
+  metricas: Metricas; referencia: Metricas | null; nombre?: string; pie?: (ano: string) => React.ReactNode; anos?: number; color?: string }) {
   const ref = referencia ?? {}
   const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-cuantos)
   if (m.ytd) anos.push('ytd')
@@ -37,30 +37,30 @@ export function AnoAno({ metricas: m, referencia, nombre = 'cartera', pie, anos:
   return (
     <Tarjeta titulo="Por año natural" extra={
       <span className="flex flex-wrap items-center gap-x-3 text-xs text-suave">
-        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-acento" />{nombre}</span>
-        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-gris" />referencia</span>
+        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs" style={{ background: tinta }} />{nombre}</span>
+        <span><i aria-hidden="true" className="mr-1 inline-block h-2.5 w-2.5 rounded-xs bg-regla" />referencia</span>
         {comparables.length > 0 && <span>gana a la referencia en {gana} de {comparables.length}</span>}
       </span>}>
-      <ol className="grid grid-cols-4 gap-y-4 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ '--n': anos.length } as React.CSSProperties}>
+      <div className="@container"><ol className="grid grid-cols-4 gap-y-4 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ '--n': anos.length } as React.CSSProperties}>
         {anos.map((a) => {
           const d = c(a) != null && r(a) != null ? c(a)! - r(a)! : null
           return (
-            <li key={a} className="flex flex-col items-center gap-0.5 border-borde/70 px-1 tabular [&:not(:first-child)]:sm:border-l"
+            <li key={a} className="flex flex-col items-center gap-0.5 px-1 tabular"
               title={`${a === 'ytd' ? 'Este año' : a}: ${nombre} ${pct(c(a))}${r(a) != null ? `, referencia ${pct(r(a))}` : ''}`}>
               <div aria-hidden="true" className="relative w-full" style={{ height: alto }}>
                 <span className="mueve absolute inset-x-0 h-px bg-gris" style={{ top: cero }} />
-                <span className="mueve absolute left-[24%] w-[22%] bg-acento" style={barra(c(a))} />
-                <span className="mueve absolute left-[54%] w-[22%] bg-gris" style={barra(r(a))} />
+                <span className="mueve absolute left-[22%] w-[24%] rounded-xs" style={{ ...barra(c(a)), background: tinta }} />
+                <span className="mueve absolute left-[52%] w-[24%] rounded-xs bg-regla" style={barra(r(a))} />
               </div>
-              <span className="estrecha text-lg font-semibold">{a === 'ytd' ? 'Este año' : a}</span>
-              <span className={`cifra text-lg leading-tight whitespace-nowrap ${color(c(a))}`}>{pct(c(a))}</span>
-              {r(a) != null && <span className="text-xs text-suave">ref. {pct(r(a))}</span>}
+              <span className="estrecha text-sm font-medium text-suave">{a === 'ytd' ? new Date().getFullYear() : a}</span>
+              <span className={`cifra text-sm leading-tight whitespace-nowrap @4xl:text-lg ${color(c(a))}`}>{pct(c(a))}</span>
+              {r(a) != null && <span className="whitespace-nowrap text-xs text-suave"><span className="sr-only">referencia </span>{pct(r(a))}</span>}
               {d != null && <span className={`text-xs font-semibold ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}>{pct(d).replace(' %', ' pts')}</span>}
               {pie?.(a)}
             </li>
           )
         })}
-      </ol>
+      </ol></div>
     </Tarjeta>
   )
 }

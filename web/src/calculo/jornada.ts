@@ -29,8 +29,12 @@ export const ultimaSemana = (todos: Iterable<Puestos>) => {
   return u
 }
 
-/** Tinta fija de cada cartera: por orden de id (la más antigua, la primera), de las cinco series validadas.
+/** Tinta fija de cada cartera: por orden de id (la más antigua, la primera), de los cinco colores de cartera.
  *  Así una cartera tiene el mismo color en todas las pantallas aunque se ordenen por nombre. */
 export function tintas(ids: number[]): Map<number, string> {
-  return new Map([...ids].sort((a, b) => a - b).map((id, i) => [id, `var(--color-serie${(i % 5) + 1})`]))
+  return new Map([...ids].sort((a, b) => a - b).map((id, i) => [id, `var(--color-cartera${(i % 5) + 1})`]))
 }
+/** La de un fondo que no está en ninguna cartera. */
+export const SIN_CARTERA = 'var(--color-sincartera)'
+/** El nombre del token de una tinta (lo que piden los gráficos en canvas): var(--color-cartera1) → cartera1. */
+export const tokenDe = (tinta: string) => tinta.slice('var(--color-'.length, -1)

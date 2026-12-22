@@ -19,6 +19,7 @@ import { serieEur } from '../datos/series'
 import { FILAS, GRUPOS } from './Ficha'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
+import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type Datos = {
   fondo: q.Fondo; serie: Punto[]; metricas: Map<string, q.Metrica>; comp: Composicion | null
@@ -55,7 +56,7 @@ const Mejor = () => <><span aria-hidden="true" className="mr-1 inline-block size
 
 /** Cuadraditos con la tinta de las carteras en que está el fondo. */
 const Tinta = ({ d }: { d: Datos }) => <>{d.carteras.map((c) => (
-  <i key={c.id} title={`En la cartera ${c.nombre}`} aria-label={`En la cartera ${c.nombre}`} role="img" className="mr-1.5 inline-block h-2.5 w-2.5 align-[0px]" style={{ background: c.tinta }} />
+  <MiniTarjeta key={c.id} nombre={c.nombre} tinta={c.tinta} className="mr-1.5 align-[-1px]" />
 ))}</>
 
 /** Comparador: hasta 5 fondos (la lista es la misma que la franja «Comparando»), con un plazo común y cuatro pestañas. */
@@ -122,10 +123,10 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
   const cats = new Set(fondos.map((d) => d.fondo.categoria))
   const plazo = (
-    <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-borde/50 p-0.5 text-xs">
+    <div role="group" aria-label="Plazo" className="flex gap-0.5 rounded-sm bg-segmento p-0.5 text-xs">
       {RANGOS.map((n) => (
         <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
-          className={`min-h-6 rounded-sm px-3 py-0.5 ${rango === n ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>{n}A</button>
+          className={`min-h-6 rounded-sm px-3 py-0.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n}A</button>
       ))}
     </div>
   )
@@ -175,12 +176,14 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
       {listos && fondos.length > 0 && (
         <>
-          <div role="tablist" aria-label="Secciones del comparador" className="flex items-end gap-0.5 overflow-x-auto border-b border-borde">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div role="tablist" aria-label="Secciones del comparador" className="pestanas">
             {PESTANAS.map((p) => (
               <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-comparar" onClick={() => setPestana(p)}
                 className="pestana">{p}</button>
             ))}
-            <span className="ml-auto self-center pl-3 text-xs whitespace-nowrap text-suave">← → cambiar · plazo {rango}A en todas</span>
+          </div>
+          <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar · plazo {rango}A en todas</span>
           </div>
           <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-4">
             {pestana === 'resumen' && <Resumen fondos={fondos} color={color} ventana={ventana} />}

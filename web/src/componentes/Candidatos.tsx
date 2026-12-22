@@ -12,7 +12,7 @@ const POR_PAGINA = 50
 const tono = (v: number | null) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 type Col = 'nota' | 'ter' | 'rent' | 'vol' | 'caida'
 type Fila = { isin: string; nombre: string; categoria: string | null; p: Puntuado | null }
-const control = 'min-w-0 rounded-sm border border-borde bg-panel px-2 py-1 text-texto outline-none focus:border-acento'
+const control = 'min-w-0 rounded-sm border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 
 /** La categoría que más se repite entre los fondos que se comparan: de ahí salen los filtros de partida. */
 function masComun(cats: (string | null)[]): string | null {
@@ -167,7 +167,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                       <td className="pl-3">
                         {dentro ? <span className="text-xs text-suave"><span style={{ color: `var(--color-serie${isins.indexOf(f.isin) + 1})` }} aria-hidden="true">● </span>comparando</span> : (
                           <button onClick={() => poner(f)} disabled={lleno} title={lleno ? `Como mucho ${MAX_BANDEJA}: quita uno para añadir otro` : undefined}
-                            aria-label={`Añadir ${f.nombre}`} className="px-1 py-0.5 text-acento hover:underline disabled:text-suave disabled:no-underline">+ añadir</button>
+                            aria-label={`Añadir ${f.nombre}`} className="px-1 py-0.5 font-medium underline disabled:text-suave disabled:no-underline">+ añadir</button>
                         )}
                       </td>
                     </tr>

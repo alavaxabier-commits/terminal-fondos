@@ -4,7 +4,8 @@ import { cifra, fecha } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
 import { token, useCambioTema } from './tema'
 
-/** color: nombre de un token (acento, suave, serie2…), que se resuelve con el tema actual. relleno: área bajo la línea. */
+/** color: nombre de un token (acento, cartera1, serie2…), que se resuelve con el tema actual; «suave» es la referencia, a trazos.
+ *  relleno: área bajo la línea. */
 type Linea = { nombre: string; serie: Punto[]; color: string; relleno?: boolean }
 /** Colores grises: su valor al final va en gris suave. */
 const GRISES = new Set(['gris', 'serie4', 'serie5'])
@@ -69,14 +70,15 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           name: l.nombre,
           type: 'line',
           showSymbol: false,
-          lineStyle: { width: 2, color: token(l.color) },
+          // la referencia, a trazos y más fina: se distingue de la tuya sin depender del color
+          lineStyle: l.color === 'suave' ? { width: 1.75, type: [5, 4], color: token('gris') } : { width: lineas.length <= 2 ? 3 : 2, color: token(l.color) },
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
             formatter: (p: { value: [string, number] }) => `${cifra(p.value[1], 1)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
-          ...(l.relleno && { areaStyle: { color: token(l.color), opacity: 0.12 } }),
+          ...(l.relleno && { areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: `${token(l.color)}3d` }, { offset: 1, color: `${token(l.color)}00` }]) } }),
           ...(i === 0 && bandas?.length && { markArea: { silent: true, itemStyle: { color: borde, opacity: 0.45 }, data: bandas.map(([a, b]) => [{ xAxis: a }, { xAxis: b }]) } }),
           data: l.serie.map((p) => [p.fecha, Number(p.valor.toFixed(2))]),
         })),
@@ -95,7 +97,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
               <li key={l.nombre} className="min-w-0 max-w-full">
                 <button type="button" onClick={() => alternar(l.nombre)} aria-pressed={!ocultas.has(l.nombre)} title={l.nombre}
                   className={`flex max-w-full items-center gap-1.5 text-left ${ocultas.has(l.nombre) ? 'text-suave line-through' : 'text-texto hover:text-acento'}`}>
-                  <span aria-hidden className="h-[3px] w-3.5 shrink-0" style={{ background: `var(--color-${l.color})` }} />
+                  <span aria-hidden className={`w-3.5 shrink-0 ${l.color === 'suave' ? 'border-t-2 border-dashed border-gris' : 'h-[3px]'}`} style={l.color === 'suave' ? undefined : { background: `var(--color-${l.color})` }} />
                   {numerar && <span className="tabular text-suave">{NUMEROS[i]}</span>}
                   <span className="truncate">{l.nombre}</span>
                 </button>
@@ -104,7 +106,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           </ul>
         )}
         <button type="button" onClick={() => setTabla((t) => !t)} aria-pressed={tabla}
-          className={`ml-auto shrink-0 rounded-sm px-2 py-0.5 font-mono text-xs ${tabla ? 'bg-panel text-texto ring-1 ring-borde' : 'text-suave hover:text-texto'}`}>
+          className={`ml-auto shrink-0 rounded-sm px-2.5 py-0.5 text-xs ${tabla ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
           {tabla ? 'Gráfico' : 'Tabla'}
         </button>
       </div>

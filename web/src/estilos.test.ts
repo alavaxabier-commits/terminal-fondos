@@ -36,10 +36,19 @@ test('contraste del texto ≥ 4,5:1 en los dos temas', () => {
 })
 test('sobre-acento legible sobre el acento', () => { for (const tema of [claro, oscuro]) expect(contraste(tema['sobre-acento'], tema.acento)).toBeGreaterThanOrEqual(4.5) })
 test('aviso y baja se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.aviso, tema.baja)).toBeGreaterThanOrEqual(15) })
-test('estilo Grafito: esquinas de 8 px en los paneles y regla definida', () => { expect(claro.regla).toBe('#c9c8c3'); expect(oscuro.regla).toBe('#3a3a3d'); expect(css).toMatch(/--radius-md:\s*8px/) })
-test('lo tuyo y lo que sube se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.acento, tema.sube)).toBeGreaterThanOrEqual(15) })
+test('las tarjetas de cartera: texto legible en los dos extremos del degradado, y líneas que se ven sobre el panel', () => {
+  for (const tema of [claro, oscuro]) for (const c of ['cartera1', 'cartera2', 'cartera3', 'cartera4', 'cartera5', 'sincartera']) {
+    for (const e of ['a', 'b']) expect(contraste(tema[`${c}-t`], tema[`${c}-${e}`])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(tema[c], tema.panel)).toBeGreaterThanOrEqual(3)
+  }
+})
+test('la tinta y lo que sube se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.acento, tema.sube)).toBeGreaterThanOrEqual(15) })
 test('texto legible sobre los tintes de las métricas', () => {
   for (const tema of [claro, oscuro]) for (const f of ['tinte-sube', 'tinte-baja']) for (const t of ['texto', 'suave']) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
+})
+
+test('percentiles y pestañas legibles sobre su tinte', () => {
+  for (const tema of [claro, oscuro]) for (const [t, f] of [['sube', 'tinte-sube'], ['baja', 'tinte-baja'], ['suave', 'segmento'], ['suave', 'tuyo']]) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
 })
 
 test('escala tipográfica: sin tamaños sueltos en px en los componentes (el informe A4 va aparte, en puntos)', () => {

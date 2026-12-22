@@ -178,9 +178,9 @@ export async function puestos(): Promise<Map<string, import('../calculo/jornada'
   return new Map(Object.entries((data ?? {}) as Record<string, import('../calculo/jornada').Puestos>))
 }
 
-/** En qué carteras (no archivadas) está cada fondo: para la tinta de cartera y el «once» del Screener. */
+/** En qué carteras (no archivadas) está cada fondo, primero donde más pesa: para la tinta de cartera y el «once» del Screener. */
 export async function fondosEnCarteras(): Promise<Map<string, { id: number; nombre: string }[]>> {
-  const { data, error: e } = await supabase.from('cartera_fondo').select('isin,cartera!inner(id,nombre,archivada)').eq('cartera.archivada', false)
+  const { data, error: e } = await supabase.from('cartera_fondo').select('isin,cartera!inner(id,nombre,archivada)').eq('cartera.archivada', false).order('peso', { ascending: false })
   error(e)
   const m = new Map<string, { id: number; nombre: string }[]>()
   for (const x of (data ?? []) as unknown as { isin: string; cartera: { id: number; nombre: string } }[])
@@ -583,11 +583,11 @@ export async function metricasCategoria(categoria: string, ventana: string, prop
   return clases.map((c) => ({ isin: c.isin, nombre: c.nombre, valores: valores.get(c.isin)!, myinvestor: conMi.has(c.fund_id ?? c.isin) }))
 }
 
-export type CambioGestor = { isin: string; fecha: string; entran: string[]; salen: string[] }
+export type CambioGestor = { isin: string; fecha: string; entran: string[]; salen: string[]; salen_desde: (string | null)[] }
 /** Cambios en el equipo gestor de unos fondos, desde una fecha (los más recientes primero). */
 export async function cambiosGestor(isins: string[], desde = '1900-01-01'): Promise<CambioGestor[]> {
   if (!isins.length) return []
-  const { data, error: e } = await supabase.from('cambio_gestor').select('fecha,entran,salen,fondo!inner(isin)')
+  const { data, error: e } = await supabase.from('cambio_gestor').select('fecha,entran,salen,salen_desde,fondo!inner(isin)')
     .in('fondo.isin', isins).gte('fecha', desde).order('fecha', { ascending: false })
   error(e)
   return ((data ?? []) as unknown as (Omit<CambioGestor, 'isin'> & { fondo: { isin: string } })[]).map(({ fondo, ...c }) => ({ ...c, isin: fondo.isin }))

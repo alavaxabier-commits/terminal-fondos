@@ -92,12 +92,6 @@ export function variacion(serie: Punto[], desde: string): number | null {
   return base && ultimo && base !== ultimo ? ultimo.valor / base.valor - 1 : null
 }
 
-/** Los valores de una serie desde una fecha, uno de cada `paso` (para un minigráfico). Siempre incluye el último. */
-export function muestra(serie: Punto[], desde: string, paso = 5): number[] {
-  const tramo = serie.filter((p) => p.fecha >= desde)
-  return tramo.filter((_, i) => (tramo.length - 1 - i) % paso === 0).map((p) => p.valor)
-}
-
 /** Primera fecha en que hay dato en todas las series (para que fondo e índice empiecen juntos). */
 export function inicioComun(series: Punto[][], desde: string): string {
   const firsts = series.filter((s) => s.length).map((s) => s.find((p) => p.fecha >= desde)?.fecha ?? '9999')
@@ -106,8 +100,8 @@ export function inicioComun(series: Punto[][], desde: string): string {
 
 /** Cartera y su referencia para la gráfica, en la misma escala: la referencia arranca al nivel de la cartera el día de
  *  su primer dato común (si empieza más tarde, como una referencia con el €STR, que empieza en octubre de 2019). */
-export function lineasCartera(nombre: string, sim: Punto[], ref: Punto[]) {
-  const out = [{ nombre, serie: sim, color: 'acento' }]
+export function lineasCartera(nombre: string, sim: Punto[], ref: Punto[], color = 'acento') {
+  const out = [{ nombre, serie: sim, color }]
   const r0 = sim.length ? ref.find((p) => p.fecha >= sim[0].fecha) : undefined
   const base = r0 && sim.filter((p) => p.fecha <= r0.fecha).at(-1)
   if (r0 && base) {

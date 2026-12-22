@@ -89,7 +89,7 @@ export default function Mercado() {
           <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} puesto={puesto} />
         </div>
         {tuyas.length > 0 && <TablaLiga titulo="Tus ligas" filas={tuyas} puesto={puesto} total={liga.length} />}
-        <p className="text-xs text-suave"><span className="inline-block size-2.5 border border-once bg-tuyo align-[-1px]" /> En azul claro, categorías con fondos de tus carteras.</p>
+        <p className="text-xs text-suave"><span className="inline-block size-2.5 border border-gris bg-tuyo align-[-1px]" /> Sombreadas, categorías con fondos de tus carteras.</p>
       </section>
 
     </div>
