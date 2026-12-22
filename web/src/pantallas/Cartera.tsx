@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { calcularCartera, cambiosCartera, type RefSerie } from '../calculo/cartera'
+import { calcularCartera, cambiosCartera, estadoRecibida, type RefSerie } from '../calculo/cartera'
 import { frentePlan } from '../calculo/plan'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
@@ -38,8 +38,9 @@ const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 
 const REVISION = { diaria: 'cada día', mensual: 'cada mes', trimestral: 'cada trimestre', semestral: 'cada semestre', anual: 'cada año' }
 const textoBandas = (b: Bandas) => `por bandas de ${textoBanda(b)}, revisadas ${REVISION[b.revision]}`
 
-/** Una cartera modelo: fondos y pesos, valor simulado, estadísticas y X-Ray. Se edita aquí y todo se recalcula al momento. */
-export default function Cartera({ id }: { id: number }) {
+/** Una cartera: fondos y pesos, valor simulado, estadísticas y X-Ray. Las modelo se editan aquí y todo se recalcula al momento;
+ *  la real (`recibida`) llega de Finanzas y solo se mira. */
+export default function Cartera({ id, finanzas }: { id: number; finanzas: string | null }) {
   const [guardada, setGuardada] = useState<{ cartera: q.Cartera; fondos: Linea[] } | null | undefined>(undefined)
   const [cats, setCats] = useState<Awaited<ReturnType<typeof q.categoriasReferencia>> | null>(null)
   const [rf, setRf] = useState<Map<string, number>>(new Map())
@@ -68,7 +69,7 @@ export default function Cartera({ id }: { id: number }) {
     revisar([id]).then((r) => {
       setRevision(new Map(r.carteras[0]?.fondos.map((f) => [f.fondo.isin, f])))
     }).catch((e: Error) => setError(e.message))
-    if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
+    if (c && !c.fondos.length && !c.cartera.recibida) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
   }
   const [informe, setInforme] = useState(false)
   const [tinta, setTinta] = useState(SIN_CARTERA) // el color de la cartera, el mismo que en Inicio
@@ -208,7 +209,8 @@ export default function Cartera({ id }: { id: number }) {
   const ref = calc?.referencia ?? {}
   // rentabilidad acumulada del periodo del gráfico: la cartera (0) y su referencia (1), de las mismas series
   const acum = (i: number) => { const t = grafica[i]?.serie; return t && t.length > 1 ? t.at(-1)!.valor / t[0].valor - 1 : null }
-  const pesoHoy = new Map(calc?.fondos.map((f) => [f.isin, f.pesoHoy]))
+  const real = guardada.cartera.recibida ? estadoRecibida(guardada.cartera.recibida, new Date()) : null
+  const pesoHoy = new Map(real ? [] : calc?.fondos.map((f) => [f.isin, f.pesoHoy])) // el peso recibido ya es el de hoy
   const hayCalculo = listos && !sinDatos.length
   const porPeso = [...lineas].sort((x, y) => y.peso - x.peso).map((l) => ({ isin: l.fondo.isin as string | null, nombre: l.fondo.nombre, peso: l.peso, otros: 0 }))
   const principales = porPeso.length > 10
@@ -248,7 +250,7 @@ export default function Cartera({ id }: { id: number }) {
 
   if (informe && hayCalculo && calc && !borrador) {
     const n = simulacion.rebalanceos
-    return <Informe nombre={cartera.nombre || 'Sin nombre'} objetivo={cartera.objetivo} textoRef={textoRef} calc={calc} sim={sim} fondos={conPeso} coste={coste} expo={expo}
+    return <Informe real={!!real} nombre={cartera.nombre || 'Sin nombre'} objetivo={cartera.objetivo} textoRef={textoRef} calc={calc} sim={sim} fondos={conPeso} coste={coste} expo={expo}
       rebalanceo={`rebalanceo ${cartera.rebalanceo === 'bandas' ? textoBandas(bandas) : cartera.rebalanceo} (${n} ${n === 1 ? 'vez' : 'veces'})`}
       divisas={divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))}
       volver={() => setInforme(false)} />
@@ -258,7 +260,7 @@ export default function Cartera({ id }: { id: number }) {
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="min-w-0 space-y-1.5">
           <h1><MiniTarjeta tinta={tinta} className="mr-2.5 h-5! w-8! align-[-1px]" />{cartera.nombre || 'Sin nombre'}</h1>
-          <p className="text-sm text-suave">Cartera modelo{cartera.objetivo && ` · ${cartera.objetivo}`} · {lineas.length} {lineas.length === 1 ? 'fondo' : 'fondos'}</p>
+          <p className="text-sm text-suave">{real ? <>Llega de Finanzas · pesos de hoy · <span className={real.vieja ? 'text-aviso' : ''}>{real.texto}</span></> : 'Cartera modelo'}{cartera.objetivo && ` · ${cartera.objetivo}`} · {lineas.length} {lineas.length === 1 ? 'fondo' : 'fondos'}</p>
           {!borrador && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-suave">
               {planes.length > 0 && (
@@ -273,7 +275,7 @@ export default function Cartera({ id }: { id: number }) {
                 </span>
               )}
               <span className="flex min-w-0 items-center gap-1.5">Referencia {selectorRef}</span>
-              <span>· Rebalanceo {cartera.rebalanceo === 'bandas' ? textoBandas(bandas) : cartera.rebalanceo}{calc?.ultimoRebalanceo && ` (último, ${fecha(calc.ultimoRebalanceo)})`}</span>
+              {!real && <span>· Rebalanceo {cartera.rebalanceo === 'bandas' ? textoBandas(bandas) : cartera.rebalanceo}{calc?.ultimoRebalanceo && ` (último, ${fecha(calc.ultimoRebalanceo)})`}</span>}
             </p>
           )}
         </div>
@@ -281,6 +283,7 @@ export default function Cartera({ id }: { id: number }) {
           <div className="flex flex-wrap justify-end gap-2">
             <a href={`#/simular/${id}`} title="Atajo: m" className="boton">Simular cambios</a>
             {hayCalculo && calc && <button onClick={() => setInforme(true)} className="boton">Informe</button>}
+            {real ? <button onClick={() => hacer(duplicar)} disabled={ocupado} className="boton">Duplicar como modelo</button> : <>
             <button onClick={() => { setBorrador({ ...guardada.cartera, fondos: guardada.fondos, motivo: '' }); setPestana('fondos') }}
               className="boton-pri">Editar</button>
             <details className="relative" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
@@ -289,7 +292,7 @@ export default function Cartera({ id }: { id: number }) {
                 <button onClick={() => hacer(duplicar)} disabled={ocupado} className="boton">Duplicar</button>
                 <button onClick={() => hacer(archivar)} disabled={ocupado} className="boton hover:text-baja">Archivar</button>
               </div>
-            </details>
+            </details></>}
           </div>
         )}
       </header>
@@ -388,7 +391,7 @@ export default function Cartera({ id }: { id: number }) {
                     <thead>
                       <tr className="border-b border-borde">
                         <th scope="col" className="rotulo pb-1.5 text-left font-normal">
-                          Fondo{calc && <span className="ml-2 normal-case tracking-normal text-suave"><span aria-hidden="true" className="mr-1 inline-block h-1 w-3 rounded-xs bg-acento align-middle" />objetivo <span aria-hidden="true" className="mr-1 ml-1.5 inline-block h-2 w-0.5 rounded-sm bg-texto align-middle" />hoy</span>}
+                          Fondo{calc && !real && <span className="ml-2 normal-case tracking-normal text-suave"><span aria-hidden="true" className="mr-1 inline-block h-1 w-3 rounded-xs bg-acento align-middle" />objetivo <span aria-hidden="true" className="mr-1 ml-1.5 inline-block h-2 w-0.5 rounded-sm bg-texto align-middle" />hoy</span>}
                         </th>
                         <th scope="col" className="rotulo w-11 pb-1.5 text-right font-normal">Peso</th>
                       </tr>
@@ -465,7 +468,8 @@ export default function Cartera({ id }: { id: number }) {
               </Tarjeta>
             </aside>
             <div className="min-w-0 space-y-4">
-              <Tarjeta>
+              <Tarjeta titulo={real ? 'Con los pesos de hoy, hacia atrás' : undefined}
+                extra={real && finanzas && <a href={finanzas} className="text-xs text-suave hover:text-acento">Rentabilidad real en Finanzas ›</a>}>
                 {hayCalculo && sim.length > 1 ? (
                   <>
                     <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
@@ -520,7 +524,7 @@ export default function Cartera({ id }: { id: number }) {
             {!hayCalculo && lineas.length > 0 && sinCalculo}
             <TablaFondos filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
               calc={hayCalculo ? calc : null} coste={coste} metricas={(isin) => datos.get(isin)?.metricas}
-              bandas={reb === 'bandas' ? bandas : null} editar={editarPesos} />
+              bandas={reb === 'bandas' ? bandas : null} editar={editarPesos} real={!!real} />
             {hayCalculo && calc && (
               <Juntos calc={calc} fondos={fondosE} />
             )}

@@ -5,6 +5,7 @@ import { cifra, fecha } from '../calculo/formato'
 import CambiarContrasena from '../componentes/CambiarContrasena'
 import Fallo from '../componentes/Fallo'
 import * as q from '../datos/consultas'
+import { guardarFinanzas } from '../datos/finanzas'
 
 // Interruptores de la tabla ajuste (1 sí, 0 no); el resto son números.
 const SI_NO = ['solo_myinvestor', 'misma_divisa']
@@ -12,7 +13,7 @@ const celda = 'w-16 border border-borde bg-panel px-1 py-1 text-right outline-no
 const texto = (v: number) => String(v).replace('.', ',')
 
 /** Ajustes: perfiles del screener (pesos por grupo), umbrales de señales y novedades, y la cuenta. */
-export default function Ajustes({ estado }: { estado: Estado }) {
+export default function Ajustes({ estado, finanzas }: { estado: Estado; finanzas: string | null }) {
   const [perfiles, setPerfiles] = useState<q.Perfil[] | null>(null)
   const [umbrales, setUmbrales] = useState<Awaited<ReturnType<typeof q.umbrales>> | null>(null)
   const [error, setError] = useState('')
@@ -77,9 +78,34 @@ export default function Ajustes({ estado }: { estado: Estado }) {
       <section className="space-y-2">
         <div className="mb-1 border-b-2 border-regla pb-1"><h2 className="estrecha text-xl font-semibold leading-tight">Cuenta</h2></div>
         <button onClick={() => setContrasena(true)} className="boton">Poner o cambiar la contraseña</button>
+        <DireccionFinanzas key={finanzas} actual={finanzas ?? ''} />
       </section>
       {contrasena && <CambiarContrasena cerrar={() => setContrasena(false)} />}
     </div>
+  )
+}
+
+/** Con la dirección, el nombre de la cabecera pasa a ser el selector «Finanzas · Fondos». */
+function DireccionFinanzas({ actual }: { actual: string }) {
+  const [url, setUrl] = useState(actual)
+  const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault()
+    setOcupado(true)
+    setError('')
+    try { await guardarFinanzas(url) } catch (x) { setError((x as Error).message) } finally { setOcupado(false) }
+  }
+  return (
+    <form onSubmit={guardar} className="max-w-xl space-y-1 pt-2">
+      <label htmlFor="finanzas" className="text-sm">Dirección de Finanzas</label>
+      <div className="flex gap-2">
+        <input id="finanzas" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" placeholder="https://…" aria-describedby="finanzas-nota" aria-invalid={!!error}
+          className="min-w-0 flex-1 border border-borde bg-panel px-3 py-1.5 outline-none focus:border-acento" />
+        <button disabled={ocupado || url.trim() === actual} className="boton-pri">Guardar</button>
+      </div>
+      <p id="finanzas-nota" role="status" className={`text-sm ${error ? 'text-baja' : 'text-suave'}`}>{error || 'Pone arriba el paso a Finanzas. Vacía, lo quita.'}</p>
+    </form>
   )
 }
 

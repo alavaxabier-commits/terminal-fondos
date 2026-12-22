@@ -162,7 +162,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     <div className="space-y-6">
       <header>
         <h1>Simulador · <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a></h1>
-        <p className="text-suave">La cartera guardada frente a la propuesta, las dos con rebalanceo {reb === 'bandas' ? 'por bandas' : reb}. Nada se guarda hasta pulsar «Aplicar a la cartera».</p>
+        <p className="text-suave">La cartera guardada frente a la propuesta, las dos con rebalanceo {reb === 'bandas' ? 'por bandas' : reb}. {c.recibida ? 'Es tu cartera real: aquí solo se simula.' : 'Nada se guarda hasta pulsar «Aplicar a la cartera».'}</p>
       </header>
 
       <Tarjeta titulo="Pesos">
@@ -208,12 +208,12 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Buscador texto="añadir fondo a la propuesta: nombre o ISIN"
           onElegir={(f) => { if (!fondos.some((x) => x.isin === f.isin)) { setFondos((fs) => [...fs, f]); cambia(f.isin, 0) } }} />
-        <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial si se aplica)"
+        {!c.recibida && <><input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial si se aplica)"
           aria-label="Motivo del cambio" className="flex-1 border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco" />
         <button onClick={aplicar} disabled={ocupado || igual || Math.abs(total - 100) >= 0.01 || [...propuesta.values()].some((x) => x < 0)}
-          className="boton-pri">Aplicar a la cartera</button>
+          className="boton-pri">Aplicar a la cartera</button></>}
         </div>
-        {Math.abs(total - 100) >= 0.01 && <p className="mt-2 text-aviso">Los pesos de la propuesta suman {cifra(total, 1)} %: se simula igual (repartidos en proporción), pero para aplicarla tienen que sumar 100 %.</p>}
+        {Math.abs(total - 100) >= 0.01 && <p className="mt-2 text-aviso">Los pesos de la propuesta suman {cifra(total, 1)} %: se simula igual (repartidos en proporción){!c.recibida && ', pero para aplicarla tienen que sumar 100 %'}.</p>}
       </Tarjeta>
 
       {!listos ? <p className="text-suave">Cargando precios…</p> : !a || !b ? <p className="text-suave">Algún fondo no tiene precios todavía.</p> : (
