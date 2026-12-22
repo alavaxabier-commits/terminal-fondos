@@ -10,7 +10,7 @@ const CIFRAS: [string, keyof Pick<q.Mejora, 'sharpe_3a' | 'sharpe_5a' | 'rentabi
 
 /** Fondos que, en lugar de uno de la cartera, habrían dado mejor Sharpe sin más volatilidad ni caída. «Probar» pasa el cambio a la propuesta. */
 export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProbar }: {
-  carteraId: number; fondos: { isin: string; nombre: string; peso: number }[] // los de la cartera guardada
+  carteraId: number; fondos: { isin: string; nombre: string; peso: number; reparto: boolean }[] // los de la cartera guardada
   usados: Set<string> // los que ya tienen peso en la propuesta
   sinHistoria: boolean
   onProbar: (sale: string, entra: string) => Promise<void>
@@ -22,6 +22,7 @@ export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProb
   const [vende, setVende] = useState(true)
   const [ocupado, setOcupado] = useState('')
   const [error, setError] = useState('')
+  const [fallo, setFallo] = useState('') // al probar un fondo
   useEffect(() => {
     q.mejoras(carteraId).then(setDatos).catch((e: Error) => setError(e.message))
   }, [carteraId])
@@ -43,12 +44,14 @@ export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProb
   if (error) return <Tarjeta titulo="Fondos que la mejorarían"><p className="text-baja">No se han podido leer las propuestas: {error}</p></Tarjeta>
   if (!datos) return null
   const base = datos.base
+  const reparto = fondos.find((f) => f.isin === sale)?.reparto
   const al = (f: { isin: string; peso: number }) => { const i = base?.isins.indexOf(f.isin) ?? -1; return i >= 0 && Math.abs(Number(base!.pesos?.[i]) - f.peso) < 0.01 }
   const cambiada = base?.pesos && (base.isins.length !== fondos.length || !fondos.every(al))
 
   async function probar(m: q.Mejora) {
     setOcupado(m.entra)
-    try { await onProbar(m.sale, m.entra) } catch (e) { setError((e as Error).message) } finally { setOcupado('') }
+    setFallo('')
+    try { await onProbar(m.sale, m.entra) } catch (e) { setFallo((e as Error).message) } finally { setOcupado('') }
   }
   return (
     <Tarjeta titulo="Fondos que la mejorarían">
@@ -73,7 +76,9 @@ export default function Mejoras({ carteraId, fondos, usados, sinHistoria, onProb
             </label>
           </div>
           {cambiada && <p className="mt-2 text-sm text-aviso">La cartera ha cambiado desde el {new Date(base.calculada_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}: estas propuestas son para la de entonces y se rehacen en la próxima descarga diaria.</p>}
-          {!lista.length ? <p className="mt-4 text-suave">Nada mejora claramente este hueco.</p> : (
+          {reparto && <p className="mt-2 text-sm text-aviso">Este fondo reparte dividendos y su serie no los incluye: parece peor de lo que es, así que las mejoras salen exageradas.</p>}
+          {fallo && <p role="alert" className="mt-2 text-sm text-baja">No se ha podido probar: {fallo}</p>}
+          {!lista.length ? <p className="mt-4 text-suave">Nada mejora claramente este hueco, o no hay historia suficiente para compararlo.</p> : (
             <ul className="mt-3 divide-y divide-borde border-t border-borde">
               {lista.map((m) => (
                 <li key={m.entra} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 lg:grid-cols-[minmax(0,1fr)_34rem_auto]">

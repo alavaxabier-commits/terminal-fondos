@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, cambiosCartera, type CalculoCartera, type RefSerie } from '../calculo/cartera'
+import { probar as conCambio, textoCambios } from '../calculo/cambios'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { covarianzas, rendimientos, semanal, simularCartera, type Bandas } from '../calculo/metricas'
 import { tipoActivo } from '../calculo/nota'
@@ -44,13 +45,14 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
   const [datos, setDatos] = useState<Map<string, DatosFondo>>(new Map())
   const [motivo, setMotivo] = useState('')
+  const [automatico, setAutomatico] = useState('') // el último motivo puesto por la pantalla: uno escrito a mano no se toca
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [metodo, setMetodo] = useState<Metodo>('riesgo')
   const [tope, setTope] = useState(40)
   const [mantener, setMantener] = useState(true)
   // la última propuesta calculada: de qué pesos salió (para probar otro método sin perder los fondos que dejó a cero) y qué decir
-  const [calculada, setCalculada] = useState<{ de: Pesos; pesos: string; ceros: string[]; motivo: string; aviso: string } | null>(null)
+  const [calculada, setCalculada] = useState<{ de: Pesos; pesos: string; ceros: string[]; aviso: string } | null>(null)
   const [probados, setProbados] = useState<Map<string, string>>(new Map()) // fondo de la cartera → el que se prueba en su lugar
   const [notas, setNotas] = useState<Map<string, number>>(new Map()) // ISIN → nota de la semana
 
@@ -68,7 +70,11 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
           p.set(nuevo.isin, p.get(sale)!)
           p.set(sale, 0)
           fs.push(nuevo)
-          setMotivo(`Cambio de ${fs.find((f) => f.isin === sale)?.nombre} por ${nuevo.nombre}`)
+          const probado = new Map([[sale, nuevo.isin]])
+          const texto = textoCambios(p, probado, (i) => fs.find((f) => f.isin === i)?.nombre ?? i)
+          setProbados(probado)
+          setMotivo(texto)
+          setAutomatico(texto)
         }
         setFondos(fs)
         setPropuesta(p)
@@ -124,9 +130,14 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     return fs.every(([i]) => fondos.find((f) => f.isin === i)?.ter != null)
       ? fs.reduce((s, [i, x]) => s + x * Number(fondos.find((f) => f.isin === i)!.ter), 0) / (suma(p) || 1) : null
   }
+  const ponMotivo = (texto: string) => {
+    if (!motivo || motivo === automatico) setMotivo(texto)
+    setAutomatico(texto)
+  }
   const cambia = (isin: string, peso: number) => {
-    setPropuesta((p) => new Map(p).set(isin, peso))
-    setMotivo((m) => (m && m === calculada?.motivo ? '' : m)) // a mano ya no es la propuesta calculada: que no quede así en el historial
+    const nueva = new Map(propuesta).set(isin, peso)
+    setPropuesta(nueva)
+    ponMotivo(textoCambios(nueva, probados, nombreDe)) // a mano ya no es la propuesta calculada: que no quede así en el historial
     setCalculada((c) => c && { ...c, ceros: c.ceros.filter((i) => i !== isin) })
   }
   const total = suma(propuesta)
@@ -141,7 +152,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     const de = calculada && calculada.pesos === clave(propuesta) ? calculada.de : propuesta
     // también los que el cálculo anterior dejó a cero: con otro método pueden volver
     const isins = [...de].filter(([i, x]) => x > 0 || calculada?.ceros.includes(i)).map(([i]) => i)
-    const aviso = (texto: string) => setCalculada({ de, pesos: clave(propuesta), ceros: calculada?.ceros ?? [], motivo: calculada?.motivo ?? '', aviso: texto })
+    const aviso = (texto: string) => setCalculada({ de, pesos: clave(propuesta), ceros: calculada?.ceros ?? [], aviso: texto })
     if (!isins.some((i) => de.get(i)! > 0)) return aviso('Pon algún peso en la propuesta: se reparte entre los fondos que lo tengan.')
     const c = covarianzas(isins.map((i) => rendimientos(semanal(datos.get(i)!.serie))))
     if (!c) {
@@ -154,23 +165,20 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     const enTope = metodo === 'riesgo' && isins.length > 1 && r.pesos.some((p) => p >= tope - 1e-6)
     const texto = `Pesos por ${metodo === 'riesgo' ? 'riesgo igualado' : 'mínima volatilidad'}, tope ${max}${r.topado ? ' (superado)' : ''}${mantener ? ', mismo reparto por tipo de activo' : ''}`
     setPropuesta(nueva)
-    setMotivo((m) => (!m || m === calculada?.motivo ? texto : m))
-    setCalculada({ de, pesos: clave(nueva), ceros: isins.filter((i) => !nueva.get(i)), motivo: texto,
+    ponMotivo([textoCambios(nueva, probados, nombreDe), texto].filter(Boolean).join('; '))
+    setCalculada({ de, pesos: clave(nueva), ceros: isins.filter((i) => !nueva.get(i)),
       aviso: `Calculado con ${c.semanas} semanas comunes.${r.topado ? ` Con estos fondos no se puede cumplir el ${max}: se ha pasado lo justo.` : ''}${enTope ? ' El máximo por fondo impide igualar del todo el riesgo.' : ''}` })
   }
 
-  /** Pasa a la propuesta el cambio de un fondo por otro con el peso que tenga; si en ese hueco ya se probaba otro, lo sustituye. */
   async function probar(sale: string, entra: string) {
     const nuevo = fondos.find((f) => f.isin === entra) ?? await q.fondo(entra)
     if (!nuevo) throw new Error('ese fondo ya no está en la base')
-    const otro = probados.get(sale)
-    const origen = otro && (propuesta.get(otro) ?? 0) > 0 ? otro : sale
-    const peso = propuesta.get(origen) || (actual.get(sale) ?? 0) // si se había quitado a mano, con el suyo
+    const c = conCambio({ propuesta, probados }, actual, sale, entra)
     setFondos((fs) => (fs.some((f) => f.isin === entra) ? fs : [...fs, nuevo]))
-    setPropuesta((p) => new Map(p).set(origen, 0).set(entra, peso))
-    setProbados((m) => new Map(m).set(sale, entra))
-    const texto = (nombre: string) => `Cambio de ${nombreDe(sale)} por ${nombre}`
-    setMotivo((m) => (!m || m === calculada?.motivo || (otro && m === texto(nombreDe(otro))) ? texto(nuevo.nombre) : m))
+    setPropuesta(c.propuesta)
+    setProbados(c.probados)
+    setCalculada((x) => x && { ...x, ceros: x.ceros.filter((i) => i !== sale && i !== entra && i !== probados.get(sale)) })
+    ponMotivo(textoCambios(c.propuesta, c.probados, (i) => (i === entra ? nuevo.nombre : nombreDe(i))))
   }
 
   async function aplicar() {
@@ -288,7 +296,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         {Math.abs(total - 100) >= 0.01 && <p className="mt-2 text-aviso">Los pesos de la propuesta suman {cifra(total, 1)} %: se simula igual (repartidos en proporción), pero para aplicarla tienen que sumar 100 %.</p>}
       </Tarjeta>
 
-      <Mejoras carteraId={id} fondos={guardada.fondos.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso }))} onProbar={probar}
+      <Mejoras carteraId={id} fondos={guardada.fondos.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, reparto: l.fondo.distribucion === true }))} onProbar={probar}
         usados={new Set([...propuesta].filter(([, x]) => x > 0).map(([i]) => i))} sinHistoria={!!a && !a.calc?.metricas['3a']} />
 
       {!listos ? <p className="text-suave">Cargando precios…</p> : !a || !b ? <p className="text-suave">Algún fondo no tiene precios todavía.</p> : (

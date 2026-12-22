@@ -216,6 +216,14 @@ def diversificacion(rend: dict[str, dict], fondos: dict[str, dict], carteras: di
     return filas
 
 
+def tramo_final(semanas: list) -> list:
+    """Las últimas semanas seguidas: tras un hueco no hay rentabilidad, y saltárselo escondería lo que pasó en él."""
+    i = len(semanas) - 1
+    while i > 0 and (m.lunes_de(semanas[i]) - m.lunes_de(semanas[i - 1])).days == 7:
+        i -= 1
+    return semanas[max(i, 0):]
+
+
 MEJORA_MINIMA = 0.02  # de Sharpe, en cada plazo: menos es ruido
 
 
@@ -231,7 +239,7 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
     De cada hueco, los `n` mejores de cada filtro de la web (tipo o categoría, todos o solo MyInvestor)."""
     unicos: dict[str, str] = {}
     orden = orden_clase(fondos)
-    for i in sorted((i for i in notas_pct if fondos[i].get('en_universo') and i in rend),
+    for i in sorted((i for i in notas_pct if fondos[i].get('en_universo') and rend.get(i)),
                     key=lambda i: (not fondos[i].get('myinvestor'), orden(i))):
         unicos.setdefault(fondos[i].get('fund_id') or i, i)
     candidatos: dict[str, list[str]] = defaultdict(list)
@@ -240,17 +248,31 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
             candidatos[m.tipo_activo(fondos[i].get('categoria'))].append(i)
 
     tres, cinco = 3 * m.SEMANAS_ANO, 5 * m.SEMANAS_ANO
+    ultimo = m.lunes_de(max((max(r) for r in rend.values() if r), default=(2000, 1)))
     filas = []
     for cid, ps in pesos.items():
         total = sum(ps.values())
-        if total <= 0 or any(i not in rend for i in ps):
-            continue
         w = {i: p / total for i, p in ps.items() if p > 0}
-        # sin la última semana, que va a medias: cada fondo puede llegar a un día distinto
-        comunes = sorted(set.intersection(*(set(rend[i]) for i in w)))[:-1]
+        if not w or any(not rend.get(i) for i in w):
+            continue
+        # sin la última semana (tampoco la de cada candidato), que va a medias: cada fondo llega a un día distinto
+        comunes = tramo_final(sorted(set.intersection(*(set(rend[i]) for i in w)))[:-1])[-cinco - tres:]
+        if not comunes or (ultimo - m.lunes_de(comunes[-1])).days > MAX_DIAS_PARADO:
+            continue  # un fondo de la cartera está parado: se compararía otra época
         suyos = {fondos[i].get('fund_id') or i for i in w}
 
         base: dict[tuple, tuple] = {}  # semanas → (€STR, cartera de hoy por plazo, cartera sin cada fondo)
+
+        semanas: dict[str, tuple] = {}
+
+        def seguidas(entra: str) -> tuple:  # las últimas del candidato, sin huecos
+            if entra not in semanas:
+                re = rend[entra]
+                fin = max(re)
+                ks = [k for k in comunes if k < fin]
+                n = next((j for j, k in enumerate(reversed(ks)) if k not in re), len(ks))
+                semanas[entra] = tuple(ks[len(ks) - min(n, cinco):])
+            return semanas[entra]
 
         def de_hoy(ks: tuple) -> tuple:
             if ks not in base:
@@ -267,7 +289,7 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
                 f, re = fondos[entra], rend[entra]
                 if (f.get('fund_id') or entra) in suyos:
                     continue
-                ks = tuple(k for k in comunes if k in re)[-cinco:]
+                ks = seguidas(entra)
                 if len(ks) < tres:
                     continue
                 tipos, antes, sin = de_hoy(ks)

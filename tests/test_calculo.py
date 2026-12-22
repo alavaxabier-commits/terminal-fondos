@@ -385,3 +385,28 @@ def test_calcular_devuelve_mejoras_solo_de_las_carteras_pedidas():
     assert calculo.calcular(d, HOY)[4] == []  # sin 'carteras' (notas y análisis) no se calculan
     d['carteras'] = {7: ['GLOBAL000001']}
     assert isinstance(calculo.calcular(d, HOY)[4], list)
+
+
+def test_mejoras_no_cuenta_la_semana_a_medias_del_candidato():
+    d, c = caso_mejoras()
+    for i in ('RV', 'RF'):
+        d['rend'][i][SEMANAS[-2]] = -0.05
+    c('ATRASADO', {k: 0.0 if k == SEMANAS[-2] else v for k, v in d['rend']['RV'].items() if k < SEMANAS[-1]})  # su última semana, sin la caída
+    assert mejoras(d) == []
+
+
+def test_mejoras_un_hueco_no_esconde_una_perdida():
+    d, c = caso_mejoras()
+    bueno = fondo_sim(0.0025, 0.016, M1, 0.0005, 21)
+    c('SUSPENDIDO', {k: v for k, v in bueno.items() if k not in SEMANAS[-40:-36]})  # sin precio y sin la rentabilidad al volver
+    c('HUECOVIEJO', {k: v for k, v in bueno.items() if k != SEMANAS[-200]})         # fuera de los tres últimos años: solo cuenta a 3
+    assert [(f[2], f[4]) for f in mejoras(d)] == [('HUECOVIEJO', None)]
+
+
+def test_mejoras_cartera_con_un_fondo_parado_o_a_cero():
+    d, c = caso_mejoras()
+    c('BUENO', fondo_sim(0.0025, 0.016, M1, 0.0005, 21))
+    d['pesos'][7]['SINPRECIO'] = 0.0
+    assert [f[2] for f in mejoras(d)] == ['BUENO']
+    d['rend']['RF'] = {k: v for k, v in d['rend']['RF'].items() if k < SEMANAS[-20]}
+    assert mejoras(d) == []
