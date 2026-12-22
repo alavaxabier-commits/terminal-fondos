@@ -13,6 +13,8 @@ import { AnoAno, costeCartera, Juntos } from '../componentes/EstadisticasCartera
 import { conjunto, FranjaConjunto, TablaFondos } from '../componentes/FondosCartera'
 import MetricasCartera from '../componentes/MapaCartera'
 import { textoBanda } from '../calculo/pendientes'
+import Diferencia from '../componentes/Diferencia'
+import Escenarios from '../componentes/Escenarios'
 import Exposicion from '../componentes/Exposicion'
 import Franja from '../componentes/Franja'
 import Grafico from '../componentes/Grafico'
@@ -99,6 +101,10 @@ export default function Cartera({ id }: { id: number }) {
     () => (listos ? conPeso.map((l) => ({ isin: l.fondo.isin, peso: l.peso, ...datos.get(l.fondo.isin)!, vol3: datos.get(l.fondo.isin)!.metricas.get('3a|volatilidad') ?? null })) : []),
     [listos, datos, JSON.stringify(conPeso.map((l) => [l.fondo.isin, l.peso]))], // eslint-disable-line react-hooks/exhaustive-deps
   )
+  const golpes = useMemo(() => fondosCalc.map((f) => {
+    const l = conPeso.find((x) => x.fondo.isin === f.isin)!.fondo
+    return { isin: f.isin, nombre: l.nombre, peso: f.peso, categoria: l.categoria, serie: f.serie, c: datos.get(f.isin)?.comp ?? null, duracion: l.duracion_efectiva == null ? null : Number(l.duracion_efectiva) }
+  }), [fondosCalc]) // eslint-disable-line react-hooks/exhaustive-deps
   const reb = cartera?.rebalanceo ?? 'anual'
   const bandas = useMemo<Bandas>(() => ({ banda: cartera?.banda || 5, tipo: cartera?.banda_tipo ?? 'puntos', revision: cartera?.revision ?? 'diaria' }),
     [cartera?.banda, cartera?.banda_tipo, cartera?.revision])
@@ -528,8 +534,9 @@ export default function Cartera({ id }: { id: number }) {
         )}
 
         {pestana === 'métricas' && (hayCalculo && calc
-          ? <MetricasCartera calc={calc} lineas={movilesCartera} sim={sim} textoRef={textoRef}
+          ? <><MetricasCartera calc={calc} lineas={movilesCartera} sim={sim} textoRef={textoRef}
             fondos={fondosE.map((f) => ({ isin: f.isin, nombre: f.nombre, peso: f.peso, metricas: datos.get(f.isin)?.metricas }))} />
+            <Diferencia fondos={fondosCalc} sim={sim} refFija={refFija} textoRef={textoRef} nombreDe={nombreDe} coste={coste} /></>
           : sinCalculo)}
 
         {pestana === 'exposición' && (listos ? (
@@ -541,7 +548,9 @@ export default function Cartera({ id }: { id: number }) {
           />
         ) : sinCalculo)}
 
-        {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta> : sinCalculo)}
+        {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <>
+          <Escenarios fondos={golpes} />
+          <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta></> : sinCalculo)}
 
         {pestana === 'cambios' && (
           <Tarjeta titulo="Historial de cambios" extra={<span className="text-xs text-suave">del más reciente al más antiguo</span>}>

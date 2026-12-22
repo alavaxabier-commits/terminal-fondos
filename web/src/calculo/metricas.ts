@@ -79,7 +79,8 @@ function maximaCaida(s: Semanal): [number | null, number | null] {
   return peor === 0 ? [0, 0] : [peor, recuperacion(s, pico, fondo)]
 }
 
-function regresion(rf: number[], rb: number[]): [number | null, number | null] {
+/** [alfa anual, beta] de `rf` sobre `rb`. */
+export function regresion(rf: number[], rb: number[]): [number | null, number | null] {
   if (rf.length < 10) return [null, null]
   const mb = media(rb), mf = media(rf)
   const v = rb.reduce((s, x) => s + (x - mb) ** 2, 0)
@@ -305,21 +306,28 @@ export function caidaEn(s: Semanal, desde: string, hasta: string): [number, numb
   return [peor, recuperacion(s, pico, fondo) ?? -1]
 }
 
-/** Correlación de cada par y parte del riesgo de la cartera que pone cada fondo (con los pesos dados), con las
- *  rentabilidades semanales comunes de los últimos `anos` años. null con menos de un año común. */
-export function riesgo(rends: Map<string, number>[], pesos: number[], anos = 3): { semanas: number; matriz: (number | null)[][]; partes: (number | null)[] } | null {
+/** Covarianzas semanales de las semanas comunes de los últimos `anos` años. null con menos de un año común. */
+export function covarianzas(rends: Map<string, number>[], anos = 3): { semanas: number; cov: number[][] } | null {
   if (!rends.length) return null
   const comunes = [...rends[0].keys()].filter((k) => rends.every((r) => r.has(k))).sort().slice(-anos * SEMANAS_ANO)
   if (comunes.length < SEMANAS_ANO) return null
   const x = rends.map((r) => comunes.map((k) => r.get(k)!))
   const medias = x.map(media), n = comunes.length
-  const cov = x.map((xi, i) => x.map((xj, j) => xi.reduce((s, a, t) => s + (a - medias[i]) * (xj[t] - medias[j]), 0) / n))
+  return { semanas: n, cov: x.map((xi, i) => x.map((xj, j) => xi.reduce((s, a, t) => s + (a - medias[i]) * (xj[t] - medias[j]), 0) / n)) }
+}
+
+/** Correlación de cada par y parte del riesgo de la cartera que pone cada fondo (con los pesos dados), con las
+ *  rentabilidades semanales comunes de los últimos `anos` años. null con menos de un año común. */
+export function riesgo(rends: Map<string, number>[], pesos: number[], anos = 3): { semanas: number; matriz: (number | null)[][]; partes: (number | null)[] } | null {
+  const c = covarianzas(rends, anos)
+  if (!c) return null
+  const { cov, semanas } = c
   const total = pesos.reduce((s, p) => s + p, 0)
   const w = pesos.map((p) => p / total)
   const marginal = cov.map((fila) => fila.reduce((s, c, j) => s + w[j] * c, 0))
   const varP = w.reduce((s, wi, i) => s + wi * marginal[i], 0)
   return {
-    semanas: n,
+    semanas,
     matriz: cov.map((fila, i) => fila.map((c, j) => (cov[i][i] && cov[j][j] ? c / Math.sqrt(cov[i][i] * cov[j][j]) : null))),
     partes: w.map((wi, i) => (varP ? (wi * marginal[i]) / varP : null)),
   }

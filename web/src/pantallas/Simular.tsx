@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, cambiosCartera, type CalculoCartera, type RefSerie } from '../calculo/cartera'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
-import { rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
+import { covarianzas, rendimientos, semanal, simularCartera, type Bandas } from '../calculo/metricas'
+import { tipoActivo } from '../calculo/nota'
+import { proponer, type Metodo } from '../calculo/pesos'
 import { base100 } from '../calculo/series'
 import { evolucion, type NotaSemanal } from '../calculo/senales'
 import Buscador from '../componentes/Buscador'
@@ -43,6 +45,11 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [metodo, setMetodo] = useState<Metodo>('riesgo')
+  const [tope, setTope] = useState(40)
+  const [mantener, setMantener] = useState(true)
+  // la última propuesta calculada: de qué pesos salió (para probar otro método sin perder los fondos que dejó a cero) y qué decir
+  const [calculada, setCalculada] = useState<{ de: Pesos; pesos: string; motivo: string; aviso: string } | null>(null)
   const [notas, setNotas] = useState<Map<string, number>>(new Map()) // ISIN → nota de la semana
 
   useEffect(() => {
@@ -124,6 +131,25 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     { nombre: 'Propuesta', serie: base100(b!.sim, desde), color: 'acento' },
   ] : []
 
+  function proponerPesos() {
+    const de = calculada && calculada.pesos === clave(propuesta) ? calculada.de : propuesta
+    const isins = [...de].filter(([, x]) => x > 0).map(([i]) => i)
+    const aviso = (texto: string) => setCalculada({ de, pesos: clave(propuesta), motivo: calculada?.motivo ?? '', aviso: texto })
+    if (!isins.length) return aviso('Pon algún peso en la propuesta: se reparte entre los fondos que lo tengan.')
+    const c = covarianzas(isins.map((i) => rendimientos(semanal(datos.get(i)!.serie))))
+    if (!c) {
+      const ultimo = [...isins].sort((x, y) => (datos.get(y)!.serie[0]?.fecha ?? '9').localeCompare(datos.get(x)!.serie[0]?.fecha ?? '9'))[0]
+      return aviso(`Hace falta un año de precios común a todos: ${nombreDe(ultimo)} ${datos.get(ultimo)!.serie.length ? `empieza el ${fecha(datos.get(ultimo)!.serie[0].fecha)}` : 'no tiene precios'}.`)
+    }
+    const r = proponer(c.cov, isins.map((i) => de.get(i)!), isins.map((i) => tipoActivo(fondos.find((f) => f.isin === i)!.categoria)), metodo, tope, mantener)
+    const nueva: Pesos = new Map([...propuesta].map(([i]) => [i, r.pesos[isins.indexOf(i)] ?? 0]))
+    const texto = `Pesos por ${metodo === 'riesgo' ? 'riesgo igualado' : 'mínima volatilidad'}, tope ${cifra(tope, 0)} %${mantener ? ', mismo reparto por tipo de activo' : ''}`
+    setPropuesta(nueva)
+    setMotivo((m) => (!m || m === calculada?.motivo ? texto : m))
+    setCalculada({ de, pesos: clave(nueva), motivo: texto,
+      aviso: `Calculado con ${c.semanas} semanas comunes.${r.topado ? ` Con estos fondos no se puede cumplir el ${cifra(tope, 0)} %: se ha pasado lo justo.` : ''}` })
+  }
+
   async function aplicar() {
     if (!confirm(`¿Guardar la propuesta como la nueva composición de «${c!.nombre}»? El cambio queda en su historial.`)) return
     setOcupado(true)
@@ -202,6 +228,29 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
           </tbody>
         </table>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <label className="flex items-center gap-2">Proponer pesos
+            <select value={metodo} onChange={(e) => setMetodo(e.target.value as Metodo)} className="rounded-sm border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco">
+              <option value="riesgo">riesgo igualado</option>
+              <option value="volatilidad">mínima volatilidad</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2">máximo por fondo
+            <input type="number" min={5} max={100} step={5} value={tope} onChange={(e) => setTope(Number(e.target.value))}
+              className="w-20 rounded-sm border border-gris bg-panel px-3 py-1.5 text-right outline-none focus:border-foco" /> %
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={mantener} onChange={(e) => setMantener(e.target.checked)} className="accent-acento" />
+            mantener el reparto por tipo de activo
+          </label>
+          <button onClick={proponerPesos} disabled={!listos || !(tope > 0 && tope <= 100)} className="boton">Calcular</button>
+        </div>
+        <p className="mt-1.5 text-xs text-suave">
+          {metodo === 'riesgo' ? 'Riesgo igualado: cada fondo pone el mismo riesgo' + (mantener ? ' dentro de su tipo de activo.' : ' en la cartera.') : 'Mínima volatilidad: la mezcla que menos se ha movido; puede dejar fondos a cero.'}
+          {' '}Solo mira el riesgo de los últimos 3 años, no la rentabilidad.
+        </p>
+        {calculada && calculada.pesos === clave(propuesta) && <p role="status" className="mt-1 text-sm">{calculada.aviso}</p>}
 
         {veredicto && <div className="my-4"><Franja cifras={veredicto} /></div>}
 
