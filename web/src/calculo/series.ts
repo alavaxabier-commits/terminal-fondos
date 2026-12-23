@@ -98,6 +98,20 @@ export function variacion(serie: Punto[], desde: string): number | null {
   return base && ultimo && base !== ultimo ? ultimo.valor / base.valor - 1 : null
 }
 
+/** Lo que han ganado `a` y `b` desde `desde` (o desde su primer dato común) hasta su último dato común; al año si es más de uno. */
+export function ganadoDesde(a: Punto[], b: Punto[], desde: string): { desde: string; a: number; b: number | null; anual: boolean } | null {
+  const inicio = inicioComun([a, b], desde)
+  const fin = [a, b].flatMap((s) => s.at(-1)?.fecha ?? []).sort()[0]
+  const anos = fin ? (Date.parse(fin) - Date.parse(inicio)) / (365.25 * 864e5) : 0
+  if (!a.length || !(anos > 0)) return null
+  const de = (s: Punto[]) => {
+    const v = variacion(s.filter((p) => p.fecha <= fin), inicio)
+    return v != null && anos > 1 ? (1 + v) ** (1 / anos) - 1 : v
+  }
+  const va = de(a)
+  return va == null ? null : { desde: inicio, a: va, b: de(b), anual: anos > 1 }
+}
+
 /** Primera fecha en que hay dato en todas las series (para que fondo e índice empiecen juntos). */
 export function inicioComun(series: Punto[][], desde: string): string {
   const firsts = series.filter((s) => s.length).map((s) => s.find((p) => p.fecha >= desde)?.fecha ?? '9999')

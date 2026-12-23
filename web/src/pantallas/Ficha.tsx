@@ -22,6 +22,7 @@ import { revisarFondos } from '../datos/revision'
 import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import ListaNovedades from '../componentes/ListaNovedades'
+import EquipoGestor from '../componentes/EquipoGestor'
 import EnCategoria from '../componentes/EnCategoria'
 import CajaNota from '../componentes/CajaNota'
 import Relieve from '../componentes/Relieve'
@@ -29,7 +30,7 @@ import { IGUAL, textoDif } from '../calculo/frase'
 import { enRelieve } from '../calculo/ejes'
 import TarjetaCartera from '../componentes/TarjetaCartera'
 import { SIN_CARTERA, tintas, tokenDe } from '../calculo/jornada'
-import { novedades, salientes, umbralesNovedades } from '../calculo/novedades'
+import { novedades, umbralesNovedades } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
 
 type Datos = {
@@ -55,7 +56,7 @@ type Datos = {
 
 
 const RANGOS = [['1a', 1], ['3a', 3], ['5a', 5], ['10a', 10]] as const
-const PESTANAS = ['resumen', 'métricas', 'exposición', 'fondo', 'clases'] as const
+const PESTANAS = ['resumen', 'métricas', 'exposición', 'fondo'] as const
 type Pestana = (typeof PESTANAS)[number]
 
 /** Serie del índice de referencia: su sustituto con su TER devuelto (índice puro) o la combinación de sus componentes. */
@@ -178,13 +179,12 @@ export default function Ficha({ isin }: { isin: string }) {
     return () => { vivo = false }
   }, [datos])
 
-  // la pestaña de clases solo si hay más de una; ← y → cambian de pestaña (los números ya son atajos de pantalla)
-  const pestanas = PESTANAS.filter((p) => p !== 'clases' || (datos?.clases.length ?? 0) > 1)
+  // ← y → cambian de pestaña (los números ya son atajos de pantalla)
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (escribiendo(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-      const i = pestanas.indexOf(pestana) + (e.key === 'ArrowRight' ? 1 : -1)
-      if (pestanas[i]) setPestana(pestanas[i])
+      const i = PESTANAS.indexOf(pestana) + (e.key === 'ArrowRight' ? 1 : -1)
+      if (PESTANAS[i]) setPestana(PESTANAS[i])
     }
     addEventListener('keydown', tecla)
     return () => removeEventListener('keydown', tecla)
@@ -256,13 +256,11 @@ export default function Ficha({ isin }: { isin: string }) {
   // datos fijos del fondo en la columna; duración y calidad solo si los tiene (renta fija)
   const datosFondo: [string, React.ReactNode][] = [
     ['Gestora', f.gestora ?? '—'],
-    ['Categoría', f.categoria ?? 'sin categoría'],
     ['Referencia', textoRef ?? 'sin referencia'],
     ['Gestión', f.gestion === 'indexada' ? 'indexada' : f.gestion ? 'activa' : '—'],
     ['Clase', clase],
     ['Historia', anosHist == null ? '—' : `${anosHist < 1 ? 'menos de 1 año' : `${anosHist} años`} · desde ${fecha(desdeHist)}`],
     ['Valor liquidativo', ultimo ? `${cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} € · ${fecha(ultimo.fecha)}` : '—'],
-    ['Patrimonio', f.patrimonio_meur == null ? '—' : millones(Number(f.patrimonio_meur))],
     ['Gastos (TER)', ter ? <>{cifra(ter.valor)} % {ter.percentil != null && <Percentil p={ter.percentil} />}</> : f.ter == null ? '—' : `${cifra(Number(f.ter))} %`],
     ['Inversión mínima', f.inversion_minima == null ? '—' : `${cifra(Number(f.inversion_minima), 0)} ${f.divisa ?? ''}`],
     ...(f.duracion_efectiva != null || f.calidad_media ? [
@@ -332,16 +330,16 @@ export default function Ficha({ isin }: { isin: string }) {
         <p role="status" className="panel border border-aviso/45 px-5 py-3 text-sm">
           <span className="font-semibold text-aviso">Clase de reparto:</span> el valor liquidativo baja con cada dividendo y aquí no se suma, así que su
           rentabilidad, nota y percentiles salen por debajo de lo que de verdad ha dado.
-          {datos.clases.some((c) => c.distribucion === false) && <> Mira mejor la <button onClick={() => setPestana('clases')} className="font-medium underline">clase de acumulación</button>.</>}
+          {datos.clases.some((c) => c.distribucion === false) && <> Mira mejor la <button onClick={() => setPestana('fondo')} className="font-medium underline">clase de acumulación</button>.</>}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div role="tablist" aria-label="Secciones de la ficha" className="pestanas">
-        {pestanas.map((p) => (
+        {PESTANAS.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-ficha" onClick={() => setPestana(p)}
             className="pestana">
-            {p}{p === 'clases' ? ` · ${datos.clases.length}` : ''}
+            {p}
           </button>
         ))}
       </div>
@@ -505,92 +503,69 @@ export default function Ficha({ isin }: { isin: string }) {
         </>)}
 
         {pestana === 'fondo' && (
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-            <div className="space-y-4">
-              <Tarjeta titulo="El fondo">
-                <dl className="text-sm">
-                  {datosFondo.map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between gap-3 border-t border-borde py-1 first:border-t-0">
-                      <dt className="shrink-0 text-suave">{k}</dt><dd className="text-right first-letter:uppercase">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Tarjeta>
-              <Tarjeta titulo="Gestión">
-                {f.gestores?.length ? (
-                  <ul className="divide-y divide-borde">
-                    {f.gestores.map((g) => (
-                      <li key={g.nombre} className="flex items-baseline justify-between gap-4 py-2">
-                        <span><span className="block font-medium">{g.nombre}</span>{g.desde && <span className="text-xs text-suave">desde el {fecha(g.desde)}</span>}</span>
-                        {g.desde && <span className="text-right"><span className="cifra text-xl leading-none font-extrabold">{Math.floor((Date.now() - Date.parse(g.desde)) / (365.25 * 864e5))}</span><span className="text-xs text-suave"> años</span></span>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="text-suave">Sin equipo gestor en la ficha de Morningstar.</p>}
-                <h3 className="mt-4 mb-1 rotulo">Cambios en el equipo</h3>
-                {datos.cambios.length ? (
-                  <dl className="divide-y divide-borde text-sm">
-                    {datos.cambios.map((c) => (
-                      <div key={c.fecha} className="flex justify-between gap-4 py-1">
-                        <dt className="text-suave">{fecha(c.fecha)}</dt>
-                        <dd className="text-right">{[c.entran.length && `entra ${c.entran.join(', ')}`, c.salen.length && `sale ${salientes(c)}`].filter(Boolean).join(' · ')}</dd>
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+              <EquipoGestor fondo={f} cambios={datos.cambios} serie={datos.serie} serieRef={datos.serieRef} nombreRef={nombreRef} />
+              <Tarjeta titulo="Patrimonio y flujos" extra={<span className="text-xs text-suave">todas las clases del fondo</span>}>
+                <dl className="grid grid-cols-3 gap-x-4 sm:flex sm:gap-x-8">
+                  <div><dt className="text-xs text-suave">Patrimonio</dt><dd className="cifra text-xl sm:text-2xl">{f.patrimonio_meur == null ? '—' : millones(Number(f.patrimonio_meur))}</dd></div>
+                  {([['3m', '3 meses'], ['1a', '12 meses']] as const).map(([v, t]) => {
+                    const fl = m.get(`${v}|flujo`)?.valor, pc = m.get(`${v}|flujo_pct`)?.valor
+                    return (
+                      <div key={v}>
+                        <dt className="text-xs text-suave" title="Lo que cambia el patrimonio menos lo que explica la rentabilidad del fondo.">Flujo, {t}</dt>
+                        <dd className={`cifra text-xl sm:text-2xl ${fl == null ? 'text-suave' : Number(fl) >= 0 ? 'text-sube' : 'text-baja'}`}>
+                          {fl == null ? '—' : `${Number(fl) > 0 ? '+' : ''}${millones(Number(fl))}`}{pc != null && <span className="ml-1.5 text-xs font-normal text-suave">{pct(Number(pc), 1)}</span>}
+                        </dd>
                       </div>
-                    ))}
-                  </dl>
-                ) : <p className="text-sm text-suave">Ningún cambio desde noviembre de 2026, cuando se empezó a registrar.</p>}
+                    )
+                  })}
+                </dl>
+                {m.has('3m|flujo')
+                  ? <div className="mt-3"><Grafico lineas={[{ nombre: 'Patrimonio (M€)', serie: datos.patrimonio, color: tokenDe(datos.tinta), relleno: true }]} alto="h-40" /></div>
+                  : <p className="mt-3 text-xs text-suave">Los flujos y su gráfico salen con tres meses de historial{datos.patrimonio[0] && `, que empezó el ${fecha(datos.patrimonio[0].fecha)}`}.</p>}
               </Tarjeta>
             </div>
-            <Tarjeta titulo="Patrimonio y flujos">
-              <div className="flex flex-wrap items-baseline gap-x-3"><span className="cifra text-2xl leading-none font-extrabold">{f.patrimonio_meur == null ? '—' : `${cifra(Number(f.patrimonio_meur), 1)} M`}</span>
-                <span className="text-xs text-suave">patrimonio del fondo (todas sus clases), en millones de euros</span></div>
-              <div className="my-4 grid grid-cols-2 gap-3">
-                {([['3m', 'Flujo neto, 3 meses'], ['1a', 'Flujo neto, 12 meses']] as const).map(([v, t]) => {
-                  const fl = m.get(`${v}|flujo`)?.valor, pc = m.get(`${v}|flujo_pct`)?.valor
-                  return (
-                    <div key={v} className="border-t-2 border-regla pt-1.5">
-                      <div className="text-xs text-suave" title="Lo que cambia el patrimonio menos lo que explica la rentabilidad del fondo.">{t}</div>
-                      <div className={`cifra text-xl font-extrabold ${fl == null ? 'text-suave' : Number(fl) >= 0 ? 'text-sube' : 'text-baja'}`}>{fl == null ? '—' : `${Number(fl) > 0 ? '+' : ''}${cifra(Number(fl), 0)} M`}</div>
-                      {pc != null && <div className="text-xs text-suave">{pct(Number(pc), 1)} del patrimonio</div>}
-                    </div>
-                  )
-                })}
-              </div>
-              {datos.patrimonio.length > 1
-                ? <Grafico lineas={[{ nombre: 'Patrimonio (M)', serie: datos.patrimonio, color: tokenDe(datos.tinta), relleno: true }]} alto="h-56" />
-                : <p className="text-sm text-suave">Aún no hay flujos: el patrimonio se guarda desde el {datos.patrimonio[0] ? fecha(datos.patrimonio[0].fecha) : '16/11/2026'}.</p>}
+            <Tarjeta titulo="El fondo">
+              <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-10 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                {datosFondo.map(([k, v]) => (
+                  <div key={k} className="flex items-center justify-between gap-3 border-t border-borde/60 py-1.5">
+                    <dt className="shrink-0 text-suave">{k}</dt><dd className="text-right first-letter:uppercase">{v}</dd>
+                  </div>
+                ))}
+              </dl>
             </Tarjeta>
+            {datos.clases.length > 1 && (
+              <Tarjeta titulo={`Clases del mismo fondo · ${datos.clases.length}`} extra={<span className="text-xs text-suave">de menor a mayor gasto</span>}>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] tabular">
+                    <thead>
+                      <tr className="border-b border-borde text-xs text-suave">
+                        <th className="pb-1.5 text-left font-normal">Clase</th><th className="text-left font-normal">Divisa</th><th className="text-left font-normal">Dividendos</th>
+                        <th className="text-right font-normal">TER</th><th className="text-right font-normal">Mínimo</th><th className="text-right font-normal">MyInvestor</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {datos.clases.map((c) => (
+                        <tr key={c.isin} className={`border-b border-borde/60 ${c.isin === f.isin ? 'bg-acento/10' : ''}`}>
+                          <td className="py-2 pl-2 text-left">
+                            <a href={`#/fondo/${c.isin}`} className="hover:text-acento">{c.nombre}</a>
+                            {c.isin === f.isin && <span className="ml-2 bg-acento/15 px-2 text-xs text-acento">esta</span>}
+                            <span className="block text-xs text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ' · fuera del universo'}</span>
+                          </td>
+                          <td>{c.divisa ?? '—'}{cubierta(c.nombre) && <span className="text-suave"> cubierta</span>}</td>
+                          <td>{c.distribucion == null ? '—' : c.distribucion ? 'reparte' : 'acumula'}</td>
+                          <td className="text-right">{c.ter == null ? '—' : `${cifra(Number(c.ter))} %`}</td>
+                          <td className="text-right">{c.inversion_minima == null ? '—' : cifra(Number(c.inversion_minima), 0)}</td>
+                          <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Tarjeta>
+            )}
           </div>
-        )}
-
-        {pestana === 'clases' && (
-          <Tarjeta titulo={`Clases del mismo fondo · ${datos.clases.length}`} extra={<span className="text-xs text-suave">de menor a mayor gasto</span>}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] tabular">
-                <thead>
-                  <tr className="border-b border-borde text-xs text-suave">
-                    <th className="pb-1.5 text-left font-normal">Clase</th><th className="text-left font-normal">Divisa</th><th className="text-left font-normal">Dividendos</th>
-                    <th className="text-right font-normal">TER</th><th className="text-right font-normal">Mínimo</th><th className="text-right font-normal">MyInvestor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {datos.clases.map((c) => (
-                    <tr key={c.isin} className={`border-b border-borde/60 ${c.isin === f.isin ? 'bg-acento/10' : ''}`}>
-                      <td className="py-2 pl-2 text-left">
-                        <a href={`#/fondo/${c.isin}`} className="hover:text-acento">{c.nombre}</a>
-                        {c.isin === f.isin && <span className="ml-2 bg-acento/15 px-2 text-xs text-acento">esta</span>}
-                        <span className="block text-xs text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ' · fuera del universo'}</span>
-                      </td>
-                      <td>{c.divisa ?? '—'}{cubierta(c.nombre) && <span className="text-suave"> cubierta</span>}</td>
-                      <td>{c.distribucion == null ? '—' : c.distribucion ? 'reparte' : 'acumula'}</td>
-                      <td className="text-right">{c.ter == null ? '—' : `${cifra(Number(c.ter))} %`}</td>
-                      <td className="text-right">{c.inversion_minima == null ? '—' : cifra(Number(c.inversion_minima), 0)}</td>
-                      <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Tarjeta>
         )}
       </div>
     </article>

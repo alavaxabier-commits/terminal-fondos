@@ -108,6 +108,7 @@ def orden_composicion(repo, tanda: int) -> int:
             estado = 'error'
             repo.registrar('morningstar', isin, estado, f'composición: {type(e).__name__}: {e}'[:500])
         c[estado] += 1
+    repo.guardar_historial_patrimonio()  # después de refrescar las fichas: antes iba una semana por detrás
     texto = f"### Composición · {hoy()}\n\n{c['ok']} ok ({completas} con todas sus posiciones) · {c['aviso']} sin desglose · {c['error']} con error"
     print(texto)
     resumen_github(texto)
@@ -251,8 +252,6 @@ def orden_universo(repo, limite: int | None, min_patrimonio: float, min_anos: in
             raise psycopg.Rollback()
     if alarmas_caida:
         dentro = antes
-    if not limite:
-        repo.guardar_historial_patrimonio()
     mi_ficha, mi_dentro = repo.resumen_myinvestor()
     borrados = repo.limpiar_valores()
     con_minima, fichas = repo.resumen_minimas()
