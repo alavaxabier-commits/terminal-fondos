@@ -7,7 +7,7 @@
    Bricolage Grotesque para todo, con cifras tabulares; títulos y cifras en extranegrita.
    Sube en petróleo y baja en teja (nunca solo con color: siempre con signo o símbolo); ámbar oscuro para avisos.
    Texto ≥ 4,5:1 sobre fondo, panel, tintes y paneles de color en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): para comparar cosas que no son carteras; tres colores y dos grises, validadas con dataviz. */
+   Series (serie1…5): para comparar cosas que no son carteras y, serie1, para las cantidades (exposición, solapes); tres colores y dos grises, validadas con dataviz. */
 @font-face { font-family: "Bricolage Grotesque"; src: url("./fuentes/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
   --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;

@@ -12,8 +12,13 @@ import Tarjeta from './Tarjeta'
 type FondoX = Fondo & { fechaCartera: string | null }
 
 const p1 = (v: number, dec = 1) => pct(v / 100, dec, false)
-/** Escala de un solo tono (dataviz: lo ordenado, de más a menos, en un color): acento mezclado con el panel. */
-const tono = (fuerza: number) => `color-mix(in srgb, var(--color-acento) ${Math.round(fuerza)}%, var(--color-panel))`
+/** Escala de un solo tono (dataviz: lo ordenado, de más a menos, en un color): azul (serie1) mezclado con el panel. */
+const tono = (fuerza: number, serie = 'serie1') => `color-mix(in srgb, var(--color-${serie}) ${Math.round(fuerza)}%, var(--color-panel))`
+const COLOR_GRUPO: Record<string, string> = { Cíclico: 'var(--color-serie2)', Sensible: 'var(--color-serie1)', Defensivo: 'var(--color-serie3)' }
+/** Grado de inversión en azul y alto rendimiento en ocre, más fuerte cuanto más lejos de la frontera. */
+const COLOR_CALIDAD: Record<string, string> = {
+  AAA: tono(100), AA: tono(85), A: tono(70), BBB: tono(50), BB: tono(60, 'serie2'), B: tono(80, 'serie2'), 'Inferior a B': tono(100, 'serie2'), 'Sin calificación': 'var(--color-gris)',
+}
 
 /** X-Ray de una cartera (o de uno de sus fondos): radiografía arriba y, a elegir, la parte de renta variable o la de renta fija. */
 export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
@@ -44,7 +49,8 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
   const listasRf: [string, React.ReactNode, string][] = [
     ['Sectores', <Lista filas={x.sectoresRf} />, '% de los bonos y la liquidez'],
     ['Calidad crediticia', <>
-      <Lista filas={ordenCalidad(x.calidadNeta)} />
+      <Lista filas={ordenCalidad(x.calidadNeta)} colores={COLOR_CALIDAD} />
+      {x.calidadNeta.length > 0 && <p className="mt-2 text-xs text-suave">En azul, grado de inversión; en ocre, alto rendimiento.</p>}
       {x.calidadNeta.some(([, v]) => v < 0) && <p className="mt-2 text-xs text-suave">En negativo, posiciones cortas con derivados.</p>}
     </>, `${calidadMedia ? `media ${calidadMedia} · ` : ''}${x.calidadNeta.length ? `% ${parcial(x.calidadNetaDe)}` : ''}`.replace(/ · $/, '')],
     ['Vencimientos', <Lista filas={x.vencimientos} />, '% de los bonos y futuros'],
@@ -164,7 +170,7 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
                   const v = g.filas.find(([n]) => n === zona)?.[1] ?? 0
                   return (
                     <div key={zona} title={zona} className={`flex min-w-0 flex-col items-center justify-center px-1 ${sitio}`}
-                      style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(Math.max(v, 0) / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }}>
+                      style={{ background: `color-mix(in srgb, var(--color-serie1) ${Math.min(Math.max(v, 0) / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }}>
                       <dt className={`max-w-full text-xs leading-tight ${v ? '' : 'text-suave'}`}>{corto}</dt>
                       <dd className={`tabular ${v ? 'font-semibold' : 'text-suave'} ${v < 0 ? 'text-baja' : ''}`}>{v ? p1(v) : '0'}</dd>
                     </div>
@@ -181,7 +187,7 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
           {paises.map(([n, v]) => (
             <li key={n} className="grid grid-cols-[7rem_minmax(0,1fr)_3.5rem] items-center gap-2 py-0.5">
               <span className="truncate" title={n}>{n}</span>
-              <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / (paises[0][1] || 1)) * 100}%`, background: tono(45) }} /></span>
+              <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / (paises[0][1] || 1)) * 100}%`, background: tono(75) }} /></span>
               <span className={`tabular text-right font-semibold ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
             </li>
           ))}
@@ -211,7 +217,7 @@ function Activos({ filas }: { filas: Fila[] }) {
 }
 
 /** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en teja. */
-function Lista({ filas }: { filas: Fila[] }) {
+function Lista({ filas, colores }: { filas: Fila[]; colores?: Record<string, string> }) {
   const max = Math.max(...filas.map(([, v]) => v), 1)
   if (!filas.length) return <SinDato />
   return (
@@ -219,7 +225,7 @@ function Lista({ filas }: { filas: Fila[] }) {
       {filas.map(([n, v]) => (
         <li key={n} className="grid grid-cols-[8rem_minmax(0,1fr)_3.5rem] items-center gap-2 border-t border-borde/60 py-1 first:border-t-0">
           <span className="truncate" title={n}>{n}</span>
-          <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: tono(45) }} /></span>
+          <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: colores?.[n] ?? tono(75) }} /></span>
           <span className={`tabular text-right font-semibold ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
         </li>
       ))}
@@ -227,7 +233,7 @@ function Lista({ filas }: { filas: Fila[] }) {
   )
 }
 
-/** Sectores como un perfil: una columna por sector, agrupadas en cíclico, sensible y defensivo; el mayor, en acento. Salen
+/** Sectores como un perfil: una columna por sector, agrupadas en cíclico, sensible y defensivo, cada grupo de su color. Salen
  *  siempre los once, también a cero: en qué no invierte dice tanto como en qué sí (en el móvil, solo los que tiene). */
 function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
   const max = Math.max(...grupos.flatMap((g) => g.filas.map(([, v]) => v)), 1)
@@ -241,11 +247,11 @@ function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila
     <>
       <ul className="sm:hidden">
         {grupos.map((g) => [
-          <li key={g.nombre} className="mt-2 flex justify-between border-b border-borde pb-1 first:mt-0"><span>{g.nombre}</span><span className="cifra tabular">{p1(g.pct)}</span></li>,
+          <li key={g.nombre} className="mt-2 flex justify-between border-b-2 pb-1 first:mt-0" style={{ borderColor: COLOR_GRUPO[g.nombre] }}><span>{g.nombre}</span><span className="cifra tabular">{p1(g.pct)}</span></li>,
           ...g.filas.map(([n, v]) => (
             <li key={n} className="grid grid-cols-[9rem_minmax(0,1fr)_3.5rem] items-center gap-2 py-0.5 text-sm">
               <span className="truncate text-suave">{n}</span>
-              <span className="h-2.5" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: v === max ? 'var(--color-acento)' : tono(45) }} />
+              <span className="h-2.5" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: COLOR_GRUPO[g.nombre] }} />
               <span className="tabular text-right">{p1(v)}</span>
             </li>
           )),
@@ -254,12 +260,12 @@ function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila
       <div className="hidden grid-cols-[4fr_4fr_3fr] gap-4 sm:grid">
         {once.map((g) => (
           <figure key={g.nombre} className="min-w-0" role="img" aria-label={`${g.nombre} ${p1(g.pct)}: ${g.filas.map(([n, v]) => `${n} ${p1(v)}`).join(', ')}`}>
-            <figcaption className="mb-2 flex justify-between border-b border-borde pb-1.5"><span>{g.nombre}</span><span className="tabular text-acento">{p1(g.pct)}</span></figcaption>
+            <figcaption className="mb-2 flex justify-between border-b-2 pb-1.5" style={{ borderColor: COLOR_GRUPO[g.nombre] }}><span>{g.nombre}</span><span className="tabular text-acento">{p1(g.pct)}</span></figcaption>
             <div className="flex h-32 items-end gap-2" aria-hidden="true">
               {g.filas.map(([n, v]) => (
                 <div key={n} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1">
                   <span className={`whitespace-nowrap text-center ${v ? 'cifra' : 'text-xs text-suave'}`}>{v ? p1(v) : '0'}</span>
-                  <span className="min-h-0.5" style={{ height: `${(Math.max(v, 0) / max) * 80}%`, background: v === max ? 'var(--color-acento)' : tono(45) }} />
+                  <span className="min-h-0.5" style={{ height: `${(Math.max(v, 0) / max) * 80}%`, background: COLOR_GRUPO[g.nombre] }} />
                 </div>
               ))}
             </div>
@@ -294,7 +300,7 @@ function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, num
           ...cols.map((c, j) => {
             const v = valores[String(i * 3 + j + 1)] ?? 0
             return (
-              <span key={`${f}-${c}`} className="py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
+              <span key={`${f}-${c}`} className="py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-serie1) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
                 {Math.round(v)}
               </span>
             )

@@ -123,7 +123,7 @@ function Parejas({ titulo, de, filas, valor, pie }: { titulo: string; de: string
               {filas.map((y, j) => {
                 const v = i === j ? null : valor(i, j)
                 return <td key={y.f.isin} title={i === j ? undefined : `${x.f.nombre} · ${y.f.nombre}`} className={`border-l-2 border-panel ${v ? 'font-semibold' : 'text-suave'}`}
-                  style={v ? { background: `color-mix(in srgb, var(--color-gris) ${Math.round(v.fuerza)}%, var(--color-panel))` } : undefined}>{v ? v.texto : i === j ? '' : '—'}</td>
+                  style={v ? { background: `color-mix(in srgb, var(--color-serie1) ${Math.round(v.fuerza)}%, var(--color-panel))` } : undefined}>{v ? v.texto : i === j ? '' : '—'}</td>
               })}
             </tr>
           ))}

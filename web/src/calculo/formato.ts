@@ -44,5 +44,8 @@ export function colorPercentil(p: number | null | undefined): string {
   if (p < 25) return 'text-baja'
   return 'text-suave'
 }
+/** Barra del percentil: el color de su zona y, en medio, el mismo en suave según esté sobre o bajo la mediana. */
+export const barraPercentil = (p: number) => (p >= 75 ? 'bg-sube' : p >= 50 ? 'bg-sube/50' : p >= 25 ? 'bg-baja/50' : 'bg-baja')
+
 /** Flecha de la zona del percentil: ▲ el mejor cuarto, ▼ el peor, nada en medio (va con colorPercentil). */
 export const flechaPercentil = (p: number) => (p >= 75 ? '▲ ' : p < 25 ? '▼ ' : '')

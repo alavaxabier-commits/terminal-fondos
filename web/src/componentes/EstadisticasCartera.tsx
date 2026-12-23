@@ -121,7 +121,7 @@ export function Numero({ n }: { n: number }) {
 
 /** Cinco tramos, como el X-Ray de Morningstar: de 1 a 0,6 el más intenso; de −0,6 a −1 casi blanco. */
 const TRAMOS = [[0.6, 45, '1 a 0,6'], [0.2, 32, '0,6 a 0,2'], [-0.2, 20, '0,2 a −0,2'], [-0.6, 9, '−0,2 a −0,6'], [-Infinity, 3, '−0,6 a −1']] as const
-const tinte = (p: number) => `color-mix(in srgb, var(--color-acento) ${p}%, var(--color-panel))`
+const tinte = (p: number) => `color-mix(in srgb, var(--color-serie1) ${p}%, var(--color-panel))`
 export const tramo = (v: number) => TRAMOS.findIndex(([desde]) => v >= desde)
 
 /** Matriz de correlación al modo del X-Ray: rejilla completa, triángulo de abajo con la diagonal (1,00), cada celda con el

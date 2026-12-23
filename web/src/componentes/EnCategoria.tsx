@@ -74,7 +74,7 @@ export default function EnCategoria({ fondo, m, dist, color }: Props) {
   return (
     <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${conCategoria ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]' : ''}`}>
       <Tarjeta titulo={conCategoria ? 'Cada cifra en su categoría' : 'Cifras por plazo'} extra={<span className="text-xs text-suave" title={conCategoria ? `${fondo.categoria}: una clase por fondo` : undefined}>
-        {conCategoria ? `${nTotal ? `${nTotal} fondos · ` : ''}▲ mejor 25 % · ▼ peor 25 %` : 'fuera del universo o sin categoría: sin comparar'}</span>}>
+        {conCategoria ? `${nTotal ? `${nTotal} fondos · ` : ''}▲ mejor 25 % · ▼ peor 25 % · suave, el resto` : 'fuera del universo o sin categoría: sin comparar'}</span>}>
         <Mapa indexado={indexado} m={m} dist={dist} filas={filas} abierta={conCategoria ? abierta : null} abrir={abrir} />
       </Tarjeta>
       {conCategoria && (
@@ -109,7 +109,7 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
   const celda = (v: string, k: string, extra = '') => {
     const c = clave(v, k), x = m.get(c), { nombre, fmt } = info(k), t = PLAZOS.find(([w]) => w === v)?.[1] ?? 'histórica'
     if (!x) return <span key={v} className={`rayado grid min-h-7 place-items-center text-xs text-suave ${extra}`}>{dist?.has(c) ? 'sin historia' : '—'}</span>
-    const p = x.percentil == null || neutra(k, indexado) ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : ''
+    const p = x.percentil == null || neutra(k, indexado) ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : p >= 50 ? 'bg-tinte-sube/40' : 'bg-tinte-baja/45'
     return (
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}

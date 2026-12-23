@@ -1,4 +1,4 @@
-import { colorPercentil, flechaPercentil } from '../calculo/formato'
+import { barraPercentil, colorPercentil, flechaPercentil } from '../calculo/formato'
 
 /** Percentil en la categoría (100 = mejor) con el lenguaje de toda la web: «▲ pNN» sobre tinte verde en el mejor cuarto, «▼ pNN» sobre tinte teja en el peor,
  *  neutro en medio; con `barra`, delante una barra fina del color de su zona. `className` cambia el tamaño o el sitio del texto. */
@@ -9,7 +9,7 @@ export default function Percentil({ p, barra = false, className = 'text-xs' }: {
   return (
     <span className="flex items-center gap-2">
       <span aria-hidden="true" className="relative h-1 flex-1 bg-borde/70">
-        <span className={`mueve absolute inset-y-0 left-0 ${p >= 75 ? 'bg-sube' : p < 25 ? 'bg-baja' : 'bg-suave'}`} style={{ width: `${p}%` }} />
+        <span className={`mueve absolute inset-y-0 left-0 ${barraPercentil(p)}`} style={{ width: `${p}%` }} />
       </span>
       {texto}
     </span>

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { cifra, fecha, hoy, millones, pct } from '../calculo/formato'
+import { barraPercentil, cifra, fecha, hoy, millones, pct } from '../calculo/formato'
 import Percentil from '../componentes/Percentil'
 import { anosDeMeses, caidaEn, CRISIS, rendMeses, semanal, type Metricas } from '../calculo/metricas'
 import { Parejas } from '../componentes/EstadisticasCartera'
@@ -432,7 +432,7 @@ export default function Ficha({ isin }: { isin: string }) {
                           {textoRef && <><td className="pl-3 text-right text-sm text-suave">{x && d != null ? sinPct(x.valor - d) : '—'}</td>
                             <td className={`pl-3 text-right text-sm font-semibold ${d == null || Math.abs(d) < IGUAL ? 'text-suave' : d > 0 ? 'text-sube' : 'text-baja'}`}>{d == null ? '—' : sinPct(d)}</td></>}
                           <td className="w-[28%] pl-5 max-sm:hidden">{x?.percentil != null && <span aria-hidden="true" className="block h-2 bg-segmento">
-                            <span className={`mueve block h-2 ${x.percentil >= 75 ? 'bg-sube' : x.percentil < 25 ? 'bg-baja' : 'bg-gris'}`} style={{ width: `${x.percentil}%` }} /></span>}</td>
+                            <span className={`mueve block h-2 ${barraPercentil(x.percentil)}`} style={{ width: `${x.percentil}%` }} /></span>}</td>
                           <td className="w-15 text-right">{x?.percentil == null ? <span className="text-xs text-suave">—</span> : <Percentil p={x.percentil} />}</td>
                         </tr>
                       )
