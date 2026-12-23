@@ -546,9 +546,7 @@ export default function Cartera({ id }: { id: number }) {
           />
         ) : sinCalculo)}
 
-        {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <>
-          <Escenarios fondos={golpes} />
-          <Tarjeta titulo="Montecarlo"><MonteCarlo sim={sim} /></Tarjeta></> : sinCalculo)}
+        {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <MonteCarlo sim={sim} lateral={<Escenarios fondos={golpes} />} /> : sinCalculo)}
 
         {pestana === 'cambios' && (
           <Tarjeta titulo="Historial de cambios" extra={<span className="text-xs text-suave">del más reciente al más antiguo</span>}>

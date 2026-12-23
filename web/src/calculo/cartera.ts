@@ -142,11 +142,20 @@ export function repartoMeses(rends: number[], tope = 6): { desde: number; n: num
   return tramos
 }
 
+/** Rentabilidad anual compuesta de una serie de rendimientos mensuales. */
+export const anualDe = (rends: number[]) => rends.reduce((p, x) => p * (1 + x), 1) ** (12 / rends.length) - 1
+
+/** Los mismos meses, con sus subidas y bajadas, corridos por igual hasta que rindan `anual` al año. */
+export function conRentabilidad(rends: number[], anual: number): number[] {
+  const k = ((1 + anual) / (1 + anualDe(rends))) ** (1 / 12)
+  return rends.map((x) => (1 + x) * k - 1)
+}
+
 /** Montecarlo: `caminos` futuros de `meses` meses hechos con tramos de `bloque` meses seguidos de la historia, elegidos al
  *  azar (bootstrap por bloques: conserva rachas y correlaciones entre fondos, porque son los meses de la cartera entera).
  *  Se empieza con `inicial` y `aportes[m]` entra al empezar el mes m + 1 (0 = sin aportación ese mes). Devuelve, para cada
- *  mes, los percentiles 5, 25, 50, 75 y 95 del valor, lo aportado en total y la probabilidad de acabar con menos de lo
- *  aportado. Semilla fija: el mismo resultado cada vez. */
+ *  mes (0 = hoy), los percentiles 5, 25, 50, 75 y 95 del valor, lo aportado hasta entonces y la probabilidad de tener menos
+ *  de lo aportado. Semilla fija: el mismo resultado cada vez. */
 export const PERCENTILES_MC = [5, 25, 50, 75, 95]
 export function montecarlo(rends: number[], meses: number, { inicial = 100, aportes = [] as number[] } = {}, caminos = 2000, bloque = 12, semilla = 1) {
   let t = semilla
@@ -167,7 +176,8 @@ export function montecarlo(rends: number[], meses: number, { inicial = 100, apor
     }
   }
   const bandas = valores.map((xs) => { xs.sort(); return PERCENTILES_MC.map((p) => xs[Math.round((p / 100) * (caminos - 1))]) })
-  const aportado = inicial + aportes.slice(0, meses).reduce((a, x) => a + x, 0)
-  const final = valores[meses], sobre = final.findIndex((x) => x >= aportado) // ya ordenado
-  return { bandas, aportado, perdida: (sobre < 0 ? caminos : sobre) / caminos }
+  const aportado = [inicial]
+  for (let m = 1; m <= meses; m++) aportado.push(aportado[m - 1] + (aportes[m - 1] ?? 0))
+  const perdida = valores.map((xs, m) => { const n = xs.findIndex((x) => x >= aportado[m]); return (n < 0 ? caminos : n) / caminos }) // ya ordenados
+  return { bandas, aportado, perdida }
 }

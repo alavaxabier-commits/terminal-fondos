@@ -215,10 +215,8 @@ export default function Plan({ id }: { id?: number }) {
                   </table>
                 </Tarjeta>
                 <AnoAno metricas={calc.metricas} referencia={null} />
-                <Tarjeta titulo="Montecarlo">
-                  <MonteCarlo key={`${guardado.id}|${borrador.horizonte}|${borrador.inicial}|${borrador.aporte}`} sim={calc.serie}
-                    de={{ anos: borrador.horizonte, inicial: borrador.inicial, aporte: borrador.aporte }} />
-                </Tarjeta>
+                <MonteCarlo key={`${guardado.id}|${borrador.horizonte}|${borrador.inicial}|${borrador.aporte}`} sim={calc.serie}
+                  de={{ anos: borrador.horizonte, inicial: borrador.inicial, aporte: borrador.aporte }} />
               </>
             )}
         </div>
