@@ -3,21 +3,26 @@
 // de estado, que cuentan lo pendiente con calculo/pendientes.ts.
 import { riesgo, rendimientos, semanal, simularCartera } from '../calculo/metricas'
 import { novedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
-import { alternativas, evolucion, senalCopia, senales, senalesAntes, senalesCatalogo, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
+import { alternativas, evolucion, medidas, senalCopia, senales, senalesAntes, senalesCatalogo, type Medidas, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
+import type { Punto } from '../calculo/series'
 import { serieEur } from './series'
 import * as q from './consultas'
 import { hoy } from '../calculo/formato'
 
-export type Alternativa = Par & { myinvestor: boolean; c: number | null }
+export type Alternativa = Par & { myinvestor: boolean }
 export type FondoRevisado = {
   fondo: q.Fondo; peso: number; nota: ReturnType<typeof evolucion>; senales: Senal[]; alternativas: Alternativa[]
+  /** Las cifras que miran las señales, avisen o no, y las mejores alternativas aunque no haya señal (`alternativas`, solo si la hay). */
+  medidas: Medidas; opciones: Alternativa[]
   /** Señales comparables (`COMPARABLES`) que tenía la semana anterior. */
   antes: Senal['tipo'][]
 }
 export type Revision = {
-  /** pesosHoy: peso de cada fondo hoy en la simulación, solo si rebalancea por bandas; novedades de sus fondos. */
+  /** pesosHoy: peso de cada fondo hoy en la simulación; novedades de sus fondos. */
   carteras: { cartera: q.Cartera; fondos: FondoRevisado[]; pesosHoy: Map<string, number>; novedades: Novedad[] }[]
   umbrales: Awaited<ReturnType<typeof q.umbrales>>
+  /** Si ya hay flujos a 3 meses de algún fondo: sin ellos, no puede avisar de entradas ni salidas. */
+  conFlujos: boolean
 }
 
 // Los que podrían sustituir a un fondo: sus pares con su misma gestión (las notas de activos e indexados no van en la misma
@@ -38,7 +43,8 @@ async function indicesDe(fondos: { isin: string; categoria: string | null; gesti
   return q.frenteAlIndice([...new Set([...fondos.map((f) => f.isin), ...pares.filter((p) => p.gestion === 'indexada' && cats.has(p.categoria)).map((p) => p.isin)])])
 }
 
-const correlacion = (a: Map<string, number>, b: Map<string, number>) => riesgo([a, b], [1, 1])?.matriz[0][1] ?? null
+/** Correlación semanal a 3 años de dos series en euros. */
+export const correlacion = (a: Punto[], b: Punto[]) => riesgo([rendimientos(semanal(a)), rendimientos(semanal(b))], [1, 1])?.matriz[0][1] ?? null
 
 /** Revisa las carteras dadas (todas las no archivadas si no se dan). */
 export async function revisar(ids?: number[]): Promise<Revision> {
@@ -53,22 +59,15 @@ export async function revisar(ids?: number[]): Promise<Revision> {
     q.datosNovedades(isins, new Date(Date.now() - un.novedad_dias * 864e5).toISOString().slice(0, 10))])
   const nov = novedades(datosNov, un)
   const [mi, indice] = await Promise.all([q.enMyinvestor([...new Set([...isins, ...todosPares.map((p) => p.isin)])]), indicesDe([...fondos.values()], todosPares)])
-  const rend = new Map<string, Map<string, number>>()
-  const cargarRend = async (isin: string, divisa: string | null) => {
-    if (!rend.has(isin)) rend.set(isin, rendimientos(semanal(await serieEur(isin, divisa))))
-    return rend.get(isin)!
-  }
-  await Promise.all([...fondos.values()].map((f) => cargarRend(f.isin, f.divisa)))
   const series = new Map(await Promise.all([...fondos.values()].map(async (f) => [f.isin, await serieEur(f.isin, f.divisa)] as const)))
+  const rend = new Map([...series].map(([i, s]) => [i, rendimientos(semanal(s))]))
 
   const carteras = detalles.map(({ cartera, fondos: fs }) => {
     const r = riesgo(fs.map((x) => rend.get(x.fondo.isin)!), fs.map((x) => x.peso))
-    const sim = cartera.rebalanceo === 'bandas'
-      ? simularCartera(fs.map((x) => ({ serie: series.get(x.fondo.isin)!, peso: x.peso })), 'bandas', { banda: cartera.banda || 5, tipo: cartera.banda_tipo, revision: cartera.revision })
-      : null
+    const sim = simularCartera(fs.map((x) => ({ serie: series.get(x.fondo.isin)!, peso: x.peso })), cartera.rebalanceo, { banda: cartera.banda || 5, tipo: cartera.banda_tipo, revision: cartera.revision })
     return {
       cartera,
-      pesosHoy: new Map(sim?.pesosHoy.map((p, k) => [fs[k].fondo.isin, p])),
+      pesosHoy: new Map(sim.pesosHoy.map((p, k) => [fs[k].fondo.isin, p])),
       novedades: nov.filter((n) => fs.some((x) => x.fondo.isin === n.isin)),
       fondos: fs.map(({ fondo, peso }, i): FondoRevisado => {
         const pares = todosPares.filter((p) => p.categoria === fondo.categoria)
@@ -78,20 +77,14 @@ export async function revisar(ids?: number[]): Promise<Revision> {
         const f = { isin: fondo.isin, ter: fondo.ter == null ? null : Number(fondo.ter), fund_id: fondo.fund_id ?? null }
         const copia = senalCopia(f.ter, indice.get(fondo.isin), u)
         const s = [...senalesCatalogo(mi.has(fondo.isin), series.get(fondo.isin)!.at(-1)?.fecha ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos, indice), ...copia]
-        const alts = s.length ? alternativasDe({ ...f, divisa: fondo.divisa, gestion: fondo.gestion }, pares, u, mi, copia.length > 0) : []
-        return { fondo, peso, nota: evolucion(suyas, u.empeora_meses), senales: s, alternativas: alts.map((a) => ({ ...a, myinvestor: mi.has(a.isin), c: null })),
+        const opciones = alternativasDe({ ...f, divisa: fondo.divisa, gestion: fondo.gestion }, pares, u, mi, copia.length > 0).map((a) => ({ ...a, myinvestor: mi.has(a.isin) }))
+        return { fondo, peso, nota: evolucion(suyas, u.empeora_meses), senales: s, alternativas: s.length ? opciones : [], opciones,
+          medidas: medidas(f, suyas, pares, u, corr, candidatos, indice),
           antes: senalesAntes(f, suyas, pares, u, indice) }
       }),
     }
   })
-
-  // alternativas: su correlación con el fondo al que sustituirían
-  const marcados = carteras.flatMap((c) => c.fondos).filter((f) => f.alternativas.length)
-  const divisas = new Map((await Promise.all(marcados.flatMap((f) => f.alternativas.map((a) => q.fondo(a.isin))))).map((f) => [f?.isin, f?.divisa ?? null]))
-  await Promise.all(marcados.flatMap((f) => f.alternativas.map(async (a) => {
-    a.c = correlacion(rend.get(f.fondo.isin)!, await cargarRend(a.isin, divisas.get(a.isin) ?? null))
-  })))
-  return { carteras, umbrales }
+  return { carteras, umbrales, conFlujos: datosNov.some((x) => x.flujoPct3m != null) }
 }
 
 type FondoSuelto = { isin: string; categoria: string | null; divisa: string | null; gestion?: string | null; ter: number | null; fund_id: string | null }

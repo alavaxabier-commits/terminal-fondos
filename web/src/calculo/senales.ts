@@ -100,6 +100,30 @@ const MARGEN_INDICE = 0.25
 /** Indexado que se mueve como su referencia (R² ≥ 98): si no, esa referencia no es su índice y la diferencia no dice si lo sigue bien. */
 const sigueIndice = (x: FrenteIndice | undefined) => x?.gestion === 'indexada' && x.conIndice && !x.distribucion && x.r2 != null && x.r2 >= 98 && x.exceso != null
 
+/** Lo que mide un aviso (`v`, null si no se puede medir) y qué parte de su umbral lleva gastada (`parte`: desde 1, avisa). */
+export type Medida = { v: number | null; parte: number | null }
+export type Medidas = { puesto: Medida; cambio: Medida; mejor: Medida; ter: Medida; correlacion: Medida & { con: string | null }; sigue: boolean }
+
+/** Las cifras que miran `senales`, avisen o no, para enseñar cuánto falta. `sigue`: indexado que sigue a su índice; ahí la nota no
+ *  avisa de «Empeora» ni de «algo mejor»: `cambio` lleva solo la parte de lo que pierde frente al índice. */
+export function medidas(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales,
+  correlaciones: { nombre: string; c: number | null }[], candidatos: Par[] = pares, indices?: Map<string, FrenteIndice>): Medidas {
+  const e = evolucion(notas, u.empeora_meses), x = indices?.get(f.isin), sigue = sigueIndice(x)
+  const mejor = e && f.ter != null && !sigue ? alternativas(f, candidatos.filter((p) => p.ter != null && p.ter <= f.ter!), 1)[0] : undefined
+  const med = mediana(pares.map((p) => p.ter).filter((t): t is number => t != null))
+  const ter = f.ter != null && med != null ? f.ter - med : null
+  const junto = correlaciones.filter((c) => c.c != null).sort((a, b) => b.c! - a.c!)[0]
+  const de = (v: number | null | undefined, umbral: number): Medida => ({ v: v ?? null, parte: v == null ? null : v / umbral })
+  return {
+    puesto: { v: e?.percentil ?? null, parte: e?.percentil == null ? null : (100 - e.percentil) / (100 - u.nota_baja_percentil || 1) },
+    cambio: sigue ? { v: null, parte: x?.exceso1a == null ? null : ((x.exceso! - x.exceso1a) * 100) / MARGEN_INDICE } : de(e?.periodo, -u.empeora_puntos),
+    mejor: de(mejor && mejor.nota > e!.nota ? mejor.nota - e!.nota : null, u.mejor_puntos),
+    ter: de(ter, u.caro_puntos_ter),
+    correlacion: { ...de(junto?.c, u.redundante_correlacion), con: junto?.nombre ?? null },
+    sigue,
+  }
+}
+
 /** Fondo activo que cobra como tal, apenas se separa de su índice y no lo bate. Las clases de reparto no cuentan: su serie
  *  va sin dividendos y siempre saldrían por detrás. */
 export function senalCopia(ter: number | null, x: FrenteIndice | undefined, u: Umbrales): Senal[] {

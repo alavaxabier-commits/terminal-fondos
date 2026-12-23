@@ -8,9 +8,9 @@ export function extremos(valores: (number | null | undefined)[], menos = false):
   return xs.length < 2 || alto - bajo <= Math.abs(peor) * 0.05 ? { mejor: null, peor: null } : { mejor, peor }
 }
 
-/** Nombre de columna: la primera palabra y, si se repite en otro fondo, también la primera que los distingue. */
+/** Nombre de columna: la primera palabra (con la segunda si es una inicial, «T. Rowe») y, si se repite en otro fondo, también la primera que los distingue. */
 export function nombresColumna(nombres: string[]): string[] {
-  const ps = nombres.map((n) => n.split(/\s+/))
+  const ps = nombres.map((n) => n.replace(/^(\S{1,2})\s+/, '$1\u00a0').split(/[^\S\u00a0]+/))
   return ps.map((p, i) => {
     const iguales = ps.filter((x, j) => j !== i && x[0] === p[0])
     if (!iguales.length) return p[0]

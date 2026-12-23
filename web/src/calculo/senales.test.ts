@@ -14,7 +14,7 @@ describe('evolución de la nota', () => {
   })
 })
 
-import { senalCopia, senales, senalesAntes, type Par, type Umbrales } from './senales'
+import { medidas, senalCopia, senales, senalesAntes, type Par, type Umbrales } from './senales'
 
 const U: Umbrales = { nota_baja_percentil: 50, empeora_puntos: 15, empeora_meses: 12, mejor_puntos: 15, caro_puntos_ter: 0.5, redundante_correlacion: 0.95 }
 const par = (isin: string, nota: number, ter: number, fund_id: string | null = null): Par => ({ isin, nombre: isin, categoria: 'C', ter, fund_id, nota, percentil: null })
@@ -35,6 +35,16 @@ describe('señales de revisión', () => {
     expect(s[3].motivo).toMatch(/mediana de 0,50 %.*\+1,00 puntos/)           // mediana de 1,5 · 0,5 · 0,4 · 2 · 0,1
   })
 
+  it('las medidas llegan a su umbral justo cuando salta la señal', () => {
+    const partes = (m: ReturnType<typeof medidas>) => [m.puesto, m.cambio, m.mejor, m.ter, m.correlacion].map((x) => (x.parte ?? 0) >= 1)
+    const m = medidas({ isin: 'A', ter: 1.5, fund_id: 'FA' }, notas, pares, U, [{ nombre: 'C', c: 0.5 }, { nombre: 'B', c: 0.97 }])
+    expect(partes(m)).toEqual([true, true, true, true, true])
+    expect(m).toMatchObject({ puesto: { v: 20 }, cambio: { v: -20 }, mejor: { v: 20 }, ter: { v: 1 }, correlacion: { v: 0.97, con: 'B' }, sigue: false })
+    const b = medidas({ isin: 'B', ter: 0.5, fund_id: null }, [{ ...n('2026-11-09', 70), isin: 'B', percentil: 80 }], pares.filter((p) => p.isin !== 'A2'), U, [{ nombre: 'C', c: 0.94 }])
+    expect(partes(b)).toEqual([false, false, false, false, false])
+    expect(b.mejor.v).toBeNull() // el único mejor es más caro
+  })
+
   it('sin nada que marcar', () => {
     const sinA2 = pares.filter((p) => p.isin !== 'A2') // A2: 25 puntos más y TER 0,1 → sí sería «algo mejor»
     expect(senales({ isin: 'B', ter: 0.5, fund_id: null }, [{ ...n('2026-11-09', 70), isin: 'B', percentil: 80 }], sinA2, U, [{ nombre: 'C', c: 0.94 }])).toEqual([])
@@ -51,6 +61,8 @@ describe('indexados que siguen a su índice', () => {
   it('perder puesto entre fondos casi iguales no avisa; seguir peor al índice o que otro lo siga mejor de verdad, sí', () => {
     expect(tipos(idx(-0.001, -0.002), idx(0, 0))).toEqual([])
     expect(tipos(idx(-0.001, -0.004), idx(0, 0))).toEqual(['Empeora'])
+    const m = medidas(f, notas, pares, U, [], pares, new Map([['A', idx(-0.001, -0.004)]]))
+    expect([m.sigue, m.cambio.v, m.cambio.parte! >= 1, m.mejor.v]).toEqual([true, null, true, null])
     expect(tipos(idx(-0.004, -0.004), idx(-0.001, 0))).toEqual(['Hay algo claramente mejor'])
   })
   it('si la referencia no es su índice (R² < 98), manda la nota', () => {

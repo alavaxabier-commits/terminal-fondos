@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aRevisar, pendientes, porRevisar, type CarteraRevisada } from './pendientes'
+import { aRevisar, desvio, pendientes, porRevisar, textoRebalanceo, type CarteraRevisada } from './pendientes'
 
 // 60/40 que hoy pesa 64/36: los dos se han movido 4 puntos
 const base: CarteraRevisada = {
@@ -20,6 +20,22 @@ describe('pendientes de una cartera', () => {
   it('sin rebalanceo por bandas, alejarse del peso no es un aviso', () => {
     expect(bandas({ rebalanceo: 'trimestral', banda: 3 })).toEqual([])
     expect(bandas({ rebalanceo: 'ninguno', banda: 3 })).toEqual([])
+  })
+
+  it('desvío del peso, con la parte de la banda que lleva gastada', () => {
+    const d = (c: Partial<CarteraRevisada['cartera']>, i = 'A') => { const x = desvio({ ...base, cartera: { ...base.cartera, ...c } }, i)!; return [x.v.toFixed(1), x.parte?.toFixed(2)] }
+    expect(d({})).toEqual(['4.0', '0.80'])
+    expect(d({ banda: 8, banda_tipo: 'relativa' }, 'B')).toEqual(['-4.0', '1.25'])
+    expect(d({ rebalanceo: 'anual' })).toEqual(['4.0', undefined])
+    expect(desvio({ ...base, pesosHoy: new Map() }, 'A')).toBeNull()
+  })
+
+  it('cuándo toca rebalancear: el último día del periodo', () => {
+    const t = (rebalanceo: CarteraRevisada['cartera']['rebalanceo'], hoy: string) => textoRebalanceo({ ...base.cartera, rebalanceo }, hoy)
+    expect(t('trimestral', '2026-12-23')).toBe('rebalanceo trimestral, el 31/12')
+    expect(t('semestral', '2026-02-10')).toBe('rebalanceo semestral, el 30/06')
+    expect(t('mensual', '2028-02-10')).toBe('rebalanceo mensual, el 29/02')
+    expect(t('bandas', '2026-12-23')).toBe('rebalanceo por bandas de ±5,0 pts')
   })
 
   it('junta señales, banda y novedades; cuenta fondos distintos', () => {

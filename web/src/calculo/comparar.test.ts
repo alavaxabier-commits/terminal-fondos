@@ -11,6 +11,7 @@ it('extremos: el mejor y el peor, solo si se llevan más de un 5 %', () => {
 
 it('nombresColumna: la primera palabra, y lo que distingue a los que la comparten', () => {
   expect(nombresColumna(['Alfa Valor Mundial', 'Beta Países Ricos', 'Beta Emergentes Uno'])).toEqual(['Alfa', 'Beta Países', 'Beta Emergentes'])
+  expect(nombresColumna(['T. Rowe Price Uno', 'Alfa Dos'])).toEqual(['T.\u00a0Rowe', 'Alfa'])
   expect(nombresColumna(['Fondo A', 'Fondo A'])).toEqual(['Fondo 1', 'Fondo 2'])
 })
 

@@ -6,7 +6,7 @@ import type { Novedad } from './novedades'
 import { COMPARABLES, type Senal } from './senales'
 
 export type Pendiente = { isin: string; nombre: string; tipo: 'señal' | 'banda' | 'novedad'; titulo: string; texto: string; corto: string; enlace: string }
-/** Una cartera revisada (datos/revision.ts): pesos de hoy de la simulación (vacíos si no rebalancea por bandas). */
+/** Una cartera revisada (datos/revision.ts): pesos de hoy de la simulación. */
 export type CarteraRevisada = {
   cartera: { id: number; nombre: string; rebalanceo: Rebalanceo; banda: number; banda_tipo: Bandas['tipo']; revision: Bandas['revision'] }
   fondos: { fondo: { isin: string; nombre: string }; peso: number; senales: Senal[]; antes: Senal['tipo'][] }[]
@@ -15,6 +15,23 @@ export type CarteraRevisada = {
 
 /** La banda en pocas palabras: «±5 pts» o «±3 % del peso». */
 export const textoBanda = (b: Pick<Bandas, 'banda' | 'tipo'>) => `±${cifra(b.banda, 1)} ${b.tipo === 'relativa' ? '% del peso' : 'pts'}`
+
+/** Cuánto se ha alejado un fondo de su peso (puntos) y, si la cartera rebalancea por bandas, qué parte de la banda es; null sin simulación. */
+export function desvio({ cartera: c, fondos, pesosHoy }: CarteraRevisada, isin: string): { v: number; parte: number | null } | null {
+  const total = fondos.reduce((s, f) => s + f.peso, 0) || 1
+  const hoy = pesosHoy.get(isin), objetivo = (fondos.find((f) => f.fondo.isin === isin)?.peso ?? 0) / total
+  if (hoy == null) return null
+  const v = (hoy - objetivo) * 100, banda = c.banda || 5
+  return { v, parte: c.rebalanceo === 'bandas' ? Math.abs(v) / (c.banda_tipo === 'relativa' ? objetivo * banda : banda) : null }
+}
+
+/** Cuándo vuelve la cartera a sus pesos: «trimestral, el 31/12» (el último día del periodo de `hoy`) o su banda. */
+export function textoRebalanceo(c: CarteraRevisada['cartera'], hoy: string): string {
+  if (c.rebalanceo === 'ninguno') return 'sin rebalanceo'
+  if (c.rebalanceo === 'bandas') return `rebalanceo por bandas de ${textoBanda({ banda: c.banda || 5, tipo: c.banda_tipo })}`
+  const n = { mensual: 1, trimestral: 3, semestral: 6, anual: 12 }[c.rebalanceo], mes = Math.ceil(+hoy.slice(5, 7) / n) * n
+  return `rebalanceo ${c.rebalanceo}, el ${new Date(Date.UTC(+hoy.slice(0, 4), mes, 0)).getUTCDate()}/${String(mes).padStart(2, '0')}`
+}
 
 export function pendientes({ cartera: c, fondos, pesosHoy, novedades }: CarteraRevisada): Pendiente[] {
   const total = fondos.reduce((s, f) => s + f.peso, 0) || 1
