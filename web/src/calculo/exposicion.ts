@@ -142,7 +142,8 @@ function media(partes: { w: number; v: unknown }[], armonica = false): number | 
 const caja = (filas: Fila[]) => Object.fromEntries(filas) as Record<string, number>
 const de = (filas: Fila[], nombre: string) => filas.find(([n]) => n === nombre)?.[1] ?? 0
 
-export type Fondo = { peso: number; nombre: string; c: Composicion | null; duracion?: number | null }
+export type FichaExposicion = { capitalizacion_media?: number | null; estilo_rf?: number | null; calidad_media?: string | null }
+export type Fondo = { peso: number; nombre: string; c: Composicion | null; duracion?: number | null; ficha?: FichaExposicion }
 export type Grupo = { nombre: string; pct: number; filas: Fila[] }
 export type Cifra = [nombre: string, valor: number | null, unidad: string]
 export type PosicionCartera = { nombre: string; isin?: string; peso: number; fondos: number; sector?: string; pais?: string; tipo?: string; de?: Set<string> }
@@ -152,18 +153,24 @@ export type Exposicion = {
   rv: number // % en acciones
   rf: number // % en bonos, liquidez y el resto
   regiones: Grupo[] // América / Europa… / Asia, con sus regiones
+  zonas: Grupo[] // como regiones, con Estados Unidos y Canadá juntos en Norteamérica
   mercados: Fila[]
   paises: Fila[]
   sectores: Grupo[] // cíclico / sensible / defensivo, con sus sectores
   estiloRv: Record<string, number> // casilla 1–9 → %
   capitalizacion: Fila[]
+  capitalizacionMedia: number | null // millones de euros
   estadisticasRv: Cifra[]
   sectoresRf: Fila[]
   calidad: Fila[]
+  calidadNeta: Fila[] // de todos los fondos que la dan, también con negativos por derivados
+  calidadNetaDe: number // % de los bonos con ese reparto
   vencimientos: Fila[] // en orden, del más corto al más largo; vacío si no se puede leer
   paisesRf: Fila[]
   calidadDe: number // % de los bonos de la cartera con un reparto por calidad que se puede leer
   estiloRf: Record<string, number>
+  estiloRfDe: number // % de los bonos con casilla
+  estiloRfEstimado: string[] // fondos cuya casilla no la da Morningstar
   estadisticasRf: Cifra[]
   acciones: PosicionCartera[] // posiciones en acciones, % de la cartera
   otras: PosicionCartera[] // bonos y el resto (sin la liquidez)
@@ -175,6 +182,17 @@ export type Exposicion = {
 const legible = (d: Desglose | undefined) => (d && Object.entries(d).every(([k, v]) => k === 'nc' || v >= -1) ? d : undefined)
 export const calidadLegible = (c: Composicion): Desglose | undefined =>
   c.calidad_rf && Object.entries(c.calidad_rf).every(([k, v]) => !CALIDAD[k] || v >= -1) ? c.calidad_rf : undefined
+
+/** Casilla (1–9) de los bonos de un fondo que Morningstar no sitúa: duración hasta 3,5, hasta 6 o más años, y calidad alta (media AA o
+ *  mejor), media (la mitad o más con grado de inversión) o baja. En los fondos que sí la traen coincide la fila en el 94 %. */
+function casillaEstimada(f: Fondo): number | null {
+  const media = f.ficha?.calidad_media, cal = f.c?.calidad_rf
+  if (f.duracion == null || (!media && !cal)) return null
+  const grado = cal ? ['2', '3', '4', '5'].reduce((s, k) => s + (cal[k] ?? 0), 0) >= 50 : ['A', 'BBB'].includes(media!)
+  const fila = media === 'AAA' || media === 'AA' ? 0 : grado ? 1 : 2
+  return fila * 3 + (f.duracion <= 3.5 ? 1 : f.duracion <= 6 ? 2 : 3)
+}
+
 const nombrePais = (k: string) => PAISES[k] ?? (/^[A-Z]{3}$/.test(k) ? k : undefined)
 
 export function exposicion(fondos: Fondo[]): Exposicion {
@@ -190,6 +208,19 @@ export function exposicion(fondos: Fondo[]): Exposicion {
   const sectores = mezclar(parte(rv, (c) => c.sectores_rv), SECTORES)
 
   const vencimientos = mezclar(parte(bonos, (c) => legible(c.vencimientos)), (k) => VENCIMIENTOS.find(([, cods]) => cods.includes(k))?.[0])
+
+  // cuánto de los bonos de la cartera está en los fondos que cumplen algo
+  const deBonos = (si: (f: Fondo) => boolean) =>
+    (con.filter(si).reduce((s, f) => s + Math.max(bonos(f), 0), 0) / (con.reduce((s, f) => s + Math.max(bonos(f), 0), 0) || 1)) * 100
+  const estimados = new Set(con.filter((f) => bonos(f) > 0 && !f.c!.estilo_rf && !f.ficha?.estilo_rf && casillaEstimada(f)))
+  const casilla = (f: Fondo): Desglose | undefined => {
+    if (f.c!.estilo_rf) return f.c!.estilo_rf
+    const k = f.ficha?.estilo_rf ?? casillaEstimada(f)
+    return k ? { [k]: 100 } : undefined
+  }
+  // media geométrica ponderada, como Morningstar: con la aritmética mandarían unas pocas gigantes
+  const conCap = con.filter((f) => rv(f) > 0 && Number(f.ficha?.capitalizacion_media) > 0)
+  const wCap = conCap.reduce((s, f) => s + rv(f), 0)
 
   const posiciones = new Map<string, PosicionCartera>()
   for (const f of con)
@@ -218,6 +249,10 @@ export function exposicion(fondos: Fondo[]): Exposicion {
       const filas = regiones.filter(([n]) => cods.some((c) => REGIONES[c] === n))
       return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
     }),
+    zonas: BLOQUES_REGION.map(([nombre, cods]) => {
+      const filas = mezclar(parte(rv, (c) => c.regiones), (k) => (!cods.includes(k) ? undefined : k === '1' || k === '2' ? 'Norteamérica' : REGIONES[k]))
+      return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
+    }),
     mercados: mezclar(parte(rv, (c) => c.regiones), MERCADOS),
     paises: mezclar(parte(rv, (c) => c.paises_rv), nombrePais).slice(0, 10),
     sectores: GRUPOS_SECTOR.map(([nombre, ini]) => {
@@ -228,13 +263,18 @@ export function exposicion(fondos: Fondo[]): Exposicion {
     capitalizacion: mezclar(parte(rv, (c) => c.capitalizacion), CAPITALIZACION).sort(
       (a, b) => Object.values(CAPITALIZACION).indexOf(a[0]) - Object.values(CAPITALIZACION).indexOf(b[0]),
     ),
+    capitalizacionMedia: wCap ? Math.exp(conCap.reduce((s, f) => s + rv(f) * Math.log(Number(f.ficha!.capitalizacion_media)), 0) / wCap) : null,
     estadisticasRv: cifras(ESTAD_RV, rv, (c) => c.estadisticas_rv),
     sectoresRf: mezclar(parte((f) => f.peso * (neto(f, '3') + neto(f, '7')), (c) => c.sectores_rf), SECTORES_RF),
     calidad: mezclar(parte(bonos, calidadLegible), CALIDAD),
     vencimientos: VENCIMIENTOS.map(([n]): Fila => [n, de(vencimientos, n)]).filter(() => vencimientos.length > 0),
     paisesRf: mezclar(parte(bonos, (c) => legible(c.paises_rf)), nombrePais).slice(0, 7),
-    calidadDe: (con.filter((f) => calidadLegible(f.c!)).reduce((s, f) => s + Math.max(bonos(f), 0), 0) / (con.reduce((s, f) => s + Math.max(bonos(f), 0), 0) || 1)) * 100,
-    estiloRf: caja(mezclar(parte(bonos, (c) => c.estilo_rf), CASILLAS)),
+    calidadDe: deBonos((f) => !!calidadLegible(f.c!)),
+    calidadNeta: mezclar(parte(bonos, (c) => c.calidad_rf), CALIDAD),
+    calidadNetaDe: deBonos((f) => !!f.c!.calidad_rf),
+    estiloRf: caja(mezclar(con.map((f) => ({ w: bonos(f), d: casilla(f) })), CASILLAS)),
+    estiloRfDe: deBonos((f) => !!casilla(f)),
+    estiloRfEstimado: [...estimados].map((f) => f.nombre),
     estadisticasRf: [
       ['Duración efectiva', media(con.map((f) => ({ w: bonos(f), v: f.duracion }))), 'años'],
       ...cifras(ESTAD_RF, bonos, (c) => c.estadisticas_rf),

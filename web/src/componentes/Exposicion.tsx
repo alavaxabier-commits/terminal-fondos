@@ -3,7 +3,7 @@ import {
   aportaciones, CAJA_RF, CAJA_RV, exposicion, GRUPOS_SECTOR, SECTORES, solapamiento,
   type Cifra, type Fila, type Fondo, type PosicionCartera, type Vista,
 } from '../calculo/exposicion'
-import { cifra, fecha, pct } from '../calculo/formato'
+import { cifra, fecha, millones, pct } from '../calculo/formato'
 import * as q from '../datos/consultas'
 import { Numero } from './EstadisticasCartera'
 import { COLOR_ACTIVO } from './Reparto'
@@ -38,13 +38,22 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
   const n = vistos.length === 1 ? vistos[0].c?.n_posiciones : undefined // un número de posiciones no se suma entre fondos
   const desglose = [[n?.Stock, 'acciones'], [n?.Bond, 'bonos']].filter(([v]) => v).map(([v, t]) => `${cifra(v as number, 0)} ${t}`).join(' · ')
   const deParte = tab === 'rf' ? x.otras : x.acciones
-  const listasRf = [
-    ['Sectores', <Lista filas={x.sectoresRf} />, 'de los bonos y la liquidez'],
-    ['Calidad crediticia', <Lista filas={ordenCalidad(x.calidad)} />, x.calidadDe < 95 ? `del ${p1(x.calidadDe, 0)} de los bonos` : 'de los bonos', x.calidad.length > 0],
-    ['Vencimientos', <Lista filas={x.vencimientos} />, 'de los bonos y futuros', x.vencimientos.length > 0],
-    ['Países', <Lista filas={x.paisesRf} />, 'de los bonos y futuros', x.paisesRf.length > 0],
-    ['Estilo de los bonos', <Caja valores={x.estiloRf} {...CAJA_RF} />, 'de los bonos', Object.keys(x.estiloRf).length > 0],
-  ].filter(([, , , hay = true]) => hay) as [string, React.ReactNode, string][]
+  const calidadMedia = vistos.length === 1 ? vistos[0].ficha?.calidad_media : null // una letra media no se mezcla entre fondos
+  const parcial = (de: number) => (de < 95 ? `del ${p1(de, 0)} de los bonos` : 'de los bonos')
+  // siempre las cinco, en el mismo sitio: lo que Morningstar no da se dice en su tarjeta
+  const listasRf: [string, React.ReactNode, string][] = [
+    ['Sectores', <Lista filas={x.sectoresRf} />, '% de los bonos y la liquidez'],
+    ['Calidad crediticia', <>
+      <Lista filas={ordenCalidad(x.calidadNeta)} />
+      {x.calidadNeta.some(([, v]) => v < 0) && <p className="mt-2 text-xs text-suave">En negativo, posiciones cortas con derivados.</p>}
+    </>, `${calidadMedia ? `media ${calidadMedia} · ` : ''}${x.calidadNeta.length ? `% ${parcial(x.calidadNetaDe)}` : ''}`.replace(/ · $/, '')],
+    ['Vencimientos', <Lista filas={x.vencimientos} />, '% de los bonos y futuros'],
+    ['Países', <Lista filas={x.paisesRf} />, '% de los bonos y futuros'],
+    ['Estilo de los bonos', Object.keys(x.estiloRf).length ? <>
+      <Caja valores={x.estiloRf} {...CAJA_RF} />
+      {x.estiloRfEstimado.length > 0 && <p className="mt-2 text-xs text-suave">Morningstar no la da: estimada con la duración y la calidad{vistos.length > 1 && ` en ${x.estiloRfEstimado.join(', ')}`}.</p>}
+    </> : <SinDato />, x.estiloRfDe ? `% ${parcial(x.estiloRfDe)}` : ''],
+  ]
   return (
     <div className="space-y-2.5">
       <Tarjeta>
@@ -84,17 +93,11 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
           <Tarjeta titulo="Sectores" className="md:col-span-2" extra={DE_ACCIONES}><Perfil grupos={x.sectores} /></Tarjeta>
           <Tarjeta titulo="Estilo y tamaño" extra={DE_ACCIONES}>
             <Caja valores={x.estiloRv} {...CAJA_RV} />
-            {x.capitalizacion.length > 0 && <p className="tabular mt-2 text-xs text-suave">{x.capitalizacion.map(([t, v]) => `${t} ${p1(v)}`).join(' · ')}</p>}
+            {x.capitalizacionMedia != null && <p className="mt-2 flex items-baseline justify-between gap-2 text-sm">Capitalización media <span className="cifra tabular text-lg">{millones(x.capitalizacionMedia)}</span></p>}
+            {x.capitalizacion.length > 0 && <p className="tabular mt-1 text-xs text-suave">{x.capitalizacion.map(([t, v]) => `${t} ${p1(v)}`).join(' · ')}</p>}
           </Tarjeta>
           <Tarjeta titulo="Regiones" className="md:col-span-2" extra={DE_ACCIONES}>
-            <Regiones grupos={x.regiones} />
-            {x.paises.length > 0 && (
-              <p className="tabular mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-suave">
-                <span className="rotulo self-center">Países</span>
-                {x.paises.filter(([n]) => !x.regiones.some((g) => g.filas.some(([r]) => r === n))).map(([n, v]) => <span key={n} className="whitespace-nowrap"><span className="text-texto">{n}</span> {p1(v)}</span>)}
-                {x.mercados.filter(([n]) => n === 'Emergentes').map(([n, v]) => <span key={n} className="whitespace-nowrap" title="Suma de todos los mercados emergentes, según Morningstar"><span className="text-texto">{n}</span> {p1(v)}</span>)}
-              </p>
-            )}
+            <Regiones zonas={x.zonas} paises={x.paises} emergentes={x.mercados.find(([n]) => n === 'Emergentes')?.[1]} />
           </Tarjeta>
           <Tarjeta titulo="Valoración"><Cifras cifras={x.estadisticasRv} /></Tarjeta>
         </div>
@@ -103,12 +106,9 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
       {tab === 'rf' && (
         <>
           <Tarjeta><h2 className="sr-only">Cifras medias de los bonos</h2><Cifras cifras={x.estadisticasRf.filter(([, v]) => v != null)} grande /></Tarjeta>
-          <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 ${COLUMNAS[listasRf.length]}`}>
-            {listasRf.map(([t, lista, pie]) => (
-              <Tarjeta key={t} titulo={t} className="md:max-lg:last:odd:col-span-2" extra={<span className="text-xs text-suave">% {pie}</span>}>
-                {lista}
-                {t === 'Sectores' && !x.calidad.length && <p className="mt-2 text-xs text-suave">Calidad crediticia: sin dato fiable de Morningstar.</p>}
-              </Tarjeta>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 lg:grid-cols-6">
+            {listasRf.map(([t, lista, pie], i) => (
+              <Tarjeta key={t} titulo={t} className={`md:max-lg:last:col-span-2 ${i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}`} extra={<span className="text-xs text-suave">{pie}</span>}>{lista}</Tarjeta>
             ))}
           </div>
         </>
@@ -125,9 +125,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
 }
 
 const DE_ACCIONES = <span className="text-xs text-suave">% de las acciones</span>
-/** Las tarjetas de bonos, en una fila; con cinco, tres y dos. */
-const COLUMNAS: Record<number, string> = { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-6 lg:*:col-span-2 lg:*:nth-[n+4]:col-span-3' }
-const SERIE_REGION = ['serie1', 'serie2', 'serie3'] // tokens: América, Europa…, Asia
+const SinDato = () => <p className="text-sm text-suave">Morningstar no lo publica.</p>
 const ORDEN_CALIDAD = ['AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'Inferior a B', 'Sin calificación']
 const ordenCalidad = (filas: Fila[]) => [...filas].sort((a, b) => ORDEN_CALIDAD.indexOf(a[0]) - ORDEN_CALIDAD.indexOf(b[0]))
 
@@ -141,30 +139,53 @@ export const Titulo = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mb-1.5 text-xs text-suave">{children}</h3>
 )
 
-/**
- * Regiones: una barra con el peso de cada bloque (América, Europa…, Asia) y debajo una columna por bloque.
- */
-function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
-  const con = grupos.map((g, i) => ({ ...g, color: `var(--color-${SERIE_REGION[i]})` })).filter((g) => g.pct >= 0.05)
-  if (!con.length) return <p className="text-suave">—</p>
+type PropsRegiones = { zonas: { nombre: string; pct: number; filas: Fila[] }[]; paises: Fila[]; emergentes?: number }
+/** Las zonas, colocadas como en un mapamundi: bloque, [zona, nombre corto, sitio en la rejilla]. */
+const MAPA: [string, string, [string, string, string][]][] = [
+  ['América', 'América', [['Norteamérica', 'Norteamérica', 'sm:col-span-2 sm:row-span-2'], ['Latinoamérica', 'Latinoamérica', 'sm:col-span-2']]],
+  ['Europa, África y Oriente Medio', 'Europa y África', [['Reino Unido', 'Reino Unido', ''], ['Europa fuera del euro', 'Resto de Europa', ''], ['Zona euro', 'Zona euro', ''],
+    ['Europa emergente', 'Europa emergente', ''], ['África', 'África', ''], ['Oriente Medio', 'Oriente Medio', '']]],
+  ['Asia y Oceanía', 'Asia y Oceanía', [['Asia emergente', 'Asia emergente', ''], ['Japón', 'Japón', ''], ['Asia desarrollada', 'Asia desarrollada', 'sm:col-span-2'], ['Australasia', 'Australasia', 'sm:col-span-2']]],
+]
+
+/** Regiones: a la izquierda, las zonas en su sitio del mapa, más oscuras cuanto más pesan; a la derecha, los 10 mayores países. */
+function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
+  if (!zonas.some((g) => g.filas.length)) return <SinDato />
   return (
-    <div role="img" aria-label={`Regiones: ${con.map((g) => `${g.nombre} ${p1(g.pct)} (${g.filas.map(([n, v]) => `${n} ${p1(v)}`).join(', ')})`).join('; ')}`}>
-      <div className="flex h-4 gap-0.5" aria-hidden="true">
-        {con.map((g) => <span key={g.nombre} className="min-w-0.5" style={{ flex: `${g.pct} 1 0`, background: g.color }} />)}
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)_minmax(0,1.4fr)]">
+        {MAPA.map(([bloque, titulo, casillas]) => {
+          const g = zonas.find((z) => z.nombre === bloque)!
+          return (
+            <section key={bloque} className="flex min-w-0 flex-col">
+              <h3 className="mb-1 flex items-baseline justify-between gap-2 text-sm"><span className="truncate" title={bloque}>{titulo}</span><span className="cifra tabular shrink-0 text-lg">{p1(g.pct)}</span></h3>
+              <dl className="grid flex-1 auto-rows-[minmax(2.75rem,1fr)] sm:auto-rows-[minmax(3.25rem,1fr)] grid-cols-2 gap-1 text-center">
+                {casillas.map(([zona, corto, sitio]) => {
+                  const v = g.filas.find(([n]) => n === zona)?.[1] ?? 0
+                  return (
+                    <div key={zona} title={zona} className={`flex min-w-0 flex-col items-center justify-center px-1 ${sitio}`}
+                      style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(Math.max(v, 0) / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }}>
+                      <dt className={`max-w-full text-xs leading-tight ${v ? '' : 'text-suave'}`}>{corto}</dt>
+                      <dd className={`tabular ${v ? 'font-semibold' : 'text-suave'} ${v < 0 ? 'text-baja' : ''}`}>{v ? p1(v) : '0'}</dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </section>
+          )
+        })}
       </div>
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 sm:grid-cols-3" aria-hidden="true">
-        {con.map((g) => (
-          <div key={g.nombre} className="min-w-0">
-            <h3 className="mb-1 flex items-center gap-2 border-b border-borde pb-1 text-sm">
-              <i className="inline-block h-2.5 w-2.5 shrink-0" style={{ background: g.color }} />
-              <span className="truncate">{g.nombre.replace('Oriente Medio', 'O. Medio')}</span>
-              <span className="cifra tabular ml-auto shrink-0 whitespace-nowrap text-lg">{p1(g.pct)}</span>
-            </h3>
-            {g.filas.filter(([, v]) => v >= 0.05).map(([n, v]) => (
-              <div key={n} className="flex justify-between gap-2 py-0.5 text-sm"><span className="truncate">{n}</span><span className="tabular">{p1(v)}</span></div>
-            ))}
-          </div>
-        ))}
+      <div className="min-w-0">
+        <h3 className="mb-1 flex justify-between border-b border-borde pb-1 text-sm">10 mayores países {emergentes != null && <span className="text-xs text-suave" title="Suma de todos los mercados emergentes, según Morningstar">emergentes {p1(emergentes)}</span>}</h3>
+        <ol className="text-sm">
+          {paises.map(([n, v]) => (
+            <li key={n} className="grid grid-cols-[7rem_minmax(0,1fr)_3.5rem] items-center gap-2 py-0.5">
+              <span className="truncate" title={n}>{n}</span>
+              <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / (paises[0][1] || 1)) * 100}%`, background: tono(45) }} /></span>
+              <span className={`tabular text-right font-semibold ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   )
@@ -192,7 +213,7 @@ function Activos({ filas }: { filas: Fila[] }) {
 /** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en teja. */
 function Lista({ filas }: { filas: Fila[] }) {
   const max = Math.max(...filas.map(([, v]) => v), 1)
-  if (!filas.length) return <p className="text-suave">—</p>
+  if (!filas.length) return <SinDato />
   return (
     <ul className="text-sm">
       {filas.map(([n, v]) => (
@@ -300,7 +321,7 @@ function Cifras({ cifras, grande }: { cifras: Cifra[]; grande?: boolean }) {
   return (
     <ul className="text-sm">
       {cifras.map((c) => (
-        <li key={c[0]} className="flex justify-between gap-4 border-t border-borde/60 py-1 first:border-t-0">
+        <li key={c[0]} className="flex justify-between gap-4 border-t border-borde/60 py-2 first:border-t-0">
           <span>{c[0]}</span>
           <span className={`tabular ${c[1] == null ? 'text-suave' : 'font-semibold'}`}>{valor(c)}</span>
         </li>

@@ -499,7 +499,7 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
 
         {pestana === 'exposición' && (<>
-          <Exposicion fondos={[{ peso: 100, nombre: f.nombre, c: datos.comp?.datos ?? null, duracion: f.duracion_efectiva, fechaCartera: datos.comp?.fecha_cartera ?? null }]} />
+          <Exposicion fondos={[{ peso: 100, nombre: f.nombre, c: datos.comp?.datos ?? null, duracion: f.duracion_efectiva, ficha: f, fechaCartera: datos.comp?.fecha_cartera ?? null }]} />
           {/* en bolsa, unos pocos bonos sueltos también traen TIR: no dicen nada del fondo */}
           {tipoActivo(f.categoria) !== 'renta variable' && <EvolucionRF historial={datos.historialRf} color={tokenDe(datos.tinta)} />}
         </>)}

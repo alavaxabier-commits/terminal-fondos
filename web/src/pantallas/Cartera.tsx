@@ -543,7 +543,7 @@ export default function Cartera({ id }: { id: number }) {
           <Exposicion
             fondos={conPeso.map((l) => {
               const d = datos.get(l.fondo.isin)!
-              return { peso: l.peso, nombre: l.fondo.nombre, c: d.comp, duracion: l.fondo.duracion_efectiva, fechaCartera: d.fechaCartera }
+              return { peso: l.peso, nombre: l.fondo.nombre, c: d.comp, duracion: l.fondo.duracion_efectiva, ficha: l.fondo, fechaCartera: d.fechaCartera }
             })}
           />
         ) : sinCalculo)}

@@ -24,6 +24,8 @@ export type Fondo = {
   gestion?: 'activa' | 'indexada' | null
   inversion_minima?: number | null
   calidad_media?: string | null
+  capitalizacion_media?: number | null // millones de euros
+  estilo_rf?: number | null // casilla 1–9 de Morningstar
   gestores?: { nombre: string; desde: string | null }[] | null // equipo gestor actual (ficha de detalle de Morningstar)
   vencimiento_efectivo?: number | null
   distribucion?: boolean | null // clase de reparto: sus series y métricas son de precio, sin los dividendos

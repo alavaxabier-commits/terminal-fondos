@@ -211,3 +211,30 @@ describe('vencimientos y países de los bonos', () => {
     expect(bonos({ '1': 150, '4': -50 }, { DEU: 150, USA: -50 })).toMatchObject({ vencimientos: [], paisesRf: [] })
   })
 })
+
+describe('lo que sale de la ficha del fondo', () => {
+  const rv = (peso: number, capitalizacion_media: number | null) => ({ peso, nombre: String(peso), c: { activos: { neto: { '1': 100 } } }, ficha: { capitalizacion_media } })
+  const rf = (c: object, duracion: number | null, ficha: object) => ({ peso: 50, nombre: 'B', c: { activos: { neto: { '3': 100 } }, ...c }, duracion, ficha })
+  it('junta Estados Unidos y Canadá en Norteamérica', () => {
+    const x = exposicion([{ peso: 100, nombre: 'A', c: { activos: { neto: { '1': 100 } }, regiones: { '1': 60, '2': 10, '3': 5, '5': 25, '15': 100 } } }])
+    expect(x.zonas[0]).toEqual({ nombre: 'América', pct: 75, filas: [['Norteamérica', 70], ['Latinoamérica', 5]] })
+    expect(x.zonas[1].filas).toEqual([['Zona euro', 25]])
+  })
+  it('capitalización media geométrica, solo con los fondos que la tienen', () => {
+    expect(exposicion([rv(50, 100), rv(50.0001, 10000), rv(20, null)]).capitalizacionMedia).toBeCloseTo(1000, 1)
+    expect(exposicion([rv(50, null)]).capitalizacionMedia).toBeNull()
+  })
+  it('casilla de los bonos: el reparto, la de la ficha o, si no, estimada', () => {
+    expect(exposicion([rf({ estilo_rf: { '2': 100 } }, 1, { estilo_rf: 7 })]).estiloRf).toEqual({ '2': 100 })
+    expect(exposicion([rf({}, 1, { estilo_rf: 7 })])).toMatchObject({ estiloRf: { '7': 100 }, estiloRfEstimado: [] })
+    expect(exposicion([rf({ calidad_rf: { '5': 49, '6': 51 } }, 3.5, { calidad_media: 'BB' })])).toMatchObject({ estiloRf: { '7': 100 }, estiloRfEstimado: ['B'] })
+    expect(exposicion([rf({ calidad_rf: { '5': 50, '6': 50 } }, 5, { calidad_media: 'BB' })]).estiloRf).toEqual({ '5': 100 })
+    expect(exposicion([rf({}, 7, { calidad_media: 'AA' })]).estiloRf).toEqual({ '3': 100 })
+    expect(exposicion([rf({}, null, { calidad_media: 'AA' })])).toMatchObject({ estiloRf: {}, estiloRfDe: 0 })
+  })
+  it('la calidad se enseña aunque traiga negativos, que no cuentan para filtrar', () => {
+    const x = exposicion([rf({ calidad_rf: { '2': 120, '4': -20 } }, 1, {})])
+    expect(x.calidadNeta).toEqual([['AAA', 120], ['A', -20]])
+    expect(x.calidad).toEqual([])
+  })
+})
