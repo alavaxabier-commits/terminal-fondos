@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evolucion, senalesCatalogo } from './senales'
+import { alternativas, evolucion, senalesCatalogo } from './senales'
 
 const n = (fecha: string, nota: number) => ({ isin: 'X', fecha, nota, percentil: 50 })
 
@@ -20,6 +20,11 @@ const U: Umbrales = { nota_baja_percentil: 50, empeora_puntos: 15, empeora_meses
 const par = (isin: string, nota: number, ter: number, fund_id: string | null = null): Par => ({ isin, nombre: isin, categoria: 'C', ter, fund_id, nota, percentil: null })
 
 describe('señales de revisión', () => {
+  it('de cada fondo alternativo, solo su mejor clase', () => {
+    const pares = [par('A', 50, 1), par('B1', 80, 1, 'FB'), par('B2', 85, 1, 'FB'), par('C', 70, 1), par('D', 60, 1)]
+    expect(alternativas({ isin: 'A', fund_id: null }, pares).map((p) => p.isin)).toEqual(['B2', 'C', 'D'])
+  })
+
   const pares = [par('A', 50, 1.5, 'FA'), par('B', 70, 0.5), par('C', 66, 0.4), par('D', 90, 2), par('A2', 95, 0.1, 'FA')]
   const notas = [{ ...n('2025-11-17', 70), isin: 'A' }, { ...n('2026-11-09', 50), isin: 'A', percentil: 20 }]
 

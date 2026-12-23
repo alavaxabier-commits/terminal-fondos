@@ -46,10 +46,11 @@ export function mediana(xs: number[]): number | null {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
 }
 
-/** Las mejores alternativas de su categoría por nota (sin otras clases del mismo fondo). */
+/** Las mejores alternativas de su categoría por nota (sin otras clases del mismo fondo y, de cada otro fondo, solo su mejor clase). */
 export function alternativas(f: { isin: string; fund_id: string | null }, pares: Par[], n = 3): Par[] {
   return pares.filter((p) => p.isin !== f.isin && !(f.fund_id && p.fund_id === f.fund_id))
-    .sort((a, b) => b.nota - a.nota).slice(0, n)
+    .sort((a, b) => b.nota - a.nota)
+    .filter((p, i, xs) => !p.fund_id || xs.findIndex((x) => x.fund_id === p.fund_id) === i).slice(0, n)
 }
 
 /** Señales de un fondo de una cartera. `notas`: su nota semanal; `pares`: los fondos de su categoría con su nota de la

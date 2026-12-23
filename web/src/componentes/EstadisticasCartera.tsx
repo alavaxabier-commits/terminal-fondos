@@ -18,9 +18,9 @@ export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
   return fondos.length && fondos.every((f) => f.ter != null) ? fondos.reduce((s, f) => s + (f.peso * f.ter!) / total, 0) : null
 }
 
-/** Rentabilidad de cada año natural (los 10 últimos y este año) en columnas; `pie`, el percentil en la ficha. */
-export function AnoAno({ metricas: m, referencia, pie, anos: cuantos = 10, color: tinta = 'var(--color-acento)' }: {
-  metricas: Metricas; referencia: Metricas | null; pie?: (ano: string) => React.ReactNode; anos?: number; color?: string }) {
+/** Rentabilidad de cada año natural (los 10 últimos y este año) en columnas. */
+export function AnoAno({ metricas: m, referencia, anos: cuantos = 10, color: tinta = 'var(--color-acento)' }: {
+  metricas: Metricas; referencia: Metricas | null; anos?: number; color?: string }) {
   const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-cuantos)
   if (m.ytd) anos.push('ytd')
   if (!anos.length) return null
@@ -29,20 +29,22 @@ export function AnoAno({ metricas: m, referencia, pie, anos: cuantos = 10, color
   return (
     <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">
       % de cada año{comparables.length > 0 && <>; la raya es la referencia: le gana en {comparables.filter((d) => d.v! > d.ref!).length} de {comparables.length}</>}</span>}>
-      <Columnas datos={datos} tinta={tinta} pie={pie} />
+      <Columnas datos={datos} tinta={tinta} />
     </Tarjeta>
   )
 }
 
-/** Cada año de una cartera junto al de su referencia: dos barras finas con su cifra y, debajo, la diferencia. Como mucho siete años:
- *  es lo que cabe con las cifras a la vista. Este año, que va a medias, solo con el filo. */
-export function Parejas({ metricas: m, referencia, nombreRef, color: tinta }: { metricas: Metricas; referencia: Metricas | null; nombreRef: string; color: string }) {
-  const datos = [...Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort(), ...(m.ytd ? ['ytd'] : [])].slice(-7)
+/** Cada año de una cartera o un fondo junto al de su referencia: dos barras finas con su cifra y, debajo, la diferencia. Como mucho siete
+ *  años: es lo que cabe con las cifras a la vista. Con `pie` (el percentil, en la ficha), diez (seis si es estrecho) y la cifra debajo
+ *  de las barras. Este año, que va a medias, solo con el filo. */
+export function Parejas({ metricas: m, referencia, nombreRef, color: tinta, nombre = 'cartera', pie }: {
+  metricas: Metricas; referencia: Metricas | null; nombreRef: string; color: string; nombre?: string; pie?: (k: string) => React.ReactNode }) {
+  const datos = [...Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort(), ...(m.ytd ? ['ytd'] : [])].slice(pie ? -10 : -7)
     .map((k) => ({ k, ano: k === 'ytd' ? hoy().slice(0, 4) : k, v: m[k]?.rentabilidad ?? null, ref: referencia?.[k]?.rentabilidad ?? null }))
   const comparables = datos.filter((d) => d.v != null && d.ref != null)
   const todos = datos.flatMap((d) => [d.v, d.ref]).filter((v): v is number => v != null)
   if (!todos.length) return null
-  const mx = Math.max(0, ...todos), mn = Math.min(0, ...todos), ALTO = 110, y = (v: number) => 18 + ((mx - v) / (mx - mn || 1)) * ALTO
+  const mx = Math.max(0, ...todos), mn = Math.min(0, ...todos), ALTO = pie ? 140 : 110, margen = pie ? 0 : 18, y = (v: number) => margen + ((mx - v) / (mx - mn || 1)) * ALTO
   const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
   const barra = (v: number, lado: string, relleno: React.CSSProperties) => (
     <span aria-hidden="true" className={`mueve absolute w-[calc(50%-1px)] max-w-6 ${lado}`} style={{ top: y(Math.max(v, 0)), height: Math.max(1, Math.abs(y(v) - y(0))), ...relleno }} />
@@ -51,36 +53,39 @@ export function Parejas({ metricas: m, referencia, nombreRef, color: tinta }: { 
   return (
     <Tarjeta titulo="Año a año" extra={<span className="flex flex-wrap items-center gap-x-3 text-xs text-suave">
       {comparables.length > 0 && <span>gana en {comparables.filter((d) => d.v! > d.ref!).length} de {comparables.length}</span>}
-      <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2.5 w-2.5" style={{ background: tinta }} />cartera, %</span>
+      <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2.5 w-2.5" style={{ background: tinta }} />{nombre}, %</span>
       {comparables.length > 0 && <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2.5 w-2.5 bg-gris" />{nombreRef}</span>}
     </span>}>
       <ol className="@container flex">
-        {datos.map(({ k, ano, v, ref }) => {
+        {datos.map(({ k, ano, v, ref }, i) => {
           const d = v != null && ref != null ? v - ref : null
           return (
-            <li key={k} className="min-w-0 flex-1 text-center text-xs tabular" title={`${ano}${k === 'ytd' ? ', hasta hoy' : ''}: ${pct(v)}${ref != null ? `, referencia ${pct(ref)}` : ''}`}>
-              <div className="relative" style={{ height: ALTO + (mn < 0 ? 36 : 20) }}>
+            <li key={k} className={`min-w-0 flex-1 text-center text-xs tabular ${pie && i < datos.length - 6 ? 'hidden @lg:block' : ''}`} title={`${ano}${k === 'ytd' ? ', hasta hoy' : ''}: ${pct(v)}${ref != null ? `, referencia ${pct(ref)}` : ''}`}>
+              <div className="relative" style={{ height: pie ? ALTO + 4 : ALTO + (mn < 0 ? 36 : 20) }}>
                 <span aria-hidden="true" className="absolute inset-x-0 h-px bg-borde" style={{ top: y(0) }} />
                 {v != null && barra(v, ref == null ? 'left-1/2 -translate-x-1/2' : 'right-[calc(50%+1px)]', k === 'ytd' ? { boxShadow: `inset 0 0 0 2px ${tinta}` } : { background: tinta })}
                 {ref != null && barra(ref, 'left-[calc(50%+1px)]', { background: 'var(--color-gris)' })}
-                {v != null && cifraDe(v, `font-extrabold ${ref == null ? 'inset-x-0' : 'right-[calc(50%+2px)]'}`)}
+                {!pie && v != null && cifraDe(v, `font-extrabold ${ref == null ? 'inset-x-0' : 'right-[calc(50%+2px)]'}`)}
                 {ref != null && <span className="sr-only">, referencia </span>}
-                {ref != null && cifraDe(ref, 'left-[calc(50%+2px)] @max-sm:sr-only')}
+                {!pie && ref != null && cifraDe(ref, 'left-[calc(50%+2px)] @max-sm:sr-only')}
               </div>
-              <span className="block text-suave">{ano}{k === 'ytd' && <span className="hidden @lg:inline">, hasta hoy</span>}</span>
-              {d != null && <span className={`block ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{sinPct(d)}<span className="hidden @lg:inline"> pts</span></span>}
+              <span className="block text-suave">{ano}{k === 'ytd' && !pie && <span className="hidden @lg:inline">, hasta hoy</span>}</span>
+              {pie && <span className="block text-sm font-extrabold whitespace-nowrap">{v == null ? '—' : sinPct(v)}</span>}
+              {d != null && <span className={`block ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{sinPct(d)}{!pie && <span className="hidden @lg:inline"> pts</span>}</span>}
+              {pie?.(k)}
             </li>
           )
         })}
       </ol>
+      {pie && comparables.length > 0 && <p className="mt-1.5 text-xs text-suave">El fondo, su diferencia con la referencia en puntos y su puesto en la categoría.</p>}
     </Tarjeta>
   )
 }
 
 /** Una columna por periodo, con la referencia en una raya, y debajo su cifra en una casilla más fuerte cuanto más gana o pierde y la
  *  diferencia con la referencia. El periodo que va a medias, solo con el filo. Con `alto` 0, solo las casillas. */
-export function Columnas({ datos, tinta, pie, alto = 132 }: {
-  datos: { k: string; etiqueta: string; v: number | null; ref: number | null; aMedias: boolean }[]; tinta: string; pie?: (k: string) => React.ReactNode; alto?: number }) {
+export function Columnas({ datos, tinta, alto = 132 }: {
+  datos: { k: string; etiqueta: string; v: number | null; ref: number | null; aMedias: boolean }[]; tinta: string; alto?: number }) {
   const todos = datos.flatMap((d) => [d.v, d.ref]).filter((v): v is number => v != null)
   const mx = Math.max(0, ...todos), mn = Math.min(0, ...todos), y = (v: number) => ((mx - v) / (mx - mn || 1)) * alto
   const tope = Math.max(...datos.map((d) => Math.abs(d.v ?? 0))) || 1
@@ -100,7 +105,6 @@ export function Columnas({ datos, tinta, pie, alto = 132 }: {
               style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(12 + (32 * Math.abs(v)) / tope)}%, var(--color-panel))` }}>
               {v == null ? '—' : pct(v).replace(/\s*%/, '')}</span>
             {d != null && <span className={`mt-0.5 text-xs whitespace-nowrap ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{pct(d).replace(/\s*%/, '')}</span>}
-            {pie?.(k)}
           </li>
         )
       })}
