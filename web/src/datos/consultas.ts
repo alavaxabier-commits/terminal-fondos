@@ -550,8 +550,9 @@ export async function umbrales(): Promise<{ clave: string; valor: number; descri
   return ((data ?? []) as { clave: string; valor: string; descripcion: string }[]).map((r) => ({ ...r, valor: Number(r.valor) }))
 }
 
-export async function guardarUmbral(clave: string, valor: number) {
-  error((await supabase.from('ajuste').update({ valor }).eq('clave', clave)).error)
+/** Crea el umbral si aún no está en la tabla. */
+export async function guardarUmbral(clave: string, valor: number, descripcion: string) {
+  error((await supabase.from('ajuste').upsert({ clave, valor, descripcion })).error)
 }
 
 /** Fondos de unas categorías con su nota de la última semana guardada (para comparar y buscar alternativas). */

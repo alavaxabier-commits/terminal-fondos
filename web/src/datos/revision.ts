@@ -2,7 +2,7 @@
 // (calculo/senales.ts), pesos de hoy (para las bandas) y novedades de sus fondos; lo usan Revisión, Cartera, Inicio y la barra
 // de estado, que cuentan lo pendiente con calculo/pendientes.ts.
 import { riesgo, rendimientos, semanal, simularCartera } from '../calculo/metricas'
-import { novedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
+import { novedades, umbralesNovedades, type FondoNovedades, type Novedad } from '../calculo/novedades'
 import { alternativas, evolucion, medidas, senalCopia, senales, senalesAntes, senalesCatalogo, type Medidas, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
 import type { Punto } from '../calculo/series'
 import { serieEur } from './series'
@@ -23,6 +23,8 @@ export type Revision = {
   umbrales: Awaited<ReturnType<typeof q.umbrales>>
   /** Si ya hay flujos a 3 meses de algún fondo: sin ellos, no puede avisar de entradas ni salidas. */
   conFlujos: boolean
+  /** Patrimonio, flujos y cambios de gestor de sus fondos, avisen o no (Ajustes). */
+  datosNovedades: FondoNovedades[]
 }
 
 // Los que podrían sustituir a un fondo: sus pares con su misma gestión (las notas de activos e indexados no van en la misma
@@ -84,7 +86,7 @@ export async function revisar(ids?: number[]): Promise<Revision> {
       }),
     }
   })
-  return { carteras, umbrales, conFlujos: datosNov.some((x) => x.flujoPct3m != null) }
+  return { carteras, umbrales, conFlujos: datosNov.some((x) => x.flujoPct3m != null), datosNovedades: datosNov }
 }
 
 type FondoSuelto = { isin: string; categoria: string | null; divisa: string | null; gestion?: string | null; ter: number | null; fund_id: string | null }

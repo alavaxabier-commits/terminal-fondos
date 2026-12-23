@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { grupo, SUB_FONDOS } from './calculo/ordenes'
 import { estadoDescargas, type Tarea } from './calculo/vigilancia'
 import Buscador from './componentes/Buscador'
@@ -94,6 +94,13 @@ export default function App() {
     revisar().then((revision) => pon({ revision })).catch(falla)
   }, [usuario])
 
+  // Al cambiar un umbral en Ajustes; si se cambian varios seguidos, vale la última lectura.
+  const vuelta = useRef(0)
+  const releerRevision = () => {
+    const v = ++vuelta.current
+    return revisar().then((revision) => { if (v === vuelta.current) setEstado((e) => ({ ...e, revision })) })
+  }
+
   // Las carteras del menú se releen al entrar en su grupo (pueden haberse creado, renombrado o archivado).
   const enCarteras = g === 'carteras'
   useEffect(() => {
@@ -129,7 +136,7 @@ export default function App() {
   const simular = ruta.match(/^#\/simular\/(\d+)(?:\/([A-Z0-9]{12})\/([A-Z0-9]{12}))?$/)
   const comparar = ruta.match(/^#\/comparar(?:\/([A-Z0-9,]*))?$/)
   // Inicio, la ficha, la cartera y el Screener ponen varios paneles lado a lado: usan hasta 96 rem (cabecera, contenido y pie, alineados)
-  const ancho = ruta === '#/screener' || ruta === '#/seguimiento' || ruta === '#/mercado' || ruta === '#/revision' || simular || plan || comparar || fondo || cartera || (g === 'inicio' && ruta !== '#/ajustes') ? 'max-w-[96rem]' : 'max-w-7xl'
+  const ancho = ruta === '#/screener' || ruta === '#/seguimiento' || ruta === '#/mercado' || ruta === '#/revision' || simular || plan || comparar || fondo || cartera || g === 'inicio' ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
       {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, con una raya ámbar debajo. */}
@@ -146,8 +153,8 @@ export default function App() {
           </a>}
           <nav aria-label="Pantallas" className={`pantallas order-last flex min-h-11 min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto ${finanzas ? 'max-md:pr-4' : 'w-full'}`}>
             {([['inicio', '#/', 'Inicio'], ['fondos', '#/screener', 'Fondos'], ['carteras', primera, 'Carteras']] as const).map(([k, h, t]) => (
-              <a key={k} href={h} aria-current={g === k ? 'page' : undefined}
-                className={`mx-3 flex items-center whitespace-nowrap text-base ${g === k ? 'font-extrabold shadow-[inset_0_-4px_0_var(--color-ambar)]' : 'text-suave hover:text-texto'}`}>{t}</a>
+              <a key={k} href={h} aria-current={g === k && ruta !== '#/ajustes' ? 'page' : undefined}
+                className={`mx-3 flex items-center whitespace-nowrap text-base ${g === k && ruta !== '#/ajustes' ? 'font-extrabold shadow-[inset_0_-4px_0_var(--color-ambar)]' : 'text-suave hover:text-texto'}`}>{t}</a>
             ))}
           </nav>
           {/* en el móvil, el selector de apps ocupa el sitio del buscador, que baja a la fila de las pantallas */}
@@ -196,7 +203,7 @@ export default function App() {
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : plan ? <Plan key={plan[0]} id={plan[1] ? +plan[1] : undefined} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />
-          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} finanzas={finanzas} /> : <Inicio estado={estado} />}
+          : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} finanzas={finanzas} releerRevision={releerRevision} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} comparando={comparar ? [] : bandeja} /></Barrera>

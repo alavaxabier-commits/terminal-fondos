@@ -100,12 +100,15 @@ const MARGEN_INDICE = 0.25
 /** Indexado que se mueve como su referencia (R² ≥ 98): si no, esa referencia no es su índice y la diferencia no dice si lo sigue bien. */
 const sigueIndice = (x: FrenteIndice | undefined) => x?.gestion === 'indexada' && x.conIndice && !x.distribucion && x.r2 != null && x.r2 >= 98 && x.exceso != null
 
+/** Fondo activo con un índice que no ha batido a 3 años (el que puede ser una copia cara). */
+const noLoBate = (x: FrenteIndice | undefined) => !!x?.conIndice && x.gestion !== 'indexada' && !x.distribucion && x.r2 != null && x.exceso != null && x.exceso <= 0
+
 /** Lo que mide un aviso (`v`, null si no se puede medir) y qué parte de su umbral lleva gastada (`parte`: desde 1, avisa). */
 export type Medida = { v: number | null; parte: number | null }
-export type Medidas = { puesto: Medida; cambio: Medida; mejor: Medida; ter: Medida; correlacion: Medida & { con: string | null }; sigue: boolean }
+export type Medidas = { puesto: Medida; cambio: Medida; mejor: Medida; ter: Medida; correlacion: Medida & { con: string | null }; copia: number | null; sigue: boolean }
 
 /** Las cifras que miran `senales`, avisen o no, para enseñar cuánto falta. `sigue`: indexado que sigue a su índice; ahí la nota no
- *  avisa de «Empeora» ni de «algo mejor»: `cambio` lleva solo la parte de lo que pierde frente al índice. */
+ *  avisa de «Empeora» ni de «algo mejor»: `cambio` lleva solo la parte de lo que pierde frente al índice. `copia`: el R² de un activo que no bate a su índice. */
 export function medidas(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales,
   correlaciones: { nombre: string; c: number | null }[], candidatos: Par[] = pares, indices?: Map<string, FrenteIndice>): Medidas {
   const e = evolucion(notas, u.empeora_meses), x = indices?.get(f.isin), sigue = sigueIndice(x)
@@ -120,6 +123,7 @@ export function medidas(f: { isin: string; ter: number | null; fund_id: string |
     mejor: de(mejor && mejor.nota > e!.nota ? mejor.nota - e!.nota : null, u.mejor_puntos),
     ter: de(ter, u.caro_puntos_ter),
     correlacion: { ...de(junto?.c, u.redundante_correlacion), con: junto?.nombre ?? null },
+    copia: noLoBate(x) ? x!.r2 : null,
     sigue,
   }
 }
@@ -127,11 +131,10 @@ export function medidas(f: { isin: string; ter: number | null; fund_id: string |
 /** Fondo activo que cobra como tal, apenas se separa de su índice y no lo bate. Las clases de reparto no cuentan: su serie
  *  va sin dividendos y siempre saldrían por detrás. */
 export function senalCopia(ter: number | null, x: FrenteIndice | undefined, u: Umbrales): Senal[] {
-  if (!x?.conIndice || x.gestion === 'indexada' || x.distribucion || ter == null || x.r2 == null || x.exceso == null
-    || u.indice_r2 == null || u.indice_ter == null || x.r2 < u.indice_r2 || ter < u.indice_ter || x.exceso > 0) return []
-  const detras = (-x.exceso * 100).toFixed(1).replace('.', ',')
-  return [{ tipo: 'Copia al índice', motivo: `Se mueve casi igual que su índice (R² ${n0(x.r2)} a 3 años), cobra un ${n2(ter)} % y `
-    + `${detras === '0,0' ? 'no lo ha batido' : `ha quedado ${detras} puntos al año por detrás`} (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).`, corto: `R² ${n0(x.r2)} y TER ${n2(ter)} %` }]
+  if (!noLoBate(x) || ter == null || u.indice_r2 == null || u.indice_ter == null || x!.r2! < u.indice_r2 || ter < u.indice_ter) return []
+  const detras = (-x!.exceso! * 100).toFixed(1).replace('.', ',')
+  return [{ tipo: 'Copia al índice', motivo: `Se mueve casi igual que su índice (R² ${n0(x!.r2!)} a 3 años), cobra un ${n2(ter)} % y `
+    + `${detras === '0,0' ? 'no lo ha batido' : `ha quedado ${detras} puntos al año por detrás`} (umbrales: R² ${u.indice_r2} y TER ${n2(u.indice_ter)} %).`, corto: `R² ${n0(x!.r2!)} y TER ${n2(ter)} %` }]
 }
 
 /** Días naturales sin valor liquidativo a partir de los cuales avisa (los fondos de las carteras se descargan cada día hábil). */
