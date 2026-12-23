@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { calcularCartera, cambiosCartera, type CalculoCartera, type RefSerie } from '../calculo/cartera'
+import { calcularCartera, type CalculoCartera, type RefSerie } from '../calculo/cartera'
 import { probar as conCambio, textoCambios } from '../calculo/cambios'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { covarianzas, rendimientos, semanal, simularCartera, type Bandas } from '../calculo/metricas'
@@ -187,7 +187,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     try {
       const ahora = new Map([...propuesta].filter(([, x]) => x > 0))
       const { id: _, ...datosCartera } = c!
-      await q.guardarCartera(id, datosCartera, [...ahora].map(([isin, peso]) => ({ isin, peso })), cambiosCartera(actual, ahora, motivo, nombreDe))
+      await q.guardarCartera(id, datosCartera, [...ahora].map(([isin, peso]) => ({ isin, peso })), motivo)
       location.hash = `#/cartera/${id}`
     } catch (e) { setError((e as Error).message) } finally { setOcupado(false) }
   }

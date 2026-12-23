@@ -267,7 +267,6 @@ export async function referenciaSeries(claves: string[]): Promise<Map<string, Re
 
 // ------------------------------------------------------------------ edición de carteras (solo el propietario, por RLS)
 export type CarteraEditable = Omit<Cartera, 'id'>
-export type Cambio = { fecha: string; sale: string | null; entra: string | null; motivo: string | null }
 
 /** Crea una cartera (con un número al final si el nombre ya existe) y devuelve su id. */
 /** Cartera vacía con los valores por defecto (Inicio y el menú de Carteras). */
@@ -286,9 +285,9 @@ export async function crearCartera(c: CarteraEditable, fondos: { isin: string; p
   throw new Error('Ya hay muchas carteras con ese nombre')
 }
 
-/** Guarda nombre, rebalanceo y fondos de una cartera y anota en el historial lo que cambia (en una transacción). */
-export async function guardarCartera(id: number, c: CarteraEditable, fondos: { isin: string; peso: number }[], cambios: Omit<Cambio, 'fecha'>[]) {
-  error((await supabase.rpc('guardar_cartera', { p_id: id, p_cartera: c, p_fondos: fondos, p_cambios: cambios })).error)
+/** Guarda nombre, rebalanceo y fondos de una cartera y, si cambian los pesos, lo anota en el historial con el motivo (en una transacción). */
+export async function guardarCartera(id: number, c: CarteraEditable, fondos: { isin: string; peso: number }[], motivo: string) {
+  error((await supabase.rpc('guardar_cartera', { p_id: id, p_cartera: c, p_fondos: fondos, p_cambios: [{ motivo: motivo.trim() || null }] })).error)
 }
 
 /** Índices que se pueden elegir como referencia de una cartera (todos tienen serie en referencia_serie). */
@@ -361,10 +360,24 @@ export async function borrarCartera(id: number) {
   error((await supabase.from('cartera').delete().eq('id', id)).error)
 }
 
-export async function cambios(id: number): Promise<Cambio[]> {
-  const { data, error: e } = await supabase.from('cartera_cambio').select('fecha,sale,entra,motivo').eq('cartera_id', id).order('id', { ascending: false }).limit(20)
+export type HistorialCartera = { creada: string; cambios: import('../calculo/historial').Cambio[] }
+/** Cuándo se creó una cartera y sus cambios, del más antiguo al más reciente. */
+export async function historialCartera(id: number): Promise<HistorialCartera | null> {
+  const { data, error: e } = await supabase.from('cartera').select('creada,cartera_cambio(id,fecha,motivo,antes,despues)').eq('id', id).maybeSingle()
   error(e)
-  return (data ?? []) as Cambio[]
+  const c = data as unknown as { creada: string; cartera_cambio: HistorialCartera['cambios'] } | null
+  return c && { creada: c.creada, cambios: c.cartera_cambio.sort((a, b) => a.id - b.id) }
+}
+
+/** Quita cambios del historial; la cartera no cambia. */
+export async function quitarCambios(ids: number[]) {
+  error((await supabase.from('cartera_cambio').delete().in('id', ids)).error)
+}
+
+export async function nombresYDivisas(isins: string[]): Promise<{ isin: string; nombre: string; divisa: string | null }[]> {
+  const { data, error: e } = await supabase.from('fondo').select('isin,nombre,divisa').in('isin', isins)
+  error(e)
+  return (data ?? []) as { isin: string; nombre: string; divisa: string | null }[]
 }
 
 /** Líneas de vigilancia de las descargas de los últimos 15 días (fondos/vigilancia.py), para Inicio. */

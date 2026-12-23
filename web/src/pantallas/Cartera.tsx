@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { calcularCartera, cambiosCartera, type RefSerie } from '../calculo/cartera'
+import { calcularCartera, type RefSerie } from '../calculo/cartera'
 import { frentePlan } from '../calculo/plan'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { atrasados, rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
 import { divisas, exposicion } from '../calculo/exposicion'
+import { porDias } from '../calculo/historial'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
@@ -27,6 +28,7 @@ import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado } from '../datos/revision'
 import { cargarFondo, type DatosFondo } from '../datos/series'
 import Cargando from '../componentes/Cargando'
+import Historial from '../componentes/Historial'
 import Fallo from '../componentes/Fallo'
 import Informe from '../componentes/Informe'
 
@@ -48,7 +50,7 @@ export default function Cartera({ id }: { id: number }) {
   const [cats, setCats] = useState<Awaited<ReturnType<typeof q.categoriasReferencia>> | null>(null)
   const [rf, setRf] = useState<Map<string, number>>(new Map())
   const [datos, setDatos] = useState<Map<string, DatosFondo>>(new Map())
-  const [historial, setHistorial] = useState<q.Cambio[]>([])
+  const [historial, setHistorial] = useState<q.HistorialCartera | null>(null)
   const [borrador, setBorrador] = useState<Borrador | null>(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -62,7 +64,7 @@ export default function Cartera({ id }: { id: number }) {
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
 
   async function leer() {
-    const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.cambios(id)])
+    const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.historialCartera(id)])
     setCats(cs)
     setRf(rendimientos(estr.get('indice:estr')?.semanal ?? new Map()))
     setHistorial(h)
@@ -138,7 +140,9 @@ export default function Cartera({ id }: { id: number }) {
     ...(calc?.referenciaSerie.length ? [{ nombre: 'Referencia', serie: calc.referenciaSerie.filter((p) => p.fecha >= calc.desde), color: 'suave' }] : [])], [sim, calc, cartera?.nombre, tinta])
 
   // ← y → cambian de pestaña, como en la ficha
-  const pestanas = PESTANAS.filter((p) => p !== 'cambios' || historial.length > 0)
+  const pestanas = PESTANAS.filter((p) => p !== 'cambios' || (historial && guardada?.fondos.length))
+  const pesosGuardados = useMemo(() => Object.fromEntries(guardada?.fondos.map((l) => [l.fondo.isin, l.peso]) ?? []), [guardada])
+  const nCambios = useMemo(() => (historial ? porDias(historial.cambios, historial.creada).dias.length : 0), [historial])
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (escribiendo(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
@@ -167,10 +171,8 @@ export default function Cartera({ id }: { id: number }) {
 
   async function guardar() {
     if (!borrador) return
-    const cambios = cambiosCartera(new Map(guardada!.fondos.map((l) => [l.fondo.isin, l.peso])), new Map(borrador.fondos.map((l) => [l.fondo.isin, l.peso])),
-      borrador.motivo, nombreDe)
     await q.guardarCartera(id, { nombre: borrador.nombre.trim(), objetivo: borrador.objetivo?.trim() || null, rebalanceo: borrador.rebalanceo, banda: borrador.banda, banda_tipo: borrador.banda_tipo, revision: borrador.revision, referencia: guardada!.cartera.referencia },
-      borrador.fondos.map((l) => ({ isin: l.fondo.isin, peso: l.peso })), cambios)
+      borrador.fondos.map((l) => ({ isin: l.fondo.isin, peso: l.peso })), borrador.motivo)
     setBorrador(null)
     await leer()
   }
@@ -321,7 +323,7 @@ export default function Cartera({ id }: { id: number }) {
         {pestanas.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-cartera" onClick={() => setPestana(p)}
             className="pestana">
-            {p}{p === 'fondos' ? ` · ${lineas.length}` : p === 'cambios' ? ` · ${historial.length}` : ''}
+            {p}{p === 'fondos' ? ` · ${lineas.length}` : p === 'cambios' && nCambios ? ` · ${nCambios}` : ''}
           </button>
         ))}
       </div>
@@ -549,19 +551,8 @@ export default function Cartera({ id }: { id: number }) {
         {pestana === 'futuro' && (hayCalculo && sim.length > 1 ? <MonteCarlo sim={sim} lateral={<Escenarios fondos={golpes} />} /> : sinCalculo)}
 
         {pestana === 'cambios' && (
-          <Tarjeta titulo="Historial de cambios" extra={<span className="text-xs text-suave">del más reciente al más antiguo</span>}>
-            <ol className="relative ml-1 space-y-3 border-l border-borde pl-4 text-sm">
-              {historial.map((c, i) => (
-                <li key={i} className="relative">
-                  <span aria-hidden="true" className="absolute -left-[21px] top-1.5 h-2 w-2 bg-acento" />
-                  <span className="block text-xs text-suave">{fecha(c.fecha)}</span>
-                  {c.sale && <span className="mr-2 text-baja">Sale {nombreDe(c.sale)}</span>}
-                  {c.entra && <span className="mr-2 text-sube">Entra {nombreDe(c.entra)}</span>}
-                  {c.motivo && <span className="text-suave">{c.motivo}</span>}
-                </li>
-              ))}
-            </ol>
-          </Tarjeta>
+          <Historial historial={historial!} pesos={pesosGuardados} reb={reb} bandas={bandas} ocupado={ocupado}
+            quitar={(ids) => hacer(async () => { await q.quitarCambios(ids); setHistorial(await q.historialCartera(id)) })} />
         )}
       </div>
     </article>
