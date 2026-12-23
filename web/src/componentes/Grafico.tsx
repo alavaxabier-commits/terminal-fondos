@@ -7,6 +7,8 @@ import { token, useCambioTema } from './tema'
 /** color: nombre de un token (acento, cartera1, serie2…), que se resuelve con el tema actual; «suave» es la referencia, en línea fina y gris.
  *  relleno: área bajo la línea. corto: el nombre que va al final de la línea con `alFinal`. */
 type Linea = { nombre: string; serie: Punto[]; color: string; relleno?: boolean; corto?: string }
+/** Lo que cabe a la derecha del gráfico. */
+const recortado = (n: string) => (n.length > 20 ? `${n.slice(0, 19).trimEnd()}…` : n)
 /** Colores grises: su valor al final va en gris suave. */
 const GRISES = new Set(['gris', 'serie4', 'serie5'])
 
@@ -47,7 +49,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal
         animation: dibujar, animationDuration: 450, animationEasing: 'cubicOut',
         textStyle: e.texto,
         aria: { enabled: true },
-        grid: alFinal ? { left: 4, right: caja.current.clientWidth < 600 ? 76 : 196, top: 12, bottom: 4, containLabel: true } : { left: 4, right: lineas.some((l) => l.serie.some((p) => Math.abs(p.valor) >= 1000)) ? 72 : 52, top: 12, bottom: 34, containLabel: true },
+        grid: alFinal ? { left: 4, right: caja.current.clientWidth < 600 ? 76 : 206, top: 12, bottom: 4, containLabel: true } : { left: 4, right: lineas.some((l) => l.serie.some((p) => Math.abs(p.valor) >= 1000)) ? 72 : 52, top: 12, bottom: 34, containLabel: true },
         // La leyenda va en HTML, encima (se parte en varias filas y no pisa el gráfico); aquí solo dice qué líneas se ven.
         legend: { show: false, selected: Object.fromEntries(lineas.map((l) => [l.nombre, !ocultas.has(l.nombre)])) },
         tooltip: {
@@ -74,8 +76,8 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal
           lineStyle: l.color === 'suave' ? { width: 1.75, color: token('gris') } : { width: lineas.length <= 2 ? 3 : 2, color: token(l.color) },
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
-            rich: { raya: { color: token(l.color), fontWeight: 800 }, valor: { fontWeight: 700, color: texto, fontSize: 13 }, nombre: { color: suave, padding: [0, 0, 0, 8] } },
-            formatter: (p: { value: [string, number] }) => alFinal ? `{raya|━} {valor|${pct(p.value[1] / 100, decimales, !sinSigno && Math.abs(p.value[1]) >= 0.05)}}${caja.current!.clientWidth < 600 ? '' : `{nombre|${l.corto ?? l.nombre}}`}` : `${cifra(p.value[1], Math.abs(p.value[1]) >= 1000 ? 0 : decimales)}` },
+            rich: { raya: { color: token(l.color), fontWeight: 800 }, valor: { fontWeight: 700, color: texto, fontSize: 13, width: 56 }, nombre: { color: suave, padding: [0, 0, 0, 8] } },
+            formatter: (p: { value: [string, number] }) => alFinal ? `{raya|━} {valor|${pct(p.value[1] / 100, decimales, !sinSigno && Math.abs(p.value[1]) >= 0.05)}}${caja.current!.clientWidth < 600 ? '' : `{nombre|${recortado(l.corto ?? l.nombre)}}`}` : `${cifra(p.value[1], Math.abs(p.value[1]) >= 1000 ? 0 : decimales)}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },

@@ -38,7 +38,7 @@ export function rendimientos(s: Semanal): Map<string, number> {
 }
 
 /** Volatilidad móvil: en cada semana, la de los `anos` años anteriores, en % (la misma fórmula que `volatilidad`). Solo con el tramo
- *  completo y como mucho un 10 % de semanas sin dato. */
+ *  completo y como mucho una de cada cuatro semanas sin dato. */
 export function volatilidadMovil(serie: Punto[], anos: number): Punto[] {
   const s = semanal(serie), rs = [...rendimientos(s)], n = SEMANAS_ANO * anos, primera = [...s.keys()][0], fechas = new Map(serie.map((p) => [lunes(p.fecha), p.fecha]))
   const out: Punto[] = []
@@ -46,7 +46,7 @@ export function volatilidadMovil(serie: Punto[], anos: number): Punto[] {
   rs.forEach(([k], i) => {
     const desde = sumarDias(k, -7 * n)
     while (rs[j][0] <= desde) j++
-    if (primera <= desde && i - j + 1 >= n * 0.9) out.push({ fecha: fechas.get(k)!, valor: volatilidad(rs.slice(j, i + 1).map(([, r]) => r))! * 100 })
+    if (primera <= desde && i - j + 1 >= n * 0.75) out.push({ fecha: fechas.get(k)!, valor: volatilidad(rs.slice(j, i + 1).map(([, r]) => r))! * 100 })
   })
   return out
 }
