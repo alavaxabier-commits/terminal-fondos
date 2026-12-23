@@ -112,6 +112,20 @@ export function ganadoDesde(a: Punto[], b: Punto[], desde: string): { desde: str
   return va == null ? null : { desde: inicio, a: va, b: de(b), anual: anos > 1 }
 }
 
+/** Serie semanal de una referencia (fechada por lunes) en puntos fechados el viernes, como las carteras. */
+export const refSemanal = (s: Map<string, number>): Punto[] => [...s].map(([k, v]) => ({ fecha: new Date(Date.parse(k) + 4 * 864e5).toISOString().slice(0, 10), valor: v }))
+
+/** Lo que ha ganado un fondo desde que se sigue y su diferencia con la referencia. Como ella es semanal, la diferencia va del
+ *  último cierre de semana hasta el alta al último que tienen los dos. */
+export function desdeAlta(serie: Punto[], ref: Punto[], alta: string): { a: number | null; dif: number | null } {
+  const ultimo = serie.at(-1)?.fecha ?? ''
+  const antes = (f: string) => ref.filter((p) => p.fecha <= f).at(-1)?.fecha
+  const de = antes(alta), a = antes(ultimo)
+  if (!de || !a || de >= a) return { a: variacion(serie, alta), dif: null }
+  const [x, y] = [serie, ref].map((s) => variacion(s.filter((p) => p.fecha <= a), de))
+  return { a: variacion(serie, alta), dif: x == null || y == null ? null : x - y }
+}
+
 /** Primera fecha en que hay dato en todas las series (para que fondo e índice empiecen juntos). */
 export function inicioComun(series: Punto[][], desde: string): string {
   const firsts = series.filter((s) => s.length).map((s) => s.find((p) => p.fecha >= desde)?.fecha ?? '9999')

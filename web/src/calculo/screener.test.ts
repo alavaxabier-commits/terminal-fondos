@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { textoExpo, alternativas, cubierta, deModo, vistaMonetarios, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { filaDe, frenteALoTuyo, mejora, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -182,5 +182,29 @@ describe('filtros de exposición', () => {
     expect(textoExpo('Emergentes', { min: 10 })).toBe('Emergentes ≥ 10 % del fondo')
     expect(textoExpo('Renta variable', { min: 60, max: 80 })).toBe('Renta variable 60–80 % del fondo')
     expect(textoExpo('Duración', { max: 3.5 })).toBe('Duración ≤ 3,5 años')
+  })
+})
+
+describe('seguimiento frente a lo tuyo', () => {
+  const p = (x: Partial<FilaScreener>, nota: number | null = 80) => ({ ...fila(x), bloques: {}, solo3a: false, nota })
+  it('cada seguido, bajo los tuyos de su categoría; ni los que ya tienes ni los sin categoría', () => {
+    const [m1, m2, m3] = [p({ isin: 'm1', categoria: 'A' }), p({ isin: 'm2', categoria: 'A' }), p({ isin: 'm3', categoria: null })]
+    const [a, b, c] = [p({ isin: 'a', categoria: 'A' }), p({ isin: 'b', categoria: 'B' }), p({ isin: 'c', categoria: null })]
+    const r = frenteALoTuyo([m1, a, b, c], [m1, m2, m3])
+    expect(r.pares.map((x) => [x.tuyo.isin, x.otros.map((f) => f.isin)])).toEqual([['m1', ['a']], ['m2', ['a']]])
+    expect(r.sueltos.map((f) => f.isin)).toEqual(['b', 'c'])
+  })
+  it('mejora: con el signo de cada columna, más de un 5 % y sin mezclar notas de activos e indexados', () => {
+    const cif = (c: number, v: number) => ({ '3a|max_caida': [c, null], '3a|volatilidad': [v, null] }) as FilaScreener['cifras']
+    const tuyo = p({ ter: 1, cifras: cif(-0.2, 0.1) }), otro = p({ ter: 0.5, cifras: cif(-0.1, 0.2) }, 82)
+    expect(['ter', '3a|max_caida', '3a|volatilidad', 'nota', '3a|sharpe'].map((k) => mejora(otro, tuyo, k))).toEqual([1, 1, -1, 0, null])
+    expect(mejora({ ...otro, nota: 99, gestion: 'indexada' }, tuyo, 'nota')).toBeNull()
+  })
+  it('filaDe: la misma fila que da la vista', () => {
+    const { pct, cifras, r3, r5, myinvestor, ...ficha } = fila({})
+    const f = filaDe(ficha, true, [{ ventana: '3a', nombre: 'rentabilidad', valor: 0.1, percentil: 70 }, { ventana: '3a', nombre: 'beta', valor: 1, percentil: null }])
+    expect(f).toMatchObject({ r3: 0.1, r5: null, myinvestor: true, pct: { '3a|rentabilidad': 70 }, cifras: { '3a|rentabilidad': [0.1, 70], '3a|beta': [1, null] } })
+    expect(Object.keys(f.pct!)).toHaveLength(1)
+    void [pct, cifras, r3, r5, myinvestor]
   })
 })

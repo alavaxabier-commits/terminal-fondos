@@ -166,6 +166,14 @@ export async function cartera(id: number): Promise<{ cartera: Cartera; fondos: C
   return { cartera: { ...c, banda: Number(c.banda) }, fondos }
 }
 
+/** Fichas de varios fondos. */
+export async function fichas(isins: string[]): Promise<Fondo[]> {
+  if (!isins.length) return []
+  const { data, error: e } = await supabase.from('fondo').select('*').in('isin', isins)
+  error(e)
+  return (data ?? []) as Fondo[]
+}
+
 /** Todas las clases de un fondo (también las de fuera del universo), de menor a mayor TER. */
 export async function clases(fundId: string): Promise<Fondo[]> {
   const { data, error: e } = await supabase.from('fondo').select('isin,nombre,divisa,ter,en_universo,inversion_minima,distribucion')

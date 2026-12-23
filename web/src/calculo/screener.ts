@@ -176,6 +176,32 @@ export function ligas(filas: Puntuado[], valor: (f: Puntuado) => number | null, 
   }).sort((a, b) => Number(b.tuya) - Number(a.tuya) || b.n - a.n)
 }
 
+/** Fila como las de la vista `screener`, hecha con la ficha y las métricas guardadas de un fondo (también si no está en el universo). */
+export function filaDe(f: Omit<FilaScreener, 'pct' | 'cifras' | 'r3' | 'r5' | 'myinvestor'>, myinvestor: boolean, ms: { ventana: string; nombre: string; valor: number; percentil: number | null }[]): FilaScreener {
+  const cifras = Object.fromEntries(ms.map((m): [string, [number, number | null]] => [`${m.ventana}|${m.nombre}`, [m.valor, m.percentil]]))
+  const pct = Object.fromEntries(Object.entries(cifras).flatMap(([k, [, p]]) => (p == null ? [] : [[k, p]])))
+  return { ...f, ter: f.ter == null ? null : Number(f.ter), myinvestor, cifras, pct, r3: cifras['3a|rentabilidad']?.[0] ?? null, r5: cifras['5a|rentabilidad']?.[0] ?? null }
+}
+
+/** Los que sigues y no tienes, bajo cada fondo tuyo de su categoría (uno puede salir bajo varios); los demás, en `sueltos`. */
+export function frenteALoTuyo(seguidos: Puntuado[], tuyos: Puntuado[]): { pares: { tuyo: Puntuado; otros: Puntuado[] }[]; sueltos: Puntuado[] } {
+  const libres = seguidos.filter((f) => !tuyos.some((t) => t.isin === f.isin))
+  const pares = tuyos.map((tuyo) => ({ tuyo, otros: libres.filter((f) => f.categoria != null && f.categoria === tuyo.categoria) })).filter((p) => p.otros.length)
+  return { pares: pares.sort((a, b) => b.otros.length - a.otros.length || a.tuyo.nombre.localeCompare(b.tuyo.nombre)), sueltos: libres.filter((f) => !pares.some((p) => p.otros.includes(f))) }
+}
+
+/** Si `f` mejora (1) o empeora (−1) a `tuyo` en una columna más de un 5 %; 0 si van parecidos y null si no se pueden comparar:
+ *  sin dato, o la nota de un indexado con la de un activo, que van en escalas distintas. */
+export function mejora(f: Puntuado, tuyo: Puntuado, col: Orden): 1 | 0 | -1 | null {
+  if (col === 'nota' && indexada(f) !== indexada(tuyo)) return null
+  const v = valorDe(col), a = v(f), b = v(tuyo)
+  if (a == null || b == null) return null
+  const d = (a - b) * (COLUMNAS[col]?.[1] ? -1 : 1)
+  return Math.abs(d) <= Math.abs(b) * 0.05 ? 0 : d > 0 ? 1 : -1
+}
+/** La cifra de una columna, con la nota. */
+export const valorDe = (col: Orden) => (f: Puntuado): number | null => (col === 'nota' ? f.nota : COLUMNAS[col][0](f))
+
 /** Mediana de las cifras que hay (null si ninguna): para la franja del screener. */
 export function mediana(xs: (number | null | undefined)[]): number | null {
   const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b)

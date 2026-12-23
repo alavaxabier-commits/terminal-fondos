@@ -1,264 +1,173 @@
-import { Fragment, useEffect, useState } from 'react'
-import { cifra, fecha, millones, pct } from '../calculo/formato'
-import { cubierta, TIPOS, tipoActivo, type Tipo } from '../calculo/screener'
-import { evolucion, type NotaSemanal, type Senal } from '../calculo/senales'
-import { tintas } from '../calculo/jornada'
-import { variacion } from '../calculo/series'
-import DetalleFondo, { type CifraPanel } from '../componentes/DetalleFondo'
-import type { Cats } from '../componentes/TarjetaFondo'
-import { useTeclasLista } from '../componentes/teclas'
+import { useEffect, useMemo, useState } from 'react'
+import { fecha, pct } from '../calculo/formato'
+import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
+import { grupoPesos, PESOS_TIPO_DEFECTO } from '../calculo/nota'
+import { DE_MONETARIOS, filaDe, frenteALoTuyo, indexada, ordenar, pocosDetras, puntuar, tipoActivo, TIPOS, type Orden, type Puntuado, type Tipo } from '../calculo/screener'
+import type { Senal } from '../calculo/senales'
+import { desdeAlta, refSemanal } from '../calculo/series'
 import { alternar } from '../datos/bandeja'
 import * as q from '../datos/consultas'
-import { serieEur } from '../datos/series'
 import { senalesSeguidos } from '../datos/revision'
+import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
-import Percentil from '../componentes/Percentil'
-import CajaNota from '../componentes/CajaNota'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import FrenteALoTuyo from '../componentes/FrenteALoTuyo'
+import Tabla, { COLS_MONETARIOS, conPocos, useAncha, type Col, type Jornada } from '../componentes/TablaFondos'
+import TarjetaFondo, { type Cats, type VistaFicha } from '../componentes/TarjetaFondo'
+import { useTeclasLista } from '../componentes/teclas'
 
-type Fila = Awaited<ReturnType<typeof q.seguidos>>[number]
-type Nota = NonNullable<ReturnType<typeof evolucion>>
-const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
+type Forma = 'lista' | 'tuyo'
+const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['tuyo', 'Frente a lo tuyo']]
 const NOMBRE_TIPO: Record<Tipo, string> = { 'renta variable': 'Renta variable', 'renta fija': 'Renta fija', mixto: 'Mixtos', monetario: 'Monetarios', otros: 'Otros' }
-const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
-const ter = (v: number) => `${cifra(v)} %`
+const COLUMNAS = ['puesto', 'nota', 'ter', '3a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe', 'alta', 'ref']
+const COLUMNAS_MONETARIO = [...COLS_MONETARIOS.filter((k) => k !== 'm2'), 'alta']
+const NADIE = new Set<string>()
 
-/** Columnas de cada vista: [clave en `metrica`, título, explicación, formato, con color por signo]. */
-type Col = [clave: string, titulo: string, explica: string, formato: (v: number) => string, signo?: true]
-const COLUMNAS: Col[] = [
-  ['hoy|ter', 'TER', 'Gastos corrientes', ter],
-  ['3a|rentabilidad', '3 años', 'Rentabilidad anualizada a 3 años', pct, true],
-  ['5a|rentabilidad', '5 años', 'Rentabilidad anualizada a 5 años', pct, true],
-  ['3a|volatilidad', 'Volat. 3a', 'Volatilidad a 3 años', (v) => pct(v, 1, false)],
-  ['3a|sharpe', 'Sharpe 3a', 'Sharpe a 3 años', (v) => cifra(v)],
-]
-const COLUMNAS_MONETARIO: Col[] = [
-  ['1m|rentabilidad', 'Último mes', 'Lo que ha ganado el último mes, pasado a un año (% anual)', (v) => pct(v, 2, false)],
-  ['2m|rentabilidad', '2 meses', 'Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)', (v) => pct(v, 2, false)],
-  ['3m|rentabilidad', '3 meses', 'Lo que ha ganado en los últimos 3 meses, pasado a un año (% anual)', (v) => pct(v, 2, false)],
-  ['3m|diferencial_estr', 'vs €STR', '3 meses: puntos que rinde por encima (o por debajo) del €STR medio de esos 3 meses', (v) => pct(v, 2), true],
-  ['1a|rentabilidad', '12 meses', 'Lo que ha ganado de verdad en los últimos 12 meses', (v) => pct(v, 2, false)],
-  ['hoy|ter', 'TER', 'Gastos corrientes', ter],
-]
-/** Lo que enseña el panel frente a su categoría. */
-const PANEL: [string, string, (v: number) => string, true?][] = [
-  ['Rentabilidad 1 año', '1a|rentabilidad', pct, true], ['Rentabilidad 3 años', '3a|rentabilidad', pct, true],
-  ['Volatilidad 3 años', '3a|volatilidad', (v) => pct(v, 1, false)], ['Caída máxima 3 años', '3a|max_caida', pct],
-  ['Sharpe 3 años', '3a|sharpe', (v) => cifra(v)], ['Gastos (TER)', 'hoy|ter', ter],
-]
-const PANEL_MONETARIO: typeof PANEL = [
-  ['3 meses vs €STR', '3m|diferencial_estr', (v) => pct(v, 2), true], ['Rentabilidad 12 meses', '1a|rentabilidad', (v) => pct(v, 2, false)],
-  ['Meses en pérdidas (12)', '12m|meses_negativos', (v) => cifra(v, 0)], ['Gastos (TER)', 'hoy|ter', ter],
-]
+// La vista y el fondo elegido se guardan en la pestaña, para encontrarlos igual al volver de una ficha.
+type Guardado = { forma: Forma; sel: string | null; vista: VistaFicha }
+const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.getItem('seguimiento') ?? '{}') } catch { return {} } }
 
-/** Seguimiento: los fondos que vigilas, por tipo de activo, con su nota y percentil en su categoría y las cifras que más
- *  dicen (las de la clasificación del Screener). Sin carteras ni alarmas: las señales de Revisión, como una marca más. */
+/** Seguimiento: los fondos que vigilas, por tipo de activo, con las cifras del Screener y lo que han hecho desde que los sigues; o
+ *  frente a los tuyos de su categoría. Al lado (o bajo su fila), la ficha del Screener con tu nota y sus señales. */
 export default function Seguimiento() {
-  const [filas, setFilas] = useState<Fila[] | null>(null)
-  const [notas, setNotas] = useState<Map<string, Nota>>(new Map())
-  const [ultimoLunes, setUltimoLunes] = useState('')
+  const [g] = useState(leer)
+  const [forma, setForma] = useState<Forma>(g.forma ?? 'lista')
+  const [sel, setSel] = useState<string | null>(g.sel ?? null)
+  const [vista, setVista] = useState<VistaFicha>(g.vista ?? { rango: 3, alts: 'mi' })
+  useEffect(() => { try { sessionStorage.setItem('seguimiento', JSON.stringify({ forma, sel, vista })) } catch { /* sin almacenamiento */ } }, [forma, sel, vista])
+  const [abierta, setAbierta] = useState(false)
+  const [seguidos, setSeguidos] = useState<q.Seguido[] | null>(null)
+  const [filas, setFilas] = useState<Puntuado[]>([]) // los que sigues y los de tus carteras
+  const [universo, setUniverso] = useState<Puntuado[] | null>(null)
+  const [desde, setDesde] = useState<Map<string, ReturnType<typeof desdeAlta>>>(new Map())
   const [senales, setSenales] = useState<Map<string, Senal[]>>(new Map())
-  const [met, setMet] = useState<Map<string, q.Metrica>>(new Map())
-  const [desdeAlta, setDesdeAlta] = useState<Map<string, number | null>>(new Map())
+  const [puestos, setPuestos] = useState<Map<string, Puestos> | null>(null)
   const [cats, setCats] = useState<Cats | null>(null)
-  const [enCarteras, setEnCarteras] = useState<Map<string, { id: number; nombre: string }[]>>(new Map())
+  const [enCarteras, setEnCarteras] = useState<Jornada['carteras']>(new Map())
   const [tinta, setTinta] = useState<Map<number, string>>(new Map())
-  // orden de las tablas: por defecto |semana| y nota; al pulsar una cabecera, esa cifra (más es mejor salvo TER y volatilidad)
-  const [orden, setOrden] = useState<{ k: string; asc: boolean } | null>(null)
-  const [sel, setSel] = useState<string | null>(null)
+  const [orden, setOrden] = useState<Orden>('nota')
   const [quitando, setQuitando] = useState<string | null>(null)
   const [error, setError] = useState('')
   const falla = (e: Error) => setError(e.message)
 
   useEffect(() => {
-    q.categoriasReferencia().then(setCats).catch(falla)
-    q.fondosEnCarteras().then(setEnCarteras).catch(falla)
     q.carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)))).catch(falla)
-    q.seguidos().then(async (f) => {
-      setFilas(f)
-      const isins = f.map((x) => x.isin)
-      q.metricasDe(isins).then((ms) => setMet(new Map(ms.map((x) => [`${x.isin}|${x.ventana}|${x.nombre}`, x])))).catch(falla)
-      // La rentabilidad desde el alta es accesoria: si una serie falla, ese fondo va sin ella.
-      for (const x of f) serieEur(x.isin, x.fondo.divisa).then((s) => setDesdeAlta((d) => new Map(d).set(x.isin, variacion(s, x.alta.slice(0, 10))))).catch(() => {})
-      const todas = await q.notasDe(isins)
-      const por = new Map<string, NotaSemanal[]>()
-      for (const n of todas) por.set(n.isin, [...(por.get(n.isin) ?? []), n])
-      setNotas(new Map([...por].map(([i, ns]) => [i, evolucion(ns)!])))
-      setUltimoLunes(todas.reduce((m, n) => (n.fecha > m ? n.fecha : m), ''))
-      senalesSeguidos(f.map((x) => ({ isin: x.isin, ...x.fondo, fund_id: x.fondo.fund_id ?? null })), todas).then(setSenales).catch(falla)
+    q.puestos().then(setPuestos).catch((e: Error) => { setPuestos(new Map()); falla(e) })
+    q.screener().then((d) => setUniverso(puntuar(d, PESOS_TIPO_DEFECTO))).catch(falla) // solo para las alternativas y el mapa de la ficha
+    Promise.all([q.seguimiento(), q.fondosEnCarteras(), q.categoriasReferencia()]).then(async ([ss, car, cs]) => {
+      const mios = ss.map((x) => x.isin), isins = [...new Set([...mios, ...car.keys()])]
+      const [fichas, ms, mi] = await Promise.all([q.fichas(isins), q.metricasDe(isins), q.enMyinvestor(isins)])
+      setFilas(puntuar(fichas.map((f) => filaDe(f as Parameters<typeof filaDe>[0], mi.has(f.isin), ms.filter((m) => m.isin === f.isin))), PESOS_TIPO_DEFECTO))
+      setEnCarteras(car); setCats(cs); setSeguidos(ss)
+      const suyas = fichas.filter((f) => mios.includes(f.isin)), clave = (f: q.Fondo) => q.claveReferencia(f, cs)
+      q.notasDe(mios).then((ns) => senalesSeguidos(suyas.map((f) => ({ ...f, fund_id: f.fund_id ?? null })), ns)).then(setSenales).catch(falla)
+      // Lo ganado desde el alta es accesorio: si una serie falla, ese fondo va sin ello.
+      const refs = await q.referenciaSeries([...new Set(suyas.map(clave).filter((c) => c != null))])
+      for (const f of suyas) serieEur(f.isin, f.divisa).then((s) => {
+        const ref = refs.get(clave(f) ?? '')
+        const x = desdeAlta(s, ref ? refSemanal(ref.semanal) : [], ss.find((y) => y.isin === f.isin)!.alta.slice(0, 10))
+        setDesde((d) => new Map(d).set(f.isin, x))
+      }).catch(() => {})
     }).catch(falla)
   }, [])
 
   const cambiarNota = (isin: string, nota: string | null) => {
-    setFilas((fs) => fs!.map((f) => (f.isin === isin ? { ...f, nota } : f)))
+    setSeguidos((ss) => ss!.map((s) => (s.isin === isin ? { ...s, nota } : s)))
     q.cambiarNotaSeguimiento(isin, nota).catch(falla)
   }
   const quitar = (isin: string) => {
-    setFilas((fs) => fs!.filter((f) => f.isin !== isin))
+    setSeguidos((ss) => ss!.filter((s) => s.isin !== isin))
     setQuitando(null)
     q.dejarDeSeguir(isin).catch(falla)
   }
 
-  const categoria = (f: Fila) => f.fondo.categoria ?? 'Sin categoría'
-  const valor = (f: Fila, k: string) => k === 'nota' ? notas.get(f.isin)?.nota : k === 'semana' ? notas.get(f.isin)?.semana : k === 'alta' ? desdeAlta.get(f.isin) : met.get(`${f.isin}|${k}`)?.valor
-  const comparar = (a: Fila, b: Fila) => {
-    const [x, y] = orden ? [valor(a, orden.k), valor(b, orden.k)] : [Math.abs(valor(a, 'semana') ?? 0), Math.abs(valor(b, 'semana') ?? 0)]
-    if (orden && (x == null || y == null)) return x == null ? (y == null ? 0 : 1) : -1 // sin dato, al final
-    const d = orden ? (orden.asc ? 1 : -1) * ((x as number) - (y as number)) : (y as number) - (x as number)
-    return d || (valor(b, 'nota') ?? 0) - (valor(a, 'nota') ?? 0) || categoria(a).localeCompare(categoria(b), 'es') || a.fondo.nombre.localeCompare(b.fondo.nombre, 'es')
-  }
-  const grupos = TIPOS.map((t) => [t, (filas ?? []).filter((f) => tipoActivo(f.fondo.categoria) === t).sort(comparar)] as const)
-    .filter(([, fs]) => fs.length)
-  const visibles = grupos.flatMap(([, fs]) => fs)
-  // sin selección (o si deja de verse), la primera fila
-  const primera = visibles[0]?.isin
-  const sigue = visibles.some((f) => f.isin === sel)
+  const jornada = useMemo<Jornada>(() => ({ puestos: puestos ?? new Map(), ultima: ultimaSemana((puestos ?? new Map()).values()), carteras: enCarteras, tinta }), [puestos, enCarteras, tinta])
+  const propias = useMemo<Record<string, Col>>(() => {
+    const col = (k: 'a' | 'dif', o: string, texto: string, titulo: string): Col => ({ texto, titulo, orden: o, ancho: k === 'a' ? 4.9 : 3.9, celda: (f) => {
+      const x = desde.get(f.isin)?.[k], v = x == null ? null : Math.round(x * 1000) / 1000 || 0 // sin «-0,0»
+      return <td className={`pr-2 ${!v ? 'text-suave' : v > 0 ? 'text-sube' : 'text-baja'}`}>{v == null ? '—' : pct(v).replace(/\s%$/, '')}</td>
+    } })
+    return { alta: col('a', 'alta', 'Desde alta', 'Lo que ha ganado desde el día que empezaste a seguirlo, %'),
+      ref: col('dif', 'ref', 'vs ref.', 'Puntos que saca a su referencia (su índice o la media de su categoría) desde entonces, por semanas completas') }
+  }, [desde])
+
+  const suyos = useMemo(() => filas.filter((f) => seguidos?.some((s) => s.isin === f.isin)), [filas, seguidos])
+  const tuyos = useMemo(() => filas.filter((f) => enCarteras.has(f.isin)), [filas, enCarteras])
+  // cada tipo, por la columna elegida; si no la tiene, por nota (los monetarios, por lo que rinden a 3 meses)
+  const grupos = useMemo(() => TIPOS.map((t) => {
+    const cols = t === 'monetario' ? COLUMNAS_MONETARIO : COLUMNAS
+    const o = cols.includes(orden) ? orden : t === 'monetario' ? DE_MONETARIOS[2] : 'nota'
+    const k = o === 'alta' ? 'a' : o === 'ref' ? 'dif' : null, v = (f: Puntuado) => (k && desde.get(f.isin)?.[k]) ?? -Infinity
+    const fs = ordenar(suyos.filter((f) => tipoActivo(f.categoria) === t), o)
+    return { t, cols, orden: o, filas: k ? [...fs].sort((a, b) => (v(b) > v(a) ? 1 : v(b) < v(a) ? -1 : 0)) : o === 'nota' ? pocosDetras(fs, (f) => conPocos(f, puestos) > 0) : fs }
+  }).filter((x) => x.filas.length), [suyos, orden, desde, puestos])
+
+  const visibles = useMemo(() => {
+    if (forma === 'lista') return grupos.flatMap((x) => x.filas)
+    const { pares, sueltos } = frenteALoTuyo(suyos, tuyos)
+    return [...new Set([...pares.flatMap((p) => [p.tuyo, ...p.otros]), ...sueltos])]
+  }, [forma, grupos, suyos, tuyos])
+  const primera = visibles[0]?.isin, sigue = visibles.some((f) => f.isin === sel)
   useEffect(() => { if (primera && !sigue) setSel(primera) }, [primera, sigue])
+  const ancha = useAncha()
+  const abrirFicha = (i: string) => { location.hash = `#/fondo/${i}` }
   useTeclasLista(visibles.map((f) => f.isin), sel, setSel, {
-    Enter: (i) => { location.hash = `#/fondo/${i}` },
-    b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar({ isin: i, nombre: f.fondo.nombre }) },
-    x: setQuitando,
+    Enter: abrirFicha,
+    Escape: () => setAbierta(false),
+    b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
+    x: (i) => { if (seguidos?.some((s) => s.isin === i)) { setQuitando(i); setAbierta(true) } },
   })
 
-  if (!filas) return error ? <Fallo>No se ha podido leer: {error}</Fallo> : <Cargando pagina />
-  const m = (isin: string, clave: string) => met.get(`${isin}|${clave}`)
-  const elegido = visibles.find((f) => f.isin === sel)
-  const monetarioElegido = elegido && tipoActivo(elegido.fondo.categoria) === 'monetario'
-
-  const cab = (k: string, texto: string, titulo?: string, clase = 'font-normal') => {
-    const asc = orden?.k === k ? orden.asc : false
-    return (
-      <th className={`pb-1.5 pl-3 ${clase}`} title={titulo} aria-sort={orden?.k === k ? (asc ? 'ascending' : 'descending') : 'none'}>
-        <button onClick={() => setOrden({ k, asc: orden?.k === k ? !orden.asc : k.endsWith('|ter') || k.endsWith('|volatilidad') })}
-          className={`min-h-6 ${orden?.k === k ? 'text-acento' : 'hover:text-texto'}`}>{texto}{orden?.k === k ? (asc ? ' ↑' : ' ↓') : ''}</button>
-      </th>
-    )
-  }
-  const tabla = (fs: readonly Fila[], monetario: boolean) => {
-    const cols = monetario ? COLUMNAS_MONETARIO : COLUMNAS
-    return (
-      <div className="panel overflow-x-auto">
-        <table className="w-full min-w-[52rem] table-fixed text-right text-sm tabular">
-          <colgroup><col />{!monetario && <><col className="w-[5.5rem]" /><col className="w-[4.5rem]" /></>}{cols.map(([k]) => <col key={k} className="w-[4.75rem]" />)}<col className="w-[5.25rem]" /></colgroup>
-          <thead className="rotulo">
-            <tr>
-              <th className="pb-1.5 pl-2 text-left font-normal">Fondo</th>
-              {!monetario && <>
-                {cab('nota', 'Nota', 'Nota del lunes y, en pequeño, su percentil en su categoría (100 = mejor)', 'text-left font-normal')}
-                {cab('semana', 'Semana', 'Cambio de la nota en la semana')}
-              </>}
-              {cols.map(([k, t, explica]) => <Fragment key={k}>{cab(k, t, explica)}</Fragment>)}
-              {cab('alta', 'Desde alta', 'Rentabilidad desde el día que empezaste a seguirlo', 'pr-2 font-normal')}
-            </tr>
-          </thead>
-          <tbody>
-            {fs.map((f, k) => {
-              const elegida = sel === f.isin
-              const alta = desdeAlta.get(f.isin)
-              return (
-                <tr key={f.isin} data-isin={f.isin} aria-current={elegida || undefined} onClick={() => setSel(f.isin)} onFocus={() => setSel(f.isin)}
-                  className={`cursor-pointer border-t ${k > 0 ? 'border-borde/70' : 'border-transparent'} ${elegida ? 'bg-segmento/70' : 'hover:bg-borde/30'}`}>
-                  <td className="py-2 pr-2 pl-2 text-left">
-                    {enCarteras.get(f.isin)?.map((c) => (
-                      <MiniTarjeta key={c.id} nombre={c.nombre} tinta={tinta.get(c.id)} className="mr-1.5 align-[-1px]" />
-                    ))}
-                    <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="hover:text-acento">{f.fondo.nombre}</a>
-                    {f.myinvestor && <span className="ml-1.5 border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
-                    {(f.fondo.divisa !== 'EUR' || cubierta(f.fondo.nombre)) && <span className="ml-1.5 bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.fondo.divisa}{cubierta(f.fondo.nombre) && ' cubierta'}</span>}
-                    {senales.get(f.isin)?.map((s) => <span key={s.tipo} title={s.motivo} className="ml-1.5 inline-block bg-aviso/15 px-1.5 align-[1px] text-xs whitespace-nowrap text-aviso">{s.tipo}</span>)}
-                    <span className="block text-xs text-suave">{categoria(f)}</span>
-                    {f.nota && <span className="block truncate text-xs text-suave" title={f.nota}>{f.nota}</span>}
-                  </td>
-                  {!monetario && <><CeldaNota n={notas.get(f.isin)} ultimo={ultimoLunes} /><CeldaSemana v={notas.get(f.isin)?.semana} /></>}
-                  {cols.map(([c, , , formato, signo]) => {
-                    const x = m(f.isin, c)
-                    return <td key={c} className={`pl-3 leading-tight ${x == null ? 'text-suave' : signo ? tono(x.valor) : ''}`}>
-                      {x == null ? '—' : formato(x.valor)}<Percentil p={x?.percentil} className="block text-xs font-normal" /></td>
-                  })}
-                  <td className={`pr-2 pl-3 ${tono(alta)}`}>{alta == null ? '—' : pct(alta)}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-5">
-      <h1>Seguimiento <span className="text-suave">· {filas.length} {filas.length === 1 ? 'fondo' : 'fondos'}</span></h1>
-      {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
-      {visibles.length === 0 ? (
-        <p className="text-suave">No sigues ningún fondo. Se añaden desde el screener o desde una ficha («s»).</p>
-      ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
-          <div className="space-y-7">
-            {grupos.map(([t, fs]) => (
-              <section key={t} aria-label={NOMBRE_TIPO[t]}>
-                <div className="mb-1 flex items-baseline justify-between gap-3 border-b-2 border-regla pb-1">
-                  <h2 className="estrecha text-xl font-semibold leading-tight">{NOMBRE_TIPO[t]}</h2>
-                  <span className="text-suave">{fs.length} {fs.length === 1 ? 'fondo' : 'fondos'}</span>
-                </div>
-                {tabla(fs, t === 'monetario')}
-              </section>
-            ))}
-          </div>
-          {elegido && (
-            <aside className="lg:sticky lg:top-16 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain">
-              <DetalleFondo isin={elegido.isin} nombre={elegido.fondo.nombre} divisa={elegido.fondo.divisa} cats={cats}
-                datos={[categoria(elegido), elegido.isin, elegido.fondo.gestion === 'indexada' ? 'Indexado' : elegido.fondo.gestion === 'activa' ? 'Gestión activa' : 'Gestión sin dato',
-                  `SRRI ${elegido.fondo.srri ?? '—'}`, millones(elegido.fondo.patrimonio_meur), ...(elegido.myinvestor ? ['En MyInvestor'] : [])]}
-                nota={<NotaPanel n={notas.get(elegido.isin)} monetario={!!monetarioElegido} />}
-                cifras={(monetarioElegido ? PANEL_MONETARIO : PANEL).map(([et, k, fmt, signo]): CifraPanel => [et, m(elegido.isin, k)?.valor ?? null, m(elegido.isin, k)?.percentil ?? null, fmt, signo])}>
-                {senales.get(elegido.isin)?.map((s) => <p key={s.tipo}><span className="text-aviso">{s.tipo}:</span> <span className="text-suave">{s.motivo}</span></p>)}
-                <p className="text-xs text-suave">En seguimiento desde el {fecha(elegido.alta)}</p>
-                <textarea key={elegido.isin + (elegido.nota ?? '')} defaultValue={elegido.nota ?? ''} rows={2} placeholder="Por qué lo sigo" aria-label="Por qué lo sigo"
-                  onBlur={(x) => x.target.value !== (elegido.nota ?? '') && cambiarNota(elegido.isin, x.target.value || null)} className={`${control} w-full`} />
-                {quitando === elegido.isin
-                  ? <p>¿Dejar de seguirlo? Se borra también tu nota. <button onClick={() => quitar(elegido.isin)} className="text-baja hover:underline">Sí, dejar de seguir</button> <button onClick={() => setQuitando(null)} className="text-suave hover:text-texto">Cancelar</button></p>
-                  : <button onClick={() => setQuitando(elegido.isin)} className="w-fit text-suave hover:text-baja">Dejar de seguir</button>}
-              </DetalleFondo>
-            </aside>
-          )}
+  if (!seguidos) return error ? <Fallo>No se ha podido leer: {error}</Fallo> : <Cargando pagina />
+  const elegido = visibles.find((f) => f.isin === sel) ?? null
+  const seguido = seguidos.find((s) => s.isin === sel)
+  const lado = ancha && !!elegido
+  const pocos = (f: Puntuado) => conPocos(f, puestos)
+  const ficha = elegido && (lado || abierta) ? (
+    <TarjetaFondo f={elegido} todos={universo} plazo="" tinta={tinta.get(enCarteras.get(elegido.isin)?.[0].id ?? -1)} monetario={tipoActivo(elegido.categoria) === 'monetario'} cats={cats} pocos={pocos(elegido)}
+      seguido={!!seguido} senales={senales.get(elegido.isin) ?? []} pesos={PESOS_TIPO_DEFECTO[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} tuyos={enCarteras}
+      cerrar={lado ? undefined : () => setAbierta(false)} elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else abrirFicha(i) }}>
+      {seguido && (
+        <div className="space-y-1.5">
+          <textarea key={seguido.isin} defaultValue={seguido.nota ?? ''} rows={2} placeholder="Por qué lo sigo" aria-label="Por qué lo sigo" title="Se guarda al salir del campo"
+            onBlur={(x) => x.target.value !== (seguido.nota ?? '') && cambiarNota(seguido.isin, x.target.value || null)} className="block w-full border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco" />
+          <p className="flex flex-wrap justify-between gap-x-3 text-xs text-suave">
+            {quitando === seguido.isin
+              ? <><span>¿Dejar de seguirlo? Se borra también tu nota.</span><span><button onClick={() => quitar(seguido.isin)} className="font-semibold text-baja underline">Dejar de seguir</button> <button onClick={() => setQuitando(null)} className="ml-2 underline">Cancelar</button></span></>
+              : <><span>Lo sigues desde el {fecha(seguido.alta)}</span><button onClick={() => setQuitando(seguido.isin)} className="underline hover:text-baja">Dejar de seguir</button></>}
+          </p>
         </div>
       )}
-      <p className="max-w-[75ch] text-xs text-suave">Nota del último lunes, con los pesos por defecto de cada tipo de activo (no cambian con los del Screener). Debajo de cada cifra, su percentil en la categoría (100 = mejor): verde azulado el mejor cuarto, teja el peor. Tu nota se guarda al salir del campo.</p>
-    </div>
-  )
-}
+    </TarjetaFondo>
+  ) : null
+  const cuenta = (n: number, uno: string, varios = uno) => n > 0 && `${n} ${n === 1 ? uno : varios}`
+  const avisos = new Map([...senales].filter(([, ss]) => ss.length).map(([i, ss]) => [i, ss.map((s) => `${s.tipo}: ${s.motivo}`).join(' · ')]))
 
-/** Cambio de la nota en la semana, redondeado. */
-function CeldaSemana({ v }: { v: number | null | undefined }) {
-  const n = v == null ? null : Math.round(v)
-  return <td className={`pl-3 ${n == null || n === 0 ? 'text-suave' : n > 0 ? 'text-sube' : 'text-baja'}`}>{n == null ? '—' : n === 0 ? '=' : `${n > 0 ? '▲' : '▼'} ${Math.abs(n)}`}</td>
-}
-
-/** Nota grande y percentil pequeño; tachada con su fecha si no es del último lunes. */
-function CeldaNota({ n, ultimo }: { n: Nota | undefined; ultimo: string }) {
-  if (!n) return <td className="pl-3 text-left text-xs text-suave">sin historial</td>
-  if (n.fecha < ultimo) return <td className="pl-3 text-left text-suave" title={`Sin nota esta semana: la última es del ${fechaCorta(n.fecha)}`}><s>{Math.round(n.nota)}</s> <span className="text-xs text-baja">{fechaCorta(n.fecha)}</span></td>
   return (
-    <td className="pl-3 text-left" title={n.percentil == null ? undefined : `Percentil ${Math.round(n.percentil)} en su categoría (100 = mejor)`}>
-      <span className="flex items-center gap-1.5"><CajaNota nota={n.nota} /><Percentil p={n.percentil} /></span>
-    </td>
-  )
-}
-
-/** La nota en el panel: cifra, percentil y cómo se ha movido. */
-function NotaPanel({ n, monetario }: { n: Nota | undefined; monetario: boolean }) {
-  if (monetario) return null
-  if (!n) return <p className="text-suave">Sin nota: fuera del universo o menos de 3 años de historia.</p>
-  const mov = (v: number | null, et: string) => v == null ? null : <span>{et} <span className={Math.round(v) > 0 ? 'text-sube' : Math.round(v) < 0 ? 'text-baja' : ''}>{v > 0 ? '+' : ''}{Math.round(v)}</span></span>
-  return (
-    <div className="flex items-center gap-3">
-      <CajaNota nota={n.nota} className="h-10 w-11 text-xl" />
-      <p className="text-xs text-suave tabular">
-        {n.percentil != null && <>mejor que el {Math.round(n.percentil)} % de su categoría<br /></>}
-        {mov(n.semana, 'semana')}{n.semana != null && n.periodo != null && ' · '}{mov(n.periodo, '12 meses')}
-      </p>
+    <div className="space-y-2.5">
+      {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
+      {suyos.length === 0 ? <p className="text-suave">No sigues ningún fondo. Se añaden desde el Screener o desde una ficha («s»).</p> : (<>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          <h1 className="text-lg!">{suyos.length} {suyos.length === 1 ? 'fondo' : 'fondos'} en seguimiento{' '}
+            <span className="text-sm font-normal text-suave">{[cuenta(suyos.filter((f) => (f.nota ?? 0) >= 90).length, 'con nota 90 o más'), cuenta(suyos.filter((f) => avisos.has(f.isin)).length, 'con aviso ▲', 'con avisos ▲'), cuenta(suyos.filter((f) => enCarteras.has(f.isin)).length, 'en tus carteras')].filter(Boolean).map((x) => `· ${x} `)}</span></h1>
+          <div role="group" aria-label="Cómo se ven" className="pestanas">
+            {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
+          </div>
+        </div>
+        <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>
+          {forma === 'tuyo' ? <FrenteALoTuyo seguidos={suyos} tuyos={tuyos} sel={lado ? sel : null} elegir={lado ? setSel : abrirFicha} jornada={jornada} /> : (
+            <div className="min-w-0 space-y-2.5">
+              {grupos.map((x) => (
+                <Tabla key={x.t} titulo={`${NOMBRE_TIPO[x.t]} · ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
+                  sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha} abierta={!!ficha}
+                  seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
+              ))}
+              <p className="text-xs text-suave">El color, según su percentil en la categoría: verde, de los mejores; teja, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>
+            </div>
+          )}
+          {lado && <aside className="panel sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain">{ficha}</aside>}
+        </div>
+      </>)}
     </div>
   )
 }

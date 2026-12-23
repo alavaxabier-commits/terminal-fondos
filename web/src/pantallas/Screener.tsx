@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
-import { cifraDe, COLUMNAS, ligas, pocosDetras, unaPorFondo, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
+import { cifraDe, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
-import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
+import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
 import TarjetaFondo, { type VistaFicha } from '../componentes/TarjetaFondo'
 import type { Senal } from '../calculo/senales'
 import { revisar } from '../datos/revision'
@@ -11,10 +11,10 @@ import { useTeclasLista } from '../componentes/teclas'
 import { alternar } from '../datos/bandeja'
 import * as q from '../datos/consultas'
 import Fallo from '../componentes/Fallo'
-import CajaNota from '../componentes/CajaNota'
 import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
 import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
 import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
+import Tabla, { anos, COLS, COLS_MONETARIOS, conPocos, tinte, useAncha, type Jornada } from '../componentes/TablaFondos'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 const POR_PAGINA = 100
@@ -24,14 +24,8 @@ const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['categorias', 'Por categ
 type Gestion = 'todas' | 'indexada' | 'activa' | 'separados'
 const GESTIONES: [Gestion, string, string][] = [['todas', 'Todas', ''], ['indexada', 'Indexadas', 'indexadas'], ['activa', 'Activas', 'activas'], ['separados', 'Separadas', 'separadas']]
 type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'exposicion' | 'donde' | 'columnas' | 'pesos' | null
-/** Con cuántos se compara un fondo con nota, si son menos de MIN_CATEGORIA (0 si son bastantes o no se sabe). */
-const conPocos = (f: Puntuado, puestos: Map<string, Puestos> | null) => { const de = puestos?.get(f.isin)?.de ?? 0; return f.nota != null && de < MIN_CATEGORIA ? de : 0 }
-/** Lo de la jornada que necesitan las filas: puestos de la nota guardada, carteras de cada fondo y la tinta de cada cartera. */
-type Jornada = { puestos: Map<string, Puestos>; ultima: string; carteras: Map<string, { id: number; nombre: string }[]>; tinta: Map<number, string> }
 /** La barra de desplegables, en dos grupos con su rótulo (Columnas va aparte, en la cabecera de la tabla). */
 const BARRA: [string, Panel[]][] = [['Filtrar', ['liga', 'coste', 'metricas', 'exposicion', 'donde']], ['Nota', ['perfil', 'pesos', 'cartera']]]
-const TITULO_TU_NOTA = 'Con tus pesos y plazo; la de la ficha es la guardada el lunes con los pesos por defecto'
-const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 
 // Lo elegido se guarda en la pestaña (sessionStorage) para encontrarlo igual al volver de una ficha.
@@ -43,68 +37,15 @@ const textoRango = (m: MetricaRango, x: Rango) => {
   const que = x.min != null && x.max != null ? `${n(x.min)}–${n(x.max)}` : x.min != null ? `≥ ${n(x.min)}` : `≤ ${n(x.max!)}`
   return `${nombre} ${x.plazo.toUpperCase()} ${que}${u && ` ${u}`}`
 }
-const anos = (p: Plazo) => (p === '1a' ? '1 año' : `${parseInt(p)} años`)
 const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.getItem(CLAVE) ?? '{}') } catch { return {} } }
 const escribir = (g: Partial<Guardado>) => { try { sessionStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...g })) } catch { /* sin almacenamiento: se pierde al salir */ } }
 
-/** Columnas que se pueden poner en cada hueco de la tabla (las dos primeras, orden y fondo, son fijas). */
-/** `ancho`, en rem (por defecto, ANCHO_COL). */
-type Col = { texto: string; titulo?: string; orden?: Orden; izq?: boolean; ancho?: number; celda: (f: Puntuado, x: { jornada: Jornada; plazo: Plazo | '' }) => React.ReactNode }
-const fmtMetrica: Record<MetricaRango, (v: number | null) => string> = {
-  rentabilidad: (v) => pct(v), volatilidad: (v) => pct(v, 1, false), sharpe: (v) => cifra(v), max_caida: (v) => pct(v),
-}
-const CORTO: Record<MetricaRango, string> = { rentabilidad: 'Rent.', volatilidad: 'Volat.', sharpe: 'Sharpe', max_caida: 'Caída' }
-const ANCHO_COL = 4.1
-const COLS: Record<string, Col> = {
-  puesto: { texto: 'Puesto', izq: true, ancho: 5, titulo: 'Puesto en su categoría con la nota guardada el lunes (pesos por defecto) y puestos ganados o perdidos desde hace 4 semanas',
-    celda: (f, x) => <CeldaSemana p={x.jornada.puestos.get(f.isin)} ultima={x.jornada.ultima} /> },
-  nota: { texto: 'Nota', orden: 'nota', ancho: 3.4, celda: (f, x) => (
-    <td className="pr-2">
-      {f.nota == null ? <span className="text-suave" title={x.plazo ? `Sin ${anos(x.plazo)} de historial` : 'Menos de 3 años de historial'}>—</span>
-        : <CajaNota nota={f.nota} className="h-6.5 w-9 align-middle text-base" />}
-    </td>) },
-  ter: { texto: 'TER', orden: 'ter', titulo: 'TER: lo que cobra al año, %', ancho: 3.6, celda: (f) => <td className="pr-2">{f.ter == null ? <span className="text-suave">—</span> : cifra(f.ter)}</td> },
-  srri: { texto: 'SRRI', orden: 'srri', celda: (f) => <td className="pr-2">{f.srri ?? <span className="text-suave">—</span>}</td> },
-  patrimonio: { texto: 'Patrim.', orden: 'patrimonio', titulo: 'Patrimonio del fondo, en millones de euros', ancho: 5,
-    celda: (f) => <td className="pr-2">{f.patrimonio_meur == null ? <span className="text-suave">—</span> : cifra(f.patrimonio_meur, 0)}</td> },
-  ...Object.fromEntries(PLAZOS.flatMap((p) => METRICAS_RANGO.map(([n, nombre]): [string, Col] => {
-    const k = `${p}|${n}`
-    return [k, { texto: `${CORTO[n]} ${p}`, orden: k, titulo: `${nombre} a ${anos(p)}${n === 'sharpe' ? '' : ', %'}`, celda: (f) => (
-      <ConPct v={cifraDe(f, k)} p={percentilDe(f, k)} texto={fmtMetrica[n](cifraDe(f, k))} />) }]
-  }))),
-  // rendimiento reciente de la vista Monetarios: solo lo tienen los monetarios y la renta fija a corto y ultracorto
-  ...Object.fromEntries(([['m1', '1m', 'Último mes'], ['m2', '2m', '2 meses'], ['m3', '3m', '3 meses']] as const).map(([o, v, t]): [string, Col] => [o, {
-    texto: `Rinde ${v.toUpperCase()}`, orden: o, ancho: 5, titulo: `${t}: lo que ha ganado, pasado a un año (% anual; monetarios y renta fija a corto)`,
-    celda: (f) => <ConPct v={cifraDe(f, `${v}|rentabilidad`)} p={percentilDe(f, `${v}|rentabilidad`)} texto={pct(cifraDe(f, `${v}|rentabilidad`), 2, false)} />,
-  }])),
-  m12: { texto: '12 meses', orden: 'm12', ancho: 5, titulo: 'Lo que ha ganado de verdad en los últimos 12 meses, %',
-    celda: (f) => <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} /> },
-  dif: { texto: 'vs €STR', ancho: 5, orden: 'dif', titulo: '3 meses: puntos por encima del €STR medio (monetarios y renta fija a corto)',
-    celda: (f) => <ConPct v={cifraDe(f, '3m|diferencial_estr')} p={percentilDe(f, '3m|diferencial_estr')} texto={pct(cifraDe(f, '3m|diferencial_estr'), 2)} /> },
-  mneg: { texto: 'Meses < 0', ancho: 5.2, orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
-    celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} /> },
-}
-const colDe = (k: string, notaPropia: boolean): Col => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k])
-/** Las de la vista Monetarios, que no se eligen: lo que rinde ahora en lugar de la nota. */
-const COLS_MONETARIOS = ['m1', 'm2', 'm3', 'dif', 'm12', 'mneg', 'ter']
 const COLS_DEFECTO = ['puesto', 'nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
 // -2: con el orden nuevo por defecto (rentabilidades antes que el riesgo), se olvida la elección guardada con el anterior
 const CLAVE_COLS = 'screener-columnas-2'
 const leerColumnas = (): string[] => {
   try { const c = JSON.parse(localStorage.getItem(CLAVE_COLS) ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
-}
-
-// En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las estrechas, se abre bajo su fila.
-const ANCHA = '(min-width: 88rem)' // la tabla entera (unos 65rem) y al menos 20rem de ficha
-function useAncha() {
-  const [ancha, setAncha] = useState(() => matchMedia(ANCHA).matches)
-  useEffect(() => {
-    const m = matchMedia(ANCHA), cambia = () => setAncha(m.matches)
-    m.addEventListener('change', cambia)
-    return () => m.removeEventListener('change', cambia)
-  }, [])
-  return ancha
 }
 
 /** Screener: el universo ordenado por la nota (bloques de 0 a 100 calculados en Python, pesos ajustables), con filtros y perfiles. */
@@ -729,110 +670,4 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
     if (numero(texto) !== valor) setTexto(valor == null ? '' : String(valor).replace('.', ','))
   }, [valor]) // eslint-disable-line react-hooks/exhaustive-deps
   return <input inputMode="decimal" aria-label={etiqueta} value={texto} onChange={(e) => { setTexto(e.target.value); cambiar(numero(e.target.value)) }} className={`${control} w-20 text-right`} />
-}
-
-type PropsTabla = {
-  filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; conCategoria: boolean
-  orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
-  abrir: (i: string) => void // al pulsar una fila
-  ficha: React.ReactNode; abierta: boolean // la ficha bajo la fila elegida (o null si va al lado); si está abierta, aquí o al lado
-  pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean
-}
-
-/** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
-function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: string; titulo?: string; orden: Orden; setOrden: (o: Orden) => void }) {
-  const sube = o !== 'nota' && COLUMNAS[o][1]
-  return (
-    <th className="pr-2 font-normal" title={titulo} aria-sort={orden === o ? (sube ? 'ascending' : 'descending') : 'none'}>
-      <button onClick={() => setOrden(o)} className={`min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o ? (sube ? '↑' : '↓') : ''}</button>
-    </th>
-  )
-}
-
-/** Fondo de una celda según su percentil: verde hacia arriba, teja hacia abajo, nada en el medio. */
-const tinte = (p: number | null) => (p == null || Math.abs(p - 50) <= 12 ? undefined
-  : { background: `color-mix(in srgb, var(--color-${p > 50 ? 'sube' : 'baja'}) ${Math.round((Math.abs(p - 50) - 12) * 0.75)}%, transparent)` })
-
-/** Cifra sobre el color de su percentil en la categoría, que se lee al pasar el ratón. */
-const ConPct = ({ v, p, texto }: { v: number | null; p: number | null; texto: string }) => (
-  <td className={`border-l border-panel pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tinte(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
-    {v == null ? '—' : texto.replace(/\s%$/, '')}{v != null && p != null && <span className="sr-only">, percentil {Math.round(p)}</span>}
-  </td>
-)
-
-/** Puesto en su categoría («7.º/22») y si ha subido o bajado en un mes; tachado si no es de esta semana. */
-function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: string }) {
-  if (!p) return <td className="pl-2 text-left text-suave max-sm:hidden">—</td>
-  const v = viejo(p, ultima), m = v ? 0 : movimiento(p)
-  const puesto = <>{p.puestos.at(-1)}.º<span className="text-xs text-suave">/{p.de}</span></>
-  const cambio = m ? `${Math.abs(m)} puesto${Math.abs(m) > 1 ? 's' : ''} ${m > 0 ? 'ganado' : 'perdido'}${Math.abs(m) > 1 ? 's' : ''} en un mes` : ''
-  return (
-    <td className="pl-2 text-left max-sm:hidden" title={v ? `Puesto del ${fechaCorta(v)}` : cambio || undefined}>
-      {v ? <s className="text-suave">{puesto}</s> : puesto}
-      {!!m && <span className={`ml-1 text-xs ${m > 0 ? 'text-sube' : 'text-baja'}`}><span aria-hidden="true">{m > 0 ? '▲' : '▼'}</span><span className="sr-only">{cambio}</span></span>}
-    </td>
-  )
-}
-
-/** La clasificación, una línea por fondo. La categoría, desde 1024 px; en el móvil tampoco sale el puesto y el resto de columnas se
- *  alcanza deslizando. En pantallas anchas no se desplaza de lado, para que su cabecera se quede pegada al bajar. */
-function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFicha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla) {
-  const cols = columnas.map((k) => ({ k, ...colDe(k, notaPropia) }))
-  const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
-  const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
-  const nCols = cols.length + (conCategoria ? 3 : 2)
-  const marca = 'ml-1.5 shrink-0 px-1 text-xs font-normal'
-  return (
-    <div className="panel overflow-x-auto lg:overflow-clip">
-      <table style={anchos} className="w-full min-w-(--ancho) table-fixed whitespace-nowrap text-right text-sm tabular max-sm:min-w-(--movil)">
-        <colgroup>
-          <col className="w-9" /><col className="max-sm:w-[11.75rem]" />{conCategoria && <col className="w-[10.5rem] max-lg:hidden" />}
-          {cols.map((c, i) => <col key={i} className={c.k === 'puesto' ? 'max-sm:hidden' : ''} style={{ width: `${c.ancho ?? ANCHO_COL}rem` }} />)}
-        </colgroup>
-        <thead className="rotulo z-[1] bg-panel shadow-[0_1px_0_var(--color-borde)] lg:sticky lg:top-(--alto-cabecera,48px) [&_th]:py-1.5">
-          <tr>
-            <th title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)"><span className="sr-only">Orden</span></th>
-            <th className="pl-1 text-left font-normal">Fondo</th>
-            {conCategoria && <th className="pl-2 text-left font-normal max-lg:hidden">Categoría</th>}
-            {cols.map((c, i) => c.orden
-              ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} orden={orden} setOrden={setOrden} />
-              : <th key={i} className="pl-2 text-left font-normal max-sm:hidden" title={c.titulo}>{cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((f, i) => {
-            const elegida = sel === f.isin, abierta = elegida && hayFicha
-            const fondo = elegida ? 'bg-segmento/70' : jornada.carteras.has(f.isin) ? 'bg-tuyo hover:bg-borde/50' : 'hover:bg-borde/30'
-            return (
-              <Fragment key={f.isin}>
-                {orden === 'nota' && pocos(f) > 0 && !(i > 0 && pocos(filas[i - 1])) && (
-                  <tr className="border-t border-borde bg-fondo/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
-                )}
-                {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
-                <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
-                  className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+2.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
-                  <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : i + 1}</td>
-                  <td className="pl-1 text-left">
-                    <span className="flex items-center">
-                      {jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
-                      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={f.nombre} className="truncate font-semibold hover:underline">{f.nombre}</a>
-                      {seguidos.has(f.isin) && <span className="ml-1 shrink-0 text-acento" role="img" aria-label="En seguimiento" title="En seguimiento">★</span>}
-                      {f.myinvestor && !sinMI && <span className={`${marca} border border-acento/60 font-medium text-acento`} title="Se puede comprar en MyInvestor">MI</span>}
-                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : undefined}>{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
-                      {f.solo3a && <span className={`${marca} bg-aviso/15 text-aviso`} title="Menos de 5 años: métricas a 3 años">3A</span>}
-                    </span>
-                  </td>
-                  {conCategoria && <td className="truncate pl-2 text-left text-xs text-suave max-lg:hidden" title={f.categoria ?? undefined}>{f.categoria}</td>}
-                  {cols.map((c, j) => <Fragment key={j}>{c.celda(f, { jornada, plazo })}</Fragment>)}
-                </tr>
-                {elegida && ficha != null && (
-                  <tr><td colSpan={nCols} className="border-b border-borde p-0"><div className="sticky left-0 max-w-[calc(100vw-2rem)]">{ficha}</div></td></tr>
-                )}
-              </Fragment>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
 }

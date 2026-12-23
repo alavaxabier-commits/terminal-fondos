@@ -4,11 +4,10 @@ import { anosDeMeses, rendMeses } from '../calculo/metricas'
 import { BLOQUES, grupoPesos, pesosEfectivos, queMide, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
 import { alternativas, cifraDe, cubierta, unaPorFondo, type Puntuado } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
-import { base100, distancia, haceAnos, type Punto } from '../calculo/series'
+import { distancia, haceAnos, refSemanal, type Punto } from '../calculo/series'
 import { alternar, MAX_BANDEJA, useBandeja } from '../datos/bandeja'
 import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
-import Grafico from './Grafico'
 import CajaNota from './CajaNota'
 import { Columnas } from './EstadisticasCartera'
 import NubeFondos from './NubeFondos'
@@ -38,7 +37,7 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
     const s = clave ? refs.get(clave)?.semanal : undefined
     refMeses = clave ? refs.get(clave)?.meses : undefined
     // la serie semanal va fechada por lunes: se pasa al viernes, como en las carteras
-    if (s) ref = [...s].map(([k, v]) => ({ fecha: new Date(Date.parse(k) + 4 * 864e5).toISOString().slice(0, 10), valor: v }))
+    if (s) ref = refSemanal(s)
     nombreRef = r.metodo === 'indice' ? r.indice?.nombre ?? 'Índice' : r.metodo === 'media_categoria' ? 'Media de su categoría' : ''
   }
   return { serie, ref, refMeses, nombreRef, carteras }
@@ -56,10 +55,10 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
  *  no de la pantalla), por qué la nota (cada bloque, al pulsarlo, dice qué mide) y año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
-export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, tuyos, cerrar }: {
-  f: Puntuado; todos: Puntuado[]; plazo: Plazo | ''; tinta?: string; monetario: boolean; cats: Cats | null
-  seguido: boolean; seguir: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number; notaPropia?: boolean
-  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; tuyos: { has: (isin: string) => boolean }; cerrar?: () => void // sin él, la ficha no se cierra (al lado de la tabla, siempre está)
+export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, tuyos, cerrar, children }: {
+  f: Puntuado; todos: Puntuado[] | null; plazo: Plazo | ''; tinta?: string; monetario: boolean; cats: Cats | null
+  seguido: boolean; seguir?: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number; notaPropia?: boolean
+  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; tuyos: { has: (isin: string) => boolean }; children?: React.ReactNode; cerrar?: () => void // `todos` null: aún se leen; children: lo que añada la pantalla, tras las señales; sin `cerrar`, la ficha no se cierra (al lado de la tabla, siempre está)
 }) {
   const [extra, setExtra] = useState<Extra | null>(null)
   const [anosFondo, setAnosFondo] = useState<Record<string, number> | null>(null)
@@ -92,10 +91,10 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
   const w = pesosEfectivos(f.bloques, pesos)
   const texto = queMide(grupoPesos(f.categoria, f.gestion === 'indexada'))
   const [abierto, setAbierto] = useState<Bloque | null>(null) // el bloque cuya explicación se ve
-  const alts = alternativas(f, vista.alts === 'mi' ? todos.filter((x) => x.myinvestor) : todos, monetario)
+  const alts = alternativas(f, (todos ?? []).filter((x) => vista.alts === 'todo' || x.myinvestor), monetario)
 
   const mapa = useMemo(() => (monetario ? MAPA_MONETARIOS : mapaRiesgo(`${vista.rango}a`)), [monetario, vista.rango])
-  const iguales = useMemo(() => (vista.mapa ? unaPorFondo(todos.filter((x) => x.isin === f.isin || (x.categoria === f.categoria && (vista.alts === 'todo' || x.myinvestor))), { has: (i) => i === f.isin }) : []),
+  const iguales = useMemo(() => (vista.mapa ? unaPorFondo((todos ?? []).filter((x) => x.isin === f.isin || (x.categoria === f.categoria && (vista.alts === 'todo' || x.myinvestor))), { has: (i) => i === f.isin }) : []),
     [vista.mapa, vista.alts, todos, f])
 
   // monetarios: lo que rinde ahora y el €STR de cada periodo (rentabilidad − diferencial), en la misma escala
@@ -158,9 +157,10 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
             <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
               title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
               className={`boton flex-1 whitespace-nowrap ${tam}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-            <button onClick={seguir} disabled={seguido} className={`boton flex-1 whitespace-nowrap ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
+            {seguir && <button onClick={seguir} disabled={seguido} className={`boton flex-1 whitespace-nowrap ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>}
           </div>
           {senales.map((s) => <p key={s.tipo} className="text-sm text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
+          {children}
       </div>
 
       {monetario ? (
@@ -223,7 +223,7 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
             ))}
           </div>
         </div>
-        {alts.length ? (
+        {todos == null ? <Cargando /> : alts.length ? (
           <ul className="divide-y divide-borde/60">
             {alts.map(({ f: a, motivo }) => (
               <li key={a.isin} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-baseline gap-x-3 py-1.5 @2xl:grid-cols-[minmax(0,1fr)_auto_4rem_minmax(0,15rem)]">
@@ -245,44 +245,5 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
       </div>
     </div>
     </section></div>
-  )
-}
-
-/** Evolución en base 100 frente a su referencia, a 1, 3 o 5 años (panel de Seguimiento). */
-export function Evolucion({ extra }: { extra: Extra | null }) {
-  const [rango, setRango] = useState<number>(3)
-  const grafica = useMemo(() => {
-    if (!extra?.serie.length) return null
-    const ultima = extra.serie.at(-1)!.fecha
-    const desde = [haceAnos(ultima, rango), extra.serie[0].fecha, extra.ref[0]?.fecha ?? ''].sort().at(-1)!
-    const fondo = base100(extra.serie, desde)
-    const ref = extra.ref.length ? base100(extra.ref, desde) : []
-    const lineas = [{ nombre: 'Fondo', serie: fondo, color: 'acento' }]
-    if (ref.length) lineas.push({ nombre: extra.nombreRef || 'Referencia', serie: ref, color: 'suave' })
-    return { lineas, fin: fondo.at(-1)?.valor ?? null, finRef: ref.at(-1)?.valor ?? null }
-  }, [extra, rango])
-  return (
-    <>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-suave">Evolución · base 100</h3>
-        <div role="group" aria-label="Periodo de la gráfica" className="flex casillas text-xs">
-          {RANGOS.map((n) => (
-            <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
-              className={`px-2.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n}A</button>
-          ))}
-        </div>
-      </div>
-      {extra == null ? <Cargando /> : grafica ? (
-        <>
-          <Grafico lineas={grafica.lineas} alto="h-40" />
-          {grafica.fin != null && grafica.finRef != null && (
-            <p className="text-right text-xs tabular">
-              <span className="text-suave">frente a {extra.nombreRef || 'su referencia'}: </span>
-              <span className={grafica.fin - grafica.finRef >= 0 ? 'text-sube' : 'text-baja'}>{grafica.fin - grafica.finRef >= 0 ? '+' : ''}{cifra(grafica.fin - grafica.finRef, 1)} puntos</span>
-            </p>
-          )}
-        </>
-      ) : <p className="text-suave">Sin valores descargados.</p>}
-    </>
   )
 }

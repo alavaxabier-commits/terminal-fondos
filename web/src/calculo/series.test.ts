@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { gana, ganadoDesde } from './series'
+import { desdeAlta, gana, ganadoDesde } from './series'
 
 it('gana: solo cuentan las fechas comunes', () => {
   const p = (xs: [string, number][]) => xs.map(([fecha, valor]) => ({ fecha, valor }))
@@ -17,4 +17,15 @@ it('ganadoDesde: mismas fechas para los dos, y al año solo si es más de uno', 
   expect(ganadoDesde(a, [], '2024-01-01')).toMatchObject({ b: null, anual: false })
   expect(ganadoDesde([], b, '2022-01-01')).toBeNull()
   expect(ganadoDesde(a, b, '2025-01-01')).toBeNull()
+})
+
+it('desdeAlta: el fondo, desde el alta; la diferencia, entre cierres de semana que tienen los dos', () => {
+  const p = (xs: [string, number][]) => xs.map(([fecha, valor]) => ({ fecha, valor }))
+  const fondo = p([['2026-11-13', 100], ['2026-11-16', 90], ['2026-12-18', 99], ['2026-12-21', 108]])
+  const ref = p([['2026-11-13', 10], ['2026-11-20', 9], ['2026-12-18', 10.5], ['2026-12-25', 20]]) // la semana en curso, sin cerrar, no cuenta
+  const x = desdeAlta(fondo, ref, '2026-11-16')
+  expect(x.a).toBeCloseTo(0.2)
+  expect(x.dif).toBeCloseTo(-0.01 - 0.05)
+  expect(desdeAlta(fondo, [], '2026-11-16').dif).toBeNull()
+  expect(desdeAlta(fondo, ref, '2026-12-21')).toEqual({ a: null, dif: null }) // seguido hoy
 })
