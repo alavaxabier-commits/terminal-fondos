@@ -23,6 +23,12 @@ export function calcularPlan(ref: RefSerie, rf: Map<string, number>, hoy: string
   }
 }
 
+/** El índice combinado que más se parece a un plan por volatilidad a 3 años; sin ella, el 60/40. `vols`: índice → volatilidad. */
+export function mixtoParecido(vol: number | undefined, vols: Map<string, number | undefined>): string {
+  const con = vol == null ? [] : [...vols].filter((x): x is [string, number] => x[1] != null)
+  return con.sort((a, b) => Math.abs(a[1] - vol!) - Math.abs(b[1] - vol!))[0]?.[0] ?? 'mixto-60-40'
+}
+
 /** La cartera frente a su plan: por hueco, el peso planificado y el de los fondos que lo cubren (su índice es el del hueco
  *  o su versión cubierta o sin cubrir), y los fondos que no caen en ningún hueco. `cubierto`: índice → su versión cubierta. */
 export function frentePlan(huecos: { indice_id: string; peso: number }[], fondos: { isin: string; peso: number; indice_id: string | null }[],

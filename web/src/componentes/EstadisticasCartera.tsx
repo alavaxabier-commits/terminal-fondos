@@ -1,5 +1,4 @@
 import type { Composicion } from '../calculo/exposicion'
-import { } from '../calculo/exposicion'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
 import type { Metricas } from '../calculo/metricas'
@@ -15,22 +14,6 @@ export const corto = (nombre: string) => nombre.split(' ').slice(0, 3).join(' ')
 export function costeCartera(fondos: { peso: number; ter: number | null }[]) {
   const total = fondos.reduce((s, f) => s + f.peso, 0) || 1
   return fondos.length && fondos.every((f) => f.ter != null) ? fondos.reduce((s, f) => s + (f.peso * f.ter!) / total, 0) : null
-}
-
-/** Rentabilidad de cada año natural (los 10 últimos y este año) en columnas. */
-export function AnoAno({ metricas: m, referencia, anos: cuantos = 10, color: tinta = 'var(--color-acento)' }: {
-  metricas: Metricas; referencia: Metricas | null; anos?: number; color?: string }) {
-  const anos = Object.keys(m).filter((k) => /^\d{4}$/.test(k)).sort().slice(-cuantos)
-  if (m.ytd) anos.push('ytd')
-  if (!anos.length) return null
-  const datos = anos.map((a) => ({ k: a, etiqueta: a === 'ytd' ? hoy().slice(0, 4) : a, v: m[a]?.rentabilidad ?? null, ref: referencia?.[a]?.rentabilidad ?? null, aMedias: a === 'ytd' }))
-  const comparables = datos.filter((d) => d.v != null && d.ref != null)
-  return (
-    <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">
-      % de cada año{comparables.length > 0 && <>; la raya es la referencia: le gana en {comparables.filter((d) => d.v! > d.ref!).length} de {comparables.length}</>}</span>}>
-      <Columnas datos={datos} tinta={tinta} />
-    </Tarjeta>
-  )
 }
 
 /** Cada año de una cartera o un fondo junto al de su referencia: dos barras finas con su cifra y, debajo, la diferencia. Como mucho siete

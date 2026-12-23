@@ -17,14 +17,14 @@ const euros = (v: number) => `${cifra(v, 0)} €`
 const control = 'border border-gris bg-panel px-2 py-1 text-texto outline-none focus:border-foco'
 type Futuro = ReturnType<typeof montecarlo>
 
-/** Campo numérico: guarda lo escrito tal cual, para poder teclear «-» o borrar; vacío cuenta como 0. */
-function Campo({ etiqueta, unidad, valor, cambiar, min, ancho = 'w-16', ayuda }: { etiqueta: string; unidad?: string; valor: number; cambiar: (v: number) => void; min?: number; ancho?: string; ayuda?: string }) {
+/** Campo numérico: guarda lo escrito tal cual, para poder teclear «-» o borrar; vacío cuenta como 0. Al salir, enseña el valor que vale. */
+export function Campo({ etiqueta, unidad, valor, cambiar, min, max = Infinity, ancho = 'w-16', ayuda }: { etiqueta: string; unidad?: string; valor: number; cambiar: (v: number) => void; min?: number; max?: number; ancho?: string; ayuda?: string }) {
   const [texto, setTexto] = useState(String(valor))
   return (
     <label className="flex items-center gap-1.5 text-sm" title={ayuda}>
       <span>{etiqueta}</span>
-      <input type="number" min={min} step="any" inputMode="decimal" value={texto} className={`${control} ${ancho} text-right`}
-        onChange={(e) => { setTexto(e.target.value); cambiar(Math.max(min ?? -50, Number(e.target.value) || 0)) }} />
+      <input type="number" min={min} max={isFinite(max) ? max : undefined} step="any" inputMode="decimal" value={texto} className={`${control} ${ancho} text-right`}
+        onChange={(e) => { setTexto(e.target.value); cambiar(Math.min(max, Math.max(min ?? -50, Number(e.target.value) || 0))) }} onBlur={() => setTexto(String(valor))} />
       {unidad && <span className="text-suave">{unidad}</span>}
     </label>
   )
@@ -32,11 +32,11 @@ function Campo({ etiqueta, unidad, valor, cambiar, min, ancho = 'w-16', ayuda }:
 
 /** Futuros posibles de una cartera o un plan, con un capital inicial y aportaciones, armados con tramos de un año de su
  *  propia historia: si rinde lo mismo que en ella (o lo que se escriba) y, para no fiarse de unos años buenos, si rinde menos.
- *  `de`: valores de partida (los de un plan); si cambian, la pantalla que lo usa le pone otra `key`. `lateral`: lo que va a su derecha. */
+ *  `de`: los valores de un plan, que se escriben y se guardan en su pantalla: aquí no se vuelven a pedir. `lateral`: lo que va a su derecha. */
 export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { anos: number; inicial: number; aporte: number }; lateral?: React.ReactNode }) {
-  const [anos, setAnos] = useState(de?.anos ?? 10)
-  const [inicial, setInicial] = useState(de?.inicial ?? 10000)
-  const [aporte, setAporte] = useState(de?.aporte ?? 0)
+  const [suyo, setSuyo] = useState({ anos: 10, inicial: 10000, aporte: 0 })
+  const { anos, inicial, aporte } = de ?? suyo
+  const pon = (x: Partial<typeof suyo>) => setSuyo((s) => ({ ...s, ...x }))
   const [cada, setCada] = useState(1)
   const [subida, setSubida] = useState(0) // % al año que sube la aportación (p. ej. con la inflación)
   const rends = useMemo(() => rendMensuales(sim), [sim])
@@ -53,6 +53,13 @@ export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { 
     return [alto, bajo].map((x) => montecarlo(conRentabilidad(rends, x / 100), meses, { inicial, aportes }))
   }, [rends, meses, inicial, aporte, cada, subida, alto, bajo])
 
+  const supuestos = (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {aporte > 0 && <Campo etiqueta={de ? 'La aportación sube' : 'Sube'} unidad="% al año" valor={subida} cambiar={setSubida} min={0} ayuda="Aumenta la aportación cada 12 meses (p. ej. con la inflación)" />}
+      <Campo key={`h${historia}`} etiqueta="Rinde" unidad="% al año" valor={alto} cambiar={setRinde} ayuda={`Su historia: ${anual(historia)} % al año`} />
+      <Campo key={`p${historia}`} etiqueta="o, si va peor," unidad="%" valor={bajo} cambiar={setPrudente} />
+    </span>
+  )
   const cuerpo = !r || !r2 ? <p className="text-suave">Hacen falta al menos {MIN_MESES} meses de historia para simular (hay {rends.length}).</p> : (() => {
     const m = anos * 12, puesto = r.aportado[m]
     const cifras = [['Normal', r.bandas[m][2]], ['Malo · 1 de cada 20', r.bandas[m][0]], [`Normal, si rinde el ${anual(bajo)} %`, r2.bandas[m][2]], [`Malo, si rinde el ${anual(bajo)} %`, r2.bandas[m][0]]] as const
@@ -60,43 +67,39 @@ export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { 
     for (const x of rends) { v *= 1 + x; techo = Math.max(techo, v); caida = Math.min(caida, v / techo - 1) }
     return (
       <>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Campo etiqueta="Inicial" unidad="€" valor={inicial} cambiar={setInicial} min={0} ancho="w-24" />
+        {!de && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Campo etiqueta="Inicial" unidad="€" valor={inicial} cambiar={(v) => pon({ inicial: v })} min={0} ancho="w-24" />
           <span className="flex items-center gap-1.5 text-sm">
-            <Campo etiqueta="Aportación" unidad="€ cada" valor={aporte} cambiar={setAporte} min={0} ancho="w-20" ayuda="Cada aportación entra al empezar su mes" />
+            <Campo etiqueta="Aportación" unidad="€ cada" valor={aporte} cambiar={(v) => pon({ aporte: v })} min={0} ancho="w-20" ayuda="Cada aportación entra al empezar su mes" />
             <select value={cada} onChange={(e) => setCada(+e.target.value)} aria-label="Cada cuánto se aporta" className={control}>
               {CADA.map(([n, t]) => <option key={n} value={n}>{t}</option>)}
             </select>
           </span>
-          {aporte > 0 && <Campo etiqueta="Sube" unidad="% al año" valor={subida} cambiar={setSubida} min={0} ayuda="Aumenta la aportación cada 12 meses (p. ej. con la inflación)" />}
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Campo key={`h${historia}`} etiqueta="Rinde" unidad="% al año" valor={alto} cambiar={setRinde} ayuda={`Su historia: ${anual(historia)} % al año`} />
-            <Campo key={`p${historia}`} etiqueta="o, si va peor," unidad="%" valor={bajo} cambiar={setPrudente} />
-          </span>
-        </div>
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          {supuestos}
+        </div>}
+        {!de && <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
           {cifras.map(([t, x], i) => (
             <div key={t} className="border-t border-borde pt-1.5">
               <dt className={`text-xs ${i > 1 ? 'text-aviso' : 'text-suave'}`}>{t}</dt>
               <dd className="cifra tabular text-xl">{euros(x)}{puesto > 0 && <span className="ml-1.5 text-sm font-normal text-suave">{pct(x / puesto - 1, 0)}</span>}</dd>
             </div>
           ))}
-        </dl>
-        <Abanico r={r} r2={r2} meses={m} desde={sim.at(-1)!.fecha} bajo={bajo} />
-        <p className="mt-1 text-xs text-suave">
+        </dl>}
+        <Abanico bajito={!!de} r={r} r2={r2} meses={m} desde={sim.at(-1)!.fecha} bajo={bajo} />
+        {de ? <p className="mt-1 text-xs text-suave">Banda oscura: la mitad de los futuros; clara: nueve de cada diez. {puesto !== inicial && `Con ${euros(puesto)} aportados en total. `}Hechos con sus {rends.length} meses de historia, sin descontar la inflación.</p> : <p className="mt-1 text-xs text-suave">
           2.000 futuros en euros{puesto !== inicial && `, con ${euros(puesto)} aportados en total`}, hechos con tramos de 12 meses de sus {rends.length} meses de historia, que rindió el {anual(historia)} % al
           año y no cayó más del {pct(-caida, 0, false)} (cierres de mes). Banda oscura: la mitad de los futuros; clara: nueve de cada diez. Sin descontar la inflación.
-        </p>
+        </p>}
       </>
     )
   })()
 
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${lateral ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
-      <Tarjeta titulo="Cuánto puede valer" className="flex flex-col" extra={r && <Selector etiqueta="Horizonte de la simulación" opciones={horizontes.map((n) => [String(n), `${n} años`])} valor={String(anos)} cambiar={(v) => setAnos(+v)} />}>
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${lateral || de ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
+      <Tarjeta titulo="Cuánto puede valer" className="flex flex-col" extra={r && (de ? supuestos : <Selector etiqueta="Horizonte de la simulación" opciones={horizontes.map((n) => [String(n), `${n} años`])} valor={String(anos)} cambiar={(v) => pon({ anos: +v })} />)}>
         {cuerpo}
       </Tarjeta>
-      <div className="grid min-w-0 content-start gap-2.5">
+      <div className={`grid min-w-0 gap-2.5 ${de ? '' : 'content-start'}`}>
         {lateral}
         {r && r2 && (
           <Tarjeta titulo="Riesgo de ir perdiendo" extra={<span className="text-xs text-suave">tener menos de lo aportado</span>}>
@@ -112,6 +115,12 @@ export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { 
                     {[r, r2].map((x, i) => <td key={i}>{x.perdida[n * 12] < 0.005 ? 'casi 0' : pct(x.perdida[n * 12], 0, false)}</td>)}
                   </tr>
                 ))}
+                {de && ([[`Normal a ${anos} años`, 2], ['Malo, 1 de cada 20', 0]] as const).map(([t, k]) => (
+                  <tr key={t} className="border-t border-borde" title={`A ${anos} años`}>
+                    <th scope="row" className="py-1 text-left font-semibold">{t}</th>
+                    {[r, r2].map((x, i) => <td key={i} className="font-bold">{euros(x.bandas[anos * 12][k])}</td>)}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </Tarjeta>
@@ -122,13 +131,13 @@ export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { 
 }
 
 /** Los futuros como un abanico: la mitad central y nueve de cada diez, el normal en línea gruesa y, de puntos, el normal si rinde menos. */
-function Abanico({ r, r2, meses, desde, bajo }: { r: Futuro; r2: Futuro; meses: number; desde: string; bajo: number }) {
+function Abanico({ r, r2, meses, desde, bajo, bajito }: { bajito: boolean; r: Futuro; r2: Futuro; meses: number; desde: string; bajo: number }) {
   const caja = useRef<HTMLDivElement>(null)
   const tema = useCambioTema()
   const [estrecho, setEstrecho] = useState(false)
   useEffect(() => {
     const g = echarts.init(caja.current!, undefined, { renderer: 'canvas' })
-    const o = new ResizeObserver(() => { g.resize(); setEstrecho(g.getWidth() < 520) }) // también crece con la columna de al lado
+    const o = new ResizeObserver(() => { g.resize(); setEstrecho(caja.current!.clientWidth < 520) }) // también crece con la columna de al lado
     o.observe(caja.current!)
     return () => { o.disconnect(); g.dispose() }
   }, [])
@@ -172,5 +181,5 @@ function Abanico({ r, r2, meses, desde, bajo }: { r: Futuro; r2: Futuro; meses: 
       ],
     }, { notMerge: true })
   }, [r, r2, meses, desde, bajo, tema, estrecho])
-  return <div className="relative mt-2 min-h-64 flex-1 sm:min-h-72"><div ref={caja} className="absolute inset-0" /></div>
+  return <div className={`relative mt-2 flex-1 ${bajito ? 'min-h-56' : 'min-h-64 sm:min-h-72'}`}><div ref={caja} className="absolute inset-0" /></div>
 }

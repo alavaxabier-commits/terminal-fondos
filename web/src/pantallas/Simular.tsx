@@ -12,6 +12,7 @@ import CajaNota from '../componentes/CajaNota'
 import { Selector } from '../componentes/EnCategoria'
 import Mejoras, { tono } from '../componentes/Mejoras'
 import Grafico from '../componentes/Grafico'
+import TablaCambio, { cambio } from '../componentes/TablaCambio'
 import { useTeclasLista } from '../componentes/teclas'
 import * as q from '../datos/consultas'
 import { cargarFondo, type DatosFondo } from '../datos/series'
@@ -22,12 +23,6 @@ type Pesos = Map<string, number> // ISIN → %
 
 type Lado = { sim: ReturnType<typeof simularCartera>['valor']; calc: CalculoCartera | null } | null
 
-const VENTANAS = [['1a', '1 año'], ['3a', '3 años'], ['5a', '5 años'], ['10a', '10 años']] as const
-// [nombre, clave, escala, decimales, 1 si más es mejor / -1 si menos es mejor, cambio con el color más fuerte]
-const CIFRAS: [string, string, number, number, 1 | -1, number][] = [
-  ['Rentabilidad, % anual', 'rentabilidad', 100, 1, 1, 2], ['Volatilidad, %', 'volatilidad', 100, 1, -1, 2],
-  ['Mayor caída, %', 'max_caida', 100, 1, 1, 3], ['Sharpe', 'sharpe', 1, 2, 1, 0.15],
-]
 const PLAZOS = [['3', '3A'], ['5', '5A'], ['todo', 'Todo']] as const
 
 const suma = (p: Pesos) => [...p.values()].reduce((s, x) => s + x, 0)
@@ -286,12 +281,6 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
 function Efecto({ a, b, igual, ter, nota }: { a: NonNullable<Lado>; b: NonNullable<Lado>; igual: boolean; ter: [number | null, number | null]; nota: [number | null, number | null] }) {
   const [plazo, setPlazo] = useState<string>('todo')
   const ma = a.calc?.metricas ?? {}, mb = b.calc?.metricas ?? {}
-  const tiene = VENTANAS.filter(([v]) => ma[v] && v !== '1a')
-  const cols = tiene.length ? tiene : VENTANAS.filter(([v]) => ma[v])
-  const cambio = (x: number | null | undefined, y: number | null | undefined, dec: number) => { // null si no hay o no se nota
-    const t = x == null || y == null || !isFinite(y - x) ? '' : delta(y - x, dec)
-    return /[1-9]/.test(t) ? { t, d: y! - x! } : null
-  }
   const anos = Object.keys(ma).filter((k) => /^\d{4}$/.test(k) && mb[k]).sort().slice(-8)
   const crisis = CRISIS.find(([k]) => k === 'covid' && a.calc?.crisis[k]?.propia && b.calc?.crisis[k]?.propia) ?? CRISIS.find(([k]) => k === '2025' && a.calc?.crisis[k]?.propia && b.calc?.crisis[k]?.propia)
   const caida = (x: NonNullable<Lado>) => (crisis ? x.calc!.crisis[crisis[0]].propia![0] * 100 : null)
@@ -308,23 +297,7 @@ function Efecto({ a, b, igual, ter, nota }: { a: NonNullable<Lado>; b: NonNullab
   }, [a, b, igual, plazo])
   return (
     <div>
-      <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-center text-sm tabular" style={{ minWidth: `${9.5 + cols.length * 11}rem` }}>
-          <colgroup><col className="w-[9.5rem]" /></colgroup>
-          <thead className="text-xs text-suave [&_th]:font-normal">
-            <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel" />{cols.map(([v, t]) => <th key={v} colSpan={3} scope="colgroup"><b className="text-texto">{t}</b></th>)}</tr>
-            <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel" />{cols.map(([v]) => ['ahora', 'propuesta', 'cambia'].map((t) => <th key={v + t}>{t}</th>))}</tr>
-          </thead>
-          <tbody>{CIFRAS.map(([n, k, por, dec, signo, tope]) => (
-            <tr key={k} className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">{n}</th>
-              {cols.map(([v]) => {
-                const x = ma[v]?.[k], y = mb[v]?.[k], d = cambio(x == null ? null : x * por, y == null ? null : y * por, dec)
-                return [<td key={v + 'a'} className="border-l-2 border-panel text-suave">{cifra(x == null ? null : x * por, dec)}</td>, <td key={v + 'b'} className="font-bold">{cifra(y == null ? null : y * por, dec)}</td>,
-                  <td key={v + 'c'} className={d ? 'font-bold' : 'text-suave'} style={d ? tono(d.d * signo, tope) : undefined}>{d?.t ?? (y == null ? '—' : '=')}</td>]
-              })}</tr>
-          ))}</tbody>
-        </table>
-      </div>
+      <TablaCambio a={ma} b={mb} plazosDe={ma} titulos={['ahora', 'propuesta', 'cambia']} />
       {ma.ytd && mb.ytd && (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full table-fixed text-center text-sm tabular" style={{ minWidth: `${9.5 + (anos.length + 1) * 2.7}rem` }}>

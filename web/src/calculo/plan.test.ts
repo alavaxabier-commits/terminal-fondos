@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularPlan, categoriasDe, frentePlan, seriePlan } from './plan'
+import { calcularPlan, categoriasDe, frentePlan, mixtoParecido, seriePlan } from './plan'
 import type { RefSerie } from './cartera'
 
 // n semanas desde el lunes 2018-01-01 y n meses desde 2018-01-01, creciendo a un ritmo fijo
@@ -66,5 +66,14 @@ describe('categoriasDe', () => {
     expect(categoriasDe('msci-world', cats, indices)).toEqual(['Global Large-Cap Blend Equity', 'Global Large-Cap Growth Equity'])
     expect(categoriasDe('msci-world-h', cats, indices)).toEqual(['Global Large-Cap Blend Equity', 'Global Large-Cap Growth Equity'])
     expect(categoriasDe('estr', cats, indices)).toEqual([])
+  })
+})
+
+describe('mixtoParecido', () => {
+  const vols = new Map([['mixto-30-70', 0.05], ['mixto-60-40', 0.09], ['sin-serie', undefined]])
+  it('el de volatilidad más cercana', () => expect(mixtoParecido(0.034, vols)).toBe('mixto-30-70'))
+  it('sin volatilidad del plan o de los índices, el 60/40', () => {
+    expect(mixtoParecido(undefined, vols)).toBe('mixto-60-40')
+    expect(mixtoParecido(0.034, new Map())).toBe('mixto-60-40')
   })
 })
