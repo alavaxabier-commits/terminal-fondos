@@ -1,0 +1,120 @@
+import { cifra, pct } from '../calculo/formato'
+import { grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, queMide, BLOQUES } from '../calculo/nota'
+import { COLUMNAS, cubierta, indexada, mejora, percentilDe, tipoActivo, valorDe, type Puntuado } from '../calculo/screener'
+import CajaNota from './CajaNota'
+import { CIFRAS_MONETARIO, textoCifra } from './FrenteALoTuyo'
+import { COLS, tinte } from './TablaFondos'
+import { MiniTarjeta } from './TarjetaCartera'
+
+export type Comparado = { f: Puntuado; corto: string; color: string; mi: boolean; carteras: { id: number; nombre: string; tinta?: string }[] }
+
+export const Raya = ({ color }: { color: string }) => <span aria-hidden="true" className="inline-block h-1 w-3.5 shrink-0" style={{ background: `var(--color-${color})` }} />
+/** De dónde sale el percentil que se lee al pasar el ratón. */
+const CLAVE: Record<string, string> = { ter: 'hoy|ter', ytd: 'ytd|rentabilidad', m1: '1m|rentabilidad', m3: '3m|rentabilidad', m12: '1a|rentabilidad', mneg: '12m|meses_negativos' }
+
+/** La diferencia de dos cifras de una columna, con signo y en su unidad (puntos en las que van en %). */
+function diferencia(k: string, d: number): string {
+  const enPct = k !== 'ter' && k !== 'mneg' && !k.endsWith('sharpe'), dec = k === 'mneg' ? 0 : !enPct || k[0] === 'm' ? 2 : 1
+  const v = Number((enPct ? d * 100 : d).toFixed(dec)) || 0 // sin «-0,0»
+  return pct(v / 100, dec, v !== 0).replace(/\s%$/, '')
+}
+
+/** Los fondos que se comparan, uno por línea: en verde el mejor de cada cifra y en teja el peor, si se llevan más de un 5 %. Al pulsar
+ *  uno (`base`), los demás enseñan su diferencia con él, con el color de si lo mejoran o lo empeoran. La nota no se colorea: va en
+ *  la escala de la categoría de cada uno. */
+export default function TablaComparar({ filas, ventana, base, medir, quitar, pie }: {
+  filas: Comparado[]; ventana: string; base: string | null; medir: (isin: string) => void; quitar: (isin: string) => void; pie: React.ReactNode
+}) {
+  const cols = filas.every((x) => tipoActivo(x.f.categoria) === 'monetario') ? CIFRAS_MONETARIO : ['nota', `${ventana}|rentabilidad`, 'ytd', `${ventana}|volatilidad`, `${ventana}|max_caida`, `${ventana}|sharpe`, 'ter']
+  const vara = filas.find((x) => x.f.isin === base)?.f
+  const extremos = Object.fromEntries(cols.filter((k) => k !== 'nota').map((k) => {
+    const con = filas.map((x) => x.f).filter((f) => valorDe(k)(f) != null).sort((a, b) => (valorDe(k)(b)! - valorDe(k)(a)!) * (COLUMNAS[k][1] ? -1 : 1))
+    return [k, con.length > 1 && mejora(con[0], con.at(-1)!, k) === 1 ? [valorDe(k)(con[0]), valorDe(k)(con.at(-1)!)] : []]
+  }))
+  return (
+    <div className="panel overflow-x-auto">
+      <table className="w-full min-w-[42rem] table-fixed text-right text-sm whitespace-nowrap tabular">
+        <colgroup><col className="max-sm:w-[11rem]" /><col className="w-[13rem] max-lg:hidden" />{cols.map((k) => <col key={k} className={k === 'nota' ? 'w-[3.6rem]' : vara ? 'w-[7rem] max-sm:w-[6.5rem]' : 'w-[5.6rem] max-sm:w-[4.4rem]'} />)}<col className="w-10" /></colgroup>
+        <thead className="rotulo [&_th]:py-1.5">
+          <tr>
+            <th className="sticky left-0 z-1 bg-panel pl-3 text-left font-normal">{vara ? 'Diferencia con el elegido' : 'Fondo'}</th>
+            <th className="text-left font-normal max-lg:hidden">Categoría</th>
+            {cols.map((k) => <th key={k} className="pr-3 font-normal" title={k === 'nota' ? 'La de esta semana, con los pesos por defecto de su tipo. No cambia con el plazo' : k === 'ytd' ? 'Rentabilidad en lo que va de año, %' : COLS[k].titulo}>{k === 'ytd' ? 'Este año' : COLS[k].texto}</th>)}
+            <th><span className="sr-only">Quitar</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map(({ f, color, mi, carteras }) => {
+            const es = f === vara, fondo = es ? 'bg-segmento' : 'bg-panel group-hover:bg-tuyo'
+            return (
+              <tr key={f.isin} data-isin={f.isin} onClick={() => medir(f.isin)} className={`group h-9 cursor-pointer border-t border-borde/60 ${es ? 'bg-segmento' : 'hover:bg-tuyo'}`}>
+                <td className={`sticky left-0 z-1 pl-3 text-left ${fondo} ${es ? 'shadow-[inset_4px_0_0_var(--color-acento)]' : ''}`}>
+                  <span className="flex items-center gap-2 pr-2">
+                    <Raya color={color} />
+                    {carteras.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={c.tinta} />)}
+                    <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}${mi ? ' · en MyInvestor' : ' · no está en MyInvestor'}`} className={`truncate hover:underline ${es ? 'font-extrabold' : 'font-semibold'}`}>{f.nombre}</a>
+                    {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="shrink-0 bg-borde/60 px-1 text-xs text-suave max-sm:hidden">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
+                    {!mi && <span className="shrink-0 text-xs text-suave max-sm:hidden">fuera de MyInvestor</span>}
+                    {filas.length > 1 && <button type="button" aria-pressed={es} onClick={(e) => { e.stopPropagation(); medir(f.isin) }}
+                      className={`shrink-0 text-xs text-suave underline ${es ? 'max-sm:sr-only' : 'sr-only sm:group-hover:not-sr-only focus-visible:not-sr-only'}`}>{es ? 'volver' : 'medir contra él'}</button>}
+                  </span>
+                </td>
+                <td className="truncate pr-2 text-left text-xs text-suave max-lg:hidden" title={f.categoria ?? undefined}>{f.categoria ?? '—'}</td>
+                {cols.map((k) => {
+                  const v = valorDe(k)(f), p = percentilDe(f, CLAVE[k] ?? k)
+                  if (k === 'nota') return <td key={k} className="pr-3">{v == null ? <span className="text-suave" title="Sin 3 años de historia, sin referencia o fuera del universo">—</span> : <CajaNota nota={v} className="h-6.5 w-9 align-middle text-base" />}</td>
+                  const [alto, bajo] = extremos[k]
+                  const c = v == null ? 0 : vara ? (es ? 0 : mejora(f, vara, k) ?? 0) : v === alto ? 1 : v === bajo ? -1 : 0
+                  const suyo = vara && !es && v != null ? valorDe(k)(vara) : null
+                  return (
+                    <td key={k} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}
+                      className={`border-l border-panel pr-3 ${v == null ? 'text-suave' : ''} ${es || (!vara && c > 0) ? 'font-bold' : ''}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 20%, transparent)` } : undefined}>
+                      {v == null ? '—' : suyo == null ? textoCifra(k, v) : <>{diferencia(k, v - suyo)}<span className="ml-2 inline-block w-10 text-xs text-suave">{textoCifra(k, v)}</span></>}
+                      {!!c && <span className="sr-only">, {vara ? (c > 0 ? 'mejor que el elegido' : 'peor que el elegido') : c > 0 ? 'el mejor' : 'el peor'}</span>}
+                    </td>
+                  )
+                })}
+                <td><button type="button" onClick={(e) => { e.stopPropagation(); quitar(f.isin) }} aria-label={`Quitar ${f.nombre}`} className="min-h-8 min-w-8 text-suave hover:text-baja">✕</button></td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <div className="sticky left-0 border-t border-borde/60">{pie}</div>
+    </div>
+  )
+}
+
+/** De qué está hecha la nota: los bloques que pesan en ella, uno por fila, y una columna por fondo. */
+export function BloquesNota({ filas }: { filas: Comparado[] }) {
+  const grupo = (f: Puntuado) => grupoPesos(f.categoria, indexada(f))
+  const valor = (f: Puntuado, k: (typeof BLOQUES)[number]) => (PESOS_TIPO_DEFECTO[grupo(f)][k] > 0 ? f.bloques[k] ?? null : null)
+  const vistos = BLOQUES.filter((k) => filas.some(({ f }) => valor(f, k) != null))
+  if (!vistos.length) return <p className="text-suave">Ninguno tiene nota: menos de 3 años de historia, sin referencia o fuera del universo.</p>
+  return (
+    <>
+    <table className="w-full table-fixed text-center text-sm tabular">
+      <colgroup><col className="w-[36%]" /></colgroup>
+      <thead>
+        <tr className="align-bottom text-xs text-suave">
+          <th><span className="sr-only">Bloque</span></th>
+          {filas.map(({ f, corto, color }) => <th key={f.isin} className="truncate px-0.5 pb-1 font-normal" title={f.nombre}><span className="block leading-none"><Raya color={color} /></span>{corto.split(' ')[0]}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {vistos.map((k) => (
+          <tr key={k} className="h-10 border-t border-borde/60">
+            <th scope="row" className="text-left leading-tight font-normal" title={queMide(grupo(filas.find(({ f }) => valor(f, k) != null)!.f))[k]}>{NOMBRE_BLOQUE[k]}</th>
+            {filas.map(({ f }) => { const v = valor(f, k); return <td key={f.isin} className={`border-l-2 border-panel ${v == null ? 'text-suave' : 'font-semibold'}`} style={tinte(v)}>{v == null ? '—' : cifra(v, 0)}</td> })}
+          </tr>
+        ))}
+        <tr className="h-11 border-t border-borde/60">
+          <th scope="row" className="text-left font-bold">Nota</th>
+          {filas.map(({ f }) => <td key={f.isin}>{f.nota == null ? '—' : <CajaNota nota={f.nota} className="h-6.5 w-9 align-middle text-base" />}</td>)}
+        </tr>
+      </tbody>
+    </table>
+    {vistos.some((k) => filas.some(({ f }) => f.nota != null && valor(f, k) == null)) && <p className="mt-1 text-xs text-suave">«—»: no cuenta en la nota de ese fondo.</p>}
+    </>
+  )
+}

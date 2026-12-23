@@ -3,14 +3,14 @@ import { exposicion, type Composicion, type Fila } from '../calculo/exposicion'
 import { cifra, fecha, millones, pct } from '../calculo/formato'
 import { rendimientos, riesgo, semanal } from '../calculo/metricas'
 import { tintas } from '../calculo/jornada'
-import { evolucion } from '../calculo/senales'
-import { BLOQUES, bloques, NOMBRE_BLOQUE, nota, grupoPesos, PESOS_TIPO_DEFECTO, type Plazo } from '../calculo/nota'
-import { base100, caidas, haceAnos, inicioComun, type Punto } from '../calculo/series'
+import { PESOS_TIPO_DEFECTO } from '../calculo/nota'
+import { filaDe, indexada, puntuar, type Puntuado } from '../calculo/screener'
+import { base100, caidas, haceAnos, inicioComun, ventaja, type Punto } from '../calculo/series'
 import Candidatos from '../componentes/Candidatos'
-import Dispersion from '../componentes/Dispersion'
 import Percentil from '../componentes/Percentil'
-import { MatrizCorrelacion, Solapes } from '../componentes/EstadisticasCartera'
+import { corto, MatrizCorrelacion, Solapes } from '../componentes/EstadisticasCartera'
 import Grafico from '../componentes/Grafico'
+import TablaComparar, { BloquesNota, Raya, type Comparado } from '../componentes/TablaComparar'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
 import { bandeja, fijarBandeja, MAX_BANDEJA, type EnBandeja } from '../datos/bandeja'
@@ -23,7 +23,7 @@ import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type Datos = {
   fondo: q.Fondo; serie: Punto[]; metricas: Map<string, q.Metrica>; comp: Composicion | null
-  mi: boolean; nota: ReturnType<typeof evolucion>
+  mi: boolean; fila: Puntuado
   carteras: { id: number; nombre: string; tinta?: string }[] // las carteras en que está (lo tuyo); las pone Comparar
 }
 
@@ -40,8 +40,8 @@ const ETIQUETA = Object.fromEntries(FILAS.map(([n, e]) => [n, e]))
 async function cargar(isin: string): Promise<Datos | null> {
   const fondo = await q.fondo(isin)
   if (!fondo) return null
-  const [serie, ms, comps, mi, notas] = await Promise.all([serieEur(isin, fondo.divisa), q.metricasDe([isin]), q.composiciones([isin]), q.enMyinvestor([isin]), q.notasDe([isin])])
-  return { fondo, serie, metricas: new Map(ms.map((m) => [`${m.ventana}|${m.nombre}`, m])), comp: comps[0]?.datos ?? null, mi: mi.has(isin), nota: evolucion(notas), carteras: [] }
+  const [serie, ms, comps, mi] = await Promise.all([serieEur(isin, fondo.divisa), q.metricasDe([isin]), q.composiciones([isin]), q.enMyinvestor([isin])])
+  return { fondo, serie, metricas: new Map(ms.map((m) => [`${m.ventana}|${m.nombre}`, m])), comp: comps[0]?.datos ?? null, mi: mi.has(isin), fila: puntuar([filaDe(fondo as unknown as Parameters<typeof filaDe>[0], mi.has(isin), ms)], PESOS_TIPO_DEFECTO)[0], carteras: [] }
 }
 
 /** Posición del mejor valor (más alto, o más bajo si `menos`); null si hay menos de dos con valor. */
@@ -65,6 +65,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
   const [error, setError] = useState('')
   const [rango, setRango] = useState(3)
   const [pestana, setPestana] = useState<Pestana>('resumen')
+  const [medida, setMedida] = useState<string | null>(null) // el fondo contra el que se miden los demás
   const [anadiendo, setAnadiendo] = useState(false)
   const [enCarteras, setEnCarteras] = useState<{ por: Map<string, { id: number; nombre: string }[]>; tinta: Map<number, string> } | null>(null)
 
@@ -115,13 +116,19 @@ export default function Comparar({ isins }: { isins: string[] }) {
     if (!conSerie.length) return []
     const ultima = conSerie.map((d) => d.serie.at(-1)!.fecha).sort()[0]
     const desde = inicioComun(conSerie.map((d) => d.serie), haceAnos(ultima, rango))
-    return conSerie.map((d) => ({ nombre: d.fondo.nombre, serie: base100(d.serie, desde), color: color(d) }))
+    return conSerie.map((d) => ({ nombre: d.fondo.nombre, isin: d.fondo.isin, corto: corto(d.fondo.nombre), serie: base100(d.serie, desde), color: color(d) }))
   }, [listos, rango, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const corr = useMemo(() => (fondos.length > 1 ? riesgo(fondos.map((d) => rendimientos(semanal(d.serie))), fondos.map(() => 1), rango) : null),
     [listos, rango, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cats = new Set(fondos.map((d) => d.fondo.categoria))
+  const cats = new Set(fondos.map((d) => d.fondo.categoria)), gestiones = new Set(fondos.map((d) => indexada(d.fila)))
+  const aviso = cats.size > 1 ? `${fondos.length} fondos de ${cats.size} categorías: la nota se mide en la suya y no se compara entre ellas`
+    : gestiones.size > 1 ? 'La nota de un indexado y la de un activo van en escalas distintas y no se comparan' : ''
+  const quitar = (i: string) => ir(isins.filter((x) => x !== i).map((x) => ({ isin: x, nombre: nombre(x) })))
+  const botonAnadir = isins.length < MAX_BANDEJA
+    ? <button type="button" onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a" className="min-h-9 text-suave hover:text-acento">+ Añadir fondo <span className="ml-1 text-xs">a</span></button>
+    : <span className="text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>
   const plazo = (
     <div role="group" aria-label="Plazo" className="flex casillas text-xs">
       {RANGOS.map((n) => (
@@ -132,41 +139,36 @@ export default function Comparar({ isins }: { isins: string[] }) {
   )
 
   return (
-    <div className="space-y-4">
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1>Comparador</h1>
-          {plazo}
+    <div className="space-y-2.5">
+      <h1 className="sr-only">Comparador</h1>
+      {isins.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div role="tablist" aria-label="Secciones del comparador" className="pestanas">
+          {PESTANAS.map((p) => (
+            <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-comparar" onClick={() => setPestana(p)}
+              className="pestana">{p}</button>
+          ))}
         </div>
-        <ul className="flex flex-wrap gap-2">
+        <p className="min-w-0 flex-1 text-xs text-suave max-md:order-last max-md:basis-full empty:hidden">{aviso}</p>
+        <div className="md:ml-auto">{plazo}</div>
+      </div>}
+      {/* En Resumen, la lista es la propia tabla */}
+      {isins.length > 0 && !(pestana === 'resumen' && listos) && (
+        <ul className="flex flex-wrap items-center gap-2 text-sm">
           {isins.map((i, k) => (
-            <li key={i} className={`flex items-center gap-2 border border-borde px-3 py-1.5 ${fondos.find((d) => d.fondo.isin === i)?.carteras.length ? 'bg-tuyo' : 'bg-panel'}`}>
-              <span style={{ color: `var(--color-${COLORES[k]})` }} aria-hidden="true">●</span>
-              <span className="min-w-0">
-                <a href={`#/fondo/${i}`} className="block hover:text-acento">
-                  {fondos.find((d) => d.fondo.isin === i) && <Tinta d={fondos.find((d) => d.fondo.isin === i)!} />}{nombre(i)}
-                  {datos.get(i)?.mi && <span className="ml-1.5 border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
-                </a>
-                <span className="block text-xs text-suave">{datos.get(i)?.fondo.categoria ?? (datos.get(i) === null ? 'no existe' : '')}</span>
-              </span>
-              <button onClick={() => ir(isins.filter((x) => x !== i).map((x) => ({ isin: x, nombre: nombre(x) })))}
-                aria-label={`Quitar ${nombre(i)}`} className="min-h-7 min-w-7 text-suave hover:text-baja">✕</button>
+            <li key={i} className="flex min-w-0 items-center gap-2 bg-panel pl-2.5">
+              <Raya color={COLORES[k]} />
+              {fondos.filter((d) => d.fondo.isin === i).map((d) => <Tinta key={i} d={d} />)}
+              <a href={`#/fondo/${i}`} title={nombre(i)} className="max-w-48 truncate hover:underline">{nombre(i)}</a>
+              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="min-h-8 min-w-8 text-suave hover:text-baja">✕</button>
             </li>
           ))}
-          <li className="flex">
-            {isins.length < MAX_BANDEJA
-              ? <button onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a"
-                  className="border border-dashed border-borde px-4 py-1.5 text-suave hover:border-acento hover:text-acento">
-                  + Añadir fondo <span className="ml-1 text-xs">a</span>
-                </button>
-              : <span className="self-center text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>}
-          </li>
+          <li>{botonAnadir}</li>
         </ul>
-        {cats.size > 1 && <p className="text-xs text-aviso">Categorías distintas: los percentiles (pNN y la nota) son frente a la categoría de cada fondo y no se comparan entre sí.</p>}
-      </header>
+      )}
+      {listos && isins.some((i) => datos.get(i) === null) && <p className="text-xs text-aviso">No existe: {isins.filter((i) => datos.get(i) === null).map((i) => <button key={i} type="button" onClick={() => quitar(i)} className="mr-2 underline">{i} (quitar)</button>)}</p>}
 
       {error && <Fallo>No se han podido leer los fondos: {error}</Fallo>}
-      {!isins.length && <p className="text-suave">Añade fondos para compararlos: con «+ Añadir fondo» (tecla a), o con «+ Comparar» (tecla b) en el screener, el seguimiento o la ficha.</p>}
+      {!isins.length && <div className="panel px-4 py-3"><p className="text-suave">Añade hasta {MAX_BANDEJA} fondos para compararlos: aquí, o con «+ Comparar» (tecla b) en el Screener, en Seguimiento o en la ficha.</p>{botonAnadir}</div>}
       {isins.length > 0 && !listos && <Cargando alto="h-80" />}
 
       {anadiendo && (
@@ -175,23 +177,13 @@ export default function Comparar({ isins }: { isins: string[] }) {
       )}
 
       {listos && fondos.length > 0 && (
-        <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div role="tablist" aria-label="Secciones del comparador" className="pestanas">
-            {PESTANAS.map((p) => (
-              <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-comparar" onClick={() => setPestana(p)}
-                className="pestana">{p}</button>
-            ))}
-          </div>
-          <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar · plazo {rango}A en todas</span>
-          </div>
-          <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-4">
-            {pestana === 'resumen' && <Resumen fondos={fondos} color={color} ventana={ventana} />}
-            {pestana === 'evolución' && <Evolucion fondos={fondos} color={color} lineas={lineas} plazo={plazo} />}
-            {pestana === 'cifras' && <Cifras fondos={fondos} color={color} ventana={ventana} />}
-            {pestana === 'composición' && <ComposicionFondos fondos={fondos} color={color} corr={corr} />}
-          </div>
-        </>
+        <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-2.5">
+          {pestana === 'resumen' && <Resumen lineas={lineas} rango={rango} base={isins.length > 1 && medida && isins.includes(medida) ? medida : null} medir={(i) => setMedida((m) => (m === i ? null : i))}
+            filas={fondos.map((d) => ({ f: d.fila, corto: corto(d.fondo.nombre), color: color(d), mi: d.mi, carteras: d.carteras }))} quitar={quitar} anadir={botonAnadir} />}
+          {pestana === 'evolución' && <Evolucion fondos={fondos} color={color} lineas={lineas} plazo={plazo} />}
+          {pestana === 'cifras' && <Cifras fondos={fondos} color={color} ventana={ventana} />}
+          {pestana === 'composición' && <ComposicionFondos fondos={fondos} color={color} corr={corr} />}
+        </div>
       )}
     </div>
   )
@@ -246,57 +238,25 @@ const Fila = ({ etiqueta, celdas }: { etiqueta: string; celdas: React.ReactNode[
   </tr>
 )
 
-function Resumen({ fondos, color, ventana }: Props & { ventana: string }) {
-  const notas = fondos.map((d) => {
-    const pcts = Object.fromEntries([...d.metricas].filter(([, x]) => x.percentil != null).map(([k, x]) => [k, x.percentil!]))
-    const b = bloques(pcts, ventana as Plazo)
-    return b && { bloques: b.bloques, nota: nota(b.bloques, PESOS_TIPO_DEFECTO[grupoPesos(d.fondo.categoria, d.fondo.gestion === 'indexada')]) }
-  })
-  const barra = (v: number | null | undefined, resaltar: boolean) => v == null ? <span className="text-suave">—</span> : (
-    <span className="inline-flex w-full max-w-36 items-center gap-2">
-      <span className="relative h-1 flex-1 bg-borde/70"><span className="absolute inset-y-0 left-0 bg-acento" style={{ width: `${v}%` }} /></span>
-      <span className={resaltar ? 'font-semibold' : ''}>{resaltar && <Mejor />}{Math.round(v)}</span>
-    </span>
-  )
-  const filaNota = (etiqueta: string, vs: (number | null | undefined)[], fuerte = false) => {
-    const m = mejor(vs)
-    return (
-      <tr key={etiqueta} className={`border-b border-borde/50 ${fuerte ? 'text-base' : ''}`}>
-        <td className={`sticky left-0 bg-panel py-1 text-left ${fuerte ? 'text-texto' : 'text-suave'}`}>{etiqueta}</td>
-        {vs.map((v, k) => <td key={k}>{barra(v, k === m)}</td>)}
-      </tr>
-    )
-  }
-  const puntos = fondos.flatMap((d) => {
-    const r = d.metricas.get(`${ventana}|rentabilidad`), v = d.metricas.get(`${ventana}|volatilidad`)
-    return r && v ? [{ nombre: d.fondo.nombre, x: v.valor * 100, y: r.valor * 100, color: color(d) }] : []
-  })
-  const plazo = ventana.toUpperCase()
+type Linea = { isin: string; nombre: string; corto: string; serie: Punto[]; color: string }
 
+function Resumen({ filas, lineas, rango, base, medir, quitar, anadir }: {
+  filas: Comparado[]; lineas: Linea[]; rango: number; base: string | null; medir: (isin: string) => void; quitar: (isin: string) => void; anadir: React.ReactNode
+}) {
+  const vara = lineas.find((l) => l.isin === base)
+  const dibujo = useMemo(() => lineas.map((l) => ({ ...l, serie: vara ? ventaja(l.serie, vara.serie) : l.serie.map((p) => ({ ...p, valor: p.valor - 100 })) })), [lineas, vara])
+  const desde = lineas[0]?.serie[0]?.fecha, ultima = lineas.map((l) => l.serie.at(-1)?.fecha ?? '').sort()[0]
+  const corta = desde && Date.parse(desde) - Date.parse(haceAnos(ultima, rango)) > 45 * 864e5 // alguno tiene menos historia que el plazo
   return (
     <>
-      <Tarjeta titulo="Lo esencial" extra={<span className="text-xs text-suave">a {plazo} · ● el mejor de cada fila · pNN, percentil en su categoría (100 = mejor)</span>}>
-        <Tabla fondos={fondos} color={color}>
-          <Fila etiqueta="Nota de la semana" celdas={fondos.map((d) => d.nota ? <span title="La guardada del último lunes, con los pesos por defecto de su tipo">{Math.round(d.nota.nota)}{d.nota.semana != null && Math.round(d.nota.semana) !== 0 && <span className={`ml-1 text-xs ${d.nota.semana > 0 ? 'text-sube' : 'text-baja'}`}>{d.nota.semana > 0 ? '▲' : '▼'}{Math.abs(Math.round(d.nota.semana))}</span>}</span> : <span className="text-suave">—</span>)} />
-          <FilaMetrica fondos={fondos} etiqueta="Gastos (TER)" clave="hoy|ter" fmt={(v) => `${cifra(v)} %`} menos />
-          <FilaMetrica fondos={fondos} etiqueta="Este año" clave="ytd|rentabilidad" fmt={(v) => pct(v)} />
-          <FilaMetrica fondos={fondos} etiqueta="Rentabilidad anual" clave={`${ventana}|rentabilidad`} fmt={(v) => pct(v)} />
-          <FilaMetrica fondos={fondos} etiqueta="Volatilidad" clave={`${ventana}|volatilidad`} fmt={(v) => pct(v, 1, false)} menos />
-          <FilaMetrica fondos={fondos} etiqueta="Máxima caída" clave={`${ventana}|max_caida`} fmt={(v) => pct(v)} />
-          <FilaMetrica fondos={fondos} etiqueta="Sharpe" clave={`${ventana}|sharpe`} fmt={(v) => cifra(v)} />
-        </Tabla>
-      </Tarjeta>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-        <Tarjeta titulo={`Nota a ${plazo}, por bloques`} extra={<span className="text-xs text-suave">con los pesos por defecto de su tipo · 100 es lo mejor</span>}>
-          <Tabla fondos={fondos} color={color}>
-            {filaNota('Nota', notas.map((n) => n?.nota), true)}
-            {BLOQUES.filter((k) => notas.some((n) => n?.bloques[k] != null)).map((k) => filaNota(NOMBRE_BLOQUE[k], notas.map((n) => n?.bloques[k])))}
-          </Tabla>
-          {notas.some((n) => !n) && <p className="mt-2 text-xs text-suave">«—»: sin {plazo} de historia o fuera del universo.</p>}
+      <TablaComparar filas={filas} ventana={`${rango}a`} base={base} medir={medir} quitar={quitar}
+        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En verde, lo que mejora al elegido más de un 5 %; en teja, lo que lo empeora.' : 'En verde, el mejor; en teja, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+        <Tarjeta titulo={vara ? `Ventaja sobre ${vara.corto}` : lineas.length > 1 ? 'Lo que ha ganado cada uno' : 'Lo que ha ganado'} extra={desde && <span className={`text-xs ${corta ? 'text-aviso' : 'text-suave'}`}>
+          {vara ? 'cuánto más o menos tendrías, %' : 'en euros'} · desde el {fecha(desde)}{corta && ', cuando empieza el más nuevo'}</span>}>
+          {lineas.length ? <Grafico lineas={dibujo} alFinal alto="h-64 sm:h-80" /> : <p className="text-suave">Aún no hay valores descargados.</p>}
         </Tarjeta>
-        <Tarjeta titulo="Rentabilidad y riesgo" extra={<span className="text-xs text-suave">a {plazo} · arriba a la izquierda es mejor</span>}>
-          {puntos.length ? <Dispersion puntos={puntos} /> : <p className="text-suave">Ningún fondo tiene {plazo} de historia.</p>}
-        </Tarjeta>
+        <Tarjeta titulo="De qué está hecha la nota"><BloquesNota filas={filas} /></Tarjeta>
       </div>
     </>
   )

@@ -22,6 +22,14 @@ export function base100(serie: Punto[], desde: string): Punto[] {
   return tramo.map((p) => ({ fecha: p.fecha, valor: (p.valor / v0) * 100 }))
 }
 
+/** Cuánto más o menos tendrías con `serie` que con `base`, en %, en sus fechas comunes (0 en la primera). */
+export function ventaja(serie: Punto[], base: Punto[]): Punto[] {
+  const otra = new Map(base.map((p) => [p.fecha, p.valor])), comunes = serie.filter((p) => otra.has(p.fecha))
+  if (!comunes.length) return []
+  const r = (p: Punto) => p.valor / otra.get(p.fecha)!, r0 = r(comunes[0])
+  return comunes.map((p) => ({ fecha: p.fecha, valor: (r(p) / r0 - 1) * 100 }))
+}
+
 /** Caída desde el máximo anterior, en % (0 en los máximos, negativa por debajo). */
 export function caidas(serie: Punto[]): Punto[] {
   let max = -Infinity

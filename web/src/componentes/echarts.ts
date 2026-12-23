@@ -1,4 +1,4 @@
-// Solo las piezas de ECharts que usan Grafico, Dispersion y EnCategoria: el paquete entero pesa casi 1 MB. Si un gráfico usa otra, se registra aquí.
+// Solo las piezas de ECharts que usan Grafico y EnCategoria: el paquete entero pesa casi 1 MB. Si un gráfico usa otra, se registra aquí.
 import { LineChart, ScatterChart } from 'echarts/charts'
 import { AriaComponent, DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'

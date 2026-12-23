@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { desdeAlta, gana, ganadoDesde } from './series'
+import { desdeAlta, gana, ganadoDesde, ventaja } from './series'
 
 it('gana: solo cuentan las fechas comunes', () => {
   const p = (xs: [string, number][]) => xs.map(([fecha, valor]) => ({ fecha, valor }))
@@ -28,4 +28,11 @@ it('desdeAlta: el fondo, desde el alta; la diferencia, entre cierres de semana q
   expect(x.dif).toBeCloseTo(-0.01 - 0.05)
   expect(desdeAlta(fondo, [], '2026-11-16').dif).toBeNull()
   expect(desdeAlta(fondo, ref, '2026-12-21')).toEqual({ a: null, dif: null }) // seguido hoy
+})
+
+it('ventaja: cuánto más tendrías con uno que con otro, en las fechas que comparten', () => {
+  const p = (fecha: string, valor: number) => ({ fecha, valor })
+  const v = ventaja([p('2026-01-01', 10), p('2026-01-02', 12), p('2026-01-03', 99), p('2026-01-04', 11)], [p('2026-01-01', 50), p('2026-01-02', 50), p('2026-01-04', 55)])
+  expect(v.map((x) => [x.fecha, Number(x.valor.toFixed(6))])).toEqual([['2026-01-01', 0], ['2026-01-02', 20], ['2026-01-04', 0]])
+  expect(ventaja([p('2026-01-01', 1)], [])).toEqual([])
 })

@@ -132,7 +132,7 @@ export const COLUMNAS = {
   m1: [(f: FilaScreener) => cifraDe(f, '1m|rentabilidad'), false], m2: [(f: FilaScreener) => cifraDe(f, '2m|rentabilidad'), false],
   m3: [(f: FilaScreener) => cifraDe(f, '3m|rentabilidad'), false], m12: [(f: FilaScreener) => cifraDe(f, '1a|rentabilidad'), false],
   dif: [(f: FilaScreener) => cifraDe(f, '3m|diferencial_estr'), false],
-  mneg: [(f: FilaScreener) => cifraDe(f, '12m|meses_negativos'), true],
+  mneg: [(f: FilaScreener) => cifraDe(f, '12m|meses_negativos'), true], ytd: [(f: FilaScreener) => cifraDe(f, 'ytd|rentabilidad'), false],
   srri: [(f: FilaScreener) => f.srri, true], patrimonio: [(f: FilaScreener) => f.patrimonio_meur, false],
   // cada métrica de la vista a cada plazo ('3a|volatilidad'…), para las columnas que se eligen
   ...Object.fromEntries(PLAZOS.flatMap((p) => METRICAS_RANGO.map(([n]) => [`${p}|${n}`, [(f: FilaScreener) => cifraDe(f, `${p}|${n}`), n === 'volatilidad']]))),

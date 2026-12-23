@@ -5,8 +5,9 @@ import CajaNota from './CajaNota'
 import { MiniTarjeta } from './TarjetaCartera'
 
 const CIFRAS = ['nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
-const CIFRAS_MONETARIO = ['ter', 'm1', 'm3', 'm12', 'mneg']
-const texto = (k: string, v: number) => (k === 'nota' || k === 'mneg' ? cifra(v, 0) : k === 'ter' ? cifra(v) : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, false)).replace(/\s%$/, '')
+export const CIFRAS_MONETARIO = ['ter', 'm1', 'm3', 'm12', 'mneg']
+/** La cifra de una columna, sin «%». */
+export const textoCifra = (k: string, v: number) => (k === 'nota' || k === 'mneg' ? cifra(v, 0) : k === 'ter' ? cifra(v) : k === 'ytd' ? pct(v) : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, false)).replace(/\s%$/, '')
 
 /** Vista «Frente a lo tuyo» de Seguimiento: cada fondo tuyo y, debajo, los que sigues de su categoría, con el color de si lo mejoran
  *  o lo empeoran; al final, los de categorías donde no tienes nada. */
@@ -42,7 +43,7 @@ export default function FrenteALoTuyo({ seguidos, tuyos, sel, elegir, jornada }:
                     const v = valorDe(k)(f), c = comp[i]
                     return (
                       <td key={k} className={`border-l border-panel pr-2 ${v == null ? 'text-suave' : ''} ${suyo ? 'font-semibold' : ''}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 22%, transparent)` } : undefined}>
-                        {v == null ? '—' : k === 'nota' ? <CajaNota nota={v} className="h-6.5 w-9 align-middle text-base" /> : texto(k, v)}
+                        {v == null ? '—' : k === 'nota' ? <CajaNota nota={v} className="h-6.5 w-9 align-middle text-base" /> : textoCifra(k, v)}
                         {!!c && <span className="sr-only">, {c > 0 ? 'mejor' : 'peor'} que el tuyo</span>}
                       </td>
                     )
