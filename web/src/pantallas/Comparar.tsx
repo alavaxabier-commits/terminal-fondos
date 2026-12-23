@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { exposicion, type Composicion, type Fila } from '../calculo/exposicion'
-import { cifra, fecha, millones, pct } from '../calculo/formato'
+import { nombresColumna } from '../calculo/comparar'
+import type { Composicion } from '../calculo/exposicion'
+import { fecha } from '../calculo/formato'
 import { rendimientos, riesgo, semanal } from '../calculo/metricas'
 import { tintas } from '../calculo/jornada'
 import { PESOS_TIPO_DEFECTO } from '../calculo/nota'
 import { filaDe, indexada, puntuar, type Puntuado } from '../calculo/screener'
-import { base100, caidas, haceAnos, inicioComun, ventaja, type Punto } from '../calculo/series'
+import { base100, haceAnos, inicioComun, ventaja, type Punto } from '../calculo/series'
+import CompararExposicion from '../componentes/CompararExposicion'
+import CompararMetricas from '../componentes/CompararMetricas'
 import Candidatos from '../componentes/Candidatos'
-import Percentil from '../componentes/Percentil'
-import { corto, MatrizCorrelacion, Solapes } from '../componentes/EstadisticasCartera'
+import { corto } from '../componentes/EstadisticasCartera'
 import Grafico from '../componentes/Grafico'
 import TablaComparar, { BloquesNota, Raya, type Comparado } from '../componentes/TablaComparar'
 import Tarjeta from '../componentes/Tarjeta'
@@ -16,13 +18,12 @@ import { escribiendo } from '../componentes/teclas'
 import { bandeja, fijarBandeja, MAX_BANDEJA, type EnBandeja } from '../datos/bandeja'
 import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
-import { FILAS, GRUPOS } from './Ficha'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 type Datos = {
-  fondo: q.Fondo; serie: Punto[]; metricas: Map<string, q.Metrica>; comp: Composicion | null
+  fondo: q.Fondo; serie: Punto[]; comp: Composicion | null
   mi: boolean; fila: Puntuado
   carteras: { id: number; nombre: string; tinta?: string }[] // las carteras en que está (lo tuyo); las pone Comparar
 }
@@ -30,36 +31,21 @@ type Datos = {
 // Tres colores validados (dataviz) y dos grises para el 4.º y el 5.º, que se leen por su nombre y por la tabla. Tokens de estilos.css.
 const COLORES = ['serie1', 'serie2', 'serie3', 'serie4', 'serie5']
 const RANGOS = [1, 3, 5, 10] as const
-const PESTANAS = ['resumen', 'evolución', 'cifras', 'composición'] as const
+const PESTANAS = ['resumen', 'métricas', 'exposición'] as const
 type Pestana = (typeof PESTANAS)[number]
-const MENOS = new Set(['volatilidad', 'volatilidad_mensual', 'tracking_error', 'captura_bajista', 'ter']) // menos es mejor
-const SIN_MEJOR = new Set(['beta', 'r2']) // ni más ni menos es mejor
-const FMT = Object.fromEntries(FILAS.map(([n, , f]) => [n, f]))
-const ETIQUETA = Object.fromEntries(FILAS.map(([n, e]) => [n, e]))
-
 async function cargar(isin: string): Promise<Datos | null> {
   const fondo = await q.fondo(isin)
   if (!fondo) return null
   const [serie, ms, comps, mi] = await Promise.all([serieEur(isin, fondo.divisa), q.metricasDe([isin]), q.composiciones([isin]), q.enMyinvestor([isin])])
-  return { fondo, serie, metricas: new Map(ms.map((m) => [`${m.ventana}|${m.nombre}`, m])), comp: comps[0]?.datos ?? null, mi: mi.has(isin), fila: puntuar([filaDe(fondo as unknown as Parameters<typeof filaDe>[0], mi.has(isin), ms)], PESOS_TIPO_DEFECTO)[0], carteras: [] }
+  return { fondo, serie, comp: comps[0]?.datos ?? null, mi: mi.has(isin), fila: puntuar([filaDe(fondo as unknown as Parameters<typeof filaDe>[0], mi.has(isin), ms)], PESOS_TIPO_DEFECTO)[0], carteras: [] }
 }
-
-/** Posición del mejor valor (más alto, o más bajo si `menos`); null si hay menos de dos con valor. */
-function mejor(valores: (number | null | undefined)[], menos = false): number | null {
-  const con = valores.map((v, i) => [v, i] as const).filter((x): x is readonly [number, number] => x[0] != null)
-  if (con.length < 2) return null
-  return con.reduce((a, b) => ((menos ? b[0] < a[0] : b[0] > a[0]) ? b : a))[1]
-}
-
-/** El mejor de la fila: negrita en el color del texto con un punto delante (el azul queda para el percentil). */
-const Mejor = () => <><span aria-hidden="true" className="mr-1 inline-block size-1.5 rounded-full bg-current align-[2px]" /><span className="sr-only">el mejor </span></>
 
 /** Cuadraditos con la tinta de las carteras en que está el fondo. */
 const Tinta = ({ d }: { d: Datos }) => <>{d.carteras.map((c) => (
-  <MiniTarjeta key={c.id} nombre={c.nombre} tinta={c.tinta} className="mr-1.5 align-[-1px]" />
+  <MiniTarjeta key={c.id} nombre={c.nombre} tinta={c.tinta} />
 ))}</>
 
-/** Comparador: hasta 5 fondos (la lista es la misma que la franja «Comparando»), con un plazo común y cuatro pestañas. */
+/** Comparador: hasta 5 fondos (la lista es la misma que la franja «Comparando»), con un plazo común y las pestañas de la ficha. */
 export default function Comparar({ isins }: { isins: string[] }) {
   const [datos, setDatos] = useState<Map<string, Datos | null>>(new Map())
   const [error, setError] = useState('')
@@ -109,7 +95,6 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
   const cerrarCandidatos = useCallback(() => setAnadiendo(false), [])
   const color = (d: Datos) => COLORES[isins.indexOf(d.fondo.isin)]
-  const ventana = `${rango}a`
 
   const lineas = useMemo(() => {
     const conSerie = fondos.filter((d) => d.serie.length)
@@ -119,8 +104,16 @@ export default function Comparar({ isins }: { isins: string[] }) {
     return conSerie.map((d) => ({ nombre: d.fondo.nombre, isin: d.fondo.isin, corto: corto(d.fondo.nombre), serie: base100(d.serie, desde), color: color(d) }))
   }, [listos, rango, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const corr = useMemo(() => (fondos.length > 1 ? riesgo(fondos.map((d) => rendimientos(semanal(d.serie))), fondos.map(() => 1), rango) : null),
-    [listos, rango, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  // toda su historia, para las rentabilidades y volatilidades móviles
+  const series = useMemo(() => fondos.filter((d) => d.serie.length).map((d) => ({ nombre: d.fondo.nombre, corto: corto(d.fondo.nombre), serie: d.serie, color: color(d) })), [listos, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const columnas = nombresColumna(fondos.map((d) => d.fondo.nombre))
+  const filas: Comparado[] = fondos.map((d, i) => ({ f: d.fila, corto: corto(d.fondo.nombre), columna: columnas[i], color: color(d), mi: d.mi, carteras: d.carteras }))
+
+  // por parejas: un fondo con poca historia no deja a los demás sin la suya
+  const corr = useMemo(() => {
+    const rs = fondos.map((d) => rendimientos(semanal(d.serie)))
+    return rs.map((a, i) => rs.map((b, j) => (i === j ? 1 : riesgo([a, b], [1, 1], rango)?.matriz[0][1] ?? null)))
+  }, [listos, rango, isins.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cats = new Set(fondos.map((d) => d.fondo.categoria)), gestiones = new Set(fondos.map((d) => indexada(d.fila)))
   const aviso = cats.size > 1 ? `${fondos.length} fondos de ${cats.size} categorías: la nota se mide en la suya y no se compara entre ellas`
@@ -148,21 +141,21 @@ export default function Comparar({ isins }: { isins: string[] }) {
               className="pestana">{p}</button>
           ))}
         </div>
-        <p className="min-w-0 flex-1 text-xs text-suave max-md:order-last max-md:basis-full empty:hidden">{aviso}</p>
+        <p className="min-w-0 flex-1 text-xs text-suave max-md:order-last max-md:basis-full empty:hidden">{pestana === 'resumen' && aviso}</p>
         <div className="md:ml-auto">{plazo}</div>
       </div>}
       {/* En Resumen, la lista es la propia tabla */}
       {isins.length > 0 && !(pestana === 'resumen' && listos) && (
-        <ul className="flex flex-wrap items-center gap-2 text-sm">
+        <ul className="flex items-center gap-2 text-sm max-sm:overflow-x-auto">
           {isins.map((i, k) => (
-            <li key={i} className="flex min-w-0 items-center gap-2 bg-panel pl-2.5">
+            <li key={i} className="flex items-center gap-2 bg-panel pl-2.5 max-sm:shrink-0 sm:min-w-0">
               <Raya color={COLORES[k]} />
               {fondos.filter((d) => d.fondo.isin === i).map((d) => <Tinta key={i} d={d} />)}
-              <a href={`#/fondo/${i}`} title={nombre(i)} className="max-w-48 truncate hover:underline">{nombre(i)}</a>
-              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="min-h-8 min-w-8 text-suave hover:text-baja">✕</button>
+              <a href={`#/fondo/${i}`} title={nombre(i)} className="truncate hover:underline max-sm:max-w-36">{nombre(i)}</a>
+              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="min-h-8 min-w-8 shrink-0 text-suave hover:text-baja">✕</button>
             </li>
           ))}
-          <li>{botonAnadir}</li>
+          <li className="shrink-0 whitespace-nowrap">{botonAnadir}</li>
         </ul>
       )}
       {listos && isins.some((i) => datos.get(i) === null) && <p className="text-xs text-aviso">No existe: {isins.filter((i) => datos.get(i) === null).map((i) => <button key={i} type="button" onClick={() => quitar(i)} className="mr-2 underline">{i} (quitar)</button>)}</p>}
@@ -179,64 +172,14 @@ export default function Comparar({ isins }: { isins: string[] }) {
       {listos && fondos.length > 0 && (
         <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-2.5">
           {pestana === 'resumen' && <Resumen lineas={lineas} rango={rango} base={isins.length > 1 && medida && isins.includes(medida) ? medida : null} medir={(i) => setMedida((m) => (m === i ? null : i))}
-            filas={fondos.map((d) => ({ f: d.fila, corto: corto(d.fondo.nombre), color: color(d), mi: d.mi, carteras: d.carteras }))} quitar={quitar} anadir={botonAnadir} />}
-          {pestana === 'evolución' && <Evolucion fondos={fondos} color={color} lineas={lineas} plazo={plazo} />}
-          {pestana === 'cifras' && <Cifras fondos={fondos} color={color} ventana={ventana} />}
-          {pestana === 'composición' && <ComposicionFondos fondos={fondos} color={color} corr={corr} />}
+            filas={filas} quitar={quitar} anadir={botonAnadir} />}
+          {pestana === 'métricas' && <CompararMetricas filas={filas} lineas={lineas} series={series} rango={rango} />}
+          {pestana === 'exposición' && <CompararExposicion fondos={filas.map((x, i) => ({ ...x, c: fondos[i].comp, ficha: fondos[i].fondo }))} corr={corr} rango={rango} />}
         </div>
       )}
     </div>
   )
 }
-
-type Props = { fondos: Datos[]; color: (d: Datos) => string }
-
-/** Tabla con una columna por fondo; la primera columna queda fija al desplazar en horizontal. */
-function Tabla({ fondos, color, children }: Props & { children: React.ReactNode }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] text-right tabular text-sm [&_tr>*+*]:pl-3">
-        <thead>
-          <tr className="border-b border-borde text-xs text-suave">
-            <th className="sticky left-0 bg-panel" />
-            {fondos.map((d) => (
-              <th key={d.fondo.isin} className={`max-w-44 py-1 align-bottom font-normal ${d.carteras.length ? 'bg-tuyo' : ''}`} title={d.fondo.nombre}>
-                <span style={{ color: `var(--color-${color(d)})` }} aria-hidden="true">● </span><Tinta d={d} />{d.fondo.nombre}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  )
-}
-
-/** Fila de una métrica: valor y percentil de cada fondo, con el mejor resaltado. */
-function FilaMetrica({ fondos, etiqueta, clave, fmt, menos = false, neutra = false }: {
-  fondos: Datos[]; etiqueta: React.ReactNode; clave: string; fmt: (v: number) => string; menos?: boolean; neutra?: boolean
-}) {
-  const xs = fondos.map((d) => d.metricas.get(clave))
-  const m = neutra ? null : mejor(xs.map((x) => x?.valor), menos)
-  return (
-    <tr className="border-b border-borde/50">
-      <td className="sticky left-0 bg-panel py-1 text-left text-suave">{etiqueta}</td>
-      {xs.map((x, k) => (
-        <td key={k} className={k === m ? 'font-semibold' : ''}>
-          {k === m && <Mejor />}{x ? fmt(x.valor) : <span className="text-suave">—</span>}
-          <Percentil p={x?.percentil} className="ml-1 text-xs font-normal" />
-        </td>
-      ))}
-    </tr>
-  )
-}
-
-const Fila = ({ etiqueta, celdas }: { etiqueta: string; celdas: React.ReactNode[] }) => (
-  <tr className="border-b border-borde/50">
-    <td className="sticky left-0 bg-panel py-1 text-left text-suave">{etiqueta}</td>
-    {celdas.map((c, k) => <td key={k}>{c}</td>)}
-  </tr>
-)
 
 type Linea = { isin: string; nombre: string; corto: string; serie: Punto[]; color: string }
 
@@ -258,134 +201,6 @@ function Resumen({ filas, lineas, rango, base, medir, quitar, anadir }: {
         </Tarjeta>
         <Tarjeta titulo="De qué está hecha la nota"><BloquesNota filas={filas} /></Tarjeta>
       </div>
-    </>
-  )
-}
-
-function Evolucion({ fondos, color, lineas, plazo }: Props & { lineas: { nombre: string; serie: Punto[]; color: string }[]; plazo: React.ReactNode }) {
-  const anos = [...new Set(fondos.flatMap((d) => [...d.metricas.keys()].filter((k) => /^\d{4}\|rentabilidad$/.test(k)).map((k) => k.slice(0, 4))))].sort().slice(-10)
-  const columnas = [...anos.map((a) => [a, `${a}|rentabilidad`]), ['Este año', 'ytd|rentabilidad']]
-  return (
-    <>
-      <Tarjeta titulo="Evolución" extra={
-        <span className="flex flex-wrap items-center gap-3 text-xs text-suave">
-          base 100 · en euros · desde {lineas[0]?.serie[0] ? fecha(lineas[0].serie[0].fecha) : '—'}, primer día común{plazo}
-        </span>}>
-        {lineas.length ? <Grafico lineas={lineas} numerar /> : <p className="text-suave">Aún no hay valores descargados.</p>}
-      </Tarjeta>
-      {lineas.length > 0 && (
-        <Tarjeta titulo="Caída desde máximos" extra={<span className="text-xs text-suave">en %, en el mismo tramo</span>}>
-          <Grafico lineas={lineas.map((l) => ({ ...l, serie: caidas(l.serie) }))} alto="h-48 sm:h-56" numerar />
-        </Tarjeta>
-      )}
-      {anos.length > 0 && (
-        <Tarjeta titulo="Por año natural" extra={<span className="text-xs text-suave">rentabilidad en % · ● el mejor de cada año</span>}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-right tabular text-sm [&_tr>*+*]:pl-2">
-              <thead><tr className="text-xs text-suave"><th className="sticky left-0 bg-panel" />{columnas.map(([a]) => <th key={a} className="pb-1 font-normal">{a}</th>)}</tr></thead>
-              <tbody>
-                {fondos.map((d, i) => (
-                  <tr key={d.fondo.isin} className="border-t border-borde/60">
-                    <td className="sticky left-0 max-w-48 truncate bg-panel py-1 pr-2 text-left" title={d.fondo.nombre}>
-                      <span style={{ color: `var(--color-${color(d)})` }} aria-hidden="true">● </span>{d.fondo.nombre}
-                    </td>
-                    {columnas.map(([a, k]) => {
-                      const v = d.metricas.get(k)?.valor
-                      const m = mejor(fondos.map((x) => x.metricas.get(k)?.valor))
-                      return <td key={a} className={m === i ? 'font-semibold' : v == null ? 'text-suave' : v < 0 ? 'text-baja' : ''}>
-                        {m === i && <Mejor />}{v == null ? '—' : pct(v, 1, false).replace(' %', '')}
-                      </td>
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Tarjeta>
-      )}
-    </>
-  )
-}
-
-function Cifras({ fondos, color, ventana }: Props & { ventana: string }) {
-  const f = fondos.map((d) => d.fondo)
-  return (
-    <>
-      <Tarjeta titulo="Datos">
-        <Tabla fondos={fondos} color={color}>
-          <Fila etiqueta="Gestora" celdas={f.map((x) => x.gestora ?? '—')} />
-          <Fila etiqueta="Categoría" celdas={f.map((x) => x.categoria ?? '—')} />
-          <Fila etiqueta="Gestión" celdas={f.map((x) => (x.gestion === 'indexada' ? 'Indexada' : x.gestion ? 'Activa' : '—'))} />
-          <Fila etiqueta="Patrimonio" celdas={f.map((x) => millones(x.patrimonio_meur))} />
-          <Fila etiqueta="Riesgo (SRRI)" celdas={f.map((x) => (x.srri == null ? '—' : `${x.srri} de 7`))} />
-          <FilaMetrica fondos={fondos} etiqueta="Gastos (TER)" clave="hoy|ter" fmt={(v) => `${cifra(v)} %`} menos />
-          <FilaMetrica fondos={fondos} etiqueta="Este año" clave="ytd|rentabilidad" fmt={(v) => pct(v)} />
-        </Tabla>
-      </Tarjeta>
-      {GRUPOS.map(([grupo, ayuda, filas]) => (
-        <Tarjeta key={grupo} titulo={grupo} extra={<span className="text-xs text-suave">{ayuda} · a {ventana.toUpperCase()}</span>}>
-          <Tabla fondos={fondos} color={color}>
-            {filas.map(([n, explica]) => (
-              <FilaMetrica key={n} fondos={fondos} etiqueta={<span title={explica}>{ETIQUETA[n]}</span>} clave={`${ventana}|${n}`} fmt={FMT[n]}
-                menos={MENOS.has(n)} neutra={SIN_MEJOR.has(n)} />
-            ))}
-          </Tabla>
-        </Tarjeta>
-      ))}
-      <p className="text-xs text-suave">Cada fondo frente a su propia referencia (alfa, beta, captura…). Beta y R² no tienen mejor ni peor.</p>
-    </>
-  )
-}
-
-function ComposicionFondos({ fondos, color, corr }: Props & { corr: ReturnType<typeof riesgo> }) {
-  const xs = fondos.map((d) => (d.comp ? exposicion([{ peso: 100, nombre: d.fondo.nombre, c: d.comp }]) : null))
-  const desglose = (titulo: string, de: (x: NonNullable<(typeof xs)[number]>) => Fila[]) => {
-    const vals = xs.map((x) => new Map(x ? de(x) : []))
-    const nombres = [...new Set(vals.flatMap((m) => [...m.keys()]))]
-      .map((n) => [n, Math.max(...vals.map((m) => m.get(n) ?? 0))] as const).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1])
-    if (!nombres.length) return null
-    return (
-      <Tarjeta titulo={titulo}>
-        <Tabla fondos={fondos} color={color}>
-          {nombres.map(([n]) => (
-            <Fila key={n} etiqueta={n} celdas={vals.map((m, k) => {
-              const v = m.get(n)
-              return xs[k] == null ? <span className="text-suave">—</span> : (
-                <span className="inline-flex w-full max-w-36 items-center gap-2">
-                  <span className="relative h-1 flex-1 bg-borde/70">
-                    <span className="absolute inset-y-0 left-0" style={{ width: `${Math.min(100, Math.max(0, v ?? 0))}%`, background: `var(--color-${color(fondos[k])})` }} />
-                  </span>
-                  <span className="w-10">{v == null ? '0' : cifra(v, 1)}</span>
-                </span>
-              )
-            })} />
-          ))}
-        </Tabla>
-      </Tarjeta>
-    )
-  }
-  const conRf = xs.some((x) => x && x.rf >= 5)
-  return (
-    <>
-      {xs.every((x) => !x) && <p className="text-suave">Sin composición todavía: se descarga los domingos.</p>}
-      {desglose('Tipo de activo', (x) => x.activos)}
-      {desglose('Regiones (de la renta variable)', (x) => x.regiones.flatMap((g) => g.filas))}
-      {desglose('Sectores (de la renta variable)', (x) => x.sectores.flatMap((g) => g.filas))}
-      {conRf && desglose('Calidad crediticia (de los bonos)', (x) => x.calidad)}
-      {xs.some(Boolean) && <p className="text-xs text-suave">En % según la última cartera de Morningstar; las filas por debajo del 1 % en todos los fondos no se muestran.</p>}
-      {fondos.length > 1 && (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-          <Tarjeta titulo="Cómo se mueven juntos">
-            {corr ? (
-              <>
-                <MatrizCorrelacion nombres={fondos.map((d) => d.fondo.nombre)} matriz={corr.matriz} />
-                <p className="mt-2 text-xs text-suave">Correlación de las rentabilidades semanales de las últimas {corr.semanas} semanas comunes: por encima de {cifra(0.9)} es casi el mismo fondo.</p>
-              </>
-            ) : <p className="text-suave">Menos de un año de historia común.</p>}
-          </Tarjeta>
-          <Tarjeta titulo="Posiciones en común"><Solapes titulo={false} fondos={fondos.map((d) => ({ nombre: d.fondo.nombre, c: d.comp }))} /></Tarjeta>
-        </div>
-      )}
     </>
   )
 }

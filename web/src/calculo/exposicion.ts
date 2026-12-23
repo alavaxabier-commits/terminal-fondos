@@ -383,7 +383,7 @@ export type ExpoFondo = Record<string, number> // dimensión → % del fondo (Du
 
 const GRADO = ['AAA', 'AA', 'A', 'BBB']
 const ESPECULATIVO = ['BB', 'B', 'Inferior a B']
-const ESTILOS: [string, string[]][] = [['Valor', ['1', '4', '7']], ['Mixto', ['2', '5', '8']], ['Crecimiento', ['3', '6', '9']]]
+export const ESTILOS: [string, string[]][] = [['Valor', ['1', '4', '7']], ['Mixto', ['2', '5', '8']], ['Crecimiento', ['3', '6', '9']]]
 export const DIMENSIONES: { grupo: string; claves: string[] }[] = [
   { grupo: 'Tipo de activo', claves: ['Renta variable', 'Renta fija', 'Liquidez'] },
   { grupo: 'Regiones', claves: [...BLOQUES_REGION.map(([n]) => n), ...Object.values(REGIONES), 'Desarrollados', 'Emergentes'] },

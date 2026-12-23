@@ -1,9 +1,8 @@
 import type { Composicion } from '../calculo/exposicion'
-import { solapamiento } from '../calculo/exposicion'
+import { } from '../calculo/exposicion'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { lecturaRiesgo, type CalculoCartera } from '../calculo/cartera'
 import type { Metricas } from '../calculo/metricas'
-import { Titulo } from './Exposicion'
 import Tarjeta from './Tarjeta'
 
 export type FondoE = { isin: string; nombre: string; peso: number; ter: number | null; c: Composicion | null }
@@ -120,7 +119,7 @@ export function Juntos({ calc, fondos }: { calc: CalculoCartera; fondos: FondoE[
   const { pareja } = lecturaRiesgo(calc, fondos.map((f) => f.peso))
   return (
     <Tarjeta titulo="Cómo se mueven juntos">
-      <MatrizCorrelacion compacta nombres={fondos.map((f) => f.nombre)} matriz={calc.correlacion.matriz} />
+      <MatrizCorrelacion nombres={fondos.map((f) => f.nombre)} matriz={calc.correlacion.matriz} />
       {pareja && (
         <p className="mt-2 text-sm">
           La pareja que más se parece: <strong>{corto(fondos[pareja.a].nombre)}</strong> y <strong>{corto(fondos[pareja.b].nombre)}</strong>, {cifra(pareja.c)}.
@@ -144,23 +143,23 @@ export const tramo = (v: number) => TRAMOS.findIndex(([desde]) => v >= desde)
 
 /** Matriz de correlación al modo del X-Ray: rejilla completa, triángulo de abajo con la diagonal (1,00), cada celda con el
  *  color de su tramo y la leyenda de los cinco tramos debajo. */
-export function MatrizCorrelacion({ nombres, matriz, compacta }: { nombres: string[]; matriz: (number | null)[][]; compacta?: boolean }) {
-  const celda = `border border-borde text-center ${compacta ? 'h-8' : 'h-9 w-16'}`
-  const conNombre = !compacta || nombres.length <= 7 // `compacta` llena su panel sin desplazarse: con muchos fondos, solo el número, que la tabla de al lado explica
+export function MatrizCorrelacion({ nombres, matriz }: { nombres: string[]; matriz: (number | null)[][] }) {
+  const celda = 'h-8 border border-borde text-center'
+  const conNombre = nombres.length <= 7 // llena su panel sin desplazarse: con muchos fondos, solo el número, que la tabla de al lado explica
   return (
     <div className="overflow-x-auto">
-      <table className={`tabular border-collapse whitespace-nowrap ${compacta ? 'w-full max-w-2xl table-fixed text-xs' : 'text-sm'}`}>
+      <table className="w-full max-w-2xl table-fixed border-collapse text-xs whitespace-nowrap tabular">
         <thead>
           <tr>
-            <th className={`border border-borde ${!compacta ? '' : conNombre ? 'w-[40%]' : 'w-8'}`} />
+            <th className={`border border-borde ${conNombre ? 'w-[40%]' : 'w-8'}`} />
             {nombres.map((f, j) => <th key={j} className={`${celda} font-normal`} title={f}><Numero n={j + 1} /></th>)}
           </tr>
         </thead>
         <tbody>
           {nombres.map((f, i) => (
             <tr key={i}>
-              <th scope="row" className={`border border-borde text-left font-normal ${compacta ? 'px-1' : 'px-2'}`} title={f}>
-                <span className={`flex items-center ${compacta ? 'gap-1' : 'gap-2'}`}><Numero n={i + 1} /><span className={conNombre ? 'max-w-48 truncate' : 'sr-only'}>{corto(f)}</span></span>
+              <th scope="row" className="border border-borde px-1 text-left font-normal" title={f}>
+                <span className="flex items-center gap-1"><Numero n={i + 1} /><span className={conNombre ? 'max-w-48 truncate' : 'sr-only'}>{corto(f)}</span></span>
               </th>
               {nombres.map((g, j) => {
                 const v = i === j ? 1 : j < i ? matriz[i][j] : null
@@ -180,28 +179,6 @@ export function MatrizCorrelacion({ nombres, matriz, compacta }: { nombres: stri
           <div key={t}><span className="block h-2" style={{ background: tinte(p) }} /><span className="mt-0.5 block tabular">{t}</span></div>
         ))}
       </div>
-    </div>
-  )
-}
-
-/** Pares de fondos que comparten posiciones, de más a menos. */
-export function Solapes({ fondos, titulo = true }: { fondos: { nombre: string; c: Composicion | null }[]; titulo?: boolean }) {
-  const solapes = solapamiento(fondos).filter((s) => s.pct >= 1)
-  return (
-    <div>
-      {titulo && <Titulo>Posiciones en común</Titulo>}
-      {!solapes.length ? (
-        <p className="text-suave">Los fondos no comparten posiciones (o no hay composición todavía).</p>
-      ) : (
-        <ul className="space-y-1">
-          {solapes.map((s) => (
-            <li key={`${s.a}|${s.b}`}>
-              <span className="tabular">{pct(s.pct / 100, 1, false)}</span> · {corto(s.a)} y {corto(s.b)}
-              <span className="text-suave"> · {s.comunes.join(', ')}{!s.completo && ' · al menos (falta alguna posición)'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { extremos } from '../calculo/comparar'
 import { cifra, pct } from '../calculo/formato'
 import { grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, queMide, BLOQUES } from '../calculo/nota'
 import { COLUMNAS, cubierta, indexada, mejora, percentilDe, tipoActivo, valorDe, type Puntuado } from '../calculo/screener'
@@ -6,9 +7,28 @@ import { CIFRAS_MONETARIO, textoCifra } from './FrenteALoTuyo'
 import { COLS, tinte } from './TablaFondos'
 import { MiniTarjeta } from './TarjetaCartera'
 
-export type Comparado = { f: Puntuado; corto: string; color: string; mi: boolean; carteras: { id: number; nombre: string; tinta?: string }[] }
+export type Comparado = { f: Puntuado; corto: string; columna: string; color: string; mi: boolean; carteras: { id: number; nombre: string; tinta?: string }[] }
 
 export const Raya = ({ color }: { color: string }) => <span aria-hidden="true" className="inline-block h-1 w-3.5 shrink-0" style={{ background: `var(--color-${color})` }} />
+/** Si un valor es el mejor (1) o el peor (−1) de los comparados, con su fondo y su texto para el lector de pantalla. */
+export function fondoExtremo(v: number | null, { mejor, peor }: ReturnType<typeof extremos>): { es: 1 | 0 | -1; style?: React.CSSProperties; lector?: React.ReactNode } {
+  const es = v == null ? 0 : v === mejor ? 1 : v === peor ? -1 : 0
+  return es ? { es, style: { background: `color-mix(in srgb, var(--color-${es > 0 ? 'sube' : 'baja'}) 20%, transparent)` }, lector: <span className="sr-only">, {es > 0 ? 'el mejor' : 'el peor'}</span> } : { es }
+}
+
+/** Cabecera de las tablas con una columna por fondo: su color y su nombre corto. */
+export const CabeceraFondos = ({ filas }: { filas: Comparado[] }) => (
+  <>
+    <colgroup><col className="w-[36%]" /></colgroup>
+    <thead>
+      <tr className="align-bottom text-xs text-suave">
+        <th><span className="sr-only">Dato</span></th>
+        {filas.map(({ f, columna, color }) => <th key={f.isin} className="px-0.5 pb-1 leading-tight font-normal" title={f.nombre}><span className="block leading-none"><Raya color={color} /></span><span className={columna.includes(' ') ? 'line-clamp-2' : 'block truncate'}>{columna}</span></th>)}
+      </tr>
+    </thead>
+  </>
+)
+
 /** De dónde sale el percentil que se lee al pasar el ratón. */
 const CLAVE: Record<string, string> = { ter: 'hoy|ter', ytd: 'ytd|rentabilidad', m1: '1m|rentabilidad', m3: '3m|rentabilidad', m12: '1a|rentabilidad', mneg: '12m|meses_negativos' }
 
@@ -27,10 +47,7 @@ export default function TablaComparar({ filas, ventana, base, medir, quitar, pie
 }) {
   const cols = filas.every((x) => tipoActivo(x.f.categoria) === 'monetario') ? CIFRAS_MONETARIO : ['nota', `${ventana}|rentabilidad`, 'ytd', `${ventana}|volatilidad`, `${ventana}|max_caida`, `${ventana}|sharpe`, 'ter']
   const vara = filas.find((x) => x.f.isin === base)?.f
-  const extremos = Object.fromEntries(cols.filter((k) => k !== 'nota').map((k) => {
-    const con = filas.map((x) => x.f).filter((f) => valorDe(k)(f) != null).sort((a, b) => (valorDe(k)(b)! - valorDe(k)(a)!) * (COLUMNAS[k][1] ? -1 : 1))
-    return [k, con.length > 1 && mejora(con[0], con.at(-1)!, k) === 1 ? [valorDe(k)(con[0]), valorDe(k)(con.at(-1)!)] : []]
-  }))
+  const deCol = Object.fromEntries(cols.map((k) => [k, extremos(filas.map((x) => valorDe(k)(x.f)), COLUMNAS[k]?.[1])]))
   return (
     <div className="panel overflow-x-auto">
       <table className="w-full min-w-[42rem] table-fixed text-right text-sm whitespace-nowrap tabular">
@@ -63,8 +80,7 @@ export default function TablaComparar({ filas, ventana, base, medir, quitar, pie
                 {cols.map((k) => {
                   const v = valorDe(k)(f), p = percentilDe(f, CLAVE[k] ?? k)
                   if (k === 'nota') return <td key={k} className="pr-3">{v == null ? <span className="text-suave" title="Sin 3 años de historia, sin referencia o fuera del universo">—</span> : <CajaNota nota={v} className="h-6.5 w-9 align-middle text-base" />}</td>
-                  const [alto, bajo] = extremos[k]
-                  const c = v == null ? 0 : vara ? (es ? 0 : mejora(f, vara, k) ?? 0) : v === alto ? 1 : v === bajo ? -1 : 0
+                  const c = v == null ? 0 : vara ? (es ? 0 : mejora(f, vara, k) ?? 0) : fondoExtremo(v, deCol[k]).es
                   const suyo = vara && !es && v != null ? valorDe(k)(vara) : null
                   return (
                     <td key={k} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}
@@ -94,13 +110,7 @@ export function BloquesNota({ filas }: { filas: Comparado[] }) {
   return (
     <>
     <table className="w-full table-fixed text-center text-sm tabular">
-      <colgroup><col className="w-[36%]" /></colgroup>
-      <thead>
-        <tr className="align-bottom text-xs text-suave">
-          <th><span className="sr-only">Bloque</span></th>
-          {filas.map(({ f, corto, color }) => <th key={f.isin} className="truncate px-0.5 pb-1 font-normal" title={f.nombre}><span className="block leading-none"><Raya color={color} /></span>{corto.split(' ')[0]}</th>)}
-        </tr>
-      </thead>
+      <CabeceraFondos filas={filas} />
       <tbody>
         {vistos.map((k) => (
           <tr key={k} className="h-10 border-t border-borde/60">

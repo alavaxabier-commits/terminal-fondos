@@ -13,11 +13,10 @@ const GRISES = new Set(['gris', 'serie4', 'serie5'])
 /** Líneas (en base 100, o la nota semanal) con zoom (rueda o pellizco) y lectura al pasar el ratón. Colores del tema actual
  *  (se repinta al cambiarlo). Como pide dataviz: rejilla de filete continuo, el último valor escrito al final de cada línea,
  *  leyenda solo con varias series y el mismo dato en tabla (botón «Tabla»), para no depender del ratón ni del color. */
-/** Número en círculo de cada línea, en la leyenda y al final: distingue las grises sin el nombre, que comía el ancho. */
-const NUMEROS = '①②③④⑤⑥⑦⑧⑨⑩'
-/** bandas: tramos de fechas sombreados (p. ej. las crisis). numerar: cada línea con su número (el comparador).
- *  alFinal: cifras en %, con el nombre corto de cada línea junto a su último valor en lugar de la leyenda, y sin el zoom de abajo. */
-export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar, alFinal, decimales = 1 }: { lineas: Linea[]; alto?: string; bandas?: [string, string][]; numerar?: boolean; alFinal?: boolean; decimales?: number }) {
+/** bandas: tramos de fechas sombreados (p. ej. las crisis).
+ *  alFinal: cifras en %, con el nombre corto de cada línea junto a su último valor en lugar de la leyenda, y sin el zoom de abajo (el comparador).
+ *  sinSigno: con `alFinal`, las cifras no son subidas ni bajadas (volatilidad). */
+export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal, sinSigno, decimales = 1 }: { lineas: Linea[]; alto?: string; bandas?: [string, string][]; alFinal?: boolean; sinSigno?: boolean; decimales?: number }) {
   const caja = useRef<HTMLDivElement>(null)
   const tema = useCambioTema()
   const [tabla, setTabla] = useState(false)
@@ -48,14 +47,14 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
         animation: dibujar, animationDuration: 450, animationEasing: 'cubicOut',
         textStyle: e.texto,
         aria: { enabled: true },
-        grid: alFinal ? { left: 4, right: caja.current.clientWidth < 600 ? 76 : 196, top: 12, bottom: 4, containLabel: true } : { left: 4, right: numerar ? 68 : lineas.some((l) => l.serie.some((p) => Math.abs(p.valor) >= 1000)) ? 72 : 52, top: 12, bottom: 34, containLabel: true },
+        grid: alFinal ? { left: 4, right: caja.current.clientWidth < 600 ? 76 : 196, top: 12, bottom: 4, containLabel: true } : { left: 4, right: lineas.some((l) => l.serie.some((p) => Math.abs(p.valor) >= 1000)) ? 72 : 52, top: 12, bottom: 34, containLabel: true },
         // La leyenda va en HTML, encima (se parte en varias filas y no pisa el gráfico); aquí solo dice qué líneas se ven.
         legend: { show: false, selected: Object.fromEntries(lineas.map((l) => [l.nombre, !ocultas.has(l.nombre)])) },
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'line', lineStyle: { color: suave, width: 1 } },
           ...e.tooltip,
-          valueFormatter: (v: unknown) => (typeof v !== 'number' ? String(v) : alFinal ? pct(v / 100, decimales) : v.toFixed(decimales)),
+          valueFormatter: (v: unknown) => (typeof v !== 'number' ? String(v) : alFinal ? pct(v / 100, decimales, !sinSigno) : v.toFixed(decimales)),
         },
         xAxis: { type: 'time', ...e.eje, axisLabel: { hideOverlap: true }, splitLine: { show: false } },
         yAxis: { type: 'value', scale: true, ...e.eje, axisLabel: { formatter: (v: number) => v.toLocaleString('es-ES') + (alFinal ? ' %' : '') } },
@@ -76,7 +75,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
             rich: { raya: { color: token(l.color), fontWeight: 800 }, valor: { fontWeight: 700, color: texto, fontSize: 13 }, nombre: { color: suave, padding: [0, 0, 0, 8] } },
-            formatter: (p: { value: [string, number] }) => alFinal ? `{raya|━} {valor|${pct(p.value[1] / 100, decimales, Math.abs(p.value[1]) >= 0.05)}}${caja.current!.clientWidth < 600 ? '' : `{nombre|${l.corto ?? l.nombre}}`}` : `${cifra(p.value[1], Math.abs(p.value[1]) >= 1000 ? 0 : decimales)}${numerar ? ` ${NUMEROS[i] ?? ''}` : ''}` },
+            formatter: (p: { value: [string, number] }) => alFinal ? `{raya|━} {valor|${pct(p.value[1] / 100, decimales, !sinSigno && Math.abs(p.value[1]) >= 0.05)}}${caja.current!.clientWidth < 600 ? '' : `{nombre|${l.corto ?? l.nombre}}`}` : `${cifra(p.value[1], Math.abs(p.value[1]) >= 1000 ? 0 : decimales)}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },
           itemStyle: { color: token(l.color) },
@@ -87,7 +86,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
       },
       { notMerge: true },
     )
-  }, [lineas, tema, tabla, ocultas, bandas, numerar, alFinal, decimales])
+  }, [lineas, tema, tabla, ocultas, bandas, alFinal, sinSigno, decimales])
 
   const alternar = (n: string) => setOcultas((o) => { const x = new Set(o); if (!x.delete(n)) x.add(n); return x })
   return (
@@ -95,12 +94,11 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, numerar
       <div className="flex items-start gap-3">
         {lineas.length > 1 && !tabla && !alFinal && (
           <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-xs">
-            {lineas.map((l, i) => (
+            {lineas.map((l) => (
               <li key={l.nombre} className="min-w-0 max-w-full">
                 <button type="button" onClick={() => alternar(l.nombre)} aria-pressed={!ocultas.has(l.nombre)} title={l.nombre}
                   className={`flex max-w-full items-center gap-1.5 text-left ${ocultas.has(l.nombre) ? 'text-suave line-through' : 'text-texto hover:text-acento'}`}>
                   <span aria-hidden className={`w-3.5 shrink-0 ${l.color === 'suave' ? 'h-0.5 bg-gris' : 'h-[3px]'}`} style={l.color === 'suave' ? undefined : { background: `var(--color-${l.color})` }} />
-                  {numerar && <span className="tabular text-suave">{NUMEROS[i]}</span>}
                   <span className="truncate">{l.nombre}</span>
                 </button>
               </li>
