@@ -83,7 +83,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal
           itemStyle: { color: token(l.color) },
           ...(l.relleno && { areaStyle: { color: `${token(l.color)}24` } }),
           ...(i === 0 && bandas?.length && { markArea: { silent: true, itemStyle: { color: borde, opacity: 0.45 }, data: bandas.map(([a, b]) => [{ xAxis: a }, { xAxis: b }]) } }),
-          data: l.serie.map((p) => [p.fecha, Number(p.valor.toFixed(2))]),
+          data: l.serie.map((p) => [p.fecha, Number(p.valor.toFixed(4))]),
         })),
       },
       { notMerge: true },
