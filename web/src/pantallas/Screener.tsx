@@ -580,7 +580,7 @@ export default function Screener() {
                 <h2 className="text-sm">{mapa.pregunta}</h2>
               </div>
               <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-suave">
-                <p><b className="text-texto">{mapa.y.texto}</b> y {mapa.x.texto} · {cifra(enMapa, 0)} de {cifra(puntuados.length, 0)} fondos{enMapa < puntuados.length && `; ${mapa.fuera ?? 'el resto no tiene estos datos'}`}</p>
+                <p>{cifra(enMapa, 0)} de {cifra(puntuados.length, 0)} fondos{enMapa < puntuados.length && `; ${mapa.fuera ?? 'el resto no tiene estos datos'}`}</p>
                 <LeyendaNube notas={!monetarios} />
               </div>
               <NubeFondos filas={puntuados} mapa={mapa} notas={!monetarios} sel={sel} tuyos={deCarteras} elegir={(i) => { setSel(i); setAbierta(true) }} className="h-80 sm:h-[clamp(20rem,calc(100dvh-24.5rem),44rem)]" />
