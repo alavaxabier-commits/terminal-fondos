@@ -2,6 +2,7 @@ import type { RefSerie } from '../calculo/cartera'
 import { seriePlan } from '../calculo/plan'
 import { exposicionFondo, type Composicion, type ExpoFondo } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
+import { SECTOR_POSICION } from '../calculo/exposicion'
 import { unaClasePorFondo } from '../calculo/categoria'
 import { enCache } from './cache'
 import { supabase } from './supabase'
@@ -618,6 +619,13 @@ export function avisoDiversificacion(base: { isins: string[]; calculada_en: stri
 
 // ------------------------------------------------------------------ ficha: categoría, gestión, patrimonio y novedades
 export type Distribucion = Map<string, { n: number; cuantiles: number[] }> // clave 'ventana|nombre'; cuantiles 10, 25, 50, 75, 90
+/** Sector (en español) de unas acciones según los demás fondos que las tienen, para los fondos cuyas posiciones no lo traen. */
+export async function sectoresAcciones(isins: string[]): Promise<Record<string, string>> {
+  const { data, error: e } = await supabase.rpc('sectores_acciones', { p_isins: isins })
+  error(e)
+  return Object.fromEntries(((data ?? []) as { isin: string; sector: string }[]).map((r) => [r.isin, SECTOR_POSICION[r.sector] ?? r.sector]))
+}
+
 /** Cómo se reparte cada métrica en una categoría (una clase por fondo, como los percentiles). */
 export async function distribucion(categoria: string): Promise<Distribucion> {
   const { data, error: e } = await supabase.rpc('distribucion_categoria', { p_categoria: categoria })

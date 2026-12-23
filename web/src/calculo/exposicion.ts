@@ -15,6 +15,8 @@ export type Composicion = {
   capitalizacion?: Desglose
   estadisticas_rv?: Record<string, number | string>
   sectores_rf?: Desglose
+  vencimientos?: Desglose
+  paises_rf?: Desglose
   calidad_rf?: Desglose
   estilo_rf?: Desglose
   estadisticas_rf?: Record<string, number | string>
@@ -46,7 +48,7 @@ export const SECTORES: Record<string, string> = {
   '205': 'Consumo defensivo', '206': 'Salud', '207': 'Servicios públicos', '308': 'Comunicaciones', '309': 'Energía',
   '310': 'Industria', '311': 'Tecnología',
 }
-const GRUPOS_SECTOR: [string, string][] = [['Cíclico', '1'], ['Sensible', '3'], ['Defensivo', '2']] // primera cifra del código
+export const GRUPOS_SECTOR: [string, string][] = [['Cíclico', '1'], ['Sensible', '3'], ['Defensivo', '2']] // primera cifra del código
 const CAPITALIZACION: Record<string, string> = { '1': 'Gigante', '2': 'Grande', '3': 'Mediana', '4': 'Pequeña', '5': 'Micro' }
 export const SECTORES_RF: Record<string, string> = {
   '10': 'Gubernamental', '20': 'Municipal', '30': 'Corporativo', '40': 'Titulizado', '50': 'Liquidez', '60': 'Derivados',
@@ -54,6 +56,9 @@ export const SECTORES_RF: Record<string, string> = {
 export const CALIDAD: Record<string, string> = {
   '2': 'AAA', '3': 'AA', '4': 'A', '5': 'BBB', '6': 'BB', '7': 'B', '8': 'Inferior a B', '9': 'Sin calificación',
 }
+/** Tramos de vencimiento, del más corto al más largo, con sus códigos. Es el vencimiento legal: un perpetuo cuenta como largo aunque se pueda amortizar antes. */
+const VENCIMIENTOS: [string, string[]][] = [['Menos de 1 año', ['9', '10', '11', '12', '13']], ['1 a 3 años', ['1']], ['3 a 5 años', ['2']],
+  ['5 a 7 años', ['3']], ['7 a 10 años', ['4']], ['10 a 20 años', ['5', '6']], ['Más de 20 años', ['7', '8']]]
 // Cajas de estilo 3×3: casillas 1–9 por filas desde arriba a la izquierda
 const CASILLAS: Record<string, string> = Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((c) => [c, c]))
 export const CAJA_RV = { filas: ['Grande', 'Mediana', 'Pequeña'], cols: ['Valor', 'Mixto', 'Crecim.'] }
@@ -87,10 +92,11 @@ const PAISES: Record<string, string> = {
   EGY: 'Egipto', JPN: 'Japón', CHN: 'China', HKG: 'Hong Kong', TWN: 'Taiwán', KOR: 'Corea del Sur', IND: 'India',
   IDN: 'Indonesia', MYS: 'Malasia', THA: 'Tailandia', PHL: 'Filipinas', SGP: 'Singapur', VNM: 'Vietnam', AUS: 'Australia',
   NZL: 'Nueva Zelanda', CYM: 'Islas Caimán', BMU: 'Bermudas', JEY: 'Jersey', GGY: 'Guernsey', CUW: 'Curazao', PAN: 'Panamá',
+  XSN: 'Supranacional',
 }
 
 // Las posiciones traen sector y país con nombre en inglés (los desgloses, con código)
-const SECTOR_POSICION: Record<string, string> = {
+export const SECTOR_POSICION: Record<string, string> = {
   'Basic Materials': 'Materiales básicos', 'Consumer Cyclical': 'Consumo cíclico', 'Financial Services': 'Servicios financieros',
   'Real Estate': 'Inmobiliario', 'Consumer Defensive': 'Consumo defensivo', Healthcare: 'Salud', Utilities: 'Servicios públicos',
   'Communication Services': 'Comunicaciones', Energy: 'Energía', Industrials: 'Industria', Technology: 'Tecnología',
@@ -154,6 +160,8 @@ export type Exposicion = {
   estadisticasRv: Cifra[]
   sectoresRf: Fila[]
   calidad: Fila[]
+  vencimientos: Fila[] // en orden, del más corto al más largo; vacío si no se puede leer
+  paisesRf: Fila[]
   calidadDe: number // % de los bonos de la cartera con un reparto por calidad que se puede leer
   estiloRf: Record<string, number>
   estadisticasRf: Cifra[]
@@ -164,8 +172,10 @@ export type Exposicion = {
 }
 
 /** Con derivados, Morningstar da calidades negativas y otras por encima de 100: ese reparto no se puede leer y no cuenta. */
+const legible = (d: Desglose | undefined) => (d && Object.entries(d).every(([k, v]) => k === 'nc' || v >= -1) ? d : undefined)
 export const calidadLegible = (c: Composicion): Desglose | undefined =>
   c.calidad_rf && Object.entries(c.calidad_rf).every(([k, v]) => !CALIDAD[k] || v >= -1) ? c.calidad_rf : undefined
+const nombrePais = (k: string) => PAISES[k] ?? (/^[A-Z]{3}$/.test(k) ? k : undefined)
 
 export function exposicion(fondos: Fondo[]): Exposicion {
   const con = fondos.filter((f) => f.c?.activos?.neto)
@@ -178,6 +188,8 @@ export function exposicion(fondos: Fondo[]): Exposicion {
   const activos = mezclar(parte((f) => f.peso, (c) => c.activos!.neto), ACTIVOS)
   const regiones = mezclar(parte(rv, (c) => c.regiones), REGIONES)
   const sectores = mezclar(parte(rv, (c) => c.sectores_rv), SECTORES)
+
+  const vencimientos = mezclar(parte(bonos, (c) => legible(c.vencimientos)), (k) => VENCIMIENTOS.find(([, cods]) => cods.includes(k))?.[0])
 
   const posiciones = new Map<string, PosicionCartera>()
   for (const f of con)
@@ -207,7 +219,7 @@ export function exposicion(fondos: Fondo[]): Exposicion {
       return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
     }),
     mercados: mezclar(parte(rv, (c) => c.regiones), MERCADOS),
-    paises: mezclar(parte(rv, (c) => c.paises_rv), (k) => PAISES[k] ?? (/^[A-Z]{3}$/.test(k) ? k : undefined)).slice(0, 10),
+    paises: mezclar(parte(rv, (c) => c.paises_rv), nombrePais).slice(0, 10),
     sectores: GRUPOS_SECTOR.map(([nombre, ini]) => {
       const filas = sectores.filter(([n]) => Object.entries(SECTORES).some(([c, s]) => s === n && c.startsWith(ini)))
       return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
@@ -219,6 +231,8 @@ export function exposicion(fondos: Fondo[]): Exposicion {
     estadisticasRv: cifras(ESTAD_RV, rv, (c) => c.estadisticas_rv),
     sectoresRf: mezclar(parte((f) => f.peso * (neto(f, '3') + neto(f, '7')), (c) => c.sectores_rf), SECTORES_RF),
     calidad: mezclar(parte(bonos, calidadLegible), CALIDAD),
+    vencimientos: VENCIMIENTOS.map(([n]): Fila => [n, de(vencimientos, n)]).filter(() => vencimientos.length > 0),
+    paisesRf: mezclar(parte(bonos, (c) => legible(c.paises_rf)), nombrePais).slice(0, 7),
     calidadDe: (con.filter((f) => calidadLegible(f.c!)).reduce((s, f) => s + Math.max(bonos(f), 0), 0) / (con.reduce((s, f) => s + Math.max(bonos(f), 0), 0) || 1)) * 100,
     estiloRf: caja(mezclar(parte(bonos, (c) => c.estilo_rf), CASILLAS)),
     estadisticasRf: [

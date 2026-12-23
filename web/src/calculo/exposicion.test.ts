@@ -197,3 +197,17 @@ describe('exposición de un fondo (filtro del screener)', () => {
     expect(Object.keys(exposicionFondo(mixto, 6)).filter((k) => !todas.has(k))).toEqual([])
   })
 })
+
+describe('vencimientos y países de los bonos', () => {
+  const bonos = (vencimientos: Record<string, number>, paises_rf: Record<string, number>) =>
+    exposicion([{ peso: 100, nombre: 'B', c: { activos: { neto: { '3': 100 } }, vencimientos, paises_rf } }])
+  it('junta los códigos por tramos, en orden y con los vacíos; «nc» no cuenta', () => {
+    const x = bonos({ '7': 30, '1': 40, '12': 10, '13': 20, nc: 35 }, { DEU: 60, XSN: 40, nc: 30 })
+    expect(x.vencimientos.map(([, v]) => v)).toEqual([30, 40, 0, 0, 0, 0, 30])
+    expect(x.vencimientos[0][0]).toBe('Menos de 1 año')
+    expect(x.paisesRf).toEqual([['Alemania', 60], ['Supranacional', 40]])
+  })
+  it('con porcentajes negativos por derivados no se puede leer', () => {
+    expect(bonos({ '1': 150, '4': -50 }, { DEU: 150, USA: -50 })).toMatchObject({ vencimientos: [], paisesRf: [] })
+  })
+})

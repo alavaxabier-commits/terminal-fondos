@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  aportaciones, CAJA_RF, CAJA_RV, exposicion, solapamiento,
+  aportaciones, CAJA_RF, CAJA_RV, exposicion, GRUPOS_SECTOR, SECTORES, solapamiento,
   type Cifra, type Fila, type Fondo, type PosicionCartera, type Vista,
 } from '../calculo/exposicion'
 import { cifra, fecha, pct } from '../calculo/formato'
+import * as q from '../datos/consultas'
 import { Numero } from './EstadisticasCartera'
 import { COLOR_ACTIVO } from './Reparto'
 import Tarjeta from './Tarjeta'
@@ -36,17 +37,20 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
   const ultimaCartera = vistos.map((f) => f.fechaCartera).filter(Boolean).sort().at(-1)
   const n = vistos.length === 1 ? vistos[0].c?.n_posiciones : undefined // un número de posiciones no se suma entre fondos
   const desglose = [[n?.Stock, 'acciones'], [n?.Bond, 'bonos']].filter(([v]) => v).map(([v, t]) => `${cifra(v as number, 0)} ${t}`).join(' · ')
+  const deParte = tab === 'rf' ? x.otras : x.acciones
+  const listasRf = [
+    ['Sectores', <Lista filas={x.sectoresRf} />, 'de los bonos y la liquidez'],
+    ['Calidad crediticia', <Lista filas={ordenCalidad(x.calidad)} />, x.calidadDe < 95 ? `del ${p1(x.calidadDe, 0)} de los bonos` : 'de los bonos', x.calidad.length > 0],
+    ['Vencimientos', <Lista filas={x.vencimientos} />, 'de los bonos y futuros', x.vencimientos.length > 0],
+    ['Países', <Lista filas={x.paisesRf} />, 'de los bonos y futuros', x.paisesRf.length > 0],
+    ['Estilo de los bonos', <Caja valores={x.estiloRf} {...CAJA_RF} />, 'de los bonos', Object.keys(x.estiloRf).length > 0],
+  ].filter(([, , , hay = true]) => hay) as [string, React.ReactNode, string][]
   return (
     <div className="space-y-2.5">
-      <Tarjeta titulo="Exposición" extra={conDatos.length > 1 && (
-        <select value={elegido} onChange={(e) => setElegido(e.target.value)} aria-label="Ver la exposición de"
-          className="max-w-full border border-borde bg-panel px-3 py-1 text-texto">
-          <option value="">Toda la cartera</option>
-          {conDatos.map((f) => <option key={f.nombre} value={f.nombre}>{f.nombre}</option>)}
-        </select>
-      )}>
-        <Barra grande etiqueta="Tipo de activo" filas={x.activos.map(([n, v]) => ({ n, v, color: COLOR_ACTIVO[n] ?? 'var(--color-serie5)' }))} />
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <Tarjeta>
+        <h2 className="sr-only">Tipo de activo</h2>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
+          <Activos filas={x.activos} />
           {partes.length > 1 && (
             <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap casillas text-sm">
               {partes.map(([k, t, v]) => (
@@ -57,9 +61,15 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
               ))}
             </div>
           )}
+          {conDatos.length > 1 && (
+            <select value={elegido} onChange={(e) => setElegido(e.target.value)} aria-label="Ver la exposición de"
+              className="max-w-full border border-borde bg-panel px-3 py-1 text-sm text-texto">
+              <option value="">Toda la cartera</option>
+              {conDatos.map((f) => <option key={f.nombre} value={f.nombre}>{f.nombre}</option>)}
+            </select>
+          )}
           <p className="text-xs text-suave">
-            {elegido ? `Cartera de ${elegido} según Morningstar` : fondos.length === 1 ? 'Cartera del fondo según Morningstar' : 'Cartera de cada fondo según Morningstar, ponderada por su peso'}
-            {ultimaCartera && <> · a {fecha(ultimaCartera)}</>}
+            Morningstar{ultimaCartera && <>, a {fecha(ultimaCartera)}</>}
             {n?.total && <> · {cifra(n.total, 0)} posiciones{desglose && ` (${desglose})`}</>}
             {x.cobertura < 99.5 && <span className="text-aviso"> · solo el {p1(x.cobertura, 0)} de la cartera tiene datos</span>}
             {x.cortos.length > 0 && <> · cifras netas: {x.cortos.join(', ')} {x.cortos.length > 1 ? 'tienen' : 'tiene'} posiciones cortas</>}
@@ -71,59 +81,53 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
 
       {tab === 'rv' && (
         <div className="grid grid-flow-dense grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 lg:grid-cols-3">
-          <Tarjeta titulo="Sectores de la renta variable" className="md:col-span-2"><Perfil grupos={x.sectores} /></Tarjeta>
-          <Tarjeta titulo="Estilo" extra={<span className="text-xs text-suave">% de la renta variable</span>}><Caja valores={x.estiloRv} {...CAJA_RV} fila="Tamaño" col="Estilo" /></Tarjeta>
-          <Tarjeta titulo="Regiones de la renta variable" className="md:col-span-2">
+          <Tarjeta titulo="Sectores" className="md:col-span-2" extra={DE_ACCIONES}><Perfil grupos={x.sectores} /></Tarjeta>
+          <Tarjeta titulo="Estilo y tamaño" extra={DE_ACCIONES}>
+            <Caja valores={x.estiloRv} {...CAJA_RV} />
+            {x.capitalizacion.length > 0 && <p className="tabular mt-2 text-xs text-suave">{x.capitalizacion.map(([t, v]) => `${t} ${p1(v)}`).join(' · ')}</p>}
+          </Tarjeta>
+          <Tarjeta titulo="Regiones" className="md:col-span-2" extra={DE_ACCIONES}>
             <Regiones grupos={x.regiones} />
             {x.paises.length > 0 && (
-              <p className="tabular mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-suave">
+              <p className="tabular mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-suave">
                 <span className="rotulo self-center">Países</span>
                 {x.paises.filter(([n]) => !x.regiones.some((g) => g.filas.some(([r]) => r === n))).map(([n, v]) => <span key={n} className="whitespace-nowrap"><span className="text-texto">{n}</span> {p1(v)}</span>)}
                 {x.mercados.filter(([n]) => n === 'Emergentes').map(([n, v]) => <span key={n} className="whitespace-nowrap" title="Suma de todos los mercados emergentes, según Morningstar"><span className="text-texto">{n}</span> {p1(v)}</span>)}
               </p>
             )}
           </Tarjeta>
-          <Tarjeta titulo="Tamaño y valoración">
-            <Barra etiqueta="Capitalización" filas={x.capitalizacion.map(([n, v], i) => ({ n, v, color: tono(90 - i * 18) }))} />
-            <div className="mt-3"><Cifras titulo="" cifras={x.estadisticasRv} /></div>
-          </Tarjeta>
+          <Tarjeta titulo="Valoración"><Cifras cifras={x.estadisticasRv} /></Tarjeta>
         </div>
       )}
 
       {tab === 'rf' && (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
-            <Tarjeta titulo="Sectores de la renta fija">
-              <Barra grande etiqueta="Renta fija por sector" filas={x.sectoresRf.map(([n, v]) => ({ n, v, color: COLOR_SECTOR_RF[n] ?? 'var(--color-serie4)' }))} />
-            </Tarjeta>
-            <Tarjeta titulo="Calidad crediticia de los bonos" extra={x.calidad.length > 0 && <span className="text-xs text-suave">de más a menos calidad{x.calidadDe < 95 && ` · del ${p1(x.calidadDe, 0)} de los bonos`}</span>}>
-              {x.calidad.length > 0
-                ? <Barra grande etiqueta="Calidad crediticia" filas={ordenCalidad(x.calidad).map(([n, v], i) => ({ n, v, color: n === 'Sin calificación' ? 'var(--color-borde)' : tono(90 - i * 13) }))} />
-                : <p className="text-sm text-suave">Sin dato fiable: Morningstar no la da o, por los derivados del fondo, la da con porcentajes negativos.</p>}
-            </Tarjeta>
+        <>
+          <Tarjeta><h2 className="sr-only">Cifras medias de los bonos</h2><Cifras cifras={x.estadisticasRf.filter(([, v]) => v != null)} grande /></Tarjeta>
+          <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 ${COLUMNAS[listasRf.length]}`}>
+            {listasRf.map(([t, lista, pie]) => (
+              <Tarjeta key={t} titulo={t} className="md:max-lg:last:odd:col-span-2" extra={<span className="text-xs text-suave">% {pie}</span>}>
+                {lista}
+                {t === 'Sectores' && !x.calidad.length && <p className="mt-2 text-xs text-suave">Calidad crediticia: sin dato fiable de Morningstar.</p>}
+              </Tarjeta>
+            ))}
           </div>
-          <div className={Object.keys(x.estiloRf).length ? DOS : ''}>
-            <Tarjeta titulo="Cifras medias de los bonos"><Cifras titulo="" cifras={x.estadisticasRf.filter(([, v]) => v != null)} grande /></Tarjeta>
-            {Object.keys(x.estiloRf).length > 0 && <Tarjeta titulo="Estilo de renta fija"><Caja valores={x.estiloRf} {...CAJA_RF} /></Tarjeta>}
-          </div>
-        </div>
+        </>
       )}
 
       {conDatos.length > 1 && <Aportes fondos={fondos} elegido={elegido} elegir={(n) => setElegido(n === elegido ? '' : n)} rv={tab === 'rv'} />}
 
       <div className={conDatos.length > 1 ? 'grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2' : ''}>
-        {tab === 'rf'
-          ? <Posiciones titulo="Mayores bonos y otras posiciones" filas={x.otras} total={x.rf} columnas={conDatos.length > 1 ? 1 : 2} incompletas={x.incompletas} />
-          : <Posiciones titulo="Mayores acciones" filas={x.acciones} total={x.rv} columnas={conDatos.length > 1 ? 1 : 2} incompletas={x.incompletas} />}
+        <Posiciones titulo={tab === 'rf' ? 'Mayores bonos y otras posiciones' : 'Mayores acciones'} filas={deParte} columnas={conDatos.length > 1 ? 1 : 2} incompletas={x.incompletas} />
         {conDatos.length > 1 && <MatrizSolapes fondos={fondos} />}
       </div>
     </div>
   )
 }
 
-const DOS = 'grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+const DE_ACCIONES = <span className="text-xs text-suave">% de las acciones</span>
+/** Las tarjetas de bonos, en una fila; con cinco, tres y dos. */
+const COLUMNAS: Record<number, string> = { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-6 lg:*:col-span-2 lg:*:nth-[n+4]:col-span-3' }
 const SERIE_REGION = ['serie1', 'serie2', 'serie3'] // tokens: América, Europa…, Asia
-const COLOR_SECTOR_RF: Record<string, string> = { Corporativo: 'var(--color-serie1)', Gubernamental: 'var(--color-serie2)', Titulizado: 'var(--color-serie3)', Liquidez: 'var(--color-gris)' }
 const ORDEN_CALIDAD = ['AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'Inferior a B', 'Sin calificación']
 const ordenCalidad = (filas: Fila[]) => [...filas].sort((a, b) => ORDEN_CALIDAD.indexOf(a[0]) - ORDEN_CALIDAD.indexOf(b[0]))
 
@@ -138,8 +142,7 @@ export const Titulo = ({ children }: { children: React.ReactNode }) => (
 )
 
 /**
- * Regiones: una barra con el peso de cada bloque (América, Europa…, Asia) y debajo una columna por bloque; la barrita de
- * cada región es su parte dentro del bloque, para que las pequeñas se lean igual que las grandes.
+ * Regiones: una barra con el peso de cada bloque (América, Europa…, Asia) y debajo una columna por bloque.
  */
 function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
   const con = grupos.map((g, i) => ({ ...g, color: `var(--color-${SERIE_REGION[i]})` })).filter((g) => g.pct >= 0.05)
@@ -149,19 +152,16 @@ function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fi
       <div className="flex h-4 gap-0.5" aria-hidden="true">
         {con.map((g) => <span key={g.nombre} className="min-w-0.5" style={{ flex: `${g.pct} 1 0`, background: g.color }} />)}
       </div>
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 sm:grid-cols-3" aria-hidden="true">
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 sm:grid-cols-3" aria-hidden="true">
         {con.map((g) => (
           <div key={g.nombre} className="min-w-0">
             <h3 className="mb-1 flex items-center gap-2 border-b border-borde pb-1 text-sm">
               <i className="inline-block h-2.5 w-2.5 shrink-0" style={{ background: g.color }} />
-              <span className="truncate">{g.nombre}</span>
+              <span className="truncate">{g.nombre.replace('Oriente Medio', 'O. Medio')}</span>
               <span className="cifra tabular ml-auto shrink-0 whitespace-nowrap text-lg">{p1(g.pct)}</span>
             </h3>
             {g.filas.filter(([, v]) => v >= 0.05).map(([n, v]) => (
-              <div key={n} className="py-1">
-                <div className="flex justify-between gap-2"><span className="truncate">{n}</span><span className="tabular">{p1(v)}</span></div>
-                <div className="h-1 bg-borde/50"><div className="h-1 min-w-0.5" style={{ width: `${(v / g.pct) * 100}%`, background: g.color }} /></div>
-              </div>
+              <div key={n} className="flex justify-between gap-2 py-0.5 text-sm"><span className="truncate">{n}</span><span className="tabular">{p1(v)}</span></div>
             ))}
           </div>
         ))}
@@ -170,56 +170,52 @@ function Regiones({ grupos }: { grupos: { nombre: string; pct: number; filas: Fi
   )
 }
 
-/**
- * Barra partida (un total en partes, de un vistazo). Nombre y cifra encima de cada tramo que tiene sitio; los estrechos,
- * en la leyenda de debajo. Lo negativo (posiciones cortas netas) no cabe en una barra: va aparte, marcado.
- */
-function Barra({ filas, etiqueta, grande }: { filas: { n: string; v: number; color: string }[]; etiqueta: string; grande?: boolean }) {
-  const pos = filas.filter((f) => f.v >= 0.05)
-  const neg = filas.filter((f) => f.v <= -0.05)
-  const total = pos.reduce((t, f) => t + f.v, 0)
-  if (!total) return <p className="text-suave">—</p>
-  const ancho = (v: number) => v / total >= 0.12
-  const movil = (v: number) => v / total >= 0.2 // en el móvil hace falta más tramo para que quepa la cifra
-  const estrechos = pos.filter((f) => !movil(f.v))
+/** Tipo de activo en una línea: cada parte con su cifra y la barra partida. Lo negativo (corto neto) no cabe en la barra: solo su cifra, en teja. */
+function Activos({ filas }: { filas: Fila[] }) {
+  const color = (n: string) => COLOR_ACTIVO[n] ?? 'var(--color-serie5)'
   return (
-    <div className="flex items-end gap-3 max-sm:flex-col max-sm:items-stretch">
-      <div className="min-w-0 flex-1" role="img" aria-label={`${etiqueta}: ${filas.map((f) => `${f.n} ${p1(f.v)}`).join(', ')}`}>
-        <div className="flex gap-0.5" aria-hidden="true">
-          {pos.map((f) => (
-            <div key={f.n} className="min-w-0 overflow-hidden whitespace-nowrap pb-1" style={{ flex: `${f.v} 1 0` }}>
-              {ancho(f.v) && <div className={movil(f.v) ? '' : 'max-sm:hidden'}>
-                <span className="block truncate text-sm text-suave">{f.n}</span>
-                <span className={`tabular block whitespace-nowrap ${grande ? 'cifra text-xl leading-tight' : 'text-base'}`}>{p1(f.v)}</span>
-              </div>}
-            </div>
-          ))}
-        </div>
-        <div className={`flex gap-0.5 ${grande ? 'h-4' : 'h-2.5'}`} aria-hidden="true">
-          {pos.map((f) => <span key={f.n} className="min-w-0.5" style={{ flex: `${f.v} 1 0`, background: f.color }} />)}
-        </div>
-        {estrechos.length > 0 && (
-          <p className={`tabular mt-1.5 flex flex-wrap gap-x-4 text-sm text-suave ${estrechos.every((f) => ancho(f.v)) ? 'sm:hidden' : ''}`} aria-hidden="true">
-            {estrechos.map((f) => (
-              <span key={f.n} className={`flex items-center gap-1.5 ${ancho(f.v) ? 'sm:hidden' : ''}`}>
-                <i className="inline-block h-2.5 w-2.5" style={{ background: f.color }} /><span className="text-texto">{f.n}</span> {p1(f.v)}
-              </span>
-            ))}
-          </p>
-        )}
+    <>
+      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        {filas.map(([n, v]) => (
+          <li key={n} className="flex items-baseline gap-1.5 whitespace-nowrap" title={v < 0 ? 'Posición corta neta' : undefined}>
+            <i aria-hidden="true" className="inline-block h-2.5 w-2.5" style={{ background: color(n) }} />{n} <span className={`cifra text-lg ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden="true" className="flex h-3.5 min-w-40 flex-1 gap-0.5">
+        {filas.filter(([, v]) => v >= 0.05).map(([n, v]) => <span key={n} className="min-w-0.5" style={{ flex: `${v} 1 0`, background: color(n) }} />)}
       </div>
-      {neg.map((f) => (
-        <div key={f.n} className="shrink-0 border border-dashed border-baja px-3 py-1.5 text-sm" title="Posición corta neta">
-          <span className="block">{f.n}</span><span className="tabular text-baja">{p1(f.v)} neto corto</span>
-        </div>
-      ))}
-    </div>
+    </>
   )
 }
 
-/** Sectores como un perfil: una columna por sector, agrupadas en cíclico, sensible y defensivo; el mayor, en acento. */
+/** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en teja. */
+function Lista({ filas }: { filas: Fila[] }) {
+  const max = Math.max(...filas.map(([, v]) => v), 1)
+  if (!filas.length) return <p className="text-suave">—</p>
+  return (
+    <ul className="text-sm">
+      {filas.map(([n, v]) => (
+        <li key={n} className="grid grid-cols-[8rem_minmax(0,1fr)_3.5rem] items-center gap-2 border-t border-borde/60 py-1 first:border-t-0">
+          <span className="truncate" title={n}>{n}</span>
+          <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: tono(45) }} /></span>
+          <span className={`tabular text-right font-semibold ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Sectores como un perfil: una columna por sector, agrupadas en cíclico, sensible y defensivo; el mayor, en acento. Salen
+ *  siempre los once, también a cero: en qué no invierte dice tanto como en qué sí (en el móvil, solo los que tiene). */
 function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
   const max = Math.max(...grupos.flatMap((g) => g.filas.map(([, v]) => v)), 1)
+  if (!grupos.some((g) => g.filas.length)) return <p className="text-suave">—</p>
+  const once = grupos.map((g) => {
+    const ini = GRUPOS_SECTOR.find(([n]) => n === g.nombre)![1]
+    const faltan = Object.entries(SECTORES).filter(([c, n]) => c.startsWith(ini) && !g.filas.some(([f]) => f === n))
+    return { ...g, filas: [...g.filas, ...faltan.map(([, n]): Fila => [n, 0])] }
+  })
   return (
     <>
       <ul className="sm:hidden">
@@ -235,14 +231,14 @@ function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila
         ])}
       </ul>
       <div className="hidden grid-cols-[4fr_4fr_3fr] gap-4 sm:grid">
-        {grupos.map((g) => (
+        {once.map((g) => (
           <figure key={g.nombre} className="min-w-0" role="img" aria-label={`${g.nombre} ${p1(g.pct)}: ${g.filas.map(([n, v]) => `${n} ${p1(v)}`).join(', ')}`}>
             <figcaption className="mb-2 flex justify-between border-b border-borde pb-1.5"><span>{g.nombre}</span><span className="tabular text-acento">{p1(g.pct)}</span></figcaption>
-            <div className="flex h-36 items-end gap-2" aria-hidden="true">
+            <div className="flex h-32 items-end gap-2" aria-hidden="true">
               {g.filas.map(([n, v]) => (
                 <div key={n} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1">
-                  <span className="cifra whitespace-nowrap text-center">{p1(v)}</span>
-                  <span style={{ height: `${(Math.max(v, 0) / max) * 80}%`, background: v === max ? 'var(--color-acento)' : tono(45) }} />
+                  <span className={`whitespace-nowrap text-center ${v ? 'cifra' : 'text-xs text-suave'}`}>{v ? p1(v) : '0'}</span>
+                  <span className="min-h-0.5" style={{ height: `${(Math.max(v, 0) / max) * 80}%`, background: v === max ? 'var(--color-acento)' : tono(45) }} />
                 </div>
               ))}
             </div>
@@ -257,7 +253,7 @@ function Perfil({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila
 }
 
 /** Caja de estilo 3×3 como la de Morningstar: casillas 1–9 por filas, más intensas cuanto más pesan. */
-function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, number>; filas: string[]; cols: string[]; fila: string; col: string }) {
+function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, number>; filas: string[]; cols: string[]; fila?: string; col?: string }) {
   if (!Object.keys(valores).length) return <p className="text-suave">—</p>
   const celdas = filas.flatMap((f, i) => cols.map((c, j) => ({ f, c, v: valores[String(i * 3 + j + 1)] ?? 0 })))
   return (
@@ -265,20 +261,19 @@ function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, num
       <div
         className="grid grid-cols-[auto_auto_repeat(3,minmax(3rem,1fr))] gap-1 text-center"
         role="img"
-        aria-label={`${fila} × ${col}: ${celdas.filter((x) => x.v >= 0.5).map((x) => `${x.f} · ${x.c} ${p1(x.v, 0)}`).join(', ')}`}
+        aria-label={`${fila ?? 'Tamaño'} × ${col ?? 'estilo'}: ${celdas.filter((x) => x.v >= 0.5).map((x) => `${x.f} · ${x.c} ${p1(x.v, 0)}`).join(', ')}`}
       >
         {/* El título de cada eje junto a su eje: arriba el de las columnas, en vertical a la izquierda el de las filas. */}
-        <span className="col-span-2" />
-        <span className="rotulo col-span-3 border-b border-borde pb-0.5">{col}</span>
+        {col && <><span className="col-span-2" /><span className="rotulo col-span-3 border-b border-borde pb-0.5">{col}</span></>}
         <span className="col-span-2" />
         {cols.map((c) => <span key={`col-${c}`} className="pb-1 text-suave">{c}</span>)}
-        <span className="rotulo row-span-3 mr-1 rotate-180 border-l border-borde pl-0.5 [writing-mode:vertical-rl]">{fila}</span>
+        {fila ? <span className="rotulo row-span-3 mr-1 rotate-180 border-l border-borde pl-0.5 [writing-mode:vertical-rl]">{fila}</span> : <span className="row-span-3" />}
         {filas.map((f, i) => [
           <span key={`fila-${f}`} className="self-center pr-2 text-left text-suave">{f}</span>,
           ...cols.map((c, j) => {
             const v = valores[String(i * 3 + j + 1)] ?? 0
             return (
-              <span key={`${f}-${c}`} className="py-3 tabular" style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
+              <span key={`${f}-${c}`} className="py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
                 {Math.round(v)}
               </span>
             )
@@ -289,54 +284,55 @@ function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, num
   )
 }
 
-function Cifras({ titulo, cifras, grande }: { titulo: string; cifras: Cifra[]; grande?: boolean }) {
+function Cifras({ cifras, grande }: { cifras: Cifra[]; grande?: boolean }) {
   const valor = ([, v, u]: Cifra) => (v == null ? '—' : u === '%' ? p1(v, 2) : u === 'años' ? `${cifra(v, 2)} años` : cifra(v, 1))
   if (grande)
     return (
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:flex lg:gap-x-14">
         {cifras.map((c) => (
-          <div key={c[0]} className="border-t border-borde pt-2">
+          <div key={c[0]}>
             <dt className="rotulo">{c[0]}</dt>
-            <dd className={`cifra tabular mt-1 text-xl ${c[1] == null ? 'text-suave' : ''}`}>{valor(c)}</dd>
+            <dd className={`cifra tabular text-xl ${c[1] == null ? 'text-suave' : ''}`}>{valor(c)}</dd>
           </div>
         ))}
       </dl>
     )
   return (
-    <div>
-      {titulo && <h3 className="rotulo mb-2">{titulo}</h3>}
-      <ul className="space-y-0.5">
-        {cifras.map((c) => (
-          <li key={c[0]} className="flex justify-between gap-4 border-b border-borde/60 py-1">
-            <span>{c[0]}</span>
-            <span className={`tabular ${c[1] == null ? 'text-suave' : ''}`}>{valor(c)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="text-sm">
+      {cifras.map((c) => (
+        <li key={c[0]} className="flex justify-between gap-4 border-t border-borde/60 py-1 first:border-t-0">
+          <span>{c[0]}</span>
+          <span className={`tabular ${c[1] == null ? 'text-suave' : 'font-semibold'}`}>{valor(c)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-/** Mayores posiciones: cuánto suman las 10 mayores frente al resto de la parte (barra partida) y la lista; en ocre, las que están en más de un fondo. */
-function Posiciones({ titulo, filas, total, columnas, incompletas }: { titulo: string; filas: PosicionCartera[]; total: number; columnas: 1 | 2; incompletas: string[] }) {
-  if (!filas.length) return null
+/** Las 10 mayores posiciones y cuánto suman; en ocre, las que están en más de un fondo. A las acciones que vienen sin sector
+ *  se lo ponen los demás fondos que las tienen; mientras llega, o si falla, salen sin él. */
+function Posiciones({ titulo, filas, columnas, incompletas }: { titulo: string; filas: PosicionCartera[]; columnas: 1 | 2; incompletas: string[] }) {
+  const [sectores, setSectores] = useState<Record<string, string>>({})
   const top = filas.slice(0, 10)
+  const faltan = top.filter((p) => p.tipo === 'E' && !p.sector && p.isin).map((p) => p.isin).join(',')
+  useEffect(() => {
+    if (!faltan) return
+    let vivo = true
+    q.sectoresAcciones(faltan.split(',')).then((s) => vivo && setSectores(s), () => {})
+    return () => { vivo = false }
+  }, [faltan])
+  if (!filas.length) return null
   const suma = top.reduce((t, p) => t + p.peso, 0)
-  const fuera = Math.max(total - suma, 0)
   return (
     <Tarjeta titulo={titulo} extra={<span className="text-sm text-suave">las {top.length} suman el <span className="cifra tabular text-lg text-texto">{p1(suma)}</span> de la cartera</span>}>
-      <div className="flex h-2.5 gap-0.5" role="img" aria-label={`Las ${top.length} mayores suman ${p1(suma)}; el resto, ${p1(fuera)}`}>
-        {top.map((p, i) => <span key={p.isin || p.nombre} className="min-w-0.5" style={{ flex: `${p.peso} 1 0`, background: tono(80 - i * 4) }} />)}
-        {fuera >= 0.05 && <span className="bg-borde/70" style={{ flex: `${fuera} 1 0` }} />}
-      </div>
-      <ol className={`mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-7 ${columnas === 2 ? 'sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-5' : ''}`}>
+      <ol className={`grid grid-cols-[minmax(0,1fr)] gap-x-7 ${columnas === 2 ? 'sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-5' : ''}`}>
         {top.map((p, i) => (
           <li key={p.isin || p.nombre} className="grid grid-cols-[1.5rem_minmax(0,1.4fr)_minmax(0,1fr)_auto] items-baseline gap-1.5 border-b border-borde/60 py-1">
             <span className="tabular text-suave">{i + 1}</span>
             <span className="truncate font-medium" title={p.nombre}>{p.nombre}</span>
             <span className="truncate text-xs text-suave">
               {p.fondos > 1 && <span className="text-aviso">en {p.fondos} fondos · </span>}
-              {[p.sector, p.pais].filter(Boolean).join(' · ') || '—'}
+              {[p.sector ?? sectores[p.isin ?? ''], p.pais].filter(Boolean).join(' · ') || '—'}
             </span>
             <span className="cifra tabular">{p1(p.peso, 2)}</span>
           </li>
