@@ -11,7 +11,7 @@ export type ClaveMapa = 'riesgo' | 'constancia' | 'precio' | 'caracter'
 const enPct = (clave: string) => (f: Puntuado) => { const v = cifraDe(f, clave); return v == null ? null : v * 100 }
 
 export const mapaRiesgo = (p: Plazo): Mapa => ({ nombre: 'Riesgo', pregunta: '¿Cuánto gana por lo que se mueve?',
-  x: { texto: `volatilidad a ${p.toUpperCase()}, %`, v: enPct(`${p}|volatilidad`) }, y: { texto: 'Rentabilidad anual', v: enPct(`${p}|rentabilidad`) },
+  x: { texto: `volatilidad a ${p.toUpperCase()}, %`, v: enPct(`${p}|volatilidad`) }, y: { texto: 'Rentabilidad anual, %', v: enPct(`${p}|rentabilidad`) },
   bueno: ['más con menos riesgo', 'izq'], malo: ['menos con más riesgo', 'der'] })
 
 /** Sharpe y caída máxima no tienen mapa: frente a la rentabilidad dicen casi lo mismo que ella o que la volatilidad. */

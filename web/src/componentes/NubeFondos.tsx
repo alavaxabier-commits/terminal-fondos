@@ -18,7 +18,7 @@ export function LeyendaNube({ notas = true }: { notas?: boolean }) {
 }
 
 /** Un punto por fondo, con las dos cifras del mapa: al pulsar se elige el más cercano. Las líneas de puntos son las medianas de lo
- *  que se ve. `className` pone el alto; `notas`: el color, por la nota; `sobre`: dentro de un panel de color, sin esquinas ni medianas. */
+ *  que se ve. `className` pone el alto; `notas`: el color, por la nota; `sobre`: dentro de un panel de color, sin esquinas, medianas ni títulos de los ejes. */
 export default function NubeFondos({ filas, mapa, sel, tuyos, elegir, sobre = false, notas = true, className }: {
   filas: Puntuado[]; mapa: Mapa; sel: string | null; tuyos?: { has: (isin: string) => boolean }; elegir: (isin: string) => void; sobre?: boolean; notas?: boolean; className: string
 }) {
@@ -33,13 +33,13 @@ export default function NubeFondos({ filas, mapa, sel, tuyos, elegir, sobre = fa
   const ps = useMemo(() => {
     const todos = puntosDe(filas, mapa), el = todos.find((p) => p.f.isin === sel)
     const [x0, x1] = limites(todos.map((p) => p.x), mapa.x, el && [el.x]), [y0, y1] = limites(todos.map((p) => p.y), mapa.y, el && [el.y])
-    const IZQ = 34, ABAJO = 24, ALTO = 8, DER = 10
+    const IZQ = sobre ? 34 : 54, ABAJO = sobre ? 24 : 44, ALTO = 8, DER = 10
     const px = (v: number) => IZQ + ((v - x0) / (x1 - x0)) * (W - IZQ - DER), py = (v: number) => H - ABAJO - ((v - y0) / (y1 - y0)) * (H - ABAJO - ALTO)
     // los mejores, encima
     const vistos = todos.filter((p) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1).sort((a, b) => (a.f.nota ?? -1) - (b.f.nota ?? -1)).map((p) => ({ f: p.f, cx: px(p.x), cy: py(p.y) }))
     return { vistos, px, py, IZQ, ABAJO, ALTO, DER, mx: cuantil(todos.map((p) => p.x), 0.5), my: cuantil(todos.map((p) => p.y), 0.5),
       enX: marcas(x0, x1, W < 500 ? 5 : 8), enY: marcas(y0, y1, H < 260 ? 4 : 8) }
-  }, [filas, mapa, sel, W, H])
+  }, [filas, mapa, sel, sobre, W, H])
   const { vistos, px, py, IZQ, ABAJO, ALTO, DER } = ps
   const r = sobre ? 4 : vistos.length < 150 ? 5 : W < 500 ? 2.6 : 3.4
 
@@ -70,8 +70,12 @@ export default function NubeFondos({ filas, mapa, sel, tuyos, elegir, sobre = fa
           onPointerMove={(e) => { if (e.pointerType === 'mouse') setCerca(masCerca(e, 12)) }} onPointerLeave={() => setCerca(null)}
           onClick={(e) => { const i = masCerca(e, 24); if (i) elegir(i) }}>
           {ps.enY.map((v) => <g key={v}>{sobre && <line x1={IZQ} x2={W - DER} y1={py(v)} y2={py(v)} stroke="currentColor" opacity={0.22} />}<text x={IZQ - 6} y={py(v) + 4} textAnchor="end">{num(v, mapa.y)}</text></g>)}
-          {ps.enX.map((v) => <text key={v} x={px(v)} y={H - 6} textAnchor="middle">{num(v, mapa.x)}</text>)}
+          {ps.enX.map((v) => <text key={v} x={px(v)} y={H - ABAJO + 18} textAnchor="middle">{num(v, mapa.x)}</text>)}
           {!sobre && <>
+            <g textAnchor="middle" fontWeight={600} fill="var(--color-texto)">
+              <text x={(IZQ + W - DER) / 2} y={H - 6}>{mapa.x.texto[0].toUpperCase() + mapa.x.texto.slice(1)}</text>
+              <text transform={`translate(13 ${(ALTO + H - ABAJO) / 2}) rotate(-90)`}>{mapa.y.texto}</text>
+            </g>
             <rect x={IZQ} y={ALTO} width={W - IZQ - DER} height={H - ABAJO - ALTO} fill="none" stroke="var(--color-borde)" />
             <g stroke="var(--color-gris)" strokeDasharray="4 4"><line x1={px(ps.mx)} x2={px(ps.mx)} y1={ALTO} y2={H - ABAJO} /><line x1={IZQ} x2={W - DER} y1={py(ps.my)} y2={py(ps.my)} /></g>
           </>}
