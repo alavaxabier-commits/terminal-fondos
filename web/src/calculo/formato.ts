@@ -8,7 +8,7 @@ export const num = (dec: number) => new Intl.NumberFormat('es-ES', { minimumFrac
 /** 0.1234 → '+12,3 %'; null → '—'. */
 export function pct(v: number | null | undefined, dec = 1, signo = true): string {
   if (v == null || !isFinite(v)) return '—'
-  const t = num(dec).format(v * 100)
+  const t = num(dec).format(v * 100).replace(/^-(?=0(,0+)?$)/, '') // sin «-0,0»
   return `${signo && v > 0 ? '+' : ''}${t} %`
 }
 

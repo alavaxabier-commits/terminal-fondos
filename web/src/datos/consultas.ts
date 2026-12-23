@@ -127,13 +127,13 @@ export async function metricas(isin: string): Promise<Metrica[]> {
 }
 
 /** Fondos que hacen de índice: atajos en la pantalla de inicio. */
-/** Pantalla Mercado: índices, liga de categorías, TIR por categoría, divisas y €STR (`fondos.mercado()`, una llamada). */
+/** Pantalla Mercado: índices y divisas con su serie de 3 años, liga de categorías, TIR y peso de los sectores (`fondos.mercado()`, una llamada). */
 export type Mercado = {
-  indices: { id: string; nombre: string; ytd: number | null; r1a: number | null; r3a: number | null }[]
-  liga: { categoria: string; n: number; ytd: number | null; r1a: number | null; r3a: number | null; tuya: boolean }[]
+  fecha: string
+  indices: { id: string; ytd: number | null; serie: [string, number][] }[]
+  liga: { categoria: string; n: number; ytd: number | null; r1a: number | null; r3a: number | null; carteras: { id: number; nombre: string; peso: number }[] }[]
   tir: { categoria: string; n: number; tir: number; duracion: number | null }[]
-  divisas: { divisa: string; fecha: string; hoy: number; antes: number }[]
-  estr: { fecha: string; hoy: number; hace: number | null } | null
+  sectores: Record<string, number> | null
 }
 export async function mercado(): Promise<Mercado> {
   const { data, error: e } = await supabase.rpc('mercado')

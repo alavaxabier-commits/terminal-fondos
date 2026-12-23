@@ -1,156 +1,168 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { cifra, fecha, pct } from '../calculo/formato'
-import { mercado, type Mercado as Datos } from '../datos/consultas'
+import { tintas } from '../calculo/jornada'
+import { alternar, cifrasIndice, tramoSemanas, type Cifras, type Elegido } from '../calculo/mercado'
+import { refSemanal, ventaja } from '../calculo/series'
+import { carteras, mercado, type Mercado as Datos } from '../datos/consultas'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
+import Grafico from '../componentes/Grafico'
+import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
-type Fila = Datos['indices'][number]
-const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
-/** Índices que no son bolsa (van en la segunda tabla). */
-const OTROS = new Set(['bbg-euro-agg', 'euro-govt', 'euro-corp', 'bbg-global-agg', 'global-govt', 'global-corp-h', 'global-hy-h', 'iboxx-eur-hy', 'em-bond-h', 'bbg-commodity', 'mineras-oro'])
-const NOMBRE_DIVISA: Record<string, string> = { USD: 'dólar', GBP: 'libra', JPY: 'yen', CHF: 'franco', SEK: 'corona sueca', NOK: 'corona noruega', AUD: 'dólar australiano', HKD: 'dólar de Hong Kong', SGD: 'dólar de Singapur' }
-/** Pares de categorías value/growth de la tarjeta de estilo. */
-const ESTILO = [['Global', 'Global'], ['EE. UU.', 'US'], ['Europa', 'Europe']] as const
-/** Categorías de renta fija de la tarjeta de tipos, de menos a más riesgo. */
-const TIPOS = [['Euro corto plazo', 'EUR Diversified Bond - Short Term'], ['Deuda pública euro', 'EUR Government Bond'], ['Corporativa euro', 'EUR Corporate Bond'],
-  ['High yield euro', 'EUR High Yield Bond'], ['Emergentes cubierta', 'Global Emerging Markets Bond - EUR Hedged']] as const
+/** id del índice; nombre en la tabla; corto, en el gráfico si el de la tabla no se entiende solo; sector, su código en Morningstar;
+ *  tir, la categoría de la que salen TIR y duración. */
+type Fila = { id: string; nombre: string; corto?: string; sector?: string; tir?: string }
+type Grupo = { titulo?: string; filas: Fila[] }
+const ZONAS: Grupo[] = [
+  { titulo: 'Sin cubrir la divisa', filas: [
+    { id: 'msci-world', nombre: 'Mundo' }, { id: 'sp500', nombre: 'EE. UU.' }, { id: 'nasdaq100', nombre: 'Nasdaq 100' }, { id: 'msci-europe', nombre: 'Europa' },
+    { id: 'msci-emu', nombre: 'Zona euro' }, { id: 'ibex35', nombre: 'España' }, { id: 'msci-japan', nombre: 'Japón' }, { id: 'msci-pacific-xj', nombre: 'Pacífico', corto: 'Pacífico sin Japón' },
+    { id: 'msci-em', nombre: 'Emergentes' }, { id: 'msci-china', nombre: 'China' }] },
+  { titulo: 'Cubierta a euros', filas: [{ id: 'msci-world-h', nombre: 'Mundo', corto: 'Mundo cubierto' }, { id: 'sp500-h', nombre: 'EE. UU.', corto: 'EE. UU. cubierto' }] },
+  { titulo: 'Pequeñas compañías', filas: [{ id: 'msci-world-small', nombre: 'Mundo', corto: 'Pequeñas, mundo' }, { id: 'msci-europe-small', nombre: 'Europa', corto: 'Pequeñas, Europa' }] },
+]
+const SECTORES: Fila[] = [
+  { id: 'msci-world-tec', nombre: 'Tecnología', sector: '311' }, { id: 'msci-world-fin', nombre: 'Financieras', sector: '103' }, { id: 'msci-world-ind', nombre: 'Industria', sector: '310' },
+  { id: 'msci-world-salud', nombre: 'Salud', sector: '206' }, { id: 'msci-world-ciclico', nombre: 'Consumo cíclico', sector: '102' }, { id: 'msci-world-com', nombre: 'Comunicación', sector: '308' },
+  { id: 'msci-world-basico', nombre: 'Consumo básico', sector: '205' }, { id: 'msci-world-energia', nombre: 'Energía', sector: '309' }, { id: 'msci-world-mat', nombre: 'Materiales', sector: '101' },
+  { id: 'msci-world-electricas', nombre: 'Eléctricas', sector: '207' }, { id: 'inmobiliario', nombre: 'Inmobiliario', sector: '104' },
+]
+/** Sin índice propio: la mediana de los fondos de su categoría, que no tiene serie. */
+const ESTILO: Fila[] = [{ id: 'Global Large-Cap Value Equity', nombre: 'Value' }, { id: 'Global Large-Cap Growth Equity', nombre: 'Growth' }]
+const MATERIAS: Fila[] = [{ id: 'bbg-commodity', nombre: 'Todas', corto: 'Materias primas' }, { id: 'mineras-oro', nombre: 'Mineras de oro' }]
+const RENTA_FIJA: Grupo[] = [
+  { titulo: 'En euros', filas: [
+    { id: 'estr', nombre: 'Liquidez (€STR)' }, { id: 'euro-govt', nombre: 'Deuda pública', corto: 'Deuda pública euro', tir: 'EUR Government Bond' }, { id: 'bbg-euro-agg', nombre: 'Aggregate', corto: 'Bonos en euros', tir: 'EUR Diversified Bond' },
+    { id: 'euro-corp', nombre: 'Empresas', corto: 'Empresas euro', tir: 'EUR Corporate Bond' }, { id: 'iboxx-eur-hy', nombre: 'High yield', corto: 'High yield euro', tir: 'EUR High Yield Bond' }] },
+  { titulo: 'Global, cubierta a euros', filas: [
+    { id: 'global-govt', nombre: 'Deuda pública', corto: 'Deuda pública global', tir: 'Global Government Bond - EUR Hedged' }, { id: 'bbg-global-agg', nombre: 'Aggregate', corto: 'Bonos globales', tir: 'Global Diversified Bond - EUR Hedged' },
+    { id: 'global-corp-h', nombre: 'Empresas', corto: 'Empresas global', tir: 'Global Corporate Bond - EUR Hedged' }, { id: 'global-hy-h', nombre: 'High yield', corto: 'High yield global', tir: 'Global High Yield Bond - EUR Hedged' },
+    { id: 'em-bond-h', nombre: 'Emergentes', corto: 'Deuda emergente', tir: 'Global Emerging Markets Bond - EUR Hedged' }] },
+]
+const DIVISAS: Grupo = { titulo: 'Divisas frente al euro', filas: [{ id: 'USD', nombre: 'Dólar' }, { id: 'GBP', nombre: 'Libra' }, { id: 'JPY', nombre: 'Yen' }, { id: 'CHF', nombre: 'Franco suizo' }] }
+const NOMBRES = new Map([...ZONAS, ...RENTA_FIJA, DIVISAS, { filas: SECTORES }, { filas: MATERIAS }].flatMap((g) => g.filas).map((f) => [f.id, f.corto ?? f.nombre]))
+const BONOS = new Set(RENTA_FIJA.flatMap((g) => g.filas.map((f) => f.id)))
 
-/** Mercado: el año en grande (divisa, estilo, tipos), los índices, la liga de categorías y los flujos. Todo de `fondos.mercado()`. */
+type Clave = keyof Cifras | 'ytd'
+/** tope: con cuánto llega el color a su máximo; en los bonos y las divisas, con un tercio. */
+type Columna = { k: Clave; texto: string; tope: number; movil?: boolean }
+const COLUMNAS = (ano: string): Columna[] => [{ k: 'm1', texto: '1 mes', tope: 0.06 }, { k: 'm3', texto: '3 meses', tope: 0.12, movil: true }, { k: 'ytd', texto: ano, tope: 0.25 },
+  { k: 'a1', texto: '1 año', tope: 0.25, movil: true }, { k: 'a3', texto: '3 años', tope: 0.2, movil: true }, { k: 'caida', texto: 'Caída', tope: 0.2, movil: true }]
+const PLAZOS = [['3 meses', 13], ['1 año', 52], ['3 años', 156]] as const
+const MUNDO = 'msci-world'
+
+const cifraSola = (v: number | null | undefined, signo = true) => {
+  if (v == null) return '—'
+  const x = Math.round(v * 1000) / 1000 || 0 // sin «-0,0» ni «+0,0»
+  return pct(x, 1, signo && x !== 0).replace(/\s*%/, '')
+}
+const tinte = (v: number | null | undefined, tope: number) => (v == null ? undefined
+  : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(Math.min(1, Math.abs(v) / tope) * 34)}%, var(--color-panel))` })
+
+/** Mercado: cada zona, sector, bono y divisa en varios plazos; al pulsar uno, entra en el gráfico. Todo de `fondos.mercado()`. */
 export default function Mercado() {
   const [d, setD] = useState<Datos | Error | null>(null)
-  useEffect(() => { mercado().then(setD, (e: Error) => setD(e)) }, [])
-  if (d instanceof Error) return <Fallo>No se ha podido leer el mercado: {d.message}</Fallo>
-  if (!d) return <Cargando pagina />
+  const [tinta, setTinta] = useState<Map<number, string>>(new Map())
+  const [elegidos, setElegidos] = useState<Elegido[]>(() => [MUNDO, 'msci-em', 'USD', 'bbg-euro-agg', 'bbg-commodity'].reduce<Elegido[]>(alternar, []))
+  const [semanas, setSemanas] = useState<number>(52)
+  const [frente, setFrente] = useState(false)
+  useEffect(() => {
+    mercado().then(setD, (e: Error) => setD(e))
+    carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)))).catch((e: Error) => setD(e))
+  }, [])
 
-  const ind = new Map(d.indices.map((i) => [i.id, i]))
-  const r1a = (id: string) => ind.get(id)?.r1a ?? null
-  const cat = new Map(d.liga.map((l) => [l.categoria, l]))
-  const tir = new Map(d.tir.map((t) => [t.categoria, t]))
-  const usd = d.divisas.find((x) => x.divisa === 'USD')
-  // por_eur sube = el euro se aprecia
-  const euro = (x: Datos['divisas'][number]) => x.hoy / x.antes - 1
-  const estr = d.estr && d.estr.hace ? d.estr.hoy / d.estr.hace - 1 : null
-  const estilo = ESTILO.flatMap(([n, p]) => [[`${n} value`, cat.get(`${p} Large-Cap Value Equity`)?.r1a ?? null, 'bg-serie2'], [`${n} growth`, cat.get(`${p} Large-Cap Growth Equity`)?.r1a ?? null, 'bg-serie1']] as const)
-  const tipos = TIPOS.map(([n, c]) => [n, tir.get(c)] as const).filter(([, t]) => t)
-  const maxTir = Math.max(...tipos.map(([, t]) => t!.tir), 1)
-  const liga = d.liga.filter((l) => l.r1a != null)
-  const puesto = new Map(liga.map((l, i) => [l.categoria, i + 1]))
-  const tuyas = liga.filter((l) => l.tuya)
-  // shortcut: sin flujos por categoría hasta que `metrica` tenga flujo a 3m; entonces se suma en fondos.mercado() y va debajo de la liga
+  const datos = d instanceof Error ? null : d
+  const cifras = useMemo(() => new Map<string, Partial<Record<Clave, number | null>>>([
+    ...(datos?.indices ?? []).map((i) => [i.id, { ...cifrasIndice(i.serie), ytd: i.ytd }] as const),
+    ...(datos?.liga ?? []).map((l) => [l.categoria, { ytd: l.ytd, a1: l.r1a, a3: l.r3a }] as const),
+  ]), [datos])
+  const lineas = useMemo(() => {
+    const puntos = (id: string) => refSemanal(new Map(tramoSemanas(datos?.indices.find((i) => i.id === id)?.serie ?? [], semanas)))
+    const mundo = puntos(MUNDO)
+    return elegidos.filter((e) => !(frente && e.id === MUNDO)).map((e) => {
+      const s = puntos(e.id)
+      return { nombre: NOMBRES.get(e.id)!, color: e.color, serie: frente ? ventaja(s, mundo) : s.map((p) => ({ ...p, valor: (p.valor / s[0].valor - 1) * 100 })) }
+    }).filter((l) => l.serie.length)
+  }, [datos, elegidos, semanas, frente])
+
+  if (d instanceof Error) return <Fallo>No se ha podido leer el mercado: {d.message}</Fallo>
+  if (!datos) return <Cargando pagina />
+
+  const tir = new Map(datos.tir.map((t) => [t.categoria, t]))
+  const tuyas = datos.liga.filter((l) => l.carteras.length)
+  const matriz = { cifras, elegidos, elegir: (id: string) => setElegidos((e) => alternar(e, id)), columnas: COLUMNAS(datos.fecha.slice(0, 4)) }
 
   return (
-    <div className="space-y-9">
-      <div>
-        <h1>Mercado</h1>
-        <p className="mt-1 text-sm text-suave">Rentabilidades en euros, con el fondo indexado que representa a cada índice (con sus gastos) y la mediana de los fondos de cada categoría · divisas del BCE del {fecha(usd?.fecha)}</p>
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h1 className="text-lg!">Mercado</h1>
+        <p className="text-xs text-suave">En euros, a {fecha(datos.fecha)} · índices sin gastos · 3 años, al año · caída, desde el máximo de 3 años</p>
       </div>
 
-      <section aria-labelledby="t-ano" className="space-y-4">
-        <Titulo id="t-ano" texto="Últimos 12 meses" />
-        <div className="grid grid-cols-2 gap-px border border-borde bg-borde lg:grid-cols-4">
-          <Cifra etiqueta="Bolsa mundial (MSCI World)" v={pct(r1a('msci-world'))} clase={tono(r1a('msci-world'))} pie={`cubierta a euros, ${pct(r1a('msci-world-h'))}`} />
-          <Cifra etiqueta="Bonos en euros (Euro Aggregate)" v={pct(r1a('bbg-euro-agg'))} clase={tono(r1a('bbg-euro-agg'))} pie={`3 años, ${pct(ind.get('bbg-euro-agg')?.r3a)} al año`} />
-          <Cifra etiqueta="Liquidez (€STR)" v={pct(estr, 1, false)} pie={`lo que ha dado en el año, a ${fecha(d.estr?.fecha)}`} />
-          {usd && <Cifra etiqueta="Euro frente al dólar" v={pct(euro(usd))} clase={tono(euro(usd))} pie={`de ${cifra(usd.antes, 4)} a ${cifra(usd.hoy, 4)} dólares`} />}
-        </div>
+      <div className="grid gap-2.5 lg:grid-cols-3">
+        <Matriz titulo="Zonas" nota="%" grupos={ZONAS} {...matriz} />
+        <Matriz titulo="Sectores" nota="% · al lado, lo que pesan en la bolsa mundial" pesos={datos.sectores}
+          grupos={[{ filas: SECTORES }, { titulo: 'Estilo: mediana de los fondos de grandes compañías', filas: ESTILO }, { titulo: 'Materias primas', filas: MATERIAS }]} {...matriz} />
+        <Matriz titulo="Renta fija y divisas" nota="% · duración en años" grupos={[...RENTA_FIJA, DIVISAS]} tir={tir} {...matriz} columnas={matriz.columnas.filter((c) => c.k !== 'm3' && c.k !== 'caida')} />
+      </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Tarjeta titulo="Divisa: con y sin cobertura" pie="Misma bolsa, con y sin cubrir el dólar. 1 año.">
-            <Barras filas={[['MSCI World', r1a('msci-world'), 'bg-serie1'], ['cubierto', r1a('msci-world-h'), 'bg-serie4'], ['S&P 500', r1a('sp500'), 'bg-serie1'], ['cubierto', r1a('sp500-h'), 'bg-serie4']]} />
-            <p className="border-t border-borde pt-2 text-sm">Euro en el año:{' '}
-              {d.divisas.filter((x) => NOMBRE_DIVISA[x.divisa]).map((x, i) => <span key={x.divisa}>{i ? ' · ' : ''}<span className={tono(euro(x))}>{pct(euro(x))}</span> {NOMBRE_DIVISA[x.divisa]}</span>)}
-            </p>
-          </Tarjeta>
-          <Tarjeta titulo="Estilo: value frente a growth" pie="Mediana de los fondos de cada categoría. 1 año.">
-            <Barras filas={estilo} />
-            <p className="border-t border-borde pt-2 text-sm">Pequeñas compañías: MSCI World Small Cap <span className={tono(r1a('msci-world-small'))}>{pct(r1a('msci-world-small'))}</span>, frente a <span className={tono(r1a('msci-world'))}>{pct(r1a('msci-world'))}</span> del MSCI World.</p>
-          </Tarjeta>
-          <Tarjeta titulo="Tipos: lo que paga hoy la renta fija" pie="TIR mediana de la cartera de los fondos, antes de gastos, y su duración en años.">
-            <div className="grid grid-cols-[9.5rem_minmax(0,1fr)_5.5rem] items-center gap-x-2.5 gap-y-1.5 text-sm">
-              {estr != null && <Barra nombre="€STR (último año)" ancho={estr * 100 / maxTir} color="bg-serie4" texto={pct(estr, 1, false)} />}
-              {tipos.map(([n, t]) => <Barra key={n} nombre={n} ancho={t!.tir / maxTir} color="bg-serie1" texto={`${cifra(t!.tir, 1)} % · ${cifra(t!.duracion, 1)} a`} />)}
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_33.75rem]">
+        <section aria-labelledby="t-grafico" className="panel flex min-w-0 flex-col p-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button type="button" onClick={() => setFrente((x) => !x)} aria-pressed={frente}
+                className={`casillas min-h-6 px-3 py-0.5 text-xs ${frente ? 'bg-acento! text-sobre-acento' : 'text-suave hover:text-texto'}`}>Frente a la bolsa mundial</button>
+              <div role="group" aria-label="Plazo" className="flex casillas text-xs">
+                {PLAZOS.map(([t, n]) => <button key={n} type="button" onClick={() => setSemanas(n)} aria-pressed={semanas === n}
+                  className={`min-h-6 px-3 py-0.5 ${semanas === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>)}
+              </div>
             </div>
-          </Tarjeta>
-        </div>
-      </section>
-
-      <section aria-labelledby="t-indices" className="space-y-3">
-        <Titulo id="t-indices" texto="Índices" nota="Año natural, 12 meses y 3 años (anual)" />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <TablaIndices titulo="Bolsa" filas={d.indices.filter((i) => !OTROS.has(i.id))} />
-          <TablaIndices titulo="Renta fija y materias primas" filas={d.indices.filter((i) => OTROS.has(i.id))} />
-        </div>
-      </section>
-
-      <section aria-labelledby="t-liga" className="space-y-3">
-        <Titulo id="t-liga" texto="Liga de categorías" nota="Mediana de la categoría · 15 fondos o más · año natural, 12 meses y 3 años (anual) · ordenada a 1 año" />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <TablaLiga titulo="Arriba" filas={liga.slice(0, 10)} puesto={puesto} />
-          <TablaLiga titulo="Abajo" filas={liga.slice(-10).reverse()} puesto={puesto} />
-        </div>
-        {tuyas.length > 0 && <TablaLiga titulo="Tus ligas" filas={tuyas} puesto={puesto} total={liga.length} />}
-        <p className="text-xs text-suave"><span className="inline-block size-2.5 border border-gris bg-tuyo align-[-1px]" /> Sombreadas, categorías con fondos de tus carteras.</p>
-      </section>
-
+          </div>
+          {lineas.length ? <Grafico lineas={lineas} alFinal alto="h-72 lg:h-[21.5rem]" />
+            : <p className="flex min-h-72 items-center justify-center text-sm text-suave">Pulsa un índice en las tablas de arriba para verlo aquí.</p>}
+        </section>
+        <TusCategorias filas={tuyas} tinta={tinta} ano={datos.fecha.slice(0, 4)} />
+      </div>
     </div>
   )
 }
 
-const Titulo = ({ id, texto, nota }: { id: string; texto: string; nota?: string }) => (
-  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-regla pb-1">
-    <h2 id={id} className="estrecha text-xl font-semibold leading-tight">{texto}</h2>
-    {nota && <span className="text-xs text-suave">{nota}</span>}
-  </div>
-)
-
-const Cifra = ({ etiqueta, v, clase = '', pie }: { etiqueta: string; v: string; clase?: string; pie: string }) => (
-  <div className="bg-panel px-4 py-3">
-    <div className="text-xs text-suave">{etiqueta}</div>
-    <div className={`cifra text-2xl leading-tight ${clase}`}>{v}</div>
-    <div className="text-xs text-suave">{pie}</div>
-  </div>
-)
-
-const Tarjeta = ({ titulo, pie, children }: { titulo: string; pie: string; children: React.ReactNode }) => (
-  <article className="flex flex-col gap-2.5 panel p-4">
-    <h3 className="rotulo">{titulo}</h3>
-    <p className="text-sm text-suave">{pie}</p>
-    {children}
-  </article>
-)
-
-/** Barras horizontales de rentabilidad, escaladas a la mayor del grupo. */
-function Barras({ filas }: { filas: readonly (readonly [string, number | null, string])[] }) {
-  const max = Math.max(...filas.map(([, v]) => Math.abs(v ?? 0)), 0.01)
+function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir, pesos }: {
+  titulo: string; nota: string; grupos: Grupo[]; columnas: Columna[]; cifras: Map<string, Partial<Record<Clave, number | null>>>
+  elegidos: Elegido[]; elegir: (id: string) => void; tir?: Map<string, Datos['tir'][number]>; pesos?: Datos['sectores']
+}) {
+  const celda = 'border-l-2 border-panel px-0 text-center', oculta = (c: Columna) => (c.movil ? '' : 'max-sm:hidden')
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)_3.75rem] items-center gap-x-2.5 gap-y-1.5 text-sm">
-      {filas.map(([n, v, c], i) => <Barra key={i} nombre={n} ancho={Math.max(v ?? 0, 0) / max} color={c} texto={pct(v)} />)}
-    </div>
-  )
-}
-
-const Barra = ({ nombre, ancho, color, texto }: { nombre: string; ancho: number; color: string; texto: string }) => (
-  <>
-    <span className="truncate">{nombre}</span>
-    <span className="h-2.5 bg-borde"><span className={`block h-2.5 ${color}`} style={{ width: `${Math.min(ancho, 1) * 100}%` }} /></span>
-    <span className="tabular text-right">{texto}</span>
-  </>
-)
-
-const th = 'estrecha px-2.5 py-1.5 text-right text-xs font-semibold text-suave'
-const td = 'tabular border-t border-borde px-2.5 py-1.5 text-right'
-
-function TablaIndices({ titulo, filas }: { titulo: string; filas: Fila[] }) {
-  return (
-    <div className="panel overflow-x-auto">
-      <table className="w-full whitespace-nowrap">
-        <thead><tr><th className={`${th} text-left!`}>{titulo}</th><th className={th}>Año</th><th className={th}>1 año</th><th className={th}>3 años</th></tr></thead>
-        <tbody>{filas.map((i) => (
-          <tr key={i.id}><td className={`${td} text-left!`}>{i.nombre}</td>
-            {[i.ytd, i.r1a, i.r3a].map((v, k) => <td key={k} className={`${td} ${tono(v)}`}>{pct(v)}</td>)}</tr>
-        ))}</tbody>
+    <section aria-label={titulo} className="panel min-w-0 p-4">
+      <h2 className="text-base font-bold">{titulo} <span className="text-xs font-normal text-suave">{nota}</span></h2>
+      <table className="tabular mt-1 w-full table-fixed text-sm">
+        <thead className="text-xs text-suave">
+          <tr className="h-6"><th className="w-[33%] p-0 text-left font-normal max-sm:w-[42%]"><span className="sr-only">Índice</span></th>
+            {columnas.map((c) => <th key={c.k} className={`px-0 text-center font-normal whitespace-nowrap ${oculta(c)}`}>{c.texto}</th>)}
+            {tir && <><th className="text-center font-normal">TIR</th><th className="text-center font-normal">Durac.</th></>}</tr>
+        </thead>
+        {grupos.map((g, i) => (
+          <tbody key={i}>
+            {g.titulo && <tr className="h-6"><th scope="rowgroup" className="p-0 text-left align-bottom whitespace-nowrap text-xs font-normal text-suave">{g.titulo}</th></tr>}
+            {g.filas.map((f) => {
+              const c = cifras.get(f.id), e = elegidos.find((x) => x.id === f.id), t = f.tir ? tir?.get(f.tir) : null, peso = f.sector ? pesos?.[f.sector] : null
+              const nombre = <><span className="truncate">{f.nombre}</span>{peso != null && <span className="ml-auto pr-2 text-xs text-suave" title="Lo que pesa en la bolsa mundial, %">{cifra(peso, 0)}</span>}</>
+              return (
+                <tr key={f.id} className="h-[25px] border-t border-borde">
+                  <th scope="row" className="p-0 text-left font-normal">
+                    {NOMBRES.has(f.id) && c ? <button type="button" onClick={() => elegir(f.id)} aria-pressed={!!e} title={e ? 'Quitar del gráfico' : 'Ver en el gráfico'} className={`flex min-h-6 w-full items-center gap-1.5 text-left hover:text-acento hover:underline ${e ? 'font-bold' : ''}`}>
+                      {e && <i aria-hidden className="h-1 w-3 shrink-0" style={{ background: `var(--color-${e.color})` }} />}{nombre}</button> : <span className="flex items-center">{nombre}</span>}
+                  </th>
+                  {columnas.map((x) => <td key={x.k} className={`${celda} ${oculta(x)} ${c?.[x.k] == null ? 'text-suave' : ''}`} style={tinte(c?.[x.k], x.tope * (BONOS.has(f.id) ? 0.35 : 1))}>{cifraSola(c?.[x.k], x.k !== 'caida')}</td>)}
+                  {tir && <><td className={`${celda} font-bold`}>{t && cifra(t.tir, 1)}</td><td className={celda}>{t?.duracion != null && cifra(t.duracion, 1)}</td></>}
+                </tr>
+              )
+            })}
+          </tbody>
+        ))}
       </table>
-    </div>
+    </section>
   )
 }
 
@@ -164,22 +176,23 @@ const verEnScreener = (categoria: string) => {
   sessionStorage.setItem('screener', JSON.stringify({ ...g, filtros }))
 }
 
-function TablaLiga({ titulo, filas, puesto, total }: { titulo: string; filas: Datos['liga']; puesto: Map<string, number>; total?: number }) {
+function TusCategorias({ filas, tinta, ano }: { filas: Datos['liga']; tinta: Map<number, string>; ano: string }) {
   return (
-    <div className="panel overflow-x-auto">
-      <table className="w-full whitespace-nowrap">
-        <thead><tr><th className={`${th} text-left!`}>#</th><th className={`${th} text-left!`}>{titulo}</th><th className={th}>Fondos</th><th className={th}>Año</th><th className={th}>1 año</th><th className={th}>3 años</th></tr></thead>
-        <tbody>{filas.map((l) => (
-          <tr key={l.categoria}>
-            <td className={`${td} cifra text-left!`}>{total ? `${puesto.get(l.categoria)} de ${total}` : puesto.get(l.categoria)}</td>
-            <td className={`${td} text-left! ${l.tuya ? 'bg-tuyo' : ''}`}><a href="#/screener" onClick={() => verEnScreener(l.categoria)} className="hover:text-acento">{l.categoria}</a></td>
-            <td className={`${td} text-suave`}>{l.n}</td>
-            <td className={td}>{pct(l.ytd)}</td>
-            <td className={`${td} ${tono(l.r1a)}`}>{pct(l.r1a)}</td>
-            <td className={td}>{pct(l.r3a)}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>
+    <section aria-labelledby="t-tuyas" className="panel min-w-0 p-4">
+      <h2 id="t-tuyas" className="text-base font-bold">Tus categorías <span className="text-xs font-normal text-suave">%, mediana de sus fondos · de más a menos a 1 año</span></h2>
+      {!filas.length ? <p className="mt-2 text-sm text-suave">Cuando tengas fondos en una cartera, aquí verás cómo van sus categorías.</p> : (
+        <table className="tabular mt-1 w-full table-fixed text-sm">
+          <thead className="text-xs text-suave"><tr className="h-6"><th className="text-left font-normal">Categoría</th><th className="w-[7.5rem] text-left font-normal max-sm:w-20">En tus carteras</th>
+            <th className="w-14 text-right font-normal max-sm:hidden">{ano}</th><th className="w-14 text-right font-normal">1 año</th><th className="w-14 text-right font-normal">3 años</th></tr></thead>
+          <tbody>{filas.map((l) => (
+            <tr key={l.categoria} className="h-7 border-t border-borde">
+              <th scope="row" className="truncate pr-2 text-left font-normal"><a href="#/screener" onClick={() => verEnScreener(l.categoria)} title={`${l.categoria}: ver sus ${l.n} fondos en el Screener`} className="hover:text-acento">{l.categoria}</a></th>
+              <td><span className="flex flex-wrap gap-x-2 text-xs">{l.carteras.map((c) => <span key={c.id} className="flex items-center gap-1"><MiniTarjeta tinta={tinta.get(c.id)} nombre={c.nombre} />{cifra(c.peso, 0)}</span>)}</span></td>
+              <td className="pr-1.5 text-right max-sm:hidden">{cifraSola(l.ytd)}</td><td className="pr-1 text-right" style={tinte(l.r1a, 0.25)}>{cifraSola(l.r1a)}</td><td className="text-right">{cifraSola(l.r3a)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </section>
   )
 }
