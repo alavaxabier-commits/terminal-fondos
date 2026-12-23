@@ -73,6 +73,10 @@ export function tipoActivo(categoria: string | null): Tipo {
   return 'otros'
 }
 
+/** Papel de un fondo en la cartera, para repartir pesos o buscarle sustituto (`papel` en Python): su tipo de activo, con los
+ *  neutrales a mercado y los long/short aparte, que Morningstar llama «Equity» o «Credit» y se mueven de otra forma. */
+export const papel = (categoria: string | null): Tipo | 'neutral' => (/market neutral|long\/short/i.test(categoria ?? '') ? 'neutral' : tipoActivo(categoria))
+
 /** Pesos por defecto de cada grupo (PESOS_GRUPO en Python): monetarios e indexados siguen con su nota de siempre (los
  * indexados, casi todo seguimiento del índice y coste). */
 export const PESOS_TIPO_DEFECTO: PesosTipo = {

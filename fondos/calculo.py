@@ -244,7 +244,7 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
     sale, entra, Sharpe a 3 y a 5 años (None sin historia), rentabilidad, volatilidad y caída a 3 años, misma categoría,
     MyInvestor, orden), en diferencias con la cartera de hoy.
 
-    Candidatos: del universo, con nota en la mitad de arriba, mismo tipo de activo y no otra clase de un fondo de la cartera;
+    Candidatos: del universo, con nota en la mitad de arriba, mismo papel (tipo de activo, con los neutrales aparte) y no otra clase de un fondo de la cartera;
     una clase por fondo, mejor la que vende MyInvestor. Tienen que subir el Sharpe sin menos rentabilidad (sería tener menos
     bolsa, no un fondo mejor) ni más volatilidad ni caída, a 3 años y, si hay historia, a 5, y no repetir (correlación
     < `redundante`) otro fondo de la cartera. Pesos constantes, semanal.
@@ -257,7 +257,7 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
     candidatos: dict[str, list[str]] = defaultdict(list)
     for i in unicos.values():
         if (notas_pct[i] or 0) >= 50:
-            candidatos[m.tipo_activo(fondos[i].get('categoria'))].append(i)
+            candidatos[m.papel(fondos[i].get('categoria'))].append(i)
 
     tres, cinco = 3 * m.SEMANAS_ANO, 5 * m.SEMANAS_ANO
     ultimo = m.lunes_de(max((max(r) for r in rend.values() if r), default=(2000, 1)))
@@ -296,7 +296,7 @@ def mejoras(rend: dict[str, dict], fondos: dict[str, dict], pesos: dict[int, dic
             return base[ks]
 
         for sale in w:
-            tipo, encontrados = m.tipo_activo(fondos[sale].get('categoria')), []
+            tipo, encontrados = m.papel(fondos[sale].get('categoria')), []
             for entra in candidatos[tipo]:
                 f, re = fondos[entra], rend[entra]
                 if (f.get('fund_id') or entra) in suyos:

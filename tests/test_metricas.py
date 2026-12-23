@@ -247,9 +247,10 @@ def test_monetario_rendimiento_reciente():
 
 
 def test_tipo_activo_y_pesos_por_tipo():
-    from fondos.nucleo.metricas import PESOS_NOTA, PESOS_TIPO, tipo_activo
+    from fondos.nucleo.metricas import PESOS_NOTA, PESOS_TIPO, papel, tipo_activo
     assert tipo_activo('GBP Allocation 80%+ Equity') == 'mixto' and tipo_activo('EUR Money Market') == 'monetario'
     assert tipo_activo('Global Large-Cap Blend Equity') == 'renta variable' and tipo_activo('EUR Corporate Bond') == 'renta fija'
+    assert [papel(c) for c in ('Equity Market Neutral EUR', 'Long/Short Equity - Europe', 'Long/Short Credit', 'Europe Equity', None)] == ['neutral', 'neutral', 'neutral', 'renta variable', 'otros']
     assert tipo_activo(None) == 'otros' and set(PESOS_TIPO) == {'renta variable', 'renta fija', 'mixto', 'monetario', 'otros', 'indexados'}
     from fondos.nucleo.metricas import grupo_pesos
     assert grupo_pesos('EUR Corporate Bond', True) == 'indexados' and grupo_pesos('EUR Corporate Bond', False) == 'renta fija'

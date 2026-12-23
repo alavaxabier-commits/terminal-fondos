@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import caso from './caso_metricas.json'
-import { aPesosTipo, BLOQUES, bloques, GRUPOS_PESOS, grupoPesos, nota, PESOS_DEFECTO, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, tipoActivo, type GrupoPesos, type Plazo } from './nota'
+import { aPesosTipo, BLOQUES, bloques, GRUPOS_PESOS, grupoPesos, nota, PESOS_DEFECTO, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, papel, tipoActivo, type GrupoPesos, type Plazo } from './nota'
 
 describe('nota del screener (bloques de Python)', () => {
   it('lee los bloques que guarda Python y da la misma nota con los pesos por defecto de su grupo', () => {
@@ -35,6 +35,7 @@ describe('pesos por tipo de activo', () => {
     expect(tipoActivo('GBP Allocation 80%+ Equity')).toBe('mixto')
     expect(tipoActivo('EUR Money Market')).toBe('monetario')
     expect(tipoActivo(null)).toBe('otros')
+    expect(['Equity Market Neutral EUR', 'Long/Short Equity - Europe', 'Long/Short Credit', 'Europe Equity', null].map(papel)).toEqual(['neutral', 'neutral', 'neutral', 'renta variable', 'otros'])
     expect(grupoPesos('EUR Corporate Bond', true)).toBe('indexados')
     expect(grupoPesos('EUR Corporate Bond', false)).toBe('renta fija')
     expect(aPesosTipo({}).indexados.consistencia).toBe(60)

@@ -295,6 +295,7 @@ def test_mejoras_ordena_y_exige_mejorar_en_todo():
     c('FUERA', fondo_sim(0.0025, 0.016, M1, 0.0005, 25), en_universo=False)
     c('CORTO', fondo_sim(0.0025, 0.016, M1, 0.0005, 26, desde=len(SEMANAS) - 150))
     c('BONO', fondo_sim(0.002, 0.002, M2, 0.0005, 27), 'USD Bond')
+    c('NEUTRAL', fondo_sim(0.0025, 0.016, M1, 0.0005, 21), 'Equity Market Neutral EUR')  # tan bueno como BUENO, pero no es bolsa
     malo5 = fondo_sim(0.0025, 0.016, M1, 0.0005, 28)               # mejora a 3 años y empeora a 5
     c('SOLO3', {k: v - (0.012 if i < 90 else 0) for i, (k, v) in enumerate(malo5.items())})
     filas = mejoras(d)

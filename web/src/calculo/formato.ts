@@ -18,6 +18,9 @@ export function cifra(v: number | null | undefined, dec = 2): string {
   return num(dec).format(v)
 }
 
+/** Un cambio con su signo y sin unidad: 1,24 → '+1,2'; lo que redondea a cero, '0'. */
+export const delta = (v: number, dec: number) => pct(Number(v.toFixed(dec)) / 100, dec).replace(/\s%$/, '')
+
 /** Texto ajeno (nombres de Morningstar) escapado para los tooltips de ECharts, que pintan como HTML lo que devuelve un formatter. */
 export const html = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 

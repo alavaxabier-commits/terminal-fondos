@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nombresColumna } from '../calculo/comparar'
-import { cifra, fecha, hoy, pct } from '../calculo/formato'
+import { cifra, delta, fecha, hoy } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
 import { PESOS_TIPO_DEFECTO } from '../calculo/nota'
 import { desvio, pendientes, porRevisar, textoBanda, textoRebalanceo } from '../calculo/pendientes'
@@ -24,7 +24,6 @@ import { useTeclasLista } from '../componentes/teclas'
 const AYUDA_NUEVA = 'La semana anterior no la tenía (solo Nota baja y Empeora: el TER y las correlaciones no se guardan por semana).'
 /** Parte del umbral desde la que un fondo está cerca de avisar. */
 const CERCA = 0.8
-const delta = (v: number, dec: number) => pct(Number(v.toFixed(dec)) / 100, dec).replace(/\s%$/, '')
 
 type EnCartera = { c: Datos['carteras'][number]; f: FondoRevisado }
 const enCarteras = (d: Datos, isin: string): EnCartera[] => d.carteras.flatMap((c) => c.fondos.filter((f) => f.fondo.isin === isin).map((f) => ({ c, f })))

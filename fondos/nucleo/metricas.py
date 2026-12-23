@@ -574,6 +574,12 @@ def tipo_activo(categoria: str | None) -> str:
     return 'otros'
 
 
+def papel(categoria: str | None) -> str:
+    """Papel de un fondo en la cartera, para buscarle sustituto: su tipo de activo, con los neutrales a mercado y los
+    long/short aparte, que Morningstar llama «Equity» o «Credit» y se mueven de otra forma (`papel` en nota.ts)."""
+    return 'neutral' if re.search('market neutral|long/short', categoria or '', re.I) else tipo_activo(categoria)
+
+
 def nota(pct: dict[tuple[str, str], float], indexada: bool, pesos: dict[str, float] = PESOS_NOTA, tipo: str | None = None
          ) -> tuple[float, bool] | None:
     """Percentiles de un fondo {(ventana, nombre): percentil} → (nota 0–100, solo con 3A), o None sin 3 años.
