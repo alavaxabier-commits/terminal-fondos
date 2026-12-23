@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, fecha, hoy, millones, pct } from '../calculo/formato'
 import Percentil from '../componentes/Percentil'
-import { anosDeMeses, rendMeses, type Metricas } from '../calculo/metricas'
+import { anosDeMeses, caidaEn, CRISIS, rendMeses, semanal, type Metricas } from '../calculo/metricas'
 import { Parejas } from '../componentes/EstadisticasCartera'
 import type { Composicion } from '../calculo/exposicion'
 import { tipoActivo, BLOQUES, bloques, grupoPesos, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, type Bloque } from '../calculo/nota'
@@ -114,6 +114,9 @@ export const FILAS: [string, string, (v: number) => string][] = [
   ['acumulada', 'Rentabilidad acumulada', (v) => pct(v)],
 ]
 
+/** Alto de la rentabilidad móvil según las crisis que haya en la tabla de al lado (de 0 a 4), para que las dos tarjetas acaben a la vez. */
+const ALTO_MOVIL = ['lg:h-60', 'lg:h-68', 'lg:h-76', 'lg:h-84', 'lg:h-93']
+
 const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
 
 export const Pastilla = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
@@ -205,6 +208,10 @@ export default function Ficha({ isin }: { isin: string }) {
   // rentabilidad móvil con las series enteras (no las del periodo del gráfico de arriba)
   const movilesFicha = useMemo(() => !datos?.serie.length ? [] : [{ nombre: 'Fondo', serie: datos.serie, color: tokenDe(datos.tinta) },
     ...(datos.serieRef.length ? [{ nombre: datos.ref.indice?.nombre ?? 'Índice', serie: datos.serieRef, color: 'suave' }] : [])], [datos])
+  const crisis = useMemo(() => {
+    const [a, b] = movilesFicha.map((l) => semanal(l.serie))
+    return Object.fromEntries(CRISIS.map(([k, , d, h]) => [k, { propia: a ? caidaEn(a, d, h) : null, referencia: b ? caidaEn(b, d, h) : null }]))
+  }, [movilesFicha])
 
   if (error) return <Fallo>No se ha podido cargar el fondo: {error}</Fallo>
   if (datos === undefined) return <Cargando pagina texto={`Cargando ${isin}…`} />
@@ -219,8 +226,6 @@ export default function Ficha({ isin }: { isin: string }) {
   const e = evolucion(datos.notas)
   const seguir = () => q.seguir(f.isin).then(() => setSeguido(true)).catch((x: Error) => setError(x.message))
   const anos = [...new Set((datos.metricas ?? []).filter((x) => /^\d{4}$/.test(x.ventana)).map((x) => x.ventana))]
-  const recup = m.get('10a|recuperacion_semanas')?.valor
-  const plazoCaida = ['10a', '5a', '3a', '1a'].find((v) => m.has(`${v}|max_caida`))
   const doce = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
   const nov = novedades([{ isin: f.isin, nombre: f.nombre, patrimonio: f.patrimonio_meur == null ? null : Number(f.patrimonio_meur),
     flujo3m: m.get('3m|flujo')?.valor ?? null, flujoPct3m: m.get('3m|flujo_pct')?.valor ?? null, cambios: datos.cambios.filter((c) => c.fecha >= doce) }],
@@ -450,20 +455,14 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
 
         {pestana === 'métricas' && (
-          <>
-            <EnCategoria fondo={f} m={m} dist={datos.dist} />
+          <div className="flex flex-col gap-2.5">
+            <EnCategoria fondo={f} m={m} dist={datos.dist} color={tokenDe(datos.tinta)} />
             {movilesFicha.length > 0 && (
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-                <Moviles lineas={movilesFicha} />
-                <Caidas lineas={movilesFicha} peor={m.get(`${plazoCaida}|max_caida`)?.valor} recupera={recup} ventana={plazoCaida} />
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+                <Caidas lineas={movilesFicha} crisis={crisis} nombre="Fondo" debajo />
+                <Moviles lineas={movilesFicha} cuenta alto={`h-56 ${ALTO_MOVIL[Object.values(crisis).filter((c) => c.propia).length]}`} />
               </div>
             )}
-            {datos.notas.length > 1 && (
-              <Tarjeta titulo="Nota por semana">
-                <Grafico lineas={[{ nombre: 'Nota', serie: datos.notas.map((n) => ({ fecha: n.fecha, valor: n.nota })), color: tokenDe(datos.tinta), relleno: true }]} alto="h-40" />
-              </Tarjeta>
-            )}
-
             {m.has('3m|rentabilidad') && (
               <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-xs text-suave">monetario · anualizado, con la serie diaria y neto de gastos</span>}>
                 <div className="overflow-x-auto">
@@ -496,7 +495,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 <p className="mt-2 text-xs text-suave">Un mes solo es ruidoso: mira los tres plazos juntos. En clases de distribución el cupón no entra y la cifra sale baja.</p>
               </Tarjeta>
             )}
-          </>
+          </div>
         )}
 
         {pestana === 'exposición' && (<>

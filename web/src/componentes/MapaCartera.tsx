@@ -1,11 +1,8 @@
-import { useMemo } from 'react'
 import { rendMensuales, repartoMeses, type CalculoCartera } from '../calculo/cartera'
 import { cifra, fecha, pct } from '../calculo/formato'
-import { CRISIS } from '../calculo/metricas'
-import { caidas, type Punto } from '../calculo/series'
-import { BANDAS } from './Caidas'
-import { Columnas, meses } from './EstadisticasCartera'
-import Grafico from './Grafico'
+import type { Punto } from '../calculo/series'
+import Caidas from './Caidas'
+import { Columnas } from './EstadisticasCartera'
 import Moviles from './Moviles'
 import Tarjeta from './Tarjeta'
 
@@ -37,7 +34,7 @@ export default function MetricasCartera({ calc, lineas, sim, tinta, diferencia }
         {diferencia}
         <Cifras calc={calc} plazos={plazos} />
       </div>
-      <CaidasCrisis calc={calc} lineas={lineas} />
+      <Caidas lineas={lineas} crisis={calc.crisis} nombre="Cartera" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
         <Moviles lineas={lineas} inicial={1} alto="h-56" />
         <Meses calc={calc} sim={sim} tinta={tinta} />
@@ -84,46 +81,6 @@ function Cifras({ calc, plazos }: { calc: CalculoCartera; plazos: readonly (read
           {hayRef && FRENTE.map((f, i) => fila(f, i, false))}
         </tbody>
       </table>
-    </Tarjeta>
-  )
-}
-
-/** Caída desde el máximo anterior de la cartera y su referencia y, al lado, cuánto cayeron en cada crisis y lo que tardaron en recuperarse. */
-function CaidasCrisis({ calc, lineas }: { calc: CalculoCartera; lineas: Linea[] }) {
-  const series = useMemo(() => lineas.map((l, i) => ({ ...l, serie: caidas(l.serie), relleno: i === 0 })), [lineas])
-  const crisis = CRISIS.filter(([k]) => calc.crisis[k]?.cartera)
-  const hoy = series.map((l) => l.serie.at(-1)?.valor)
-  if (!series[0]?.serie.length) return null
-  const celda = (x: [number, number] | null | undefined, clase: string) => (
-    <td className={`py-1.5 pl-3 text-right whitespace-nowrap ${clase}`}>{x ? pct(x[0]) : '—'}{x && <span className="block text-xs font-normal text-suave">{meses(x[1])}</span>}</td>
-  )
-  return (
-    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-xs text-suave">en %{crisis.length > 0 && ' · sombreadas, las crisis'}</span>}>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <Grafico lineas={series} alto="h-56" bandas={BANDAS} />
-        <div>
-          <table className="w-full tabular text-sm">
-            <thead><tr className="text-xs text-suave">
-              <th scope="col" className="pb-1 text-left font-normal">En las crisis</th><th scope="col" className="pb-1 pl-3 text-right font-normal">Cartera</th>
-              {series[1] && <th scope="col" className="pb-1 pl-3 text-right font-normal">Ref.</th>}
-            </tr></thead>
-            <tbody>
-              {crisis.map(([k, n]) => (
-                <tr key={k} className="border-t border-borde/60">
-                  <th scope="row" className="py-1.5 text-left font-normal">{n}</th>
-                  {celda(calc.crisis[k].cartera, 'font-semibold')}
-                  {series[1] && celda(calc.crisis[k].referencia, 'text-suave')}
-                </tr>
-              ))}
-              <tr className="border-t border-borde/60">
-                <th scope="row" className="py-1.5 text-left font-normal">Hoy</th>
-                {hoy.map((v, i) => <td key={i} className={`py-1.5 pl-3 text-right ${i ? 'text-suave' : 'font-semibold'}`}>{v == null ? '—' : pct(v / 100)}</td>)}
-              </tr>
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-suave">Caída desde el máximo y tiempo hasta recuperarlo{!crisis.length && '; sin historia en ninguna crisis'}.</p>
-        </div>
-      </div>
     </Tarjeta>
   )
 }

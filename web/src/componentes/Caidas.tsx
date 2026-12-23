@@ -6,35 +6,48 @@ import { meses } from './EstadisticasCartera'
 import Grafico from './Grafico'
 import Tarjeta from './Tarjeta'
 
-export const BANDAS = CRISIS.map(([, , d, h]) => [d, h] as [string, string])
+const BANDAS = CRISIS.map(([, , d, h]) => [d, h] as [string, string])
+type Caida = [number, number] | null | undefined
+export type EnCrisis = Record<string, { propia: Caida; referencia: Caida }>
 
-/** Caída desde el máximo anterior de cada línea (la primera, rellena), con las crisis sombreadas. Arriba, la caída de hoy
- *  (lectura del gráfico) y la peor caída y su recuperación, que vienen de las métricas (`ventana`: '10a'…), como en el resto de la web. */
-export default function Caidas({ lineas, peor, recupera, ventana, pie }: {
-  lineas: { nombre: string; serie: Punto[]; color: string }[]; peor: number | null | undefined; recupera: number | null | undefined; ventana: string | undefined
-  pie?: React.ReactNode }) {
+/** Caída desde el máximo anterior de cada línea (la primera, rellena), con las crisis sombreadas, y cuánto cayeron en cada una
+ *  y lo que tardaron en recuperarse: al lado o, con `debajo`, bajo el gráfico. `nombre`: la columna de la primera línea. */
+export default function Caidas({ lineas, crisis, nombre, debajo = false }: {
+  lineas: { nombre: string; serie: Punto[]; color: string }[]; crisis: EnCrisis; nombre: string; debajo?: boolean }) {
   const series = useMemo(() => lineas.map((l, i) => ({ ...l, serie: caidas(l.serie), relleno: i === 0 })), [lineas])
+  const filas = CRISIS.filter(([k]) => crisis[k]?.propia)
+  const hoy = series.map((l) => l.serie.at(-1)?.valor)
   if (!series[0]?.serie.length) return null
-  const hoy = (i: number) => series[i]?.serie.at(-1)!.valor / 100
-  const cifras: [string, string, string, string?][] = [
-    ['Caída de hoy', pct(hoy(0)), series[1] ? `${series[1].nombre} ${pct(hoy(1))}` : 'desde su máximo', hoy(0) < -0.0005 ? 'text-baja' : ''],
-    ['Peor caída', peor == null ? '—' : pct(peor), ventana ? `en ${parseInt(ventana)} ${ventana === '1a' ? 'año' : 'años'}` : 'sin historia suficiente', 'text-baja'],
-    ['Recuperación de la peor', recupera == null ? '—' : meses(recupera), 'del máximo a volver a él'],
-  ]
+  const celda = (x: Caida, clase: string) => (
+    <td className={`py-1.5 pl-3 text-right whitespace-nowrap ${clase}`}>{x ? pct(x[0]) : '—'}{x && <span className={`text-xs font-normal text-suave ${debajo ? 'max-sm:block sm:inline-block sm:w-22' : 'block'}`}>{meses(x[1])}</span>}</td>
+  )
   return (
-    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-xs text-suave">en %, desde el máximo anterior · 0 = en máximos</span>}>
-      <dl className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
-        {cifras.map(([t, v, pie, clase = '']) => (
-          <div key={t} className="border-t-2 border-regla pt-1.5">
-            <dt className="text-xs text-suave">{t}</dt>
-            <dd className={`cifra text-xl font-extrabold tabular ${clase}`}>{v}</dd>
-            <dd className="text-xs text-suave">{pie}</dd>
-          </div>
-        ))}
-      </dl>
-      <Grafico lineas={series} alto="h-56 sm:h-72" bandas={BANDAS} />
-      <p className="mt-1 text-xs text-suave">Sombreadas, las crisis: {CRISIS.map(([, n]) => n.toLowerCase()).join(', ')}.</p>
-      {pie}
+    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-xs text-suave">en %{filas.length > 0 && ' · sombreadas, las crisis'}</span>}>
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 ${debajo ? '' : 'lg:grid-cols-[minmax(0,1fr)_21rem]'}`}>
+        <Grafico lineas={series} alto={debajo ? 'h-48' : 'h-56'} bandas={BANDAS} />
+        <div>
+          <table className="w-full tabular text-sm">
+            <thead><tr className="text-xs text-suave">
+              <th scope="col" className="pb-1 text-left font-normal">En las crisis</th><th scope="col" className="pb-1 pl-3 text-right font-normal">{nombre}</th>
+              {series[1] && <th scope="col" className="pb-1 pl-3 text-right font-normal">Ref.</th>}
+            </tr></thead>
+            <tbody>
+              {filas.map(([k, n]) => (
+                <tr key={k} className="border-t border-borde/60">
+                  <th scope="row" className="py-1.5 text-left font-normal">{n}</th>
+                  {celda(crisis[k].propia, 'font-semibold')}
+                  {series[1] && celda(crisis[k].referencia, 'text-suave')}
+                </tr>
+              ))}
+              <tr className="border-t border-borde/60">
+                <th scope="row" className="py-1.5 text-left font-normal">Hoy</th>
+                {hoy.map((v, i) => <td key={i} className={`py-1.5 pl-3 text-right ${debajo ? 'sm:pr-22' : ''} ${i ? 'text-suave' : 'font-semibold'}`}>{v == null ? '—' : pct(v / 100)}</td>)}
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-suave">Caída desde el máximo dentro de cada crisis y tiempo hasta recuperarlo{!filas.length && '; sin historia en ninguna crisis'}.</p>
+        </div>
+      </div>
     </Tarjeta>
   )
 }

@@ -22,7 +22,7 @@ describe('calcularCartera', () => {
     expect(c.referencia!['5a'].rentabilidad).toBeDefined()
     const cierre = (a: string) => b.filter((p) => p.fecha < a).at(-1)!.valor
     expect(c.referencia!['2023'].rentabilidad).toBeCloseTo(cierre('2024') / cierre('2023') - 1, 9)
-    expect(c.crisis.covid.cartera![0]).toBeLessThan(-0.2)
+    expect(c.crisis.covid.propia![0]).toBeLessThan(-0.2)
   })
 
   it('aportaciones que suman la acumulada y riesgo que suma 100 %', () => {

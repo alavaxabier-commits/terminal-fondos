@@ -28,6 +28,12 @@ export function caidas(serie: Punto[]): Punto[] {
   return serie.map((p) => { max = Math.max(max, p.valor); return { fecha: p.fecha, valor: (p.valor / max - 1) * 100 } })
 }
 
+/** Parte de las fechas comunes en que la primera serie queda por encima de la segunda (0–1), o null si no comparten ninguna. */
+export function gana(a: Punto[], b: Punto[]): number | null {
+  const otra = new Map(b.map((p) => [p.fecha, p.valor])), comunes = a.filter((p) => otra.has(p.fecha))
+  return comunes.length ? comunes.filter((p) => p.valor > otra.get(p.fecha)!).length / comunes.length : null
+}
+
 /** Índice puro: la serie del fondo sustituto con su TER (% anual) devuelto día a día (como `sin_gastos` en Python). */
 export function sinGastos(serie: Punto[], ter: number | null | undefined): Punto[] {
   if (!ter || !serie.length) return serie
