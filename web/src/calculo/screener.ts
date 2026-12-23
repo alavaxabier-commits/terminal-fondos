@@ -149,6 +149,33 @@ export function ordenar(filas: Puntuado[], orden: Orden): Puntuado[] {
   return [...filas].sort((a, b) => (v(a) == null ? 1 : 0) - (v(b) == null ? 1 : 0) || signo * ((v(a) ?? 0) - (v(b) ?? 0)))
 }
 
+/** Una clase de cada fondo, en el sitio de esa clase en la lista: la que tienes, si no una de MyInvestor y, si no, la primera. */
+export function unaPorFondo(filas: Puntuado[], tuyos: { has: (isin: string) => boolean }): Puntuado[] {
+  const vale = (f: Puntuado) => (tuyos.has(f.isin) ? 2 : f.myinvestor ? 1 : 0)
+  const clave = (f: Puntuado) => f.fund_id ?? f.isin
+  const mejor = new Map<string, Puntuado>()
+  for (const f of filas) { const m = mejor.get(clave(f)); if (!m || vale(f) > vale(m)) mejor.set(clave(f), f) }
+  return filas.filter((f) => mejor.get(clave(f)) === f)
+}
+
+/** Por nota: los que se comparan con muy pocos (un 100 entre dos dice poco), detrás de los demás; los que no tienen nota, al final. */
+export function pocosDetras(filas: Puntuado[], pocos: (f: Puntuado) => boolean): Puntuado[] {
+  const de = (f: Puntuado) => (f.nota == null ? 2 : pocos(f) ? 1 : 0)
+  return [0, 1, 2].flatMap((k) => filas.filter((f) => de(f) === k))
+}
+
+/** Cada categoría con sus tres mejores y, si no está entre ellos, el mejor de los tuyos; primero las categorías donde tienes
+ *  algo y luego las de más fondos. Fuera quedan las de menos de MIN_CATEGORIA fondos con `valor` (nota o, en monetarios, rendimiento). */
+export type Liga = { categoria: string; n: number; top: Puntuado[]; tuyo: Puntuado | null; tuya: boolean }
+export function ligas(filas: Puntuado[], valor: (f: Puntuado) => number | null, tuyos: { has: (isin: string) => boolean }): Liga[] {
+  const m = new Map<string, Puntuado[]>()
+  for (const f of filas) if (f.categoria && valor(f) != null) m.set(f.categoria, [...(m.get(f.categoria) ?? []), f])
+  return [...m].filter(([, xs]) => xs.length >= MIN_CATEGORIA).map(([categoria, xs]) => {
+    const orden = [...xs].sort((a, b) => valor(b)! - valor(a)!), top = orden.slice(0, 3), mio = orden.find((f) => tuyos.has(f.isin))
+    return { categoria, n: xs.length, top, tuyo: mio && !top.includes(mio) ? mio : null, tuya: !!mio }
+  }).sort((a, b) => Number(b.tuya) - Number(a.tuya) || b.n - a.n)
+}
+
 /** Mediana de las cifras que hay (null si ninguna): para la franja del screener. */
 export function mediana(xs: (number | null | undefined)[]): number | null {
   const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b)

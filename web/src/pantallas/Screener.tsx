@@ -1,9 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
-import { cifraDe, COLUMNAS, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
+import { cifraDe, COLUMNAS, ligas, pocosDetras, unaPorFondo, conLimite, cubierta, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, MIN_CATEGORIA, ordenar, pasa, percentilDe, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
-import Percentil from '../componentes/Percentil'
 import { movimiento, tintas, ultimaSemana, viejo, type Puestos } from '../calculo/jornada'
 import TarjetaFondo, { type VistaFicha } from '../componentes/TarjetaFondo'
 import type { Senal } from '../calculo/senales'
@@ -13,12 +12,20 @@ import { alternar } from '../datos/bandeja'
 import * as q from '../datos/consultas'
 import Fallo from '../componentes/Fallo'
 import CajaNota from '../componentes/CajaNota'
+import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
+import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
+import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 const POR_PAGINA = 100
+/** Cómo se ven los fondos que pasan los filtros. */
+type Forma = 'lista' | 'categorias' | 'mapa'
+const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['categorias', 'Por categoría'], ['mapa', 'Mapa']]
 type Gestion = 'todas' | 'indexada' | 'activa' | 'separados'
 const GESTIONES: [Gestion, string, string][] = [['todas', 'Todas', ''], ['indexada', 'Indexadas', 'indexadas'], ['activa', 'Activas', 'activas'], ['separados', 'Separadas', 'separadas']]
 type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'exposicion' | 'donde' | 'columnas' | 'pesos' | null
+/** Con cuántos se compara un fondo con nota, si son menos de MIN_CATEGORIA (0 si son bastantes o no se sabe). */
+const conPocos = (f: Puntuado, puestos: Map<string, Puestos> | null) => { const de = puestos?.get(f.isin)?.de ?? 0; return f.nota != null && de < MIN_CATEGORIA ? de : 0 }
 /** Lo de la jornada que necesitan las filas: puestos de la nota guardada, carteras de cada fondo y la tinta de cada cartera. */
 type Jornada = { puestos: Map<string, Puestos>; ultima: string; carteras: Map<string, { id: number; nombre: string }[]>; tinta: Map<number, string> }
 /** La barra de desplegables, en dos grupos con su rótulo (Columnas va aparte, en la cabecera de la tabla). */
@@ -26,11 +33,10 @@ const BARRA: [string, Panel[]][] = [['Filtrar', ['liga', 'coste', 'metricas', 'e
 const TITULO_TU_NOTA = 'Con tus pesos y plazo; la de la ficha es la guardada el lunes con los pesos por defecto'
 const fechaCorta = (f: string) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
-const tono = (v: number | null | undefined) => (v == null ? 'text-suave' : v >= 0 ? 'text-sube' : 'text-baja')
 
 // Lo elegido se guarda en la pestaña (sessionStorage) para encontrarlo igual al volver de una ficha.
 const CLAVE = 'screener'
-type Guardado = { pesos: PesosTipo; tipoPesos: GrupoPesos; filtros: Filtros; modo: Modo; carteraId: number | ''; excluirSuyos: boolean; sel: string | null; abierta: boolean; vista: VistaFicha; mostrar: number; orden: Orden; plazo: Plazo | ''; y: number }
+type Guardado = { pesos: PesosTipo; tipoPesos: GrupoPesos; filtros: Filtros; modo: Modo; carteraId: number | ''; excluirSuyos: boolean; sel: string | null; abierta: boolean; vista: VistaFicha; forma: Forma; mapa: ClaveMapa; plazoMapa: '1a' | '3a' | '5a'; mostrar: number; orden: Orden; plazo: Plazo | ''; y: number }
 const textoRango = (m: MetricaRango, x: Rango) => {
   const [, nombre, u] = METRICAS_RANGO.find(([k]) => k === m)!
   const n = (v: number) => cifra(v, m === 'sharpe' ? 2 : 1)
@@ -42,39 +48,45 @@ const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.g
 const escribir = (g: Partial<Guardado>) => { try { sessionStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...g })) } catch { /* sin almacenamiento: se pierde al salir */ } }
 
 /** Columnas que se pueden poner en cada hueco de la tabla (las dos primeras, orden y fondo, son fijas). */
-type Col = { texto: string; titulo?: string; orden?: Orden; izq?: boolean; celda: (f: Puntuado, x: { jornada: Jornada; plazo: Plazo | '' }) => React.ReactNode }
+/** `ancho`, en rem (por defecto, ANCHO_COL). */
+type Col = { texto: string; titulo?: string; orden?: Orden; izq?: boolean; ancho?: number; celda: (f: Puntuado, x: { jornada: Jornada; plazo: Plazo | '' }) => React.ReactNode }
 const fmtMetrica: Record<MetricaRango, (v: number | null) => string> = {
   rentabilidad: (v) => pct(v), volatilidad: (v) => pct(v, 1, false), sharpe: (v) => cifra(v), max_caida: (v) => pct(v),
 }
 const CORTO: Record<MetricaRango, string> = { rentabilidad: 'Rent.', volatilidad: 'Volat.', sharpe: 'Sharpe', max_caida: 'Caída' }
+const ANCHO_COL = 4.1
 const COLS: Record<string, Col> = {
-  puesto: { texto: 'Puesto', izq: true, titulo: 'Puesto en su categoría con la nota guardada el lunes (pesos por defecto) y puestos ganados o perdidos desde hace 4 semanas',
+  puesto: { texto: 'Puesto', izq: true, ancho: 5, titulo: 'Puesto en su categoría con la nota guardada el lunes (pesos por defecto) y puestos ganados o perdidos desde hace 4 semanas',
     celda: (f, x) => <CeldaSemana p={x.jornada.puestos.get(f.isin)} ultima={x.jornada.ultima} /> },
-  nota: { texto: 'Nota', orden: 'nota', izq: true, celda: (f, x) => (
-    <td className="pl-3 text-left">
-      {f.nota == null ? <span className="text-xs text-suave">{x.plazo ? `sin ${anos(x.plazo)}` : 'sin historial'}</span>
-        : <CajaNota nota={f.nota} />}
+  nota: { texto: 'Nota', orden: 'nota', ancho: 3.4, celda: (f, x) => (
+    <td className="pr-2">
+      {f.nota == null ? <span className="text-suave" title={x.plazo ? `Sin ${anos(x.plazo)} de historial` : 'Menos de 3 años de historial'}>—</span>
+        : <CajaNota nota={f.nota} className="h-6.5 w-9 align-middle text-base" />}
     </td>) },
-  ter: { texto: 'TER', orden: 'ter', celda: (f) => <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td> },
-  srri: { texto: 'SRRI', orden: 'srri', celda: (f) => <td className="pl-3">{f.srri ?? <span className="text-suave">—</span>}</td> },
-  patrimonio: { texto: 'Patrim.', orden: 'patrimonio', titulo: 'Patrimonio del fondo, en millones de euros',
-    celda: (f) => <td className="pl-3">{f.patrimonio_meur == null ? <span className="text-suave">—</span> : `${cifra(f.patrimonio_meur, 0)} M€`}</td> },
+  ter: { texto: 'TER', orden: 'ter', titulo: 'TER: lo que cobra al año, %', ancho: 3.6, celda: (f) => <td className="pr-2">{f.ter == null ? <span className="text-suave">—</span> : cifra(f.ter)}</td> },
+  srri: { texto: 'SRRI', orden: 'srri', celda: (f) => <td className="pr-2">{f.srri ?? <span className="text-suave">—</span>}</td> },
+  patrimonio: { texto: 'Patrim.', orden: 'patrimonio', titulo: 'Patrimonio del fondo, en millones de euros', ancho: 5,
+    celda: (f) => <td className="pr-2">{f.patrimonio_meur == null ? <span className="text-suave">—</span> : cifra(f.patrimonio_meur, 0)}</td> },
   ...Object.fromEntries(PLAZOS.flatMap((p) => METRICAS_RANGO.map(([n, nombre]): [string, Col] => {
     const k = `${p}|${n}`
-    return [k, { texto: `${CORTO[n]} ${p}`, orden: k, titulo: `${nombre} a ${anos(p)}`, celda: (f) => (
-      <ConPct v={cifraDe(f, k)} p={percentilDe(f, k)} texto={fmtMetrica[n](cifraDe(f, k))} clase={n === 'rentabilidad' ? tono(cifraDe(f, k)) : ''} />) }]
+    return [k, { texto: `${CORTO[n]} ${p}`, orden: k, titulo: `${nombre} a ${anos(p)}${n === 'sharpe' ? '' : ', %'}`, celda: (f) => (
+      <ConPct v={cifraDe(f, k)} p={percentilDe(f, k)} texto={fmtMetrica[n](cifraDe(f, k))} />) }]
   }))),
   // rendimiento reciente de la vista Monetarios: solo lo tienen los monetarios y la renta fija a corto y ultracorto
   ...Object.fromEntries(([['m1', '1m', 'Último mes'], ['m2', '2m', '2 meses'], ['m3', '3m', '3 meses']] as const).map(([o, v, t]): [string, Col] => [o, {
-    texto: `Rinde ${v.toUpperCase()}`, orden: o, titulo: `${t}: lo que ha ganado, pasado a un año (% anual; monetarios y renta fija a corto)`,
+    texto: `Rinde ${v.toUpperCase()}`, orden: o, ancho: 5, titulo: `${t}: lo que ha ganado, pasado a un año (% anual; monetarios y renta fija a corto)`,
     celda: (f) => <ConPct v={cifraDe(f, `${v}|rentabilidad`)} p={percentilDe(f, `${v}|rentabilidad`)} texto={pct(cifraDe(f, `${v}|rentabilidad`), 2, false)} />,
   }])),
-  dif: { texto: 'vs €STR', orden: 'dif', titulo: '3 meses: puntos por encima del €STR medio (monetarios y renta fija a corto)',
-    celda: (f) => <ConPct v={cifraDe(f, '3m|diferencial_estr')} p={percentilDe(f, '3m|diferencial_estr')} texto={pct(cifraDe(f, '3m|diferencial_estr'), 2)} clase={tono(cifraDe(f, '3m|diferencial_estr'))} /> },
-  mneg: { texto: 'Meses < 0', orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
-    celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} clase={cifraDe(f, '12m|meses_negativos') ? 'text-baja' : ''} /> },
+  m12: { texto: '12 meses', orden: 'm12', ancho: 5, titulo: 'Lo que ha ganado de verdad en los últimos 12 meses, %',
+    celda: (f) => <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} /> },
+  dif: { texto: 'vs €STR', ancho: 5, orden: 'dif', titulo: '3 meses: puntos por encima del €STR medio (monetarios y renta fija a corto)',
+    celda: (f) => <ConPct v={cifraDe(f, '3m|diferencial_estr')} p={percentilDe(f, '3m|diferencial_estr')} texto={pct(cifraDe(f, '3m|diferencial_estr'), 2)} /> },
+  mneg: { texto: 'Meses < 0', ancho: 5.2, orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
+    celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} /> },
 }
 const colDe = (k: string, notaPropia: boolean): Col => (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k])
+/** Las de la vista Monetarios, que no se eligen: lo que rinde ahora en lugar de la nota. */
+const COLS_MONETARIOS = ['m1', 'm2', 'm3', 'dif', 'm12', 'mneg', 'ter']
 const COLS_DEFECTO = ['puesto', 'nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
 // -2: con el orden nuevo por defecto (rentabilidades antes que el riesgo), se olvida la elección guardada con el anterior
@@ -118,6 +130,9 @@ export default function Screener() {
   // la ficha del elegido, abierta en la tabla bajo su fila; plazo del gráfico y origen de las alternativas, iguales para todos
   const [abierta, setAbierta] = useState(g.abierta ?? false)
   const [vista, setVista] = useState<VistaFicha>(g.vista ?? { rango: 3, alts: 'mi' })
+  const [forma, setForma] = useState<Forma>(g.forma ?? 'lista')
+  const [claveMapa, setClaveMapa] = useState<ClaveMapa>(g.mapa ?? 'riesgo')
+  const [plazoMapa, setPlazoMapa] = useState(g.plazoMapa ?? '3a')
   const [mostrar, setMostrar] = useState(g.mostrar ?? POR_PAGINA)
   const [orden, setOrden] = useState<Orden>(g.orden ?? 'nota')
   const [plazo, setPlazo] = useState<Plazo | ''>(g.plazo ?? '')
@@ -145,7 +160,7 @@ export default function Screener() {
       // pestaña nueva (nada guardado): arranca con el perfil «Por defecto», que se edita en Ajustes; los filtros que trae
       // un plan («Buscar fondos») se quedan
       const d = !g.pesos && ps.find((p) => p.nombre === 'Por defecto')
-      if (d) { setPesos(aPesosTipo(d.pesos)); if (!g.filtros) { const x = deModo(d.modo, d.filtros as Filtros); setFiltros(x.filtros); setModo(x.modo) } }
+      if (d) { setPesos(aPesosTipo(d.pesos)); if (!g.filtros) { const x = deModo(d.modo, d.filtros as Filtros); setFiltros({ soloMyinvestor: true, ...x.filtros }); setModo(x.modo) } }
     }).catch(falla)
     q.carteras().then(setCarteras).catch(falla)
     q.seguimiento().then((s) => setSeguidos(new Set(s.map((x) => x.isin)))).catch(falla)
@@ -174,7 +189,7 @@ export default function Screener() {
       setAvisoDiv(q.avisoDiversificacion(d.base, isins))
     }).catch(falla)
   }, [carteraId])
-  useEffect(() => escribir({ pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, abierta, vista, mostrar, orden, plazo }), [pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, abierta, vista, mostrar, orden, plazo])
+  useEffect(() => escribir({ pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, abierta, vista, forma, mapa: claveMapa, plazoMapa, mostrar, orden, plazo }), [pesos, tipoPesos, filtros, modo, carteraId, excluirSuyos, sel, abierta, vista, forma, claveMapa, plazoMapa, mostrar, orden, plazo])
   useEffect(() => { if (filtros.gestion === 'indexada') setTipoPesos('indexados'); else if (filtros.tipo) setTipoPesos(filtros.tipo) }, [filtros.tipo, filtros.gestion])
   // reglas de exposición: filas del panel; las que tienen mínimo o máximo filtran y salen en la barra y en las etiquetas
   const reglasExpo = Object.entries(filtros.exposicion ?? {}).filter((e): e is [string, RangoExpo] => e[1] != null)
@@ -188,17 +203,13 @@ export default function Screener() {
   // sin cartera elegida, Diversificación no tiene datos y su peso se reparte entre los demás bloques
   const puntuados = useMemo(() => {
     const excluir = excluirSuyos ? enCartera : new Set<string>()
-    return datos ? ordenar(puntuar(datos.filter((f) => pasa(f, filtros, hoy(), excluir, expo ?? undefined)), pesos, div, plazo || undefined), ordenEf) : []
-  }, [datos, filtros, excluirSuyos, enCartera, pesos, div, ordenEf, plazo, expo])
+    if (!datos) return []
+    const xs = unaPorFondo(ordenar(puntuar(datos.filter((f) => pasa(f, filtros, hoy(), excluir, expo ?? undefined)), pesos, div, plazo || undefined), ordenEf), deCarteras)
+    return ordenEf === 'nota' ? pocosDetras(xs, (f) => conPocos(f, puestos) > 0) : xs
+  }, [datos, filtros, excluirSuyos, enCartera, pesos, div, ordenEf, plazo, expo, deCarteras, puestos])
   // todo el universo con la misma nota, para las alternativas de la tarjeta (no dependen de los filtros)
   const todos = useMemo(() => (datos ? puntuar(datos, pesos, div, plazo || undefined) : []), [datos, pesos, div, plazo])
-  // shortcut: cuenta clases, no fondos (el percentil cuenta uno por fondo); basta para avisar de categorías casi vacías
-  const tamano = useMemo(() => {
-    const n = new Map<string, number>()
-    for (const f of datos ?? []) if (f.categoria) n.set(f.categoria, (n.get(f.categoria) ?? 0) + 1)
-    return n
-  }, [datos])
-  const pocos = (f: Puntuado) => f.nota != null && (tamano.get(f.categoria ?? '') ?? 0) < MIN_CATEGORIA ? tamano.get(f.categoria ?? '') ?? 0 : 0
+  const pocos = (f: Puntuado) => conPocos(f, puestos)
   const listas: [string, Puntuado[]][] = modo === 'separados'
     ? [['Indexados', puntuados.filter(indexada)], ['Activos', puntuados.filter((f) => !indexada(f))]]
     : [['', puntuados]]
@@ -250,9 +261,14 @@ export default function Screener() {
   const seguirFondo = (isin: string) => q.seguir(isin).then(() => setSeguidos((s) => new Set(s).add(isin))).catch(falla)
 
   // lo que se ve, en orden: la lista del teclado; sin selección (o si los filtros la quitan), la primera fila
-  const visibles = listas.flatMap(([, filas]) => filas.slice(0, mostrar))
+  const porLigas = useMemo(() => (forma === 'categorias'
+    ? ligas(puntuados.filter((f) => !conPocos(f, puestos)), monetarios ? (f) => cifraDe(f, '3m|rentabilidad') : (f) => f.nota, deCarteras) : []),
+  [forma, puntuados, puestos, monetarios, deCarteras])
+  const mapa = useMemo(() => (monetarios ? MAPA_MONETARIOS : mapas(plazoMapa)[claveMapa]), [monetarios, plazoMapa, claveMapa])
+  const visibles = forma === 'mapa' ? puntuados : forma === 'categorias' ? porLigas.slice(0, LIGAS_VISTAS).flatMap((l) => (l.tuyo ? [...l.top, l.tuyo] : l.top))
+    : listas.flatMap(([, filas]) => filas.slice(0, mostrar))
   const primera = visibles[0]?.isin
-  const sigue = visibles.some((f) => f.isin === sel)
+  const sigue = (forma === 'lista' ? visibles : puntuados).some((f) => f.isin === sel)
   useEffect(() => { if (primera && !sigue) setSel(primera) }, [primera, sigue])
   // pulsar una fila la elige y abre su ficha; pulsar la abierta la cierra
   const pulsar = (i: string) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }
@@ -269,33 +285,17 @@ export default function Screener() {
     <TarjetaFondo f={elegido} todos={todos} plazo={plazo} tinta={jornada.tinta.get(jornada.carteras.get(elegido.isin)?.[0].id ?? -1)} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
       seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
       pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
-      elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
+      tuyos={deCarteras} elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
-  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, compacta: lado, seguidos, seguir: seguirFondo, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
+  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, seguidos, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
 
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
   const ponRango = (m: MetricaRango, x: Partial<Rango>) => filtrar({ rangos: { ...filtros.rangos, [m]: { plazo: '3a', ...filtros.rangos?.[m], ...x } } })
   const ponExpo = (dim: string, r: RangoExpo | undefined) => filtrar({ exposicion: { ...filtros.exposicion, [dim]: r } })
-  // filtros activos como pastillas: ✕ quita ese filtro (y los que dependen de él)
-  const activos = ([
-    [filtros.tipo, filtros.tipo, () => filtrar({ tipo: undefined, grupo: undefined, categorias: undefined })],
-    [filtros.grupo, filtros.grupo, () => filtrar({ grupo: undefined, categorias: undefined })],
-    ...elegidas.map((c) => [true, c, () => marcarCat(c)]),
-    [filtros.gestion, filtros.gestion, () => filtrar({ gestion: undefined })],
-    [filtros.terMax, `TER ≤ ${cifra(filtros.terMax)} %`, () => filtrar({ terMax: undefined })],
-    [filtros.srriMax, `SRRI ≤ ${filtros.srriMax}`, () => filtrar({ srriMax: undefined })],
-    [filtros.anosMin, `≥ ${cifra(filtros.anosMin, 0)} años`, () => filtrar({ anosMin: undefined })],
-    [filtros.patrimonioMin, `≥ ${cifra(filtros.patrimonioMin, 0)} M€`, () => filtrar({ patrimonioMin: undefined })],
-    ...rangosPuestos.map(([m, x]) => [true, textoRango(m, x), () => filtrar({ rangos: { ...filtros.rangos, [m]: undefined } })]),
-    ...reglasPuestas.map(([d, r]) => [true, textoExpo(d, r), () => ponExpo(d, undefined)]),
-    [filtros.divisa, filtros.divisa, () => filtrar({ divisa: undefined })],
-    [filtros.soloMyinvestor, 'Solo MyInvestor', () => filtrar({ soloMyinvestor: undefined })],
-    [carteraId, `Diversificar con ${carteras.find((c) => c.id === carteraId)?.nombre ?? 'su cartera'}`, () => { setCarteraId(''); setExcluirSuyos(false) }],
-    [excluirSuyos, 'Sin los de la cartera', () => setExcluirSuyos(false)],
-  ] as [unknown, string, () => void][]).filter(([v]) => v != null && v !== '' && v !== false)
   const quitarTodos = () => { setFiltros({}); setCarteraId(''); setExcluirSuyos(false); setMostrar(POR_PAGINA) }
 
+  const enMapa = useMemo(() => (forma === 'mapa' ? puntosDe(puntuados, mapa).length : 0), [forma, puntuados, mapa])
   // la línea de resultado: medianas de lo que pasa los filtros
   const mi = puntuados.filter((f) => f.myinvestor).length
   const sobre = (xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
@@ -303,7 +303,7 @@ export default function Screener() {
     return v.length ? `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}` : ''
   }
   const resultado = datos ? [
-    `${cifra(puntuados.length, 0)} fondos de ${cifra(datos.length, 0)}`, `${cifra(mi, 0)} en MyInvestor`,
+    `${cifra(puntuados.length, 0)} fondos, una clase de cada uno`, !filtros.soloMyinvestor && `${cifra(mi, 0)} en MyInvestor`,
     ...(monetarios ? [
       sobre(puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
       sobre(puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
@@ -477,7 +477,7 @@ export default function Screener() {
         {columnas.map((k, i) => (
           <Campo key={i} etiqueta={`Columna ${i + 3}`}>
             <select value={k} onChange={(e) => setColumnas((c) => c.map((x, j) => (j === i ? e.target.value : x)))} className={`${control} max-w-48`}>
-              {Object.entries(COLS).map(([id, c]) => <option key={id} value={id}>{c.titulo && id !== 'puesto' ? c.titulo : c.texto}</option>)}
+              {Object.entries(COLS).filter(([id]) => id !== 'm12').map(([id, c]) => <option key={id} value={id}>{c.titulo && id !== 'puesto' ? c.titulo : c.texto}</option>)}
             </select>
           </Campo>
         ))}
@@ -548,7 +548,7 @@ export default function Screener() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Sin título a la vista (la pestaña de arriba ya dice Screener): la altura, para la tabla. */}
       <h1 className="sr-only">Screener</h1>
 
@@ -575,33 +575,24 @@ export default function Screener() {
       )}
       </div>
 
-      {/* Filtros y nota: un botón por desplegable con lo que tiene puesto; detrás, los filtros
-          activos (al lado de «Nota» cuando cabe). */}
-      <div role="toolbar" aria-label="Filtros y pesos" className="flex flex-wrap items-center gap-1.5">
+      {/* Filtros y nota: un botón por desplegable, con lo que tiene puesto. En el móvil, una fila que se desliza y los desplegables,
+          fijos en la pantalla (la fila los recortaría). */}
+      <div role="toolbar" aria-label="Filtros y pesos" className="flex items-center gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-px max-sm:[scrollbar-width:none] sm:flex-wrap">
         {BARRA.map(([rotulo, ks]) => (
-          <div key={rotulo} role="group" aria-label={rotulo} className="flex flex-wrap items-center gap-1.5">
+          <div key={rotulo} role="group" aria-label={rotulo} className="flex shrink-0 items-center gap-1.5 sm:shrink sm:flex-wrap">
             {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
               <div key={d.k} data-desplegable className="relative min-w-0">
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-                  className={`flex min-h-9 max-w-56 items-center gap-1.5 border px-3 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+                  className={`flex min-h-9 max-w-56 items-center gap-1.5 border px-2.5 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
                     : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-gris bg-panel text-texto hover:border-acento'}`}>
-                  <span className="shrink-0 opacity-80">{d.t}</span><span className="min-w-0 truncate text-left font-semibold">{d.v}</span><span aria-hidden="true" className="text-xs">▾</span>
+                  <span className={`shrink-0 ${d.puesto ? 'opacity-80' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<span aria-hidden="true" className="text-xs">▾</span>
                 </button>
-                {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'absolute left-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
+                {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-9rem)] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]')}
               </div>
             ))}
           </div>
         ))}
-        {activos.length > 0 && (
-          <div role="group" aria-label="Filtros activos" className="flex flex-wrap items-center gap-1.5 text-xs">
-            {activos.map(([, texto, quitar], i) => (
-              <button key={i} onClick={quitar} aria-label={`Quitar ${texto}`} className="bg-segmento px-2.5 py-0.5 text-texto hover:underline">
-                {texto} <span aria-hidden="true">✕</span>
-              </button>
-            ))}
-            <button onClick={quitarTodos} className="px-1 text-suave hover:text-texto">Quitar filtros</button>
-          </div>
-        )}
+        {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="shrink-0 px-1 text-xs text-suave underline hover:text-texto">Quitar filtros</button>}
       </div>
       {avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
@@ -610,38 +601,65 @@ export default function Screener() {
       <div className="relative">
         {/* Pesos: a la derecha, encima de la tabla, para ver la nota moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
         {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
-        <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
             {!datos ? <p className="text-suave">Cargando el universo…</p>
               : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>)
-              : <p role="status">{resultado}</p>}
+              : <p role="status" title={resultado} className="min-w-0 max-sm:truncate">{resultado}</p>}
             <div className="flex items-center gap-3 text-xs text-suave">
-              <div data-desplegable className="relative">
+              <div role="group" aria-label="Cómo se ven" className="pestanas">
+                {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
+              </div>
+              {forma === 'lista' && <div data-desplegable className="relative">
                 <button onClick={() => abrir('columnas')} aria-expanded={panel === 'columnas'} disabled={monetarios} title={monetarios ? 'Columnas fijas en monetarios' : 'Elegir las columnas de la tabla'}
                   className={`boton min-h-7 px-2 text-xs disabled:opacity-60 ${columnas.join() !== COLS_DEFECTO.join() ? 'text-acento' : ''}`}>Columnas ▾</button>
                 {panel === 'columnas' && desplegable('columnas', 'absolute right-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
-              </div>
+              </div>}
               <Leyenda monetarios={monetarios} />
             </div>
           </div>
           {/* En pantalla ancha: la tabla, a su ancho, a la izquierda; la ficha, en el hueco que deja, fija y con su propio
               desplazamiento, para ver a la vez las filas y el fondo elegido. */}
-          <div className={lado ? 'grid grid-cols-[auto_minmax(20rem,1fr)] items-start gap-4' : ''}>
-          <div className="min-w-0 space-y-4">
+          <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>
+          <div className="min-w-0 space-y-2.5">
+          {forma === 'categorias' ? (
+            <Ligas ligas={porLigas} sel={lado ? sel : null} abrir={(i) => { if (lado) setSel(i); else location.hash = `#/fondo/${i}` }}
+              abrirCategoria={(c) => { filtrar({ categorias: [c] }); setForma('lista') }} carteras={deCarteras} tinta={jornada.tinta} monetarios={monetarios} />
+          ) : forma === 'mapa' ? (<>
+            <section className="panel p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
+                  {!monetarios && <div role="group" aria-label="Qué compara el mapa" className="pestanas">
+                    {(Object.entries(mapas(plazoMapa)) as [ClaveMapa, typeof mapa][]).map(([k, x]) => <button key={k} onClick={() => setClaveMapa(k)} aria-pressed={claveMapa === k} className="pestana py-1!">{x.nombre}</button>)}
+                  </div>}
+                  {!monetarios && claveMapa === 'riesgo' && <div role="group" aria-label="Plazo del mapa" className="pestanas">
+                    {(['1a', '3a', '5a'] as const).map((p) => <button key={p} onClick={() => setPlazoMapa(p)} aria-pressed={plazoMapa === p} className="pestana px-2.5! py-1!">{p.toUpperCase()}</button>)}
+                  </div>}
+                </div>
+                <h2 className="text-sm">{mapa.pregunta}</h2>
+              </div>
+              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-suave">
+                <p><b className="text-texto">{mapa.y.texto}</b> y {mapa.x.texto} · {cifra(enMapa, 0)} de {cifra(puntuados.length, 0)} fondos{enMapa < puntuados.length && `; ${mapa.fuera ?? 'el resto no tiene estos datos'}`}</p>
+                <LeyendaNube notas={!monetarios} />
+              </div>
+              <NubeFondos filas={puntuados} mapa={mapa} notas={!monetarios} sel={sel} tuyos={deCarteras} elegir={(i) => { setSel(i); setAbierta(true) }} className="h-80 sm:h-[clamp(20rem,calc(100dvh-24.5rem),44rem)]" />
+              <p className="mt-1 text-xs text-suave">Líneas de puntos: la mediana de los que se ven.{enMapa >= 200 && ' Fuera del mapa, el 1 % de cada extremo.'}</p>
+            </section>
+            {!lado && ficha && <div className="panel">{ficha}</div>}
+          </>) : (<>
           {listas.map(([titulo, filas]) => (
             <section key={titulo}>
               {titulo && <h2 className="mb-2 text-lg font-semibold">{titulo}, {filas.length}</h2>}
-              {monetarios
-                ? <TablaMonetarios filas={filas.slice(0, mostrar)} {...deTabla} />
-                : <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={columnas} notaPropia={notaPropia} />}
+              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? COLS_MONETARIOS : columnas} notaPropia={notaPropia} />
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-sm">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
             </section>
           ))}
           <p className="text-xs text-suave">
-            {monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los fondos con menos de 3 años, sin nota.'}
+            {monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los que se comparan con menos de 5 fondos y los de menos de 3 años, sin nota.'}
           </p>
+          </>)}
           </div>
           {lado && (
             <aside className="sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-var(--alto-cabecera,48px)-2.75rem)] overflow-y-auto panel">{ficha}</aside>
@@ -666,9 +684,9 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
     [<span className={`${marca} border border-acento/60 font-medium text-acento`}>MI</span>, 'Se puede comprar en MyInvestor'],
     ...(monetarios ? [] : [
       [<span className={`${marca} bg-aviso/15 text-aviso`}>3A</span>, 'Nota con métricas a 3 años (no tiene 5)'],
-      [<span className={`${marca} bg-aviso/15 text-aviso`}>de N</span>, 'Categoría con pocos fondos: percentiles poco fiables'],
     ] as [React.ReactNode, string][]),
-    [<span className="text-texto">p75</span>, 'Percentil en la categoría (100 = mejor)'],
+    [<span className="tabular px-1.5" style={tinte(95)}>+8,4</span>, 'De los mejores de su categoría; más color, más arriba. Al pasar el ratón, el percentil'],
+    [<span className="tabular px-1.5" style={tinte(5)}>-5,9</span>, 'De los peores de su categoría'],
     [<span className="text-acento">★</span>, 'En seguimiento'],
   ]
   return (
@@ -714,180 +732,103 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
 }
 
 type PropsTabla = {
-  filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; seguir: (i: string) => void; conCategoria: boolean
+  filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; conCategoria: boolean
   orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
   abrir: (i: string) => void // al pulsar una fila
   ficha: React.ReactNode; abierta: boolean // la ficha bajo la fila elegida (o null si va al lado); si está abierta, aquí o al lado
-  compacta: boolean // ficha al lado: nombres más estrechos
+  pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean
 }
 
 /** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
-function Cabecera({ o, texto, titulo, orden, setOrden, clase = '' }: { o: Orden; texto: string; titulo?: string; orden: Orden; setOrden: (o: Orden) => void; clase?: string }) {
+function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: string; titulo?: string; orden: Orden; setOrden: (o: Orden) => void }) {
   const sube = o !== 'nota' && COLUMNAS[o][1]
   return (
-    <th className={`pb-1.5 pl-3 font-normal whitespace-nowrap ${clase}`} title={titulo} aria-sort={orden === o ? (sube ? 'ascending' : 'descending') : 'none'}>
-      <button onClick={() => setOrden(o)} className={`min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o ? (sube ? ' ↑' : ' ↓') : ''}</button>
+    <th className="pr-2 font-normal" title={titulo} aria-sort={orden === o ? (sube ? 'ascending' : 'descending') : 'none'}>
+      <button onClick={() => setOrden(o)} className={`min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o ? (sube ? '↑' : '↓') : ''}</button>
     </th>
   )
 }
 
-/** Nombre, etiquetas y categoría de un fondo en la lista. */
-function CeldaFondo({ f, conCategoria, extra, jornada, sinMI }: { f: Puntuado; conCategoria: boolean; extra?: React.ReactNode; jornada: Jornada; sinMI: boolean }) {
-  return (
-    <td className="py-2 pl-3 text-left whitespace-normal">
-      {jornada.carteras.get(f.isin)?.map((c) => (
-        <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5 align-[-1px]" />
-      ))}
-      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} className="font-semibold hover:underline">{f.nombre}</a>
-      {f.myinvestor && !sinMI && <span className="ml-1.5 border border-acento/60 px-1 align-[1px] text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span>}
-      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 bg-borde/60 px-1.5 align-[1px] text-xs text-suave">{f.divisa}{cubierta(f.nombre) && ' cubierta'}</span>}
-      {extra}
-      {conCategoria && <span className="block text-xs text-suave">{f.categoria}</span>}
-    </td>
-  )
-}
+/** Fondo de una celda según su percentil: verde hacia arriba, teja hacia abajo, nada en el medio. */
+const tinte = (p: number | null) => (p == null || Math.abs(p - 50) <= 12 ? undefined
+  : { background: `color-mix(in srgb, var(--color-${p > 50 ? 'sube' : 'baja'}) ${Math.round((Math.abs(p - 50) - 12) * 0.75)}%, transparent)` })
 
-/** Fila de la clasificación: tinte suave si es tuyo, gris si está elegida.
- *  Si está elegida y la ficha va bajo la fila (pantallas estrechas), va debajo, a todo lo ancho (`columnas`). */
-function Fila({ f, i, k, sel, setSel, abrir, ficha, abierta: hayFicha, columnas, seguidos, seguir, jornada, children }: { f: Puntuado; i: number | null; k: number; sel: string | null; setSel: (i: string) => void; abrir: (i: string) => void; ficha: React.ReactNode; abierta: boolean; columnas: number; seguidos: Set<string>; seguir: (i: string) => void; jornada: Jornada; children: React.ReactNode }) {
-  const elegida = sel === f.isin
-  const tuyo = jornada.carteras.has(f.isin)
-  const fondo = elegida ? 'bg-segmento/70' : tuyo ? 'bg-tuyo hover:bg-borde/50' : 'hover:bg-borde/30'
-  const abierta = elegida && hayFicha
-  return (
-    <>
-    {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
-    <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
-      className={`scroll-mt-[calc(var(--alto-cabecera,48px)+2.5rem)] scroll-mb-10 cursor-pointer border-t ${k > 0 ? 'border-borde/70' : 'border-transparent'} ${fondo}`}>
-      <td className={`${elegida ? 'shadow-[inset_4px_0_0_var(--color-acento)]' : ''} estrecha py-2 pl-3 text-left text-xs leading-none ${elegida ? 'text-acento' : 'text-suave'}`}>{i ?? ''}</td>
-      {children}
-      <td className="pl-2">
-        <button onClick={(e) => { e.stopPropagation(); if (!seguidos.has(f.isin)) seguir(f.isin) }} aria-label={seguidos.has(f.isin) ? 'En seguimiento' : 'Añadir a seguimiento'}
-          className={`min-h-7 min-w-7 ${seguidos.has(f.isin) ? 'text-acento' : 'text-suave hover:bg-borde/50 hover:text-acento'}`}>{seguidos.has(f.isin) ? '★' : '+'}</button>
-      </td>
-    </tr>
-    {elegida && ficha != null && (
-      <tr>
-        <td colSpan={columnas} className="border-b border-borde p-0">{ficha}</td>
-      </tr>
-    )}
-    </>
-  )
-}
-
-/** Cifra con su percentil en la categoría debajo (100 = mejor), en el color de su zona. */
-const ConPct = ({ v, p, texto, clase = '' }: { v: number | null; p: number | null; texto: string; clase?: string }) =>
-  <td className={`pl-3 leading-tight ${v == null ? 'text-suave' : clase}`}>
-    {v == null ? '—' : texto}
-    {v != null && <Percentil p={p} className="block text-xs font-normal" />}
+/** Cifra sobre el color de su percentil en la categoría, que se lee al pasar el ratón. */
+const ConPct = ({ v, p, texto }: { v: number | null; p: number | null; texto: string }) => (
+  <td className={`border-l border-panel pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tinte(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
+    {v == null ? '—' : texto.replace(/\s%$/, '')}{v != null && p != null && <span className="sr-only">, percentil {Math.round(p)}</span>}
   </td>
+)
 
-/** Puesto en su categoría («7.º/22») y, debajo, los ganados o perdidos en un mes; tachado con su fecha si no es de esta semana. */
+/** Puesto en su categoría («7.º/22») y si ha subido o bajado en un mes; tachado si no es de esta semana. */
 function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: string }) {
-  if (!p) return <td className="pl-3 text-left text-suave">—</td>
-  const v = viejo(p, ultima), m = movimiento(p)
-  const puesto = <><span className="text-lg">{p.puestos.at(-1)}.º</span><span className="text-xs text-suave">/{p.de}</span></>
-  if (v) return (
-    <td className="estrecha pl-3 text-left leading-tight text-suave">
-      <s>{puesto}</s><span className="block text-xs text-baja">del {fechaCorta(v)}</span>
-    </td>
-  )
+  if (!p) return <td className="pl-2 text-left text-suave max-sm:hidden">—</td>
+  const v = viejo(p, ultima), m = v ? 0 : movimiento(p)
+  const puesto = <>{p.puestos.at(-1)}.º<span className="text-xs text-suave">/{p.de}</span></>
+  const cambio = m ? `${Math.abs(m)} puesto${Math.abs(m) > 1 ? 's' : ''} ${m > 0 ? 'ganado' : 'perdido'}${Math.abs(m) > 1 ? 's' : ''} en un mes` : ''
   return (
-    <td className="estrecha pl-3 text-left leading-tight">
-      {puesto}
-      <span className={`block text-xs font-medium ${m == null || m === 0 ? 'text-suave' : m > 0 ? 'text-sube' : 'text-baja'}`}>
-        {m == null ? 'sin mes' : m > 0 ? `▲ ${m}` : m < 0 ? `▼ ${-m}` : '= igual'}
-        <span className="sr-only">{m == null ? '' : m > 0 ? ' puestos ganados en un mes' : m < 0 ? ' puestos perdidos en un mes' : ' en un mes'}</span>
-      </span>
+    <td className="pl-2 text-left max-sm:hidden" title={v ? `Puesto del ${fechaCorta(v)}` : cambio || undefined}>
+      {v ? <s className="text-suave">{puesto}</s> : puesto}
+      {!!m && <span className={`ml-1 text-xs ${m > 0 ? 'text-sube' : 'text-baja'}`}><span aria-hidden="true">{m > 0 ? '▲' : '▼'}</span><span className="sr-only">{cambio}</span></span>}
     </td>
   )
 }
 
-/** En el móvil la columna del puesto queda fuera de la vista: el movimiento va junto a la nota. */
-function MovilMovimiento({ p }: { p: Puestos | undefined }) {
-  const m = p ? movimiento(p) : null
-  if (!m) return null
-  return <span className={`estrecha ml-1.5 text-sm font-medium sm:hidden ${m > 0 ? 'text-sube' : 'text-baja'}`}>{m > 0 ? `▲${m}` : `▼${-m}`}</span>
-}
-
-// En pantallas anchas la tabla no se desplaza de lado, para que su cabecera se quede pegada al bajar.
-function Tabla({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, seguir, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla & { pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean }) {
-  const cab = { orden, setOrden }
-  const cols = columnas.map((k) => colDe(k, notaPropia))
+/** La clasificación, una línea por fondo. La categoría, desde 1024 px; en el móvil tampoco sale el puesto y el resto de columnas se
+ *  alcanza deslizando. En pantallas anchas no se desplaza de lado, para que su cabecera se quede pegada al bajar. */
+function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFicha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia }: PropsTabla) {
+  const cols = columnas.map((k) => ({ k, ...colDe(k, notaPropia) }))
+  const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
+  const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
+  const nCols = cols.length + (conCategoria ? 3 : 2)
+  const marca = 'ml-1.5 shrink-0 px-1 text-xs font-normal'
   return (
     <div className="panel overflow-x-auto lg:overflow-clip">
-      <table className={`whitespace-nowrap text-right text-sm tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
-        <thead className="rotulo z-[1] bg-panel shadow-[0_1px_0_var(--color-borde)] lg:sticky lg:top-(--alto-cabecera,48px) [&_th]:pt-3">
+      <table style={anchos} className="w-full min-w-(--ancho) table-fixed whitespace-nowrap text-right text-sm tabular max-sm:min-w-(--movil)">
+        <colgroup>
+          <col className="w-9" /><col className="max-sm:w-[11.75rem]" />{conCategoria && <col className="w-[10.5rem] max-lg:hidden" />}
+          {cols.map((c, i) => <col key={i} className={c.k === 'puesto' ? 'max-sm:hidden' : ''} style={{ width: `${c.ancho ?? ANCHO_COL}rem` }} />)}
+        </colgroup>
+        <thead className="rotulo z-[1] bg-panel shadow-[0_1px_0_var(--color-borde)] lg:sticky lg:top-(--alto-cabecera,48px) [&_th]:py-1.5">
           <tr>
-            <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
-            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? 'w-[16rem]' : 'w-[22rem]'}`}>Fondo</th>
+            <th title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)"><span className="sr-only">Orden</span></th>
+            <th className="pl-1 text-left font-normal">Fondo</th>
+            {conCategoria && <th className="pl-2 text-left font-normal max-lg:hidden">Categoría</th>}
             {cols.map((c, i) => c.orden
-              ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} clase={c.izq ? 'text-left' : ''} {...cab} />
-              : <th key={i} className="pb-1.5 pl-3 text-left font-normal" title={c.titulo}>{c.texto === COLS.puesto.texto && cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
-            <th className="relative w-8"><span className="sr-only">Seguir</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((f, i) => (
-            <Fila key={f.isin} f={f} i={f.nota == null && orden === 'nota' ? null : i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={cols.length + 3} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-              <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} extra={<>
-                {f.nota != null && <span className="estrecha ml-1.5 text-lg font-semibold sm:hidden">· {Math.round(f.nota)}</span>}
-                <MovilMovimiento p={jornada.puestos.get(f.isin)} />
-                {f.solo3a && <span className="ml-1.5 bg-aviso/15 px-1.5 align-[1px] text-xs text-aviso" title="Menos de 5 años: métricas a 3 años">3A</span>}
-                {pocos(f) > 0 && <span className="ml-1.5 bg-aviso/15 px-1.5 align-[1px] text-xs text-aviso" title={`Su categoría solo tiene ${pocos(f)} fondos en el universo: el percentil dice poco`}>de {pocos(f)}</span>}
-              </>} />
-              {cols.map((c, j) => <Fragment key={j}>{c.celda(f, { jornada, plazo })}</Fragment>)}
-            </Fila>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** Vista Monetarios: rendimiento reciente en lugar de la nota (especificación, «Vista Monetarios»). */
-function TablaMonetarios({ filas, sel, setSel, abrir, ficha, abierta, compacta, seguidos, seguir, conCategoria, orden, setOrden, jornada, sinMI }: PropsTabla) {
-  const cab = { orden, setOrden }
-  const c = (f: Puntuado, k: string) => [cifraDe(f, k), percentilDe(f, k)] as const
-  const rinde = ['1m|rentabilidad', '2m|rentabilidad', '3m|rentabilidad'] as const
-  return (
-    <div className="panel overflow-x-auto lg:overflow-clip">
-      <table className={`whitespace-nowrap text-right text-sm tabular ${compacta ? '' : 'min-w-[50rem]'}`}>
-        <thead className="rotulo z-[1] bg-panel shadow-[0_1px_0_var(--color-borde)] lg:sticky lg:top-(--alto-cabecera,48px) [&_th]:pt-3">
-          <tr className="text-xs">
-            <th colSpan={2} />
-            <th colSpan={3} className="border-b border-borde pb-1 pl-3 text-center font-normal">Lo que rinde ahora, en % anual</th>
-            <th colSpan={5} />
-          </tr>
-          <tr>
-            <th className="w-12 pb-1.5 pl-3 text-left font-normal" title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)">Orden</th>
-            <th className={`pb-1.5 pl-3 text-left font-normal ${compacta ? 'w-[16rem]' : 'w-[22rem]'}`}>Fondo</th>
-            <Cabecera o="m1" texto="Último mes" titulo="Lo que ha ganado el último mes, pasado a un año (% anual)" {...cab} />
-            <Cabecera o="m2" texto="2 meses" titulo="Lo que ha ganado en los últimos 2 meses, pasado a un año (% anual)" {...cab} />
-            <Cabecera o="m3" texto="3 meses" titulo="Lo que ha ganado en los últimos 3 meses, pasado a un año (% anual)" {...cab} />
-            <Cabecera o="dif" texto="vs €STR" titulo="3 meses: puntos que rinde por encima (o por debajo) del €STR medio de esos 3 meses" {...cab} />
-            <Cabecera o="m12" texto="12 meses" titulo="Lo que ha ganado de verdad en los últimos 12 meses" {...cab} />
-            <Cabecera o="mneg" texto="Meses < 0" titulo="Meses naturales en pérdidas en los últimos 12; un monetario no debería tener ninguno" {...cab} />
-            <Cabecera o="ter" texto="TER" {...cab} />
-            <th className="relative w-8"><span className="sr-only">Seguir</span></th>
+              ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} orden={orden} setOrden={setOrden} />
+              : <th key={i} className="pl-2 text-left font-normal max-sm:hidden" title={c.titulo}>{cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
           </tr>
         </thead>
         <tbody>
           {filas.map((f, i) => {
-            const [dif, pDif] = c(f, '3m|diferencial_estr')
-            const [neg, pNeg] = c(f, '12m|meses_negativos')
+            const elegida = sel === f.isin, abierta = elegida && hayFicha
+            const fondo = elegida ? 'bg-segmento/70' : jornada.carteras.has(f.isin) ? 'bg-tuyo hover:bg-borde/50' : 'hover:bg-borde/30'
             return (
-              <Fila key={f.isin} f={f} i={i + 1} k={i} sel={sel} setSel={setSel} abrir={abrir} ficha={ficha} abierta={abierta} columnas={10} seguidos={seguidos} seguir={seguir} jornada={jornada}>
-                <CeldaFondo f={f} conCategoria={conCategoria} jornada={jornada} sinMI={sinMI} />
-                {rinde.map((k) => {
-                  const [v, p] = c(f, k)
-                  return <ConPct key={k} v={v} p={p} texto={pct(v, 2, false)} clase={k === '3m|rentabilidad' ? 'font-medium' : ''} />
-                })}
-                <ConPct v={dif} p={pDif} texto={pct(dif, 2)} clase={tono(dif)} />
-                <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} />
-                <ConPct v={neg} p={pNeg} texto={cifra(neg, 0)} clase={neg ? 'text-baja' : ''} />
-                <td className="pl-3">{f.ter == null ? <span className="text-suave">—</span> : `${cifra(f.ter)} %`}</td>
-              </Fila>
+              <Fragment key={f.isin}>
+                {orden === 'nota' && pocos(f) > 0 && !(i > 0 && pocos(filas[i - 1])) && (
+                  <tr className="border-t border-borde bg-fondo/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
+                )}
+                {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
+                <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
+                  className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+2.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
+                  <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : i + 1}</td>
+                  <td className="pl-1 text-left">
+                    <span className="flex items-center">
+                      {jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
+                      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={f.nombre} className="truncate font-semibold hover:underline">{f.nombre}</a>
+                      {seguidos.has(f.isin) && <span className="ml-1 shrink-0 text-acento" role="img" aria-label="En seguimiento" title="En seguimiento">★</span>}
+                      {f.myinvestor && !sinMI && <span className={`${marca} border border-acento/60 font-medium text-acento`} title="Se puede comprar en MyInvestor">MI</span>}
+                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : undefined}>{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
+                      {f.solo3a && <span className={`${marca} bg-aviso/15 text-aviso`} title="Menos de 5 años: métricas a 3 años">3A</span>}
+                    </span>
+                  </td>
+                  {conCategoria && <td className="truncate pl-2 text-left text-xs text-suave max-lg:hidden" title={f.categoria ?? undefined}>{f.categoria}</td>}
+                  {cols.map((c, j) => <Fragment key={j}>{c.celda(f, { jornada, plazo })}</Fragment>)}
+                </tr>
+                {elegida && ficha != null && (
+                  <tr><td colSpan={nCols} className="border-b border-borde p-0"><div className="sticky left-0 max-w-[calc(100vw-2rem)]">{ficha}</div></td></tr>
+                )}
+              </Fragment>
             )
           })}
         </tbody>

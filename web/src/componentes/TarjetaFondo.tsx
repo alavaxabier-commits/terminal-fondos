@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { anosDeMeses, rendMeses } from '../calculo/metricas'
 import { BLOQUES, grupoPesos, pesosEfectivos, queMide, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
-import { alternativas, cifraDe, cubierta, type Puntuado } from '../calculo/screener'
+import { alternativas, cifraDe, cubierta, unaPorFondo, type Puntuado } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
 import { base100, distancia, haceAnos, type Punto } from '../calculo/series'
 import { alternar, MAX_BANDEJA, useBandeja } from '../datos/bandeja'
@@ -11,6 +11,8 @@ import { serieEur } from '../datos/series'
 import Grafico from './Grafico'
 import CajaNota from './CajaNota'
 import { Columnas } from './EstadisticasCartera'
+import NubeFondos from './NubeFondos'
+import { MAPA_MONETARIOS, mapaRiesgo } from '../calculo/mapa'
 import Relieve from './Relieve'
 import TarjetaCartera from './TarjetaCartera'
 import { SIN_CARTERA } from '../calculo/jornada'
@@ -42,9 +44,9 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
   return { serie, ref, refMeses, nombreRef, carteras }
 }
 
-/** Cómo se ve la ficha: plazo del gráfico y de dónde salen las alternativas. Lo guarda el Screener, para que no cambie al
+/** Cómo se ve la ficha: plazo del gráfico, si es el mapa de su categoría y de dónde salen las alternativas. Lo guarda el Screener, para que no cambie al
  *  pasar de un fondo a otro. */
-export type VistaFicha = { rango: (typeof RANGOS)[number]; alts: 'mi' | 'todo' }
+export type VistaFicha = { rango: (typeof RANGOS)[number]; alts: 'mi' | 'todo'; mapa?: boolean }
 const titulo = 'text-base font-extrabold'
 const segmento = (on: boolean) => `px-2.5 py-0.5 ${on ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -54,10 +56,10 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
  *  no de la pantalla), por qué la nota (cada bloque, al pulsarlo, dice qué mide) y año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
-export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, cerrar }: {
+export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, monetario, cats, seguido, seguir, senales, elegir, pocos, notaPropia = false, pesos, vista, setVista, tuyos, cerrar }: {
   f: Puntuado; todos: Puntuado[]; plazo: Plazo | ''; tinta?: string; monetario: boolean; cats: Cats | null
   seguido: boolean; seguir: () => void; senales: Senal[]; elegir: (isin: string) => void; pocos: number; notaPropia?: boolean
-  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; cerrar?: () => void // sin él, la ficha no se cierra (al lado de la tabla, siempre está)
+  pesos: Pesos; vista: VistaFicha; setVista: (v: VistaFicha) => void; tuyos: { has: (isin: string) => boolean }; cerrar?: () => void // sin él, la ficha no se cierra (al lado de la tabla, siempre está)
 }) {
   const [extra, setExtra] = useState<Extra | null>(null)
   const [anosFondo, setAnosFondo] = useState<Record<string, number> | null>(null)
@@ -92,6 +94,10 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
   const [abierto, setAbierto] = useState<Bloque | null>(null) // el bloque cuya explicación se ve
   const alts = alternativas(f, vista.alts === 'mi' ? todos.filter((x) => x.myinvestor) : todos, monetario)
 
+  const mapa = useMemo(() => (monetario ? MAPA_MONETARIOS : mapaRiesgo(`${vista.rango}a`)), [monetario, vista.rango])
+  const iguales = useMemo(() => (vista.mapa ? unaPorFondo(todos.filter((x) => x.isin === f.isin || (x.categoria === f.categoria && (vista.alts === 'todo' || x.myinvestor))), { has: (i) => i === f.isin }) : []),
+    [vista.mapa, vista.alts, todos, f])
+
   // monetarios: lo que rinde ahora y el €STR de cada periodo (rentabilidad − diferencial), en la misma escala
   const rinde = (['1m', '2m', '3m'] as const).map((k) => {
     const r = cifraDe(f, `${k}|rentabilidad`), de = cifraDe(f, `${k}|diferencial_estr`)
@@ -121,16 +127,24 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-            <p>
+            <p className="w-full">
               <span className="cifra mr-2 whitespace-nowrap text-2xl leading-none">{d ? pct(d.fondo.at(-1)! / 100 - 1) : extra ? '—' : '…'}</span>{d && <b className="font-semibold">{periodo}</b>}
               {conRef && <span className="mt-1 block">{textoDif(dif!)}</span>}
             </p>
+            <div role="group" aria-label="Qué se dibuja" className="pestanas sobre">
+              {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana px-2.5! py-0.5!">{t}</button>)}
+            </div>
             <div role="group" aria-label="Plazo del gráfico" className="pestanas sobre">
               {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana px-2.5! py-0.5!">{n}A</button>)}
             </div>
           </div>
         </div>
-        {d ? <Relieve grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
+        {vista.mapa ? (
+          <div className="px-2 pb-1">
+            <p className="px-2 text-xs">{mapa.y.texto} y {mapa.x.texto} · {vista.alts === 'mi' ? 'MyInvestor' : 'todo el universo'}</p>
+            <NubeFondos sobre filas={iguales} mapa={mapa} sel={f.isin} tuyos={tuyos} elegir={elegir} className="h-44" />
+          </div>
+        ) : d ? <Relieve grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
           : <p className="grid h-44 place-items-center">{extra == null ? 'Cargando…' : 'Sin valores descargados.'}</p>}
       </TarjetaCartera>
       <div className="grid gap-x-6 gap-y-4 p-4 @2xl:grid-cols-2">

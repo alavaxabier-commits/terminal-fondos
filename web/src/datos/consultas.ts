@@ -415,11 +415,12 @@ export type FilaScreener = {
   gestion: 'activa' | 'indexada' | null; patrimonio_meur: number | null; fecha_lanzamiento: string | null
   myinvestor: boolean; pct: Record<string, number> | null; r5: number | null; r3: number | null
   cifras: Record<string, [number, number | null]> | null // valor y percentil: volatilidad, Sharpe, monetarios…
+  fund_id?: string | null // el mismo en todas las clases de un fondo
 }
 
 // ~12 MB: en memoria para la visita (lo comparten el Screener y el cajón de candidatos) y en el navegador hasta la próxima tarea.
 let universo: Promise<FilaScreener[]> | null = null
-export const screener = () => (universo ??= enCache('screener', versionDatos, leerScreener).catch((e) => { universo = null; throw e }))
+export const screener = () => (universo ??= enCache('screener-2', versionDatos, leerScreener).catch((e) => { universo = null; throw e }))
 
 /** El universo entero con los percentiles de la nota (vista fondos.screener), de 1.000 en 1.000.
  *  Pagina por ISIN y no por offset: con offset, la vista calcula también las filas que se salta y las últimas páginas pasan de los 8 s del límite. */
