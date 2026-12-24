@@ -6,7 +6,8 @@ with c as (select * from fondos.cartera where not archivada),
      i as (select isin from cf union select isin from fondos.seguimiento),
      f as (select * from fondos.fondo where isin in (select isin from i))
 select
-  (select jsonb_agg(to_jsonb(c) || jsonb_build_object('cartera_fondo', (select coalesce(jsonb_agg(jsonb_build_object('peso', cf.peso, 'fondo', to_jsonb(f))), '[]') from cf join f using (isin) where cf.cartera_id = c.id)) order by nombre) from c) as cartera,
+  (select jsonb_agg(to_jsonb(c) || jsonb_build_object('cartera_fondo', (select coalesce(jsonb_agg(jsonb_build_object('peso', cf.peso, 'fondo', to_jsonb(f))), '[]') from cf join f using (isin) where cf.cartera_id = c.id),
+    'cartera_cambio', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from fondos.cartera_cambio x where x.cartera_id = c.id)) order by nombre) from c) as cartera,
   (select jsonb_agg(to_jsonb(cf) || jsonb_build_object('cartera', jsonb_build_object('id', c.id, 'nombre', c.nombre, 'archivada', false)) order by cf.peso desc) from cf join c on c.id = cf.cartera_id) as cartera_fondo,
   (select jsonb_agg(to_jsonb(x) order by id desc) from fondos.cartera_cambio x where cartera_id in (select id from c)) as cartera_cambio,
   (select jsonb_agg(to_jsonb(x) || jsonb_build_object('fondo', (select to_jsonb(g) from fondos.fondo g where g.isin = x.entra)) order by orden, sale) from fondos.cartera_mejora x where cartera_id in (select id from c)) as cartera_mejora,

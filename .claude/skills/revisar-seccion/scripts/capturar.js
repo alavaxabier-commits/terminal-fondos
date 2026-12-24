@@ -1,4 +1,4 @@
-// Capturas y medidas de la web (ver SKILL.md). node capturar.js --out DIR (--rutas "inicio cartera/7" --datos DIR [--oscuro] | --html a.html,b.html) [--anchos 1280,960,390] [--web DIR]
+// Capturas y medidas de la web (ver SKILL.md). node capturar.js --out DIR (--rutas "inicio cartera/7" --datos DIR [--oscuro] | --html a.html,b.html) [--anchos 1280,960,390] [--web DIR] [--pestana métricas]
 const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
 const raiz = path.resolve(__dirname, '../../../..'), arg = process.argv.slice(2);
 const op = (n, d) => { const i = arg.indexOf('--' + n); return i < 0 ? d : arg[i + 1]; }, si = n => arg.includes('--' + n);
@@ -85,7 +85,8 @@ const medir = () => {
       await p.evaluate(() => document.fonts.ready); 
       if (!html.length) await p.waitForFunction(() => document.querySelector('main')?.innerText.trim() && !/Cargando/.test(document.querySelector('main').innerText), null, { timeout: 15000 }).catch(() => err.push('sigue cargando a los 15 s'));
       await p.waitForTimeout(html.length ? 200 : 1200); // animaciones de los gráficos
-      const m = await p.evaluate(medir), f = path.join(out, `${nombre}-${w}${si('oscuro') ? '-oscuro' : ''}.png`);
+      if (op('pestana')) { await p.locator('main').getByRole('tab', { name: new RegExp(`^${op('pestana')}`, 'i') }).click(); await p.waitForTimeout(1500); }
+      const m = await p.evaluate(medir), f = path.join(out, `${nombre}${op('pestana') ? '-' + op('pestana') : ''}-${w}${si('oscuro') ? '-oscuro' : ''}.png`);
       await p.screenshot({ path: f, fullPage: true });
       if (err.length) mal = true;
       console.log([`${f}\n  alto ${m.alto} · datos desde ${m.datos} · ${m.palabras} palabras · ${m.cifras} cifras en % o €${m.desborda ? ' · DESBORDA A LO ANCHO' : ''}`, ...m.paneles.map(t => '  - ' + t), ...err.map(e => '  ERROR: ' + e)].join('\n'));

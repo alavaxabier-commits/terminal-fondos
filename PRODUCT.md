@@ -35,8 +35,8 @@ Herramienta personal, no un producto: cifras calculadas como Morningstar (mismas
 
 ## Brand Commitments
 
-- Estética «La jornada» (cada categoría es una liga), elegida en noviembre de 2026; tema claro y oscuro. El sistema está en DESIGN.md, no aquí.
-- Nada de aspecto de bróker ni de frialdad (lo pidió Xabier al elegirla).
+- Estética: papel blanco, reglas finas y tablas claras, con un color por cartera; elegida en diciembre de 2026, con tema claro y oscuro. El sistema está en DESIGN.md, no aquí.
+- Seria y profesional: que cada cifra se entienda a la primera, sin adornos ni ocurrencias (lo pidió Xabier al elegirla).
 
 ## Evidence on Hand
 

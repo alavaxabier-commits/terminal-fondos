@@ -16,15 +16,15 @@ export default function Ajustes({ estado, finanzas, releerRevision }: { estado: 
   const [contrasena, setContrasena] = useState(false)
   const [direccion, setDireccion] = useState(false)
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-lg!">Ajustes</h1>
+        <h1 className="mr-auto">Ajustes</h1>
         <button onClick={() => setContrasena(true)} className="boton text-sm">Contraseña</button>
         <button onClick={() => setDireccion(!direccion)} aria-expanded={direccion} className="boton text-sm"><span className="max-sm:hidden">Dirección de</span>Finanzas</button>
       </div>
       {direccion && <DireccionFinanzas key={finanzas} actual={finanzas ?? ''} />}
       <EstadoDatos estado={estado} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-[minmax(0,1fr)_33rem] 2xl:grid-cols-[minmax(0,1fr)_36rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 xl:grid-cols-[minmax(0,1fr)_33rem] 2xl:grid-cols-[minmax(0,1fr)_36rem]">
         <Avisos revision={estado.revision} releer={releerRevision} />
         <FiabilidadNota />
       </div>
@@ -46,11 +46,11 @@ function DireccionFinanzas({ actual }: { actual: string }) {
     try { await guardarFinanzas(url) } catch (x) { setError((x as Error).message) } finally { setOcupado(false) }
   }
   return (
-    <form onSubmit={guardar} className="panel space-y-1 px-4.5 py-3">
+    <form onSubmit={guardar} className="space-y-1">
       <label htmlFor="finanzas" className="text-sm">Dirección de Finanzas</label>
       <div className="flex max-w-xl gap-2">
         <input id="finanzas" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" placeholder="https://…" aria-describedby="finanzas-nota" aria-invalid={!!error}
-          className="min-w-0 flex-1 border border-borde bg-panel px-3 py-1.5 outline-none focus:border-acento" />
+          className="min-w-0 flex-1 border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco" />
         <button disabled={ocupado || url.trim() === actual} className="boton-pri">Guardar</button>
       </div>
       <p id="finanzas-nota" role="status" className={`text-sm ${error ? 'text-baja' : 'text-suave'}`}>{error || 'Pone arriba el paso a Finanzas. Vacía, lo quita.'}</p>
@@ -67,7 +67,7 @@ function Pesos() {
   useEffect(() => { leer() }, [])
   const actual = perfiles?.find((p) => p.nombre === elegido) ?? perfiles?.find((p) => p.nombre === 'Por defecto') ?? perfiles?.[0]
   return (
-    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
+    <section className="min-w-0">
       {error ? <Fallo>No se han podido leer los pesos: {error}</Fallo>
         : !perfiles ? <p className="text-suave">Cargando los pesos…</p>
         : !actual ? <p className="text-suave">No hay pesos guardados: guárdalos desde el Screener.</p>
@@ -98,7 +98,7 @@ function EditorPerfil({ p, hecho, children }: { p: q.Perfil; hecho: () => void; 
   const suma = (g: (typeof GRUPOS_PESOS)[number]) => BLOQUES.reduce((s, b) => s + pesos[g][b], 0)
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="titulo items-center justify-start gap-y-2">
         <h2 className="text-lg">Pesos del Screener</h2>
         {children}
         <span className="text-xs text-suave">Cuenta la proporción (el %). Los avisos y la nota guardada usan siempre los de fábrica.</span>
@@ -109,7 +109,7 @@ function EditorPerfil({ p, hecho, children }: { p: q.Perfil; hecho: () => void; 
         </div>
       </div>
       {error && <p role="alert" className="mt-1 text-sm text-baja">No se ha podido guardar: {error}</p>}
-      <div className="relative mt-1 overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[46rem] table-fixed text-right tabular">
           <colgroup><col className="w-[10.5rem] max-sm:w-[8rem]" /></colgroup>
           <thead className="text-xs text-suave">
@@ -157,7 +157,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
   useEffect(() => { q.cuentaFondos().then(setFondos).catch((e: Error) => setFallo(e.message)) }, [])
   const mal = (descargas ?? []).filter((t) => t.atrasada || t.alarmas.length)
   return (
-    <section aria-label="Estado de los datos" className="panel px-4.5 py-2.5 max-sm:px-3">
+    <section aria-label="Estado de los datos" className="border-b border-borde pb-3">
       {(error || fallo) && <Fallo>No se ha podido leer el estado: {error || fallo}</Fallo>}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 tabular sm:grid-cols-4 xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.3fr)_minmax(0,1.3fr)]">
         {!descargas ? <div className="text-suave">Leyendo…</div> : !descargas.length ? <div className="text-suave">Sin descargas en los últimos 15 días.</div> : descargas.map((t) => (

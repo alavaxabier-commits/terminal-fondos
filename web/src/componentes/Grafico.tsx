@@ -108,7 +108,7 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal
           </ul>
         )}
         <button type="button" onClick={() => setTabla((t) => !t)} aria-pressed={tabla}
-          className={`ml-auto shrink-0 px-2.5 py-0.5 text-xs ${tabla ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
+          className={`ml-auto shrink-0 px-2.5 py-0.5 text-xs ${tabla ? 'rounded-[6px] bg-elegido text-acento' : 'text-suave hover:text-texto'}`}>
           {tabla ? 'Gráfico' : 'Tabla'}
         </button>
       </div>

@@ -7,7 +7,7 @@ import { carteras, mercado, type Mercado as Datos } from '../datos/consultas'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import Grafico from '../componentes/Grafico'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 
 /** id del índice; nombre en la tabla; corto, en el gráfico si el de la tabla no se entiende solo; sector, su código en Morningstar;
  *  tir, la categoría de la que salen TIR y duración. */
@@ -93,33 +93,31 @@ export default function Mercado() {
   const matriz = { cifras, elegidos, elegir: (id: string) => setElegidos((e) => alternar(e, id)), columnas: COLUMNAS(datos.fecha.slice(0, 4)) }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h1 className="text-lg!">Mercado</h1>
+        <h1>Mercado</h1>
         <p className="text-xs text-suave">En euros, a {fecha(datos.fecha)} · índices sin gastos · 3 años, al año · caída, desde el máximo de 3 años</p>
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-3">
+      <div className="grid gap-x-9 gap-y-6 @min-[58rem]:grid-cols-3">
         <Matriz titulo="Zonas" nota="%" grupos={ZONAS} {...matriz} />
         <Matriz titulo="Sectores" nota="% · al lado, lo que pesan en la bolsa mundial" pesos={datos.sectores}
           grupos={[{ filas: SECTORES }, { titulo: 'Estilo: mediana de los fondos de grandes compañías', filas: ESTILO }, { titulo: 'Materias primas', filas: MATERIAS }]} {...matriz} />
         <Matriz titulo="Renta fija y divisas" nota="% · duración en años" grupos={[...RENTA_FIJA, DIVISAS]} tir={tir} {...matriz} columnas={matriz.columnas.filter((c) => c.k !== 'm3' && c.k !== 'caida')} />
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_33.75rem]">
-        <section aria-labelledby="t-grafico" className="panel flex min-w-0 flex-col p-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
+      <div className="grid gap-x-9 gap-y-6 @min-[67rem]:grid-cols-[minmax(0,1fr)_33.75rem]">
+        <section aria-labelledby="t-grafico" className="flex min-w-0 flex-col">
+          <div className="titulo min-h-10 items-center!">
+            <h2 id="t-grafico" className="min-w-0 text-lg">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
             <div className="ml-auto flex flex-wrap gap-2">
-              <button type="button" onClick={() => setFrente((x) => !x)} aria-pressed={frente}
-                className={`casillas min-h-6 px-3 py-0.5 text-xs ${frente ? 'bg-acento! text-sobre-acento' : 'text-suave hover:text-texto'}`}>Frente a la bolsa mundial</button>
-              <div role="group" aria-label="Plazo" className="flex casillas text-xs">
-                {PLAZOS.map(([t, n]) => <button key={n} type="button" onClick={() => setSemanas(n)} aria-pressed={semanas === n}
-                  className={`min-h-6 px-3 py-0.5 ${semanas === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>)}
+              <div className="pestanas"><button type="button" onClick={() => setFrente((x) => !x)} aria-pressed={frente} className="pestana">Frente a la bolsa mundial</button></div>
+              <div role="group" aria-label="Plazo" className="pestanas">
+                {PLAZOS.map(([t, n]) => <button key={n} type="button" onClick={() => setSemanas(n)} aria-pressed={semanas === n} className="pestana">{t}</button>)}
               </div>
             </div>
           </div>
-          {lineas.length ? <Grafico lineas={lineas} alFinal alto="h-72 lg:h-[21.5rem]" />
+          {lineas.length ? <Grafico lineas={lineas} alFinal alto="h-72 @min-[67rem]:h-[21.5rem]" />
             : <p className="flex min-h-72 items-center justify-center text-sm text-suave">Pulsa un índice en las tablas de arriba para verlo aquí.</p>}
         </section>
         <TusCategorias filas={tuyas} tinta={tinta} ano={datos.fecha.slice(0, 4)} />
@@ -134,8 +132,8 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
 }) {
   const celda = 'border-l-2 border-panel px-0 text-center', oculta = (c: Columna) => (c.movil ? '' : 'max-sm:hidden')
   return (
-    <section aria-label={titulo} className="panel min-w-0 p-4">
-      <h2 className="text-base font-bold">{titulo} <span className="text-xs font-normal text-suave">{nota}</span></h2>
+    <section aria-label={titulo} className="min-w-0">
+      <div className="titulo mb-0!"><h2 className="text-lg">{titulo}</h2><span className="text-xs text-suave">{nota}</span></div>
       <table className="tabular mt-1 w-full table-fixed text-sm">
         <thead className="text-xs text-suave">
           <tr className="h-6"><th className="w-[33%] p-0 text-left font-normal max-sm:w-[42%]"><span className="sr-only">Índice</span></th>
@@ -144,13 +142,13 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
         </thead>
         {grupos.map((g, i) => (
           <tbody key={i}>
-            {g.titulo && <tr className="h-6"><th scope="rowgroup" className="p-0 text-left align-bottom whitespace-nowrap text-xs font-normal text-suave">{g.titulo}</th></tr>}
+            {g.titulo && <tr className="h-8"><th scope="rowgroup" className="p-0 pb-0.5 text-left align-bottom whitespace-nowrap text-xs font-semibold text-texto">{g.titulo}</th></tr>}
             {g.filas.map((f) => {
               const c = cifras.get(f.id), e = elegidos.find((x) => x.id === f.id), t = f.tir ? tir?.get(f.tir) : null, peso = f.sector ? pesos?.[f.sector] : null
               const nombre = <><span className="truncate">{f.nombre}</span>{peso != null && <span className="ml-auto pr-2 text-xs text-suave" title="Lo que pesa en la bolsa mundial, %">{cifra(peso, 0)}</span>}</>
               return (
                 <tr key={f.id} className="h-[25px] border-t border-borde">
-                  <th scope="row" className="p-0 text-left font-normal">
+                  <th scope="row" className={`p-0 text-left font-normal ${e ? 'bg-elegido' : ''}`}>
                     {NOMBRES.has(f.id) && c ? <button type="button" onClick={() => elegir(f.id)} aria-pressed={!!e} title={e ? 'Quitar del gráfico' : 'Ver en el gráfico'} className={`flex min-h-6 w-full items-center gap-1.5 text-left hover:text-acento hover:underline ${e ? 'font-bold' : ''}`}>
                       {e && <i aria-hidden className="h-1 w-3 shrink-0" style={{ background: `var(--color-${e.color})` }} />}{nombre}</button> : <span className="flex items-center">{nombre}</span>}
                   </th>
@@ -178,15 +176,15 @@ const verEnScreener = (categoria: string) => {
 
 function TusCategorias({ filas, tinta, ano }: { filas: Datos['liga']; tinta: Map<number, string>; ano: string }) {
   return (
-    <section aria-labelledby="t-tuyas" className="panel min-w-0 p-4">
-      <h2 id="t-tuyas" className="text-base font-bold">Tus categorías <span className="text-xs font-normal text-suave">%, mediana de sus fondos · de más a menos a 1 año</span></h2>
-      {!filas.length ? <p className="mt-2 text-sm text-suave">Cuando tengas fondos en una cartera, aquí verás cómo van sus categorías.</p> : (
-        <table className="tabular mt-1 w-full table-fixed text-sm">
+    <section aria-labelledby="t-tuyas" className="min-w-0">
+      <div className="titulo min-h-10 items-center!"><h2 id="t-tuyas" className="text-lg">Tus categorías</h2><span className="text-xs text-suave">%, mediana de sus fondos · de más a menos a 1 año</span></div>
+      {!filas.length ? <p className="text-sm text-suave">Cuando tengas fondos en una cartera, aquí verás cómo van sus categorías.</p> : (
+        <table className="tabular w-full table-fixed text-sm">
           <thead className="text-xs text-suave"><tr className="h-6"><th className="text-left font-normal">Categoría</th><th className="w-[7.5rem] text-left font-normal max-sm:w-20">En tus carteras</th>
             <th className="w-14 text-right font-normal max-sm:hidden">{ano}</th><th className="w-14 text-right font-normal">1 año</th><th className="w-14 text-right font-normal">3 años</th></tr></thead>
           <tbody>{filas.map((l) => (
             <tr key={l.categoria} className="h-7 border-t border-borde">
-              <th scope="row" className="truncate pr-2 text-left font-normal"><a href="#/screener" onClick={() => verEnScreener(l.categoria)} title={`${l.categoria}: ver sus ${l.n} fondos en el Screener`} className="hover:text-acento">{l.categoria}</a></th>
+              <th scope="row" className="truncate pr-2 text-left font-normal"><a href="#/screener" onClick={() => verEnScreener(l.categoria)} title={`${l.categoria}: ver sus ${l.n} fondos en el Screener`} className="enlace">{l.categoria}</a></th>
               <td><span className="flex flex-wrap gap-x-2 text-xs">{l.carteras.map((c) => <span key={c.id} className="flex items-center gap-1"><MiniTarjeta tinta={tinta.get(c.id)} nombre={c.nombre} />{cifra(c.peso, 0)}</span>)}</span></td>
               <td className="pr-1.5 text-right max-sm:hidden">{cifraSola(l.ytd)}</td><td className="pr-1 text-right" style={tinte(l.r1a, 0.25)}>{cifraSola(l.r1a)}</td><td className="text-right">{cifraSola(l.r3a)}</td>
             </tr>

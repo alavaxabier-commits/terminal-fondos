@@ -143,12 +143,12 @@ export default function Plan({ id }: { id?: number }) {
   const anosPlan = calc && otro ? [...Object.keys(calc.metricas).filter((k) => /^\d{4}$/.test(k)).sort().slice(-8), 'ytd'] : []
 
   return (
-    <article className="space-y-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="text-lg!">{guardado.nombre}{' '}
-          <span className="text-sm font-normal text-suave">· plan {cambiado ? 'sin guardar' : 'sin cambios'} · {!suyas.length ? 'ninguna cartera sale de él'
-            : <>de él {suyas.length === 1 ? 'sale' : 'salen'} {suyas.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="underline">{c.nombre}</a></span>)}</>}</span></h1>
-        <div className="flex flex-wrap gap-2 text-sm">
+    <article className="space-y-6">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1>{guardado.nombre}</h1>
+        <p className="min-w-0 flex-1 text-suave max-sm:basis-full">Plan {cambiado ? 'sin guardar' : 'sin cambios'} · {!suyas.length ? 'ninguna cartera sale de él'
+            : <>de él {suyas.length === 1 ? 'sale' : 'salen'} {suyas.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="enlace">{c.nombre}</a></span>)}</>}</p>
+        <div className="ml-auto flex flex-wrap gap-2 text-sm">
           <button onClick={() => hacer('crear el plan', async () => { location.hash = `#/plan/${await q.nuevoPlan()}` })} disabled={ocupado || cambiado} title={cambiado ? 'Guarda o deshaz antes los cambios' : undefined} className="boton">Plan nuevo</button>
           <button onClick={borrar} disabled={ocupado} className="boton hover:text-baja">Borrar</button>
           <button onClick={crearCartera} disabled={ocupado || cambiado || !guardado.huecos.length} title={cambiado ? 'Guarda antes el plan' : undefined} className="boton">Crear cartera</button>
@@ -157,19 +157,19 @@ export default function Plan({ id }: { id?: number }) {
         </div>
       </header>
       {planes.length > 1 && (
-        <nav aria-label="Planes" className="flex flex-wrap gap-1.5">
+        <nav aria-label="Planes" className="pestanas">
           {planes.map((p) => <a key={p.id} href={`#/plan/${p.id}`} aria-current={p.id === borrador.id ? 'page' : undefined}
-            className={`border px-2 py-0.5 text-xs ${p.id === borrador.id ? 'border-acento text-acento' : 'border-borde text-suave hover:text-texto'}`}>{p.nombre}</a>)}
+            className="pestana hover:no-underline aria-[current=page]:bg-elegido aria-[current=page]:font-semibold aria-[current=page]:text-acento">{p.nombre}</a>)}
         </nav>
       )}
       {fallo && <p role="alert" className="text-sm text-baja">{fallo}</p>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
-          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Reparto</h2><span className="text-xs text-suave max-sm:hidden">La raya ámbar, su peso</span></div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[67rem]:grid-cols-2">
+        <section className="min-w-0">
+          <div className="titulo"><h2 className="text-lg">Reparto</h2><span className="text-xs text-suave max-sm:hidden">La raya ocre, su peso</span></div>
           {huecos.length > 0 && (
             <table className="w-full table-fixed text-right text-sm tabular">
-              <colgroup><col /><col className="w-18" /><col className="w-9" /><col className="w-24 max-sm:hidden" /><col className="w-10" /><col className="w-20 max-sm:hidden" /><col className="w-13" /></colgroup>
+              <colgroup><col /><col className="w-18" /><col className="w-9" /><col className="w-20 max-sm:hidden" /><col className="w-10" /><col className="w-20 max-sm:hidden" /><col className="w-13" /></colgroup>
               <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-6">
                 <th><span className="sr-only">Índice</span></th><th className="pr-1">Peso, %</th><th />
                 <th colSpan={2} className="max-sm:hidden" title="Parte de la volatilidad del plan que pone cada índice, a 3 años">Riesgo que pone, %</th><th className="sm:hidden">Riesgo</th>
@@ -179,7 +179,7 @@ export default function Plan({ id }: { id?: number }) {
                   const nombre = nombreDe(h.indice_id), parte = partes?.[k], de = inicio(h.indice_id)
                   return (
                     <tr key={h.indice_id} className="h-10 border-t border-borde/60">
-                      <th scope="row" className="truncate text-left font-normal" title={nombre}>{corto(nombre)}</th>
+                      <th scope="row" className="pr-1 text-left font-normal leading-tight" title={nombre}><span className="line-clamp-2">{corto(nombre)}</span></th>
                       <td><input type="number" min={0} max={100} step={5} value={h.peso} aria-label={`Peso de ${nombre}, %`}
                         onChange={(e) => ponHuecos(huecos.map((x, j) => (j === k ? { ...x, peso: Math.max(0, Number(e.target.value) || 0) } : x)))}
                         className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
@@ -190,7 +190,7 @@ export default function Plan({ id }: { id?: number }) {
                       <td>{parte == null ? '—' : cifra(Math.max(0, parte * 100), 0)}</td>
                       <td className={`max-sm:hidden ${corta && h === limita ? 'font-bold text-aviso' : 'text-suave'}`}>{de ? mes(de) : '—'}</td>
                       <td><button onClick={() => buscar(h.indice_id)} disabled={!categoriasDe(h.indice_id, cats, indices).length} aria-label={`Buscar fondos de ${nombre}`}
-                        className="min-h-8 underline disabled:text-suave disabled:no-underline">fondos</button></td>
+                        className="enlace min-h-8 disabled:text-suave disabled:no-underline">fondos</button></td>
                     </tr>
                   )
                 })}
@@ -214,13 +214,13 @@ export default function Plan({ id }: { id?: number }) {
             <label htmlFor="p-nombre">Nombre</label>
             <input id="p-nombre" value={borrador.nombre} onChange={(e) => editar({ nombre: e.target.value })} className={campo} />
             <label htmlFor="p-notas" className="self-start pt-1.5">Notas</label>
-            <textarea id="p-notas" rows={2} value={borrador.notas ?? ''} onChange={(e) => editar({ notas: e.target.value || null })} placeholder="Para qué es, qué riesgo aceptas…" className={`${campo} xl:min-h-24`} />
+            <textarea id="p-notas" rows={2} value={borrador.notas ?? ''} onChange={(e) => editar({ notas: e.target.value || null })} placeholder="Para qué es, qué riesgo aceptas…" className={`${campo} @min-[67rem]:min-h-24`} />
           </div>
           {corta && <p className="mt-3 text-xs text-suave"><b className="text-aviso">▲ Poca historia, y sin la caída de la covid:</b> {corto(nombreDe(limita.indice_id))} empieza en {mes(calc.serie[0].fecha, 'long')}. El riesgo real puede ser mayor.</p>}
         </section>
 
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><h2 className="text-lg">Cómo habría ido</h2>
+        <section className="min-w-0">
+          <div className="titulo items-center"><h2 className="text-lg">Cómo habría ido</h2>
             <label className="flex items-center gap-2 text-xs text-suave">frente a
               <select value={contra} onChange={(e) => setFrente(e.target.value)} className="max-w-52 border border-gris bg-panel px-2 py-1 text-sm text-texto outline-none focus:border-foco">
                 {mixtos.map((m) => <option key={m.id} value={m.id}>{m.nombre.replace(/ \(.*/, '')}</option>)}

@@ -15,7 +15,7 @@ import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
 import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
 import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
 import Tabla, { anos, COLS, COLS_MONETARIOS, conPocos, tinte, useAncha, type Jornada } from '../componentes/TablaFondos'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 
 const POR_PAGINA = 100
 /** Cómo se ven los fondos que pasan los filtros. */
@@ -27,6 +27,7 @@ type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'exposicion'
 /** La barra de desplegables, en dos grupos con su rótulo (Columnas va aparte, en la cabecera de la tabla). */
 const BARRA: [string, Panel[]][] = [['Filtrar', ['liga', 'coste', 'metricas', 'exposicion', 'donde']], ['Nota', ['perfil', 'pesos', 'cartera']]]
 const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
+const Chevron = () => <svg viewBox="0 0 10 6" aria-hidden="true" className="h-1.5 w-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d="m1 1 4 4 4-4" /></svg>
 
 // Lo elegido se guarda en la pestaña (sessionStorage) para encontrarlo igual al volver de una ficha.
 const CLAVE = 'screener'
@@ -40,12 +41,14 @@ const textoRango = (m: MetricaRango, x: Rango) => {
 const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.getItem(CLAVE) ?? '{}') } catch { return {} } }
 const escribir = (g: Partial<Guardado>) => { try { sessionStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...g })) } catch { /* sin almacenamiento: se pierde al salir */ } }
 
-const COLS_DEFECTO = ['puesto', 'nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
+const COLS_DEFECTO = ['nota', 'puesto', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe', 'ter']
 // Las columnas elegidas se recuerdan en este navegador (no son de un perfil ni de la pestaña).
 // -2: con el orden nuevo por defecto (rentabilidades antes que el riesgo), se olvida la elección guardada con el anterior
 const CLAVE_COLS = 'screener-columnas-2'
+// quien tenga guardadas las de antes por defecto no las eligió: ve las nuevas
+const COLS_ANTES = 'puesto,nota,ter,3a|rentabilidad,5a|rentabilidad,3a|volatilidad,3a|max_caida,3a|sharpe'
 const leerColumnas = (): string[] => {
-  try { const c = JSON.parse(localStorage.getItem(CLAVE_COLS) ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
+  try { const c = JSON.parse(localStorage.getItem(CLAVE_COLS) ?? 'null'); return Array.isArray(c) && c.length === COLS_DEFECTO.length && c.every((k) => COLS[k]) && c.join() !== COLS_ANTES ? c : COLS_DEFECTO } catch { return COLS_DEFECTO }
 }
 
 /** Screener: el universo ordenado por la nota (bloques de 0 a 100 calculados en Python, pesos ajustables), con filtros y perfiles. */
@@ -215,7 +218,11 @@ export default function Screener() {
   const pulsar = (i: string) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }
   useTeclasLista(visibles.map((f) => f.isin), sel, setSel, {
     Enter: (i) => { location.hash = `#/fondo/${i}` },
-    Escape: () => { if (!panel) setAbierta(false) }, // con un desplegable abierto, Esc cierra solo el desplegable
+    Escape: () => { // con la leyenda o un desplegable abiertos, Esc cierra solo eso
+      const leyenda = document.querySelector<HTMLElement>(':popover-open')
+      if (leyenda) leyenda.hidePopover()
+      else if (!panel) setAbierta(false)
+    },
     s: (i) => { if (!seguidos.has(i)) seguirFondo(i) },
     b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
   })
@@ -237,20 +244,22 @@ export default function Screener() {
   const quitarTodos = () => { setFiltros({}); setCarteraId(''); setExcluirSuyos(false); setMostrar(POR_PAGINA) }
 
   const enMapa = useMemo(() => (forma === 'mapa' ? puntosDe(puntuados, mapa).length : 0), [forma, puntuados, mapa])
-  // la línea de resultado: medianas de lo que pasa los filtros
+  // la línea de resultado: lo que pasa los filtros, con sus medianas si no están ya en la fila «Mediana» de la tabla
   const mi = puntuados.filter((f) => f.myinvestor).length
-  const sobre = (xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
+  const sobre = (col: string, xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
     const v = xs.filter((x): x is number => x != null)
-    return v.length ? `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}` : ''
+    if (!v.length) return ''
+    if (forma === 'lista' && puntuados.length > 1 && (monetarios ? COLS_MONETARIOS : columnas).includes(col)) return mejor && `${que.split(/,? median/)[0]} ${mejor === 'max' ? 'hasta' : 'desde'} ${f(Math[mejor](...v))}`
+    return `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}`
   }
   const resultado = datos ? [
     `${cifra(puntuados.length, 0)} fondos, una clase de cada uno`, !filtros.soloMyinvestor && `${cifra(mi, 0)} en MyInvestor`,
     ...(monetarios ? [
-      sobre(puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
-      sobre(puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
-    ] : [sobre(puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
-    sobre(puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
-    ...(monetarios ? [] : [sobre(puntuados.map((f) => f.r3), (v) => pct(v), '3 años', null, ' mediana')]),
+      sobre('m3', puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
+      sobre('dif', puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
+    ] : [sobre('nota', puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
+    sobre('ter', puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
+    ...(monetarios ? [] : [sobre('3a|rentabilidad', puntuados.map((f) => f.r3), (v) => pct(v), '3 años', null, ' mediana')]),
   ].filter(Boolean).join(' · ') : ''
 
   const guardarPerfil = async () => {
@@ -282,7 +291,7 @@ export default function Screener() {
     { k: 'metricas', t: 'Métricas', v: rangosPuestos.length ? rangosPuestos.map(([m, x]) => textoRango(m, x)).join(' · ') : 'sin rangos', puesto: rangosPuestos.length > 0 },
     { k: 'exposicion', t: 'Exposición', v: reglasPuestas.map(([d, r]) => textoExpo(d, r)).join(' · ') || 'sin límites', puesto: reglasPuestas.length > 0 },
     { k: 'donde', t: 'Dónde', v: unir([filtros.soloMyinvestor && 'solo MyInvestor', filtros.divisa]) || 'todos', puesto: !!(filtros.soloMyinvestor || filtros.divisa) },
-    { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? plazo.toUpperCase() : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
+    { k: 'pesos', t: 'Pesos de la nota', v: monetarios ? 'no se usan en monetarios' : `${plazo ? plazo.toUpperCase() : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
       puesto: !!plazo, no: monetarios },
   ]
   const abrir = (k: Panel) => setPanel(panel === k ? null : k)
@@ -307,11 +316,11 @@ export default function Screener() {
       </div>
     ),
     liga: (
-      <div className="space-y-2.5">
+      <div className="space-y-4">
         <fieldset className="space-y-1.5">
           <legend className="flex w-full items-baseline justify-between gap-2 text-sm">
             <span>Categorías ({categorias.length}){elegidas.length > 0 && `: ${elegidas.length} elegida${elegidas.length > 1 ? 's' : ''}`}</span>
-            {elegidas.length > 0 && <button onClick={() => filtrar({ categorias: undefined })} className="text-xs font-medium underline">todas</button>}
+            {elegidas.length > 0 && <button onClick={() => filtrar({ categorias: undefined })} className="enlace text-xs">todas</button>}
           </legend>
           <input type="search" value={buscaCat} onChange={(e) => setBuscaCat(e.target.value)} placeholder="Buscar categoría" aria-label="Buscar categoría" className={`${control} w-full text-sm`} />
           <div className="max-h-64 w-80 max-w-full overflow-y-auto pr-1 text-sm">
@@ -329,10 +338,10 @@ export default function Screener() {
         </fieldset>
         <div className="space-y-1.5">
           <span className="text-sm">Gestión</span>
-          <div role="group" aria-label="Gestión" className="flex casillas text-xs">
+          <div role="group" aria-label="Gestión" className="pestanas w-full!">
             {GESTIONES.map(([k, t]) => (
               <button key={k} aria-pressed={gestionVista === k} onClick={() => elegirGestion(k)}
-                className={`flex-1 px-2 py-1 ${gestionVista === k ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+                className="pestana flex-1 px-2! text-xs!">{t}</button>
             ))}
           </div>
           <p className="text-xs text-suave">«Separadas»: dos tablas, indexados y activos. Sin gestión conocida, un fondo cuenta como activo.</p>
@@ -340,7 +349,7 @@ export default function Screener() {
       </div>
     ),
     cartera: (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <Campo etiqueta="Diversificar con">
           <select value={carteraId} onChange={(e) => setCarteraId(e.target.value ? +e.target.value : '')} className={`${control} max-w-44`}>
             <option value="">ninguna</option>
@@ -354,13 +363,13 @@ export default function Screener() {
       </div>
     ),
     coste: (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <Campo etiqueta="TER máximo (%)"><CampoNumero valor={filtros.terMax} cambiar={(v) => filtrar({ terMax: v })} /></Campo>
         <Campo etiqueta="SRRI máximo">
-          <span className="flex gap-0.5" role="group" aria-label="SRRI máximo">
+          <span className="pestanas" role="group" aria-label="SRRI máximo">
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <button key={i} onClick={() => filtrar({ srriMax: filtros.srriMax === i ? undefined : i })} aria-pressed={filtros.srriMax === i}
-                className={`grid h-5 w-5 place-items-center text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
+                className={`pestana px-2! py-0.5! text-xs! ${filtros.srriMax != null && i < filtros.srriMax ? 'bg-elegido/50' : ''}`}>{i}</button>
             ))}
           </span>
         </Campo>
@@ -369,7 +378,7 @@ export default function Screener() {
       </div>
     ),
     metricas: (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5 text-sm">
           <span /><span className="rotulo">Plazo</span><span className="rotulo">Desde</span><span className="rotulo">Hasta</span>
           {METRICAS_RANGO.map(([m, nombre, u]) => (
@@ -387,7 +396,7 @@ export default function Screener() {
       </div>
     ),
     exposicion: (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {!expo && (errorExpo ? <p role="status" className="text-sm text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-sm text-suave">Cargando la exposición de los fondos…</p>)}
         {reglasExpo.length > 0 && (
           <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5 text-sm">
@@ -414,7 +423,7 @@ export default function Screener() {
       </div>
     ),
     columnas: (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {columnas.map((k, i) => (
           <Campo key={i} etiqueta={`Columna ${i + 3}`}>
             <select value={k} onChange={(e) => setColumnas((c) => c.map((x, j) => (j === i ? e.target.value : x)))} className={`${control} max-w-48`}>
@@ -427,7 +436,7 @@ export default function Screener() {
       </div>
     ),
     donde: (
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <Campo etiqueta="Solo MyInvestor">
           <Opcion on={!!filtros.soloMyinvestor} onClick={() => filtrar({ soloMyinvestor: filtros.soloMyinvestor ? undefined : true })}>{filtros.soloMyinvestor ? 'sí' : 'no'}</Opcion>
         </Campo>
@@ -446,10 +455,10 @@ export default function Screener() {
             {GRUPOS_PESOS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </Campo>
-        <div role="group" aria-label="Plazo de las métricas de la nota" className="flex casillas text-xs">
+        <div role="group" aria-label="Plazo de las métricas de la nota" className="pestanas w-full!">
           {(['', ...PLAZOS] as const).map((p) => (
             <button key={p} aria-pressed={plazo === p} onClick={() => setPlazo(p)}
-              className={`flex-1 px-2 py-0.5 ${plazo === p ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{p ? p.toUpperCase() : 'Auto'}</button>
+              className="pestana flex-1 px-2! py-1! text-xs!">{p ? p.toUpperCase() : 'Auto'}</button>
           ))}
         </div>
         {BLOQUES_NOTA.map((k) => (
@@ -481,7 +490,7 @@ export default function Screener() {
   const desplegable = (k: Exclude<Panel, null>, clase: string) => (
     <div data-desplegable role="dialog" aria-label={titulos[k]} ref={dentro} className={`aparece flota z-20 panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="estrecha text-lg font-semibold">{titulos[k]}</h2>
+        <h2 className="text-lg font-semibold">{titulos[k]}</h2>
         <button onClick={() => setPanel(null)} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
       </div>
       {contenido[k]}
@@ -489,13 +498,14 @@ export default function Screener() {
   )
 
   return (
-    <div className="space-y-2.5">
+    <div>
       {/* Sin título a la vista (la pestaña de arriba ya dice Screener): la altura, para la tabla. */}
       <h1 className="sr-only">Screener</h1>
 
       {/* Pestañas de liga (el tipo de activo, solo aquí) y, a su derecha, el grupo del tipo elegido (región o estilo, tipo de
           bono, perfil), siempre a la vista. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="-mx-4 space-y-2 border-b border-borde px-4 pb-2.5 lg:-mx-7 lg:px-7">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
       <div role="group" aria-label="Tipo de activo" className="pestanas">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
           <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categorias: undefined })}
@@ -519,62 +529,62 @@ export default function Screener() {
       {/* Filtros y nota: un botón por desplegable, con lo que tiene puesto. En el móvil, una fila que se desliza y los desplegables,
           fijos en la pantalla (la fila los recortaría). */}
       <div role="toolbar" aria-label="Filtros y pesos" className="flex items-center gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-px max-sm:[scrollbar-width:none] sm:flex-wrap">
-        {BARRA.map(([rotulo, ks]) => (
-          <div key={rotulo} role="group" aria-label={rotulo} className="flex shrink-0 items-center gap-1.5 sm:shrink sm:flex-wrap">
+        {BARRA.map(([rotulo, ks], i) => (
+          <div key={rotulo} role="group" aria-label={rotulo} className={`flex shrink-0 items-center gap-1.5 sm:shrink sm:flex-wrap ${i ? 'border-l border-borde pl-2.5 ml-1' : ''}`}>
             {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
               <div key={d.k} data-desplegable className="relative min-w-0">
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-                  className={`flex min-h-9 max-w-56 items-center gap-1.5 border px-2.5 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
-                    : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-gris bg-panel text-texto hover:border-acento'}`}>
-                  <span className={`shrink-0 ${d.puesto ? 'opacity-80' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<span aria-hidden="true" className="text-xs">▾</span>
+                  className={`boton min-h-8! max-w-72 px-2.5! text-sm font-normal! disabled:opacity-60 ${panel === d.k ? 'border-acento! bg-elegido! text-acento!' : d.puesto ? 'border-acento! ring-1 ring-acento' : ''}`}>
+                  <span className="shrink-0">{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<Chevron />
                 </button>
                 {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-9rem)] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]')}
               </div>
             ))}
           </div>
         ))}
-        {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="shrink-0 px-1 text-xs text-suave underline hover:text-texto">Quitar filtros</button>}
+        {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="enlace shrink-0 px-2 text-sm">Quitar filtros</button>}
       </div>
-      {avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
-      {error && <Fallo>No se ha podido leer: {error}</Fallo>}
-      {errorJornada && <p role="status" className="text-sm text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
+      </div>
+      {avisoDiv && <p role="status" className="pt-3 text-sm text-aviso">{avisoDiv}</p>}
+      {error && <div className="pt-3"><Fallo>No se ha podido leer: {error}</Fallo></div>}
+      {errorJornada && <p role="status" className="pt-3 text-sm text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
 
       <div className="relative">
-        {/* Pesos: a la derecha, encima de la tabla, para ver la nota moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
-        {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
+        {/* Pesos: a la derecha, encima de la ficha, para ver la nota moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
+        {panel === 'pesos' && desplegable('pesos', 'max-lg:mt-3 lg:absolute lg:right-0 lg:top-2 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
+        {/* En pantalla ancha: la tabla a la izquierda y la ficha a la derecha, tras una línea, fija y con su propio desplazamiento, para ver a la vez
+            las filas y el fondo elegido. */}
+        <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_27.5rem]' : ''}>
+          <div className={`min-w-0 pt-2 ${lado ? 'pr-7' : ''}`}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
             {!datos ? <p className="text-suave">Cargando el universo…</p>
               : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>)
-              : <p role="status" title={resultado} className="min-w-0 max-sm:truncate">{resultado}</p>}
-            <div className="flex items-center gap-3 text-xs text-suave">
+              : <p role="status" title={resultado} className="min-w-0 max-sm:truncate sm:flex-1 sm:basis-80"><b className="font-semibold">{resultado.split(',')[0]}</b>{resultado.slice(resultado.indexOf(','))}</p>}
+            <div className="flex items-center gap-1.5 sm:ml-auto sm:gap-3">
               <div role="group" aria-label="Cómo se ven" className="pestanas">
-                {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
+                {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-1.75! py-1! sm:px-2.5!">{t}</button>)}
               </div>
               {forma === 'lista' && <div data-desplegable className="relative">
                 <button onClick={() => abrir('columnas')} aria-expanded={panel === 'columnas'} disabled={monetarios} title={monetarios ? 'Columnas fijas en monetarios' : 'Elegir las columnas de la tabla'}
-                  className={`boton min-h-7 px-2 text-xs disabled:opacity-60 ${columnas.join() !== COLS_DEFECTO.join() ? 'text-acento' : ''}`}>Columnas ▾</button>
-                {panel === 'columnas' && desplegable('columnas', 'absolute right-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
+                  className={`boton min-h-7.5! gap-1! px-1.75! sm:gap-1.5! sm:px-2.5! text-sm font-normal! disabled:opacity-60 ${columnas.join() !== COLS_DEFECTO.join() ? 'text-acento!' : ''}`}>Columnas <Chevron /></button>
+                {panel === 'columnas' && desplegable('columnas', 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-9rem)] max-sm:overflow-y-auto sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]')}
               </div>}
               <Leyenda monetarios={monetarios} />
             </div>
           </div>
-          {/* En pantalla ancha: la tabla, a su ancho, a la izquierda; la ficha, en el hueco que deja, fija y con su propio
-              desplazamiento, para ver a la vez las filas y el fondo elegido. */}
-          <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>
-          <div className="min-w-0 space-y-2.5">
+          <div className="space-y-4">
           {forma === 'categorias' ? (
             <Ligas ligas={porLigas} sel={lado ? sel : null} abrir={(i) => { if (lado) setSel(i); else location.hash = `#/fondo/${i}` }}
               abrirCategoria={(c) => { filtrar({ categorias: [c] }); setForma('lista') }} carteras={deCarteras} tinta={jornada.tinta} monetarios={monetarios} />
           ) : forma === 'mapa' ? (<>
-            <section className="panel p-3">
+            <section>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex max-w-full flex-wrap items-center gap-2">
                   {!monetarios && <div role="group" aria-label="Qué compara el mapa" className="pestanas">
-                    {(Object.entries(mapas(plazoMapa)) as [ClaveMapa, typeof mapa][]).map(([k, x]) => <button key={k} onClick={() => setClaveMapa(k)} aria-pressed={claveMapa === k} className="pestana py-1!">{x.nombre}</button>)}
+                    {(Object.entries(mapas(plazoMapa)) as [ClaveMapa, typeof mapa][]).map(([k, x]) => <button key={k} onClick={() => setClaveMapa(k)} aria-pressed={claveMapa === k} className="pestana px-2.5! py-1!">{x.nombre}</button>)}
                   </div>}
                   {!monetarios && claveMapa === 'riesgo' && <div role="group" aria-label="Plazo del mapa" className="pestanas">
-                    {(['1a', '3a', '5a'] as const).map((p) => <button key={p} onClick={() => setPlazoMapa(p)} aria-pressed={plazoMapa === p} className="pestana px-2.5! py-1!">{p.toUpperCase()}</button>)}
+                    {(['1a', '3a', '5a'] as const).map((p) => <button key={p} onClick={() => setPlazoMapa(p)} aria-pressed={plazoMapa === p} className="pestana px-2.5! py-1!">{anos(p)}</button>)}
                   </div>}
                 </div>
                 <h2 className="text-sm">{mapa.pregunta}</h2>
@@ -586,12 +596,12 @@ export default function Screener() {
               <NubeFondos filas={puntuados} mapa={mapa} notas={!monetarios} sel={sel} tuyos={deCarteras} elegir={(i) => { setSel(i); setAbierta(true) }} className="h-80 sm:h-[clamp(20rem,calc(100dvh-24.5rem),44rem)]" />
               <p className="mt-1 text-xs text-suave">Líneas de puntos: la mediana de los que se ven.{enMapa >= 200 && ' Fuera del mapa, el 1 % de cada extremo.'}</p>
             </section>
-            {!lado && ficha && <div className="panel">{ficha}</div>}
+            {!lado && ficha}
           </>) : (<>
           {listas.map(([titulo, filas]) => (
             <section key={titulo}>
-              {titulo && <h2 className="mb-2 text-lg font-semibold">{titulo}, {filas.length}</h2>}
-              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? COLS_MONETARIOS : columnas} notaPropia={notaPropia} />
+              {titulo && <h2 className="mb-1 text-lg">{titulo} <span className="font-normal text-suave">{filas.length}</span></h2>}
+              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? COLS_MONETARIOS : columnas} notaPropia={notaPropia} mediana={filas} />
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-sm">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
@@ -602,10 +612,12 @@ export default function Screener() {
           </p>
           </>)}
           </div>
-          {lado && (
-            <aside className="sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-var(--alto-cabecera,48px)-2.75rem)] overflow-y-auto panel">{ficha}</aside>
-          )}
           </div>
+          {lado && (
+            <aside className="border-l border-borde pl-7">
+              <div className="sticky top-(--alto-cabecera,48px) -mr-3 max-h-[calc(100dvh-var(--alto-cabecera,48px)-2rem)] overflow-y-auto overscroll-contain py-3 pr-3">{ficha}</div>
+            </aside>
+          )}
         </div>
       </div>
     </div>
@@ -614,28 +626,29 @@ export default function Screener() {
 
 /** Qué quiere decir cada marca de la tabla: un botón que abre la lista en una ventana emergente (Esc o fuera la cierra). */
 function Leyenda({ monetarios }: { monetarios: boolean }) {
-  const marca = 'px-1 text-xs'
+  const marca = 'rounded-[3px] px-1 text-xs'
   const filas: [React.ReactNode, string][] = [
     [<MiniTarjeta tinta="var(--color-cartera1)" className="align-[-1px]" />, 'En una de tus carteras, del color de cada una'],
     ...(monetarios ? [] : [
-      [<b className="estrecha text-texto">7.º/22</b>, 'Puesto en su categoría con la nota guardada el lunes'],
+      [<b className="text-texto">7.º/22</b>, 'Puesto en su categoría con la nota guardada el lunes'],
       [<><b className="text-sube">▲</b><b className="text-baja">▼</b></>, 'Puestos ganados o perdidos en un mes'],
       [<s>7.º</s>, 'Tachado: puesto de otra semana'],
     ] as [React.ReactNode, string][]),
     [<span className={`${marca} border border-acento/60 font-medium text-acento`}>MI</span>, 'Se puede comprar en MyInvestor'],
     ...(monetarios ? [] : [
-      [<span className={`${marca} bg-aviso/15 text-aviso`}>3A</span>, 'Nota con métricas a 3 años (no tiene 5)'],
+      [<span className={`${marca} bg-tinte-aviso text-aviso`}>3A</span>, 'Nota con métricas a 3 años (no tiene 5)'],
     ] as [React.ReactNode, string][]),
     [<span className="tabular px-1.5" style={tinte(95)}>+8,4</span>, 'De los mejores de su categoría; más color, más arriba. Al pasar el ratón, el percentil'],
     [<span className="tabular px-1.5" style={tinte(5)}>-5,9</span>, 'De los peores de su categoría'],
     [<span className="text-acento">★</span>, 'En seguimiento'],
+    [<b className="text-xs text-texto">Mediana</b>, 'La mitad de los fondos de la lista está por encima y la otra mitad, por debajo'],
   ]
   return (
     <>
-      <button popoverTarget="leyenda-screener" className="hover:text-texto">Leyenda</button>
+      <button popoverTarget="leyenda-screener" className="enlace text-sm">Leyenda</button>
       <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] flota panel p-4 text-texto backdrop:bg-fondo/60">
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-lg font-semibold">Leyenda</h2>
+          <h2 className="text-lg font-semibold">Leyenda</h2>
           <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>
         <dl className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm">
@@ -655,7 +668,7 @@ const Campo = ({ etiqueta, children }: { etiqueta: string; children: React.React
 /** Pastilla que se activa o desactiva. */
 const Opcion = ({ on, onClick, disabled, children }: { on: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} aria-pressed={on} disabled={disabled}
-    className={`px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
+    className={`boton min-h-7 min-w-11 text-xs first-letter:uppercase ${on ? 'border-acento! bg-elegido! text-acento!' : ''}`}>{children}</button>
 )
 
 const numero = (v: string) => {
@@ -669,5 +682,5 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
   useEffect(() => { // cambio desde fuera (perfil, quitar filtros)
     if (numero(texto) !== valor) setTexto(valor == null ? '' : String(valor).replace('.', ','))
   }, [valor]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <input inputMode="decimal" aria-label={etiqueta} value={texto} onChange={(e) => { setTexto(e.target.value); cambiar(numero(e.target.value)) }} className={`${control} w-20 text-right`} />
+  return <input inputMode="decimal" aria-label={etiqueta} value={texto} onChange={(e) => { setTexto(e.target.value); cambiar(numero(e.target.value)) }} className={`${control} w-16 px-2! text-right`} />
 }

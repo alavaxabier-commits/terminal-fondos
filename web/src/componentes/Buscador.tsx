@@ -7,7 +7,7 @@ type Fila = { clave: string; nombre: string; detalle?: string; suave?: boolean; 
 
 /** Barra de órdenes: pantallas, carteras y fondos (por nombre o ISIN). Atajo «/» para escribir, ↑↓ mueven, Intro abre
  *  la resaltada (la primera si no se ha movido), Esc cierra. Con `onElegir` solo busca fondos y da el elegido (sin atajo). */
-export default function Buscador({ onElegir, texto: indicacion = '/ fondo, cartera o pantalla' }: { onElegir?: (f: Fondo) => void; texto?: string } = {}) {
+export default function Buscador({ onElegir, texto: indicacion = 'Fondo, cartera o pantalla' }: { onElegir?: (f: Fondo) => void; texto?: string } = {}) {
   const [texto, setTexto] = useState('')
   const [resultados, setResultados] = useState<Fondo[]>([])
   const [carteras, setCarteras] = useState<{ id: number; nombre: string }[]>([])
@@ -80,13 +80,17 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
         aria-expanded={visible}
         aria-controls={id}
         aria-activedescendant={visible ? `${id}-${i}` : undefined}
-        className="w-full min-h-9 border border-borde bg-panel px-3.5 py-1 text-texto outline-none focus:border-foco focus:ring-1 focus:ring-foco"
+        className={`w-full min-h-8.5 border border-regla bg-panel py-1 text-texto outline-none focus:border-foco focus:ring-1 focus:ring-foco ${onElegir ? 'px-3' : 'pr-9 pl-8.5'}`}
       />
+      {!onElegir && <>
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-suave" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round"><circle cx="7" cy="7" r="4.7" /><path d="m10.6 10.6 3.4 3.4" /></svg>
+        <kbd aria-hidden="true" title="Atajo: /" className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-[3px] border border-borde px-1.5 font-sans text-xs text-suave max-sm:hidden">/</kbd>
+      </>}
       {visible && (
         <ul ref={lista} id={id} role="listbox" className="aparece flota panel absolute left-0 right-0 top-full z-20 mt-1 max-h-[70vh] overflow-auto p-1.5">
           {filas.map((f, k) => (
             <li key={f.clave} id={`${id}-${k}`} role="option" aria-selected={k === i} onMouseDown={() => abrir(f)} onMouseEnter={() => setActiva(k)}
-              className={`flex cursor-pointer items-baseline gap-2 px-3 py-1.5 ${k === i ? 'bg-borde' : ''}`}>
+              className={`flex cursor-pointer items-baseline gap-2 px-3 py-1.5 ${k === i ? 'rounded-[4px] bg-elegido' : ''}`}>
               <span className="min-w-0 flex-1">
                 <span className={f.suave ? 'text-suave' : 'text-texto'}>{f.nombre}</span>
                 {f.detalle && <span className="block text-xs text-suave">{f.detalle}</span>}

@@ -8,7 +8,7 @@ import { serieEur } from '../datos/series'
 import Tarjeta from './Tarjeta'
 
 const TIPO = { sale: ['Sale', 'text-baja'], entra: ['Entra', 'text-sube'], peso: ['Peso', 'text-suave'] } as const
-const REJILLA = 'lg:grid lg:grid-cols-[6.5rem_minmax(0,1.5fr)_minmax(0,1fr)_16rem_2rem] lg:gap-x-4'
+const REJILLA = '@min-[58rem]:grid @min-[58rem]:grid-cols-[6.5rem_minmax(0,1.5fr)_minmax(0,1fr)_16rem_2rem] @min-[58rem]:gap-x-4'
 
 /** Diferencia entre dos rentabilidades, en puntos y con signo; de las cifras ya redondeadas, para que cuadre con las que se ven. */
 function Puntos({ con, sin, clase }: { con: number; sin: number; clase: string }) {
@@ -60,7 +60,7 @@ export default function Historial({ historial, pesos, reb, bandas, quitar, ocupa
           return (
             <li key={d.fecha} className={`relative border-t border-borde py-2 ${REJILLA}`}>
               <b className="block tabular">{fecha(d.fecha)}</b>
-              <ul className="mt-1 lg:mt-0">
+              <ul className="mt-1 @min-[58rem]:mt-0">
                 {movimientos(d.antes, d.despues).map((m) => (
                   <li key={m.isin} className="flex gap-2 py-0.5">
                     <span className={`w-10 shrink-0 ${TIPO[m.tipo][1]}`}>{TIPO[m.tipo][0]}</span>
@@ -71,24 +71,24 @@ export default function Historial({ historial, pesos, reb, bandas, quitar, ocupa
               </ul>
               <p className="py-0.5 text-suave">{d.motivo}</p>
               {x ? (
-                <div className="mt-1 lg:mt-0">
-                  <dl className="grid grid-cols-3 tabular lg:text-right">
-                    <div><dt className="text-xs text-suave lg:sr-only">Con el cambio</dt><dd className="py-0.5">{pct(x.con)}</dd></div>
-                    <div><dt className="text-xs text-suave lg:sr-only">Sin él</dt><dd className="py-0.5">{pct(x.sin)}</dd></div>
-                    <div><dt className="text-xs text-suave lg:sr-only">Diferencia</dt><dd><Puntos {...x} clase="text-lg" /></dd></div>
+                <div className="mt-1 @min-[58rem]:mt-0">
+                  <dl className="grid grid-cols-3 tabular @min-[58rem]:text-right">
+                    <div><dt className="text-xs text-suave @min-[58rem]:sr-only">Con el cambio</dt><dd className="py-0.5">{pct(x.con)}</dd></div>
+                    <div><dt className="text-xs text-suave @min-[58rem]:sr-only">Sin él</dt><dd className="py-0.5">{pct(x.sin)}</dd></div>
+                    <div><dt className="text-xs text-suave @min-[58rem]:sr-only">Diferencia</dt><dd><Puntos {...x} clase="text-lg" /></dd></div>
                   </dl>
-                  {atraso(x.hasta) && <p className="text-xs text-aviso lg:text-right">solo hasta el {fecha(x.hasta)}, último precio de todos</p>}
+                  {atraso(x.hasta) && <p className="text-xs text-aviso @min-[58rem]:text-right">solo hasta el {fecha(x.hasta)}, último precio de todos</p>}
                 </div>
-              ) : <p className="py-0.5 text-xs text-suave lg:text-right">{r ? 'Aún sin precios para comparar' : !error && 'Calculando…'}</p>}
+              ) : <p className="py-0.5 text-xs text-suave @min-[58rem]:text-right">{r ? 'Aún sin precios para comparar' : !error && 'Calculando…'}</p>}
               <button type="button" disabled={ocupado} aria-label={`Quitar del historial el cambio del ${fecha(d.fecha)}`} title="Quitar del historial"
                 onClick={() => confirm(`¿Quitar del historial el cambio del ${fecha(d.fecha)}? Los fondos y pesos de la cartera no cambian. No se puede deshacer.`) && quitar(d.ids)}
-                className="absolute right-0 top-1 min-h-8 min-w-8 text-suave hover:text-baja lg:static lg:-mt-1 lg:self-start">✕</button>
+                className="absolute right-0 top-1 min-h-8 min-w-8 text-suave hover:text-baja @min-[58rem]:static @min-[58rem]:-mt-1 @min-[58rem]:self-start">✕</button>
             </li>
           )
         }).reverse()}
         <li className={`border-t border-borde py-2 ${REJILLA}`}>
           <b className="block tabular">{fecha(creada)}</b>
-          <p className="lg:col-span-3"><span className="text-suave">{dias.length ? 'Reparto inicial' : 'Creada'}, {Object.keys(primero).length} fondos: </span>
+          <p className="@min-[58rem]:col-span-3"><span className="text-suave">{dias.length ? 'Reparto inicial' : 'Creada'}, {Object.keys(primero).length} fondos: </span>
             {Object.entries(primero).sort((a, b) => b[1] - a[1]).map(([i, p], k) => <span key={i}>{k > 0 && ' · '}{nombre(i)} <b className="whitespace-nowrap">{cifra(p, p % 1 ? 1 : 0)} %</b></span>)}</p>
         </li>
       </ol>

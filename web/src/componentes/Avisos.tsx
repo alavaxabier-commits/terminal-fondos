@@ -47,8 +47,8 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
   const [abierto, setAbierto] = useState<TipoSenal | null>(null)
   useEffect(() => { q.umbrales().then(setFilas).catch((e: Error) => setError(e.message)) }, [])
 
-  if (error) return <section className="panel p-4"><h2 className="text-lg">Avisos</h2><Fallo>No se han podido leer los umbrales: {error}</Fallo></section>
-  if (!filas) return <section className="panel p-4"><h2 className="text-lg">Avisos</h2><p className="py-2 text-suave">Cargando…</p></section>
+  if (error) return <section className="min-w-0"><h2 className="text-lg">Avisos</h2><Fallo>No se han podido leer los umbrales: {error}</Fallo></section>
+  if (!filas) return <section className="min-w-0"><h2 className="text-lg">Avisos</h2><p className="py-2 text-suave">Cargando…</p></section>
 
   const guardados: Record<string, number> = { solo_myinvestor: 0, misma_divisa: 1, indice_r2: 95, indice_ter: 1, ...UMBRALES_NOVEDADES, ...Object.fromEntries(filas.map((f) => [f.clave, f.valor])) }
   const u = { ...guardados }
@@ -100,13 +100,13 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
     </div>
   )
   return (
-    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
-      <div className="flex flex-wrap items-baseline gap-x-3">
+    <section className="min-w-0">
+      <div className="titulo justify-start">
         <h2 className="text-lg">Avisos</h2>
         <span className="text-xs text-suave">{total == null ? 'revisando tus carteras…' : `cuántos de tus ${total} fondos avisan hoy; pulsa uno para verlos`}</span>
         <span role="status" className={`ml-auto text-xs ${aviso?.mal ? 'text-baja' : 'text-suave'}`}>{aviso?.texto ?? 'Se guarda al salir del campo'}</span>
       </div>
-      <div className="mt-1 divide-y divide-borde border-b border-borde tabular">
+      <div className="divide-y divide-borde border-b border-borde tabular">
         <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_2.5rem] gap-x-3 text-xs text-suave md:grid-cols-[8.25rem_minmax(0,1fr)_2rem_10rem] min-[1400px]:grid-cols-[9rem_minmax(0,1fr)_2.5rem_13rem]">
           <span className="md:col-span-2">Avisa si</span><span className="text-right">Hoy</span><span className="max-md:hidden">El que más se acerca</span>
         </div>
@@ -135,7 +135,7 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
   )
 }
 
-/** Un punto por fondo en la escala de su cifra; en la zona teja, avisa. Al pasar por un punto (o tocarlo), qué fondo es. */
+/** Un punto por fondo en la escala de su cifra; en la zona roja, avisa. Al pasar por un punto (o tocarlo), qué fondo es. */
 function Reparto({ a, t, corte: c, cifra: f, escala }: { a: Aviso; t: TipoSenal; corte: number; cifra: (v: number) => string; escala: [number, number] }) {
   const [cual, setCual] = useState<string | null>(null)
   const vs = a.puntos.map((p) => p.v), lo = Math.min(escala[0], ...vs, c), hi = Math.max(escala[1], ...vs, c)

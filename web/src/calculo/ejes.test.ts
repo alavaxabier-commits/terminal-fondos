@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cercano, enRelieve, marcasFecha, marcasValor, separar, tramo } from './ejes'
+import { cercano, enEvolucion, marcasFecha, marcasValor, separar, tramo } from './ejes'
 
 const s = [['2025-12-30', 100], ['2026-01-02', 110], ['2026-01-05', 121]].map(([fecha, valor]) => ({ fecha: fecha as string, valor: valor as number }))
 
@@ -31,9 +31,9 @@ test('cifras separadas para que no se pisen', () => {
 })
 
 test('varias líneas en la escala de la primera', () => {
-  const [a, b] = enRelieve([{ serie: s }, { serie: s.slice(1) }])
+  const [a, b] = enEvolucion([{ serie: s }, { serie: s.slice(1) }])
   expect(a.map((p) => p.valor.toFixed(2))).toEqual(['0.00', '0.10', '0.21'])
   expect(b[0].valor).toBeCloseTo(0.1) // la que empieza más tarde no vuelve a 0
-  expect(enRelieve([{ serie: s }], 2)[0].map((p) => p.fecha)).toEqual(['2025-12-30', '2026-01-05'])
-  expect(enRelieve([])).toEqual([])
+  expect(enEvolucion([{ serie: s }], 2)[0].map((p) => p.fecha)).toEqual(['2025-12-30', '2026-01-05'])
+  expect(enEvolucion([])).toEqual([])
 })

@@ -97,7 +97,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
       className="cajon fixed inset-0 z-20 m-0 flex flex-col bg-panel sm:inset-y-0 sm:left-auto sm:w-[min(46rem,92vw)] sm:border-l sm:border-borde">
       <div className="space-y-3 border-b border-borde p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-lg font-semibold">Añadir fondos</h2>
+          <h2 className="text-lg font-semibold">Añadir fondos</h2>
           <span className="ml-auto text-xs text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
           <button onClick={cerrar} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>
@@ -154,12 +154,12 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                   const c = (v: number | null, t: string) => <td className={`pl-3 ${v == null ? 'text-suave' : ''}`}>{v == null ? '—' : t}</td>
                   return (
                     <tr key={f.isin} data-candidato={f.isin} onMouseEnter={() => setActiva(k)}
-                      className={`border-t border-borde/60 ${k === i ? 'bg-fondo' : ''} ${p ? '' : 'text-suave'}`}>
-                      <td className={`sticky left-0 w-full max-w-0 min-w-44 py-1.5 pr-2 text-left ${k === i ? 'bg-fondo' : 'bg-panel'}`}>
-                        <a href={`#/fondo/${f.isin}`} className="block truncate hover:text-acento" title={f.nombre}>{f.nombre}</a>
+                      className={`border-t border-borde/60 ${k === i ? 'bg-elegido' : ''} ${p ? '' : 'text-suave'}`}>
+                      <td className={`sticky left-0 w-full max-w-0 min-w-44 py-1.5 pr-2 text-left ${k === i ? 'bg-elegido' : 'bg-panel'}`}>
+                        <a href={`#/fondo/${f.isin}`} className="enlace block truncate" title={f.nombre}>{f.nombre}</a>
                         <span className="block truncate text-xs text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ' · fuera del universo'}</span>
                       </td>
-                      <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-xl font-extrabold leading-none">{Math.round(p.nota)}</span>}</td>
+                      <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-xl font-semibold leading-none">{Math.round(p.nota)}</span>}</td>
                       {c(p?.ter ?? null, `${cifra(p?.ter)} %`)}
                       <td className={`pl-3 ${tono(p ? valor.rent(p) : null)}`}>{pct(p ? valor.rent(p) : null)}</td>
                       {c(p ? valor.vol(p) : null, pct(p ? valor.vol(p) : null, 1, false))}
@@ -167,7 +167,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                       <td className="pl-3">
                         {dentro ? <span className="text-xs text-suave"><span style={{ color: `var(--color-serie${isins.indexOf(f.isin) + 1})` }} aria-hidden="true">● </span>comparando</span> : (
                           <button onClick={() => poner(f)} disabled={lleno} title={lleno ? `Como mucho ${MAX_BANDEJA}: quita uno para añadir otro` : undefined}
-                            aria-label={`Añadir ${f.nombre}`} className="px-1 py-0.5 font-medium underline disabled:text-suave disabled:no-underline">+ añadir</button>
+                            aria-label={`Añadir ${f.nombre}`} className="enlace px-1 py-0.5 disabled:text-suave disabled:no-underline">+ añadir</button>
                         )}
                       </td>
                     </tr>

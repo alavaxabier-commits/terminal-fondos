@@ -23,7 +23,7 @@ type Pesos = Map<string, number> // ISIN → %
 
 type Lado = { sim: ReturnType<typeof simularCartera>['valor']; calc: CalculoCartera | null } | null
 
-const PLAZOS = [['3', '3A'], ['5', '5A'], ['todo', 'Todo']] as const
+const PLAZOS = [['3', '3 años'], ['5', '5 años'], ['todo', 'Todo']] as const
 
 const suma = (p: Pesos) => [...p.values()].reduce((s, x) => s + x, 0)
 const correlacionMedia = (c: CalculoCartera | null) => {
@@ -197,11 +197,11 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const media = (p: Pesos) => { const fs = [...p].filter(([, x]) => x > 0); return fs.length && fs.every(([i]) => notas.has(i)) ? fs.reduce((s, [i, x]) => s + x * notas.get(i)!, 0) / suma(p) : null }
 
   return (
-    <div className="space-y-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="text-lg!">Simular <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a>{' '}
-          <span className="text-sm font-normal text-suave">· {igual ? 'sin cambios todavía' : 'propuesta sin guardar'} · rebalanceo {reb === 'bandas' ? 'por bandas' : reb}</span></h1>
-        <div className="flex min-w-0 grow gap-2 text-sm sm:max-w-[36rem]">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1>Simular <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a></h1>
+        <p className="text-suave">{igual ? 'sin cambios todavía' : 'propuesta sin guardar'} · rebalanceo {reb === 'bandas' ? 'por bandas' : reb}</p>
+        <div className="ml-auto flex min-w-0 grow gap-2 text-sm sm:max-w-[36rem]">
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial)" title={motivo || undefined}
             aria-label="Motivo del cambio" className="min-w-0 flex-1 border border-gris bg-panel px-3 py-1 text-ellipsis outline-none focus:border-foco" />
           <button onClick={aplicar} disabled={ocupado || igual || !suma100 || [...propuesta.values()].some((x) => x < 0)} className="boton-pri">Aplicar a la cartera</button>
@@ -209,22 +209,22 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
       </header>
       {falloGuardar && <p role="alert" className="text-sm text-baja">No se ha podido guardar: {falloGuardar}. La propuesta sigue aquí: vuelve a pulsar «Aplicar a la cartera».</p>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-2 xl:grid-rows-[auto_1fr]">
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
-          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Propuesta</h2><span className="text-xs text-suave">Pulsa un fondo para buscarle sustituto<span className="max-sm:hidden">. La raya ámbar, el riesgo que pone ahora</span></span></div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[67rem]:grid-cols-2 @min-[67rem]:grid-rows-[auto_1fr]">
+        <section className="min-w-0">
+          <div className="titulo"><h2 className="text-lg">Propuesta</h2><span className="text-xs text-suave">Pulsa un fondo para buscarle sustituto<span className="max-sm:hidden">. La raya ocre, el riesgo que pone ahora</span></span></div>
           <table className="w-full table-fixed text-right text-sm tabular">
-            <colgroup><col /><col className="w-11 max-sm:hidden" /><col className="w-12 max-sm:hidden" /><col className="w-14 max-sm:w-11" /><col className="w-20 max-sm:w-17" /><col className="w-9" /><col className="w-[7.5rem] max-sm:hidden" /><col className="w-10" /></colgroup>
+            <colgroup><col /><col className="w-10 max-sm:hidden" /><col className="w-11 max-sm:hidden" /><col className="w-12 max-sm:w-11" /><col className="w-18 max-sm:w-17" /><col className="w-7 max-sm:w-9" /><col className="w-14 max-sm:hidden" /><col className="w-8 max-sm:w-10" /></colgroup>
             <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-6">
               <th className="text-left"><span className="sr-only">Fondo</span></th><th className="text-center max-sm:hidden">Nota</th><th className="max-sm:hidden">TER</th><th>Ahora</th><th className="pr-1">Propuesta</th><th />
-              <th colSpan={2} className="max-sm:hidden" title="Parte de la volatilidad de la cartera que pone cada fondo, a 3 años">Riesgo que pone, %</th><th className="sm:hidden">Riesgo</th></tr></thead>
+              <th colSpan={2} className="max-sm:hidden" title="Parte de la volatilidad de la cartera que pone cada fondo, a 3 años">Riesgo, %</th><th className="sm:hidden">Riesgo</th></tr></thead>
             <tbody>
               {fondos.map((f) => {
                 const pa = actual.get(f.isin) ?? 0, pb = propuesta.get(f.isin) ?? 0, ra = riesgoDe(a, f.isin), rb = riesgoDe(b, f.isin), es = f.isin === sel
                 return (
                   <tr key={f.isin} data-isin={f.isin} aria-current={es || undefined} onClick={() => setSel(f.isin)}
-                    className={`h-8.5 scroll-mt-20 cursor-pointer border-t border-borde/60 ${es ? 'bg-segmento' : 'hover:bg-borde/30'}`}>
-                    <th scope="row" className={`pl-2 text-left font-normal ${es ? 'shadow-[inset_4px_0_0_var(--color-acento)]' : ''}`}>
-                      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}`} className={`block truncate pl-1 hover:underline ${pa !== pb ? 'font-bold' : ''}`}>{f.nombre}</a></th>
+                    className={`h-10 scroll-mt-20 cursor-pointer border-t border-borde/60 ${es ? 'bg-elegido' : 'hover:bg-borde/30'}`}>
+                    <th scope="row" className={`py-0.5 pl-1.5 text-left font-normal leading-tight ${es ? 'text-acento' : ''}`}>
+                      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}`} className={`line-clamp-2 hover:underline ${pa !== pb ? 'font-bold' : ''}`}>{f.nombre}</a></th>
                     <td className="text-center max-sm:hidden">{notas.has(f.isin) ? <CajaNota nota={notas.get(f.isin)!} className="h-6 w-8 align-middle text-sm" /> : <span className="text-suave">—</span>}</td>
                     <td className="max-sm:hidden">{cifra(f.ter == null ? null : Number(f.ter))}</td>
                     <td className="text-suave">{pa ? cifra(pa, Number.isInteger(pa) ? 0 : 1) : '—'}</td>
@@ -242,7 +242,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                 )
               })}
               <tr className="h-7 border-t border-borde/60 text-suave">
-                <td className="pl-3 text-left">Suma</td><td className="max-sm:hidden" /><td className="max-sm:hidden" /><td>{cifra(suma(actual), 0)}</td>
+                <td className="pl-1.5 text-left">Suma</td><td className="max-sm:hidden" /><td className="max-sm:hidden" /><td>{cifra(suma(actual), 0)}</td>
                 <td className={`pr-1 ${suma100 ? '' : 'font-bold text-baja'}`}>{cifra(total, Number.isInteger(total) ? 0 : 1)}</td><td /><td className="max-sm:hidden" /><td />
               </tr>
             </tbody>
@@ -264,8 +264,8 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
           {calculada && calculada.pesos === clave(propuesta) && <p role="status" className="mt-1.5 text-xs text-suave">{calculada.aviso} Mantiene lo que hay en cada tipo de activo.</p>}
         </section>
 
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En verde, lo que mejora; en teja, lo que empeora</span></div>
+        <section className="min-w-0  @min-[67rem]:col-start-2 @min-[67rem]:row-span-2 @min-[67rem]:row-start-1">
+          <div className="titulo"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En verde, lo que mejora; en rojo, lo que empeora</span></div>
           {!listos ? <Cargando alto="h-[30rem]" /> : !a || !b ? <p className="text-sm text-suave">{suma(propuesta) > 0 ? 'Algún fondo no tiene precios todavía.' : 'Pon algún peso en la propuesta.'}</p>
             : <Efecto a={a} b={b} igual={igual} ter={[ter(actual), ter(propuesta)]} nota={[media(actual), media(propuesta)]} />}
         </section>

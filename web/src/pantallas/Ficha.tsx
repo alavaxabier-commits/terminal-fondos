@@ -25,10 +25,10 @@ import ListaNovedades from '../componentes/ListaNovedades'
 import EquipoGestor from '../componentes/EquipoGestor'
 import EnCategoria from '../componentes/EnCategoria'
 import CajaNota from '../componentes/CajaNota'
-import Relieve from '../componentes/Relieve'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
+import Evolucion from '../componentes/Evolucion'
 import { IGUAL, textoDif } from '../calculo/frase'
-import { enRelieve } from '../calculo/ejes'
-import TarjetaCartera from '../componentes/TarjetaCartera'
+import { enEvolucion } from '../calculo/ejes'
 import { SIN_CARTERA, tintas, tokenDe } from '../calculo/jornada'
 import { novedades, umbralesNovedades } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
@@ -55,7 +55,7 @@ type Datos = {
 }
 
 
-const RANGOS = [['1a', 1], ['3a', 3], ['5a', 5], ['10a', 10]] as const
+const RANGOS = [['1 año', 1], ['3 años', 3], ['5 años', 5], ['10 años', 10]] as const
 const PESTANAS = ['resumen', 'métricas', 'exposición', 'fondo'] as const
 type Pestana = (typeof PESTANAS)[number]
 
@@ -116,7 +116,7 @@ export const FILAS: [string, string, (v: number) => string][] = [
 ]
 
 /** Alto de la rentabilidad móvil según las crisis que haya en la tabla de al lado (de 0 a 4), para que las dos tarjetas acaben a la vez. */
-const ALTO_MOVIL = ['lg:h-60', 'lg:h-68', 'lg:h-76', 'lg:h-84', 'lg:h-93']
+const ALTO_MOVIL = ['@min-[58rem]:h-60', '@min-[58rem]:h-68', '@min-[58rem]:h-76', '@min-[58rem]:h-84', '@min-[58rem]:h-93']
 
 const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
 
@@ -274,7 +274,7 @@ export default function Ficha({ isin }: { isin: string }) {
     ['MyInvestor', datos.myinvestor.has(f.isin) ? 'se puede comprar' : 'no se vende'],
     ['Documentos', (
       // fundinfo tiene siempre los últimos de cada ISIN (los enlaces del catálogo de MyInvestor pueden ser de hace años)
-      <a href={`https://www.fundinfo.com/es/ES-priv/fund#OFST020000=${f.isin}`} target="_blank" rel="noopener noreferrer" className="underline decoration-borde underline-offset-2 hover:text-acento">Fundinfo</a>)],
+      <a href={`https://www.fundinfo.com/es/ES-priv/fund#OFST020000=${f.isin}`} target="_blank" rel="noopener noreferrer" className="enlace">Fundinfo</a>)],
   ]
 
   const gestorDesde = f.gestores?.map((g) => g.desde).filter((d) => d != null).sort()[0]
@@ -289,90 +289,78 @@ export default function Ficha({ isin }: { isin: string }) {
     ['', datos.myinvestor.has(f.isin) ? 'En MyInvestor' : 'No está en MyInvestor'],
   ]
 
-  // el panel del fondo, del color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
-  const relieve = enRelieve(lineas)
-  const tarjeta = (conCifra: boolean) => (
-    <TarjetaCartera tinta={datos.tinta} className="flex flex-col">
-      <div className="px-5 pt-4 pb-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-          <div className="min-w-0 flex-1 basis-72">
-            <h1 className="text-xl!">{f.nombre}</h1>
-            <p className="mt-0.5 text-sm">{f.isin} · {f.categoria ?? 'sin categoría'}
-              {datos.carteras.map((c) => <Fragment key={c.id}> · <a href={`#/cartera/${c.id}`} className="font-semibold underline">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)}
-              {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
-          </div>
-          {conCifra && (
-            <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
-              {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta.toUpperCase()}</button>)}
-            </div>
-          )}
-        </div>
-        {conCifra && <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">{clave.filter(([, v]) => v).map(([k, v]) => <span key={v} className="whitespace-nowrap">{k} <b className="font-semibold">{v}</b></span>)}</p>}
-        {conCifra && lineas.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-1">
-            <span className="cifra whitespace-nowrap text-3xl leading-none">{pct(rendFondo)}</span>
-            <p className="text-sm">
-              <b className="font-semibold">{plazo}{ultimo && `, hasta el ${fecha(ultimo.fecha)}`}</b><br />
-              {dif != null ? `${textoDif(dif)}, ${lineas[1].nombre} (${pct(rendRef)})` : ref.metodo === 'media_categoria' ? 'Su referencia, la media de la categoría, no se dibuja' : 'Sin referencia'}
-            </p>
-          </div>
-        )}
-      </div>
-      {conCifra && (relieve[0]?.length > 1
-        ? <Relieve grande serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
-        : <p className="px-5 pb-5">Aún no hay valores descargados de este fondo.</p>)}
-    </TarjetaCartera>
-  )
+  const dibujo = enEvolucion(lineas)
 
   return (
     <article className="space-y-4">
+      <header>
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+          <div className="min-w-0 flex-1 basis-80">
+            <h1 className="flex items-baseline gap-x-2.5"><MiniTarjeta tinta={datos.tinta} /><span className="min-w-0">{f.nombre}</span></h1>
+            <p className="mt-0.5 text-sm">{f.isin} · {f.categoria ?? 'sin categoría'}
+              {datos.carteras.map((c) => <Fragment key={c.id}> · <a href={`#/cartera/${c.id}`} className="enlace">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)}
+              {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-suave">{clave.filter(([, v]) => v).map(([k, v]) => <span key={v} className="whitespace-nowrap">{k} <b className="font-semibold text-texto">{v}</b></span>)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={llena} aria-pressed={enBandeja}
+              title={llena ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
+              className={`boton ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
+            <button onClick={seguir} disabled={seguido} className="boton-pri">{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
+          </div>
+        </div>
+        <div className="mt-1.5 flex items-center gap-3 border-b border-borde">
+          <div role="tablist" aria-label="Secciones de la ficha" className="pestanas min-w-0 border-0!">
+            {PESTANAS.map((p) => (
+              <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-ficha" onClick={() => setPestana(p)}
+                className="pestana">{p}</button>
+            ))}
+          </div>
+          <span className="text-xs whitespace-nowrap text-suave max-md:hidden">← → cambiar</span>
+        </div>
+      </header>
+
       {f.distribucion && (
-        <p role="status" className="panel border border-aviso/45 px-5 py-3 text-sm">
+        <p role="status" className="rounded-[6px] bg-tinte-aviso px-4 py-2.5 text-sm">
           <span className="font-semibold text-aviso">Clase de reparto:</span> el valor liquidativo baja con cada dividendo y aquí no se suma, así que su
           rentabilidad, nota y percentiles salen por debajo de lo que de verdad ha dado.
-          {datos.clases.some((c) => c.distribucion === false) && <> Mira mejor la <button onClick={() => setPestana('fondo')} className="font-medium underline">clase de acumulación</button>.</>}
+          {datos.clases.some((c) => c.distribucion === false) && <> Mira mejor la <button onClick={() => setPestana('fondo')} className="enlace">clase de acumulación</button>.</>}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div role="tablist" aria-label="Secciones de la ficha" className="pestanas">
-        {PESTANAS.map((p) => (
-          <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-ficha" onClick={() => setPestana(p)}
-            className="pestana">
-            {p}
-          </button>
-        ))}
-      </div>
-      <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar</span>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={llena} aria-pressed={enBandeja}
-            title={llena ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
-            className={`boton ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-          <button onClick={seguir} disabled={seguido}
-            className="boton-pri">{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
-        </div>
-      </div>
-      {pestana !== 'resumen' && tarjeta(false)}
-
       <div id="panel-ficha" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6">
             {nov.length ? (
-              <section aria-label="Novedades" className="panel border border-aviso/45 px-5 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-lg font-semibold">Novedades, 12 meses</h2>
+              <section aria-label="Novedades" className="rounded-[6px] bg-tinte-aviso px-4 py-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="text-lg">Novedades, 12 meses</h2>
                   <span className="text-xs text-suave">cambios de gestor y movimientos fuertes de patrimonio</span></div>
-                <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="text-acento underline">{n.tipo === 'gestor' ? 'ver gestión' : 'ver patrimonio'}</button>} />
+                <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="enlace">{n.tipo === 'gestor' ? 'ver gestión' : 'ver patrimonio'}</button>} />
               </section>
             ) : null}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-              {tarjeta(true)}
-              <section className="panel flex flex-col px-4.5 py-4">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+              <section aria-label="Cómo ha ido" className="flex min-w-0 flex-col">
+                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <p className="flex flex-1 flex-wrap items-center gap-x-4 text-sm">
+                    {lineas.length > 0 && <span className="flex items-center gap-1.5 whitespace-nowrap"><i aria-hidden="true" className="h-0.75 w-3.5" style={{ background: datos.tinta }} />Fondo <b className="cifra text-base">{pct(rendFondo)}</b></span>}
+                    {rendRef != null && <span className="flex items-center gap-1.5 whitespace-nowrap"><i aria-hidden="true" className="h-0.5 w-3.5 bg-gris" />{lineas[1].nombre} <b className="cifra text-base">{pct(rendRef)}</b></span>}
+                  </p>
+                  <div role="group" aria-label="Periodo del gráfico" className="pestanas">
+                    {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta}</button>)}
+                  </div>
+                </div>
+                {dibujo[0]?.length > 1
+                  ? <Evolucion grande serie={dibujo[0]} referencia={dibujo[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-62" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
+                  : <p className="text-suave">Aún no hay valores descargados de este fondo.</p>}
+                {lineas.length > 0 && <p className="mt-1.5 text-xs text-suave">{plazo.charAt(0).toUpperCase() + plazo.slice(1)}{ultimo && `, hasta el ${fecha(ultimo.fecha)}`} · {dif != null ? textoDif(dif) : ref.metodo === 'media_categoria' ? 'Su referencia, la media de la categoría, no se dibuja' : 'Sin referencia'}</p>}
+              </section>
+              <section className="flex min-w-0 flex-col">
                 {e ? (
                   <>
-                    <div className="flex items-center gap-3.5" title={`Nota de la semana del ${fecha(e.fecha)}. El % de cada bloque es lo que pesa en ella; pulsa uno para ver qué mide`}>
-                      <CajaNota nota={e.nota} className="h-17 w-19 text-2xl" />
-                      <div>
-                        <h2 className="text-lg font-semibold">Nota{b?.solo3a ? ', con métricas a 3 años' : ''}</h2>
+                    <div title={`Nota de la semana del ${fecha(e.fecha)}. El % de cada bloque es lo que pesa en ella; pulsa uno para ver qué mide`}>
+                      <div className="titulo"><h2 className="text-lg">Nota{b?.solo3a ? ', con métricas a 3 años' : ''}</h2></div>
+                      <div className="flex items-center gap-3.5">
+                        <CajaNota nota={e.nota} className="h-14 w-16 text-2xl" />
                         <p className="text-sm text-suave">
                           {e.percentil != null && <><Percentil p={e.percentil} className="text-sm" /> en su categoría</>}
                           {e.semana != null && <span className={`block ${Math.round(e.semana * 10) === 0 ? '' : e.semana > 0 ? 'text-sube' : 'text-baja'}`}>{Math.round(e.semana * 10) === 0 ? 'Igual que la semana pasada' : `${e.semana > 0 ? '▲' : '▼'} ${cifra(Math.abs(e.semana), 1)} en la semana`}</span>}
@@ -388,7 +376,7 @@ export default function Ficha({ isin }: { isin: string }) {
                               <div className="grid grid-cols-[minmax(0,1fr)_minmax(4rem,7.5rem)_2rem] items-center gap-3 py-1.5">
                                 <span className="min-w-0"><NombreBloque k={k} texto={queMideBloque[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} /> <span className="text-xs text-suave">{cifra(pesos[k]! * 100, 0)} %</span></span>
                                 <span aria-hidden="true" className="relative h-2 bg-segmento">
-                                  <span className="mueve absolute inset-y-0 left-0" style={{ width: `${v}%`, background: datos.tinta }} />
+                                  <span className="mueve absolute inset-y-0 left-0 bg-acento" style={{ width: `${v}%` }} />
                                 </span>
                                 <span className="cifra text-right text-lg leading-none">{Math.round(v)}</span>
                               </div>
@@ -399,7 +387,7 @@ export default function Ficha({ isin }: { isin: string }) {
                       </ul>
                     )}
                   </>
-                ) : <><h2 className="mb-1 text-lg font-semibold">Nota</h2><p className="text-sm text-suave">Sin nota: fuera del universo o con menos de 3 años.</p></>}
+                ) : <><div className="titulo"><h2 className="text-lg">Nota</h2></div><p className="text-sm text-suave">Sin nota: fuera del universo o con menos de 3 años.</p></>}
                 {revision === 'fallo' ? <p className="mt-auto border-t border-borde pt-2 text-sm text-suave">No se han podido mirar sus señales.</p> : revision && (
                   <div className="mt-auto border-t border-borde pt-2 text-sm">
                     {revision.senales.length ? <ul>{revision.senales.map((x) => <li key={x.tipo} title={x.motivo}><b className="font-semibold text-baja">▲ {x.tipo}</b>: {x.corto}</li>)}</ul>
@@ -407,13 +395,13 @@ export default function Ficha({ isin }: { isin: string }) {
                     {mejores.length > 0 && <>
                       <h3 className="mt-1 text-xs text-suave">{mejores.length > 1 ? 'Alternativas' : 'Mejor alternativa'} en su categoría{soloMi && ', en MyInvestor'}</h3>
                       <ul>{mejores.map((a) => <li key={a.isin} className="flex justify-between gap-3">
-                        <a href={`#/fondo/${a.isin}`} className="truncate underline decoration-borde underline-offset-2 hover:text-acento">{a.nombre}</a><b className="cifra" title="Nota">{Math.round(a.nota)}</b></li>)}</ul>
+                        <a href={`#/fondo/${a.isin}`} className="enlace truncate">{a.nombre}</a><b className="cifra" title="Nota">{Math.round(a.nota)}</b></li>)}</ul>
                     </>}
                   </div>
                 )}
               </section>
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[67rem]:grid-cols-2">
               <Tarjeta titulo="Rentabilidad y riesgo" extra={<span className="text-xs text-suave">p73: mejor que el 73 % de su categoría</span>}>
                 <table className="w-full tabular">
                   <thead><tr className="text-xs text-suave">
@@ -442,7 +430,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 <dl className="grid grid-cols-3 gap-x-3 border-t border-regla pt-2">
                   {RIESGO.map(([et, k, fmt]) => {
                     const x = m.get(k)
-                    return <div key={k}><dt className="text-xs text-suave">{et} 3A</dt><dd><span className="cifra mr-1.5 text-lg whitespace-nowrap">{x ? fmt(x.valor) : '—'}</span><Percentil p={x?.percentil} /></dd></div>
+                    return <div key={k}><dt className="text-xs text-suave">{et}, 3 años</dt><dd><span className="cifra mr-1.5 text-lg whitespace-nowrap">{x ? fmt(x.valor) : '—'}</span><Percentil p={x?.percentil} /></dd></div>
                   })}
                 </dl>
               </Tarjeta>
@@ -453,10 +441,10 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
 
         {pestana === 'métricas' && (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-6">
             <EnCategoria fondo={f} m={m} dist={datos.dist} color={tokenDe(datos.tinta)} />
             {movilesFicha.length > 0 && (
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-2">
                 <Caidas lineas={movilesFicha} crisis={crisis} nombre="Fondo" debajo />
                 <Moviles lineas={movilesFicha} cuenta alto={`h-56 ${ALTO_MOVIL[Object.values(crisis).filter((c) => c.propia).length]}`} />
               </div>
@@ -503,8 +491,8 @@ export default function Ficha({ isin }: { isin: string }) {
         </>)}
 
         {pestana === 'fondo' && (
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+          <div className="space-y-6">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-2">
               <EquipoGestor fondo={f} cambios={datos.cambios} serie={datos.serie} serieRef={datos.serieRef} nombreRef={nombreRef} />
               <Tarjeta titulo="Patrimonio y flujos" extra={<span className="text-xs text-suave">todas las clases del fondo</span>}>
                 <dl className="grid grid-cols-3 gap-x-4 sm:flex sm:gap-x-8">
@@ -527,7 +515,7 @@ export default function Ficha({ isin }: { isin: string }) {
               </Tarjeta>
             </div>
             <Tarjeta titulo="El fondo">
-              <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-10 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-10 text-sm sm:grid-cols-2 @min-[58rem]:grid-cols-3">
                 {datosFondo.map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between gap-3 border-t border-borde/60 py-1.5">
                     <dt className="shrink-0 text-suave">{k}</dt><dd className="text-right first-letter:uppercase">{v}</dd>
@@ -547,10 +535,10 @@ export default function Ficha({ isin }: { isin: string }) {
                     </thead>
                     <tbody>
                       {datos.clases.map((c) => (
-                        <tr key={c.isin} className={`border-b border-borde/60 ${c.isin === f.isin ? 'bg-acento/10' : ''}`}>
+                        <tr key={c.isin} className={`border-b border-borde/60 ${c.isin === f.isin ? 'bg-elegido' : ''}`}>
                           <td className="py-2 pl-2 text-left">
-                            <a href={`#/fondo/${c.isin}`} className="hover:text-acento">{c.nombre}</a>
-                            {c.isin === f.isin && <span className="ml-2 bg-acento/15 px-2 text-xs text-acento">esta</span>}
+                            <a href={`#/fondo/${c.isin}`} className="enlace">{c.nombre}</a>
+                            {c.isin === f.isin && <span className="ml-2 text-xs font-semibold text-acento">esta</span>}
                             <span className="block text-xs text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ' · fuera del universo'}</span>
                           </td>
                           <td>{c.divisa ?? '—'}{cubierta(c.nombre) && <span className="text-suave"> cubierta</span>}</td>

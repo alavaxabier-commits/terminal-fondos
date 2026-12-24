@@ -28,7 +28,7 @@ node .claude/skills/revisar-seccion/scripts/capturar.js --out <tmp>/antes --ruta
 - `--web <carpeta>`: otra copia de la web, para comparar con `main`: `git archive origin/main web | tar -x -C <tmp>/main` y `ln -s "$PWD/web/node_modules" <tmp>/main/web/node_modules`.
 - `--html a.html,b.html`: captura dibujos a 2x en vez de la app. Dentro, `<html data-tema="claro">` y `<link rel="stylesheet" href="/src/estilos.css">` traen los colores y la letra de verdad (de Tailwind, solo las clases que ya usa la app; lo demás, con `style`).
 
-Por cada captura escribe alto de página, dónde empiezan los datos, palabras, cifras, paneles con su sitio y tamaño, desbordes y errores. Si acaba con «SIN DATOS», a esa pantalla le faltan esas tablas o funciones (`rpc_…`): añádelas a la consulta antes de criticar un hueco que en la web no existe. Las pestañas no tienen ruta propia: para capturar otra que no sea la primera, amplía el script con un clic.
+Por cada captura escribe alto de página, dónde empiezan los datos, palabras, cifras, paneles con su sitio y tamaño, desbordes y errores. Si acaba con «SIN DATOS», a esa pantalla le faltan esas tablas o funciones (`rpc_…`): añádelas a la consulta antes de criticar un hueco que en la web no existe. Las pestañas no tienen ruta propia: para capturar otra que no sea la primera, `--pestana métricas`.
 
 ## 1. Crítica
 

@@ -20,7 +20,7 @@ import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 
 type Datos = {
   fondo: q.Fondo; serie: Punto[]; comp: Composicion | null
@@ -123,32 +123,31 @@ export default function Comparar({ isins }: { isins: string[] }) {
     ? <button type="button" onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a" className="min-h-9 text-suave hover:text-acento">+ Añadir fondo <span className="ml-1 text-xs">a</span></button>
     : <span className="text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>
   const plazo = (
-    <div role="group" aria-label="Plazo" className="flex casillas text-xs">
+    <div role="group" aria-label="Plazo" className="pestanas">
       {RANGOS.map((n) => (
-        <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
-          className={`min-h-6 px-3 py-0.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n}A</button>
+        <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{n === 1 ? '1 año' : `${n} años`}</button>
       ))}
     </div>
   )
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <h1 className="sr-only">Comparador</h1>
-      {isins.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div role="tablist" aria-label="Secciones del comparador" className="pestanas">
+      {isins.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde">
+        <div role="tablist" aria-label="Secciones del comparador" className="pestanas border-0!">
           {PESTANAS.map((p) => (
             <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-comparar" onClick={() => setPestana(p)}
               className="pestana">{p}</button>
           ))}
         </div>
         <p className="min-w-0 flex-1 text-xs text-suave max-md:order-last max-md:basis-full empty:hidden">{pestana === 'resumen' && aviso}</p>
-        <div className="md:ml-auto">{plazo}</div>
+        <div className="mb-1.5 md:ml-auto">{plazo}</div>
       </div>}
       {/* En Resumen, la lista es la propia tabla */}
       {isins.length > 0 && !(pestana === 'resumen' && listos) && (
-        <ul className="flex items-center gap-2 text-sm max-sm:overflow-x-auto">
+        <ul className="flex items-center gap-4 text-sm max-sm:overflow-x-auto">
           {isins.map((i, k) => (
-            <li key={i} className="flex items-center gap-2 bg-panel pl-2.5 max-sm:shrink-0 sm:min-w-0">
+            <li key={i} className="flex items-center gap-2 max-sm:shrink-0 sm:min-w-0">
               <Raya color={COLORES[k]} />
               {fondos.filter((d) => d.fondo.isin === i).map((d) => <Tinta key={i} d={d} />)}
               <a href={`#/fondo/${i}`} title={nombre(i)} className="truncate hover:underline max-sm:max-w-36">{nombre(i)}</a>
@@ -161,7 +160,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
       {listos && isins.some((i) => datos.get(i) === null) && <p className="text-xs text-aviso">No existe: {isins.filter((i) => datos.get(i) === null).map((i) => <button key={i} type="button" onClick={() => quitar(i)} className="mr-2 underline">{i} (quitar)</button>)}</p>}
 
       {error && <Fallo>No se han podido leer los fondos: {error}</Fallo>}
-      {!isins.length && <div className="panel px-4 py-3"><p className="text-suave">Añade hasta {MAX_BANDEJA} fondos para compararlos: aquí, o con «+ Comparar» (tecla b) en el Screener, en Seguimiento o en la ficha.</p>{botonAnadir}</div>}
+      {!isins.length && <div><p className="text-suave">Añade hasta {MAX_BANDEJA} fondos para compararlos: aquí, o con «+ Comparar» (tecla b) en el Screener, en Seguimiento o en la ficha.</p>{botonAnadir}</div>}
       {isins.length > 0 && !listos && <Cargando alto="h-80" />}
 
       {anadiendo && (
@@ -170,7 +169,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
       )}
 
       {listos && fondos.length > 0 && (
-        <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-2.5">
+        <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-6">
           {pestana === 'resumen' && <Resumen lineas={lineas} rango={rango} base={isins.length > 1 && medida && isins.includes(medida) ? medida : null} medir={(i) => setMedida((m) => (m === i ? null : i))}
             filas={filas} quitar={quitar} anadir={botonAnadir} />}
           {pestana === 'métricas' && <CompararMetricas filas={filas} lineas={lineas} series={series} rango={rango} />}
@@ -193,8 +192,8 @@ function Resumen({ filas, lineas, rango, base, medir, quitar, anadir }: {
   return (
     <>
       <TablaComparar filas={filas} ventana={`${rango}a`} base={base} medir={medir} quitar={quitar}
-        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En verde, lo que mejora al elegido más de un 5 %; en teja, lo que lo empeora.' : 'En verde, el mejor; en teja, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-1">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En verde, lo que mejora al elegido más de un 5 %; en rojo, lo que lo empeora.' : 'En verde, el mejor; en rojo, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <Tarjeta titulo={vara ? `Ventaja sobre ${vara.corto}` : lineas.length > 1 ? 'Lo que ha ganado cada uno' : 'Lo que ha ganado'} extra={desde && <span className={`text-xs ${corta ? 'text-aviso' : 'text-suave'}`}>
           {vara ? 'cuánto más o menos tendrías, %' : 'en euros'} · desde el {fecha(desde)}{corta && ', cuando empieza el más nuevo'}</span>}>
           {lineas.length ? <Grafico lineas={dibujo} alFinal alto="h-64 sm:h-80" /> : <p className="text-suave">Aún no hay valores descargados.</p>}

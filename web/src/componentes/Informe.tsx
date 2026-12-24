@@ -31,14 +31,14 @@ export default function Informe({ nombre, objetivo, textoRef, rebalanceo, calc, 
     <footer className="mt-auto flex justify-between gap-6 border-t border-regla pt-1.5 text-[6.8pt] leading-snug text-suave">
       <span>Cartera modelo simulada del {fecha(calc.desde)} al {fecha(calc.hasta)}. Valores liquidativos en euros, sin dividendos: las clases
         de reparto salen bajas. Rentabilidades de más de un año, anualizadas.{extra}</span>
-      <span className="font-mono whitespace-nowrap">Terminal de fondos · {hoja}/2</span>
+      <span className="whitespace-nowrap">Terminal de fondos · {hoja}/2</span>
     </footer>
   )
   return (
     <div className="space-y-4 [print-color-adjust:exact] print:space-y-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <button onClick={volver} className="boton">← Volver a la cartera</button>
-        <p className="text-[12px] text-suave">Para guardarlo en PDF, elige «Guardar como PDF» en el diálogo de impresión.</p>
+        <p className="text-xs text-suave">Para guardarlo en PDF, elige «Guardar como PDF» en el diálogo de impresión.</p>
         <button onClick={() => print()} className="boton-pri">Descargar PDF</button>
       </div>
       <Hoja>{cab('Rentabilidad y riesgo', 1)}<HojaRentabilidad nombre={nombre} calc={calc} sim={sim} />{pie(1, ' Volatilidad y Sharpe con datos semanales.')}</Hoja>
@@ -54,18 +54,18 @@ const Hoja = ({ children }: { children: React.ReactNode }) => (
 )
 const Bloque = ({ titulo, nota, children, className = '' }: { titulo: string; nota?: string; children: React.ReactNode; className?: string }) => (
   <section className={`min-w-0 border-t-2 border-regla pt-1.5 ${className}`}>
-    <h2 className="estrecha mb-1.5 flex items-baseline justify-between gap-3 text-[9.5pt]! font-bold uppercase">
-      {titulo}{nota && <small className="font-sans text-[7.5pt] font-normal normal-case text-suave">{nota}</small>}
+    <h2 className="mb-1.5 flex items-baseline justify-between gap-3 text-[9.5pt]! font-bold">
+      {titulo}{nota && <small className="font-sans text-[7.5pt] font-normal text-suave">{nota}</small>}
     </h2>
     {children}
   </section>
 )
 const Sub = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="estrecha mt-2 mb-0.5 flex justify-between border-b border-regla text-[7.2pt] font-bold uppercase text-suave first:mt-0">{children}</h3>
+  <h3 className="mt-2 mb-0.5 flex justify-between border-b border-regla text-[7.2pt] font-bold text-suave first:mt-0">{children}</h3>
 )
 const tono = (v: number | null | undefined) => (v == null ? '' : v >= 0 ? 'text-sube' : 'text-baja')
-const th = 'estrecha px-1 pb-0.5 text-right text-[7pt] font-semibold uppercase text-suave first:pl-0 first:text-left'
-const td = 'border-b border-borde px-1 py-[0.9mm] text-right tabular first:pl-0 first:text-left'
+const th = 'px-1 pb-0.5 text-right text-[7pt] font-semibold text-suave first:pl-0 first:text-left'
+const td = 'border-b border-borde px-1 py-[0.9mm] text-right whitespace-nowrap tabular first:pl-0 first:text-left'
 
 // ------------------------------------------------------------------ hoja 1
 const PLAZOS = [['1a', '1 año'], ['3a', '3 años'], ['5a', '5 años'], ['10a', '10 años']] as const
@@ -113,7 +113,7 @@ function HojaRentabilidad({ nombre, calc, sim }: { nombre: string; calc: Calculo
           </thead>
           <tbody>
             {GRUPOS.map(([g, filas]) => [
-              <tr key={g}><td colSpan={9} className="estrecha border-b border-regla pt-1.5 text-[7pt] font-bold uppercase text-suave">{g}</td></tr>,
+              <tr key={g}><td colSpan={9} className="border-b border-regla pt-1.5 text-[7pt] font-bold text-suave">{g}</td></tr>,
               ...filas.filter(([k]) => plazos.some(([v]) => m[v]?.[k] != null)).map(([k, et, f, conRef]) => (
                 <tr key={k}>
                   <td className={td}>{et}</td>
@@ -153,12 +153,12 @@ function HojaRentabilidad({ nombre, calc, sim }: { nombre: string; calc: Calculo
           <div className="flex h-[24mm] items-end gap-[1.2mm]" role="img" aria-label="Meses por tramo de rentabilidad">
             {tramos.map((t) => (
               <div key={t.desde} className="flex h-full flex-1 flex-col items-center justify-end">
-                <span className="font-mono text-[6.5pt] text-suave">{t.n || ''}</span>
+                <span className="text-[6.5pt] text-suave">{t.n || ''}</span>
                 <span className={t.desde < 0 ? 'w-full bg-baja' : 'w-full bg-sube'} style={{ height: `${(t.n / alto) * 80}%` }} />
               </div>
             ))}
           </div>
-          <div className="flex gap-[1.2mm] font-mono text-[6.5pt] text-suave">
+          <div className="flex gap-[1.2mm] text-[6.5pt] text-suave">
             {tramos.map((t) => <span key={t.desde} className="flex-1 text-center">{t.desde > 0 ? `+${t.desde}` : t.desde}</span>)}
           </div>
         </Bloque>
@@ -194,11 +194,11 @@ function Lineas({ lineas, alto, ancho = 700, cero = false }: { lineas: { nombre:
       {marcas.map((v) => (
         <g key={v}>
           <line x1={izq} x2={ancho - 4} y1={Y(v)} y2={Y(v)} className={v === 0 && cero ? 'stroke-texto' : 'stroke-borde'} strokeWidth={0.6} />
-          <text x={izq - 4} y={Y(v) + 3} textAnchor="end" className="fill-suave font-mono text-[8px]">{cifra(v, 0)}</text>
+          <text x={izq - 4} y={Y(v) + 3} textAnchor="end" className="fill-suave text-[8px]">{cifra(v, 0)}</text>
         </g>
       ))}
       {anos.filter((_, i) => i % salto === 0).map((a) => (
-        <text key={a} x={X(`${a}-01-01`)} y={alto - 2} textAnchor="middle" className="fill-suave font-mono text-[8px]">{a}</text>
+        <text key={a} x={X(`${a}-01-01`)} y={alto - 2} textAnchor="middle" className="fill-suave text-[8px]">{a}</text>
       ))}
       {[...lineas].reverse().map((l) => (
         <polyline key={l.nombre} fill="none" strokeWidth={l.color !== 'suave' ? 1.6 : 1.1} className={l.color !== 'suave' ? 'stroke-acento' : 'stroke-gris'}
@@ -224,11 +224,11 @@ function HojaFondos({ calc, fondos, coste, expo, divisas }: {
           <tbody>
             {fondos.map(({ fondo: f, peso }, i) => (
               <tr key={f.isin}>
-                <td className={`${td} estrecha font-bold text-suave`}>{LETRAS[i]}</td>
-                <td className={`${td} max-w-[62mm] truncate text-left!`}>{f.nombre}</td>
-                <td className={`${td} font-mono text-[7pt]`}>{f.isin}</td>
-                <td className={`${td} max-w-[30mm] truncate text-left! text-suave`}>{f.gestora ?? '—'}</td>
-                <td className={`${td} max-w-[48mm] truncate text-left! text-suave`}>{f.categoria ?? '—'}</td>
+                <td className={`${td} font-bold text-suave`}>{LETRAS[i]}</td>
+                <td className={`${td} whitespace-normal! text-left!`}>{f.nombre}</td>
+                <td className={`${td} text-[7pt]`}>{f.isin}</td>
+                <td className={`${td} max-w-[23mm] truncate text-left! text-suave`}>{f.gestora ?? '—'}</td>
+                <td className={`${td} max-w-[36mm] truncate text-left! text-suave`}>{f.categoria ?? '—'}</td>
                 <td className={`${td} text-suave`}>{f.gestion === 'indexada' ? 'Indexada' : f.gestion === 'activa' ? 'Activa' : '—'}</td>
                 <td className={`${td} font-semibold`}>{cifra(peso, peso % 1 ? 1 : 0)} %</td>
                 <td className={td}>{f.ter == null ? '—' : pct(Number(f.ter) / 100, 2, false)}</td>
@@ -241,14 +241,14 @@ function HojaFondos({ calc, fondos, coste, expo, divisas }: {
       </Bloque>
       {expo ? (
         <>
-          <Fila titulo="Cartera" nota="% de la cartera" plantilla="1.15fr 0.75fr 1fr 1.25fr">
+          <Fila titulo="Cartera" nota="% de la cartera" plantilla="1fr 0.95fr 1.05fr 1.15fr">
             <div><Sub>Reparto de activos</Sub><Activos expo={expo} /></div>
             <div><Sub>Divisa</Sub><Barras filas={divisas.filter(([, v]) => v >= 0.5)} /></div>
             <div><Sub>Mayores posiciones</Sub><Cifras filas={[...expo.acciones, ...expo.otras].sort((a, b) => b.peso - a.peso).slice(0, 5).map((p) => [p.nombre, `${cifra(p.peso, 2)} %`])} /></div>
             <div><Sub>Correlación · {calc.correlacion ? `${Math.round(calc.correlacion.semanas / 52)} años` : '—'}</Sub>{matriz ? <Triangulo matriz={matriz} /> : <p className="text-suave">—</p>}</div>
           </Fila>
           {expo.rv >= 0.5 && (
-            <Fila titulo="Renta variable" nota="% de las acciones" plantilla="1fr 1fr 0.85fr 0.85fr">
+            <Fila titulo="Renta variable" nota="% de las acciones" plantilla="1.15fr 1.05fr 0.75fr 0.95fr">
               <div><Sub>Sectores</Sub><Grupos grupos={expo.sectores} /></div>
               <div><Sub>Regiones</Sub><Grupos grupos={expo.regiones} /><Sub>Mercados</Sub><Barras filas={expo.mercados} /></div>
               <div><Sub>Estilo</Sub><Caja valores={expo.estiloRv} filas={['Grande', 'Mediana', 'Pequeña']} cols={['Valor', 'Mixto', 'Crec.']} />
@@ -287,8 +287,8 @@ function Barras({ filas }: { filas: Fila[] }) {
   const mx = Math.max(1, ...filas.map(([, v]) => v))
   return (
     <div>{filas.map(([n, v]) => (
-      <div key={n} className="grid grid-cols-[minmax(0,1fr)_11mm_9mm] items-center gap-[1.5mm] border-b border-borde py-[0.15mm] text-[7.3pt]">
-        <span className="truncate">{n}</span>
+      <div key={n} className="grid grid-cols-[minmax(0,1fr)_8mm_8mm] items-center gap-[1.2mm] border-b border-borde py-[0.15mm] text-[7.3pt]">
+        <span className="leading-tight">{n}</span>
         <span className="relative h-[2.2mm] bg-borde/70"><i className="absolute inset-y-0 left-0 bg-acento" style={{ width: `${Math.max(0, v / mx) * 100}%` }} /></span>
         <span className="text-right tabular">{p1(v)}</span>
       </div>
@@ -298,7 +298,7 @@ function Barras({ filas }: { filas: Fila[] }) {
 function Grupos({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
   return <>{grupos.filter((g) => g.pct >= 0.05).map((g) => (
     <div key={g.nombre}>
-      <h4 className="estrecha mt-1 flex justify-between border-b border-regla text-[7pt] font-bold uppercase text-suave"><span>{g.nombre}</span><span className="tabular">{p1(g.pct)} %</span></h4>
+      <h4 className="mt-1 flex justify-between border-b border-regla text-[7pt] font-bold text-suave"><span>{g.nombre}</span><span className="whitespace-nowrap tabular">{p1(g.pct)} %</span></h4>
       <Barras filas={g.filas} />
     </div>
   ))}</>
@@ -317,7 +317,7 @@ function Caja({ valores, filas, cols }: { valores: Record<string, number>; filas
         <span key={`f${f}`} className="self-center pr-1 text-right text-suave">{f}</span>,
         ...cols.map((c, j) => {
           const v = valores[String(i * 3 + j + 1)] ?? 0
-          return <span key={`${f}${c}`} className="flex h-[7.5mm] items-center justify-center font-mono tabular"
+          return <span key={`${f}${c}`} className="flex h-[7.5mm] items-center justify-center tabular"
             style={{ background: `color-mix(in srgb, var(--color-acento) ${Math.min(v / 50, 1) * 75}%, color-mix(in srgb, var(--color-borde) 40%, transparent))`, color: v >= 36 ? 'var(--color-sobre-acento)' : undefined }}>{Math.round(v)}</span>
         }),
       ])}
@@ -329,11 +329,11 @@ function Triangulo({ matriz }: { matriz: (number | null)[][] }) {
   const n = matriz.length
   return (
     <table className="w-full text-[6.6pt]">
-      <thead><tr><th />{matriz.slice(0, -1).map((_, j) => <th key={j} className="estrecha text-center font-semibold text-suave">{LETRAS[j]}</th>)}</tr></thead>
+      <thead><tr><th />{matriz.slice(0, -1).map((_, j) => <th key={j} className="text-center font-semibold text-suave">{LETRAS[j]}</th>)}</tr></thead>
       <tbody>
         {matriz.slice(1).map((fila, k) => (
           <tr key={k}>
-            <td className="estrecha pr-1 font-bold">{LETRAS[k + 1]}</td>
+            <td className="pr-1 font-bold">{LETRAS[k + 1]}</td>
             {fila.slice(0, n - 1).map((v, j) => j <= k ? (
               <td key={j} className="border-b border-borde px-[0.3mm] py-[0.5mm] text-center tabular"
                 style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-acento) ${Math.max(0, v) * 70}%, transparent)`, color: v > 0.6 ? 'var(--color-sobre-acento)' : undefined }}>
