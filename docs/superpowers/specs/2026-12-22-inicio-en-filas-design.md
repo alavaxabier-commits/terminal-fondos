@@ -1,5 +1,7 @@
 # Inicio en filas · diseño
 
+> Desde el 24 de diciembre de 2026 las carteras van en columnas, con selector de plazo: cifra grande y gráfico arriba; KPIs, cartera y referencia, debajo.
+
 **Para qué:** en la revisión semanal, ver de un vistazo cómo van las carteras y si hay algo que hacer, sin desplazarse en un MacBook Air de 13" (1440 × 720 útiles). Cambia la estructura, no el estilo.
 
 **Qué se ve**

@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { calcularCartera } from '../calculo/cartera'
+import { calcularCartera, enPlazo, PLAZOS_INICIO, type EnPlazo, type PlazoInicio } from '../calculo/cartera'
 import { cifra, fecha, hoy, pct } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
 import { atrasados, rendimientos, simularCartera } from '../calculo/metricas'
-import { haceDias, variacion, type Punto } from '../calculo/series'
-import { tramo } from '../calculo/ejes'
+import { haceDias, variacion } from '../calculo/series'
 import { IGUAL, titular } from '../calculo/frase'
 import type { Tarea } from '../calculo/vigilancia'
 import { evolucion, type NotaSemanal } from '../calculo/senales'
@@ -20,9 +19,9 @@ import type { Revision } from '../datos/revision'
 import { novedades, umbralesNovedades, type Novedad } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
 
-/** Una cartera y su referencia: lo que ganan este año (y su línea) y sus métricas, las mismas de su pantalla. */
+/** Una cartera y su referencia: lo que ganan en cada plazo (y su línea) y sus métricas, las mismas de su pantalla. */
 type ResumenCartera = {
-  linea: Punto[]; lineaRef: Punto[]
+  plazos: Record<PlazoInicio, EnPlazo>
   semana: number | null
   ultimo: string // día del último valor simulado
   sinPrecio: number // fondos que aún no han publicado el de ese día
@@ -32,8 +31,8 @@ type Seguido = { isin: string; nombre: string; categoria: string | null; nota: n
 
 type Comun = { cats: Awaited<ReturnType<typeof categoriasReferencia>>; rf: Map<string, number> }
 
-/** La cartera simulada con su rebalanceo, calculada como en su pantalla (mismas referencias, €STR y bandas), más la línea
- *  de este año frente a su referencia. */
+/** La cartera simulada con su rebalanceo, calculada como en su pantalla (mismas referencias, €STR y bandas), en cada
+ *  plazo del selector. */
 async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera | null> {
   const d = await leerCartera(c.id)
   const lineas = d?.fondos.filter((l) => l.peso > 0) ?? []
@@ -47,10 +46,10 @@ async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera 
   const calc = calcularCartera(fs, c.rebalanceo, rf, hoy(), bandas, await refCartera(c))
   const m = calc?.metricas
   if (!calc || !m || !sim.length) return null
-  const ultimo = sim.at(-1)!.fecha, desde = `${+ultimo.slice(0, 4) - 1}-12-31`
+  const ultimo = sim.at(-1)!.fecha
   return {
     ultimo, m, ref: calc.referencia, sinPrecio: atrasados(fs, ultimo).length,
-    linea: tramo(sim, desde), lineaRef: tramo(calc.referenciaSerie, desde),
+    plazos: Object.fromEntries(PLAZOS_INICIO.map(([, p]) => [p, enPlazo(p, sim, calc.referenciaSerie, m, calc.referencia, hoy())])) as ResumenCartera['plazos'],
     semana: variacion(sim, haceDias(ultimo, 7)),
   }
 }
@@ -71,12 +70,8 @@ const Cargando = () => <p className="py-2 text-suave">Cargando…</p>
 /** Lo que sale como mucho en cada lista de abajo, para que todo quepa en una pantalla de portátil. */
 const MAX_REVISAR = 3, MAX_SEGUIDOS = 6
 
-/** Las cifras de cada cartera, siempre en el mismo orden y sitio: rótulo y plazo. */
-const COLUMNAS = [['Este año', ''], ['Frente a ref.', 'este año'], ['1 año', ''], ['3 años', 'anual'], ['Sharpe', '3 años'], ['Volatilidad', '3 años'], ['Caída máx.', '3 años'], ['Semana', ''], ['A revisar', '']] as const
-const REJILLA = 'xl:grid-cols-[6.25rem_5.5rem_4.75rem_4.75rem_4rem_5.25rem_5.25rem_4.75rem_4.25rem]'
-
-/** Inicio, en una pantalla de portátil: una fila por cartera modelo, con su panel de color y sus cifras sobre las de su referencia,
- *  todas con la misma escala y el mismo día señalado; debajo, lo que hay que revisar, con su cambio, y el seguimiento. Los índices
+/** Inicio, en una pantalla de portátil: una columna por cartera modelo, con su panel de color y sus cifras al lado de las de su
+ *  referencia, todas con el mismo plazo, la misma escala y el mismo día señalado; debajo, lo que hay que revisar, con su cambio, y el seguimiento. Los índices
  *  están en Mercado. Descargas y revisión llegan de App, que las lee una vez para la barra de estado. */
 export default function Inicio({ estado: { descargas, revision, error: errorEstado } }: { estado: Estado }) {
   // Cada parte: null mientras carga, Error si falla su lectura (lo dice ella misma, no se queda «cargando»).
@@ -85,6 +80,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   const [resumenes, setResumenes] = useState<Map<number, ResumenCartera | null | Error>>(new Map())
   const [seg, setSeg] = useState<Seguido[] | Error | null>(null)
   const [error, setError] = useState('')
+  const [plazo, setPlazo] = useState<PlazoInicio>('ytd') // el de la cifra grande y el gráfico de todas
   const [cursor, setCursor] = useState<string | null>(null) // el día señalado, en todas las tarjetas a la vez
 
   useEffect(() => {
@@ -118,7 +114,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   // una cartera sin fondos no gasta una tarjeta: se dice en la barra
   const vacias = cs.filter((c) => resumenes.has(c.id) && resumenes.get(c.id) === null)
   const conTarjeta = cs.filter((c) => !vacias.includes(c))
-  const valores = [...resumenes.values()].flatMap((r) => (r && !(r instanceof Error) ? [...r.linea, ...r.lineaRef] : [])).map((p) => p.valor)
+  const valores = [...resumenes.values()].flatMap((r) => (r && !(r instanceof Error) ? [...r.plazos[plazo].linea, ...r.plazos[plazo].lineaRef] : [])).map((p) => p.valor)
   const escala: [number, number] = [Math.min(0, ...valores), Math.max(0, ...valores)] // la misma en todas, para compararlas
 
   return (
@@ -132,10 +128,13 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1">
           <p className="text-xl font-extrabold tracking-tight">{titular(conTarjeta.map((c) => {
             const r = resumenes.get(c.id), ok = r && !(r instanceof Error) ? r : null
-            return { nombre: c.nombre, r: ok?.m.ytd?.rentabilidad ?? null, ref: ok?.ref?.ytd?.rentabilidad ?? null }
-          })) || 'Calculando las carteras…'}</p>
-          <p className="text-sm text-suave">Este año, simuladas con sus pesos de hoy{ultimoDato && ` · hasta el ${diaCorto(ultimoDato)}`}</p>
+            return { nombre: c.nombre, r: ok?.plazos[plazo].r ?? null, ref: ok?.plazos[plazo].ref ?? null }
+          })) || (conTarjeta.every((c) => resumenes.has(c.id)) ? 'Sin historia para este plazo' : 'Calculando las carteras…')}</p>
+          <p className="text-sm text-suave">{SUBTITULO[plazo]}, con sus pesos de hoy{ultimoDato && ` · hasta el ${diaCorto(ultimoDato)}`}<span className="sm:hidden"> · en gris, la referencia</span></p>
           {vacias.map((c) => <p key={c.id} className="text-suave">{c.nombre}: sin fondos o sin datos suficientes. <a href={`#/cartera/${c.id}`} className="font-medium text-texto underline">Añadir fondos</a></p>)}
+          <div role="group" aria-label="Plazo" className="casillas sm:ml-auto">
+            {PLAZOS_INICIO.map(([t, p]) => <button key={p} type="button" onClick={() => { setPlazo(p); setCursor(null) }} aria-pressed={plazo === p} className="pestana">{t}</button>)}
+          </div>
         </div>
       )}
 
@@ -143,17 +142,13 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         : carteras instanceof Error ? <LeerFallo e={carteras} />
         : !carteras.length ? <p className="py-2 text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento underline">+ nueva cartera</button></p>
         : !conTarjeta.length ? <p className="py-2 text-suave">Ninguna cartera tiene fondos todavía.</p>
-        : <>
-          <div aria-hidden="true" className="panel hidden items-center py-1.5 text-xs text-suave xl:flex">
-            <p className="flex-1 pl-5">Línea gruesa, la cartera; fina, la referencia. En cada cifra, debajo, la de la referencia</p>
-            <div className={`grid gap-x-1.5 pr-4 text-right ${REJILLA}`}>{COLUMNAS.map(([t, plazo]) => <span key={t}>{t}{plazo && <span className="block">{plazo}</span>}</span>)}</div>
-          </div>
+        : <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-2.5">
           {conTarjeta.map((c) => {
             const rev = revision?.carteras.find((x) => x.cartera.id === c.id)
-            return <FilaCartera key={c.id} c={c} r={resumenes.get(c.id)} tinta={tinta.get(c.id)!} escala={escala} baja={conTarjeta.length > 3} cursor={cursor} alMover={setCursor}
+            return <ColumnaCartera key={c.id} c={c} r={resumenes.get(c.id)} plazo={plazo} tinta={tinta.get(c.id)!} escala={escala} baja={conTarjeta.length > 4} cursor={cursor} alMover={setCursor}
               porRevisar={rev ? aRevisar(pendientes(rev)) : null} referencia={c.referencia ? indices.get(c.referencia) ?? c.referencia : 'Ref. de sus fondos'} />
           })}
-        </>}
+        </div>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
         <PorRevisar lista={revisar} revision={revision} fallo={!!errorEstado} tinta={tinta} />
         <ListaSeguimiento seg={seg} />
@@ -162,53 +157,69 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   )
 }
 
+const mesAno = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })
+const SUBTITULO: Record<PlazoInicio, string> = { ytd: 'Este año', '1a': 'En 1 año', '3a': 'En 3 años, acumulado', '5a': 'En 5 años, acumulado', todo: 'Desde su inicio, acumulado' }
 const diaCorto = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
 
-/** Una cartera: su panel de color, con su relieve frente a la referencia, y sus cifras sobre las de la referencia. Se calcula por su
- *  cuenta: mientras tanto, o si falla, lo dice ella. */
-function FilaCartera({ c, r, tinta, referencia, porRevisar: n, escala, baja, cursor, alMover }: {
-  c: Cartera; r: ResumenCartera | null | Error | undefined; tinta: string; referencia: string; porRevisar: number | null
+/** Los KPIs de cada cartera, siempre los mismos y con su plazo: el selector solo cambia la cifra grande y el gráfico. */
+const KPIS: [string, string, '1a' | '3a', string, (v: number | undefined) => string][] = [
+  ['1 año', '', '1a', 'rentabilidad', (v) => pct(v)], ['3 años', 'anual', '3a', 'rentabilidad', (v) => pct(v)],
+  ['Volatilidad', '3 años', '3a', 'volatilidad', (v) => pct(v, 1, false)], ['Caída máx.', '3 años', '3a', 'max_caida', (v) => pct(v)], ['Sharpe', '3 años', '3a', 'sharpe', (v) => cifra(v)],
+]
+
+/** Una cartera: su panel de color, con lo ganado en el plazo y su relieve frente a la referencia, y debajo sus KPIs al lado de los de la
+ *  referencia (en el móvil, encima). Se calcula por su cuenta: mientras tanto, o si falla, lo dice ella. */
+function ColumnaCartera({ c, r, plazo, tinta, referencia, porRevisar: n, escala, baja, cursor, alMover }: {
+  c: Cartera; r: ResumenCartera | null | Error | undefined; plazo: PlazoInicio; tinta: string; referencia: string; porRevisar: number | null
   escala: [number, number]; baja: boolean; cursor: string | null; alMover: (fecha: string | null) => void
 }) {
   const ok = r && !(r instanceof Error) ? r : null
-  const alto = baja ? 'h-16' : 'h-22' // con cuatro carteras o más, filas más bajas
-  const { m, ref } = ok ?? {}
-  const ytd = m?.ytd?.rentabilidad, ytdRef = ref?.ytd?.rentabilidad
-  const dif = ytd != null && ytdRef != null ? ytd - ytdRef : null
-  const a3 = (k: string, f: (v: number | undefined) => string): [string, string] => [f(m?.['3a']?.[k]), f(ref?.['3a']?.[k])]
-  const cifras: [React.ReactNode, React.ReactNode][] = [
-    [<span className="text-xl">{pct(ytd)}</span>, pct(ytdRef)],
-    [dif == null ? '—' : Math.abs(dif) < IGUAL ? 'igual' : <span className={tono(dif)}>{dif > 0 ? '▲' : '▼'}<span className="sr-only">{dif > 0 ? 'más' : 'menos'}</span> {cifra(Math.abs(dif) * 100, 1)} pts</span>, null],
-    [pct(m?.['1a']?.rentabilidad), pct(ref?.['1a']?.rentabilidad)],
-    a3('rentabilidad', (v) => pct(v)), a3('sharpe', (v) => cifra(v)), a3('volatilidad', (v) => pct(v, 1, false)), a3('max_caida', (v) => pct(v)),
-    [pct(ok?.semana), null],
-    [n == null ? '…' : n ? <a href="#/revision" className="text-aviso hover:underline">▲ {n}</a> : <span className="font-normal text-suave">nada</span>, null],
-  ]
+  const alto = baja ? 'h-20' : 'h-24 sm:h-32' // con cinco carteras o más, dos filas: gráficos más bajos
+  const { linea = [], lineaRef = [], r: ganado = null, ref: ganadoRef = null } = ok?.plazos[plazo] ?? {}
+  const dif = ganado != null && ganadoRef != null ? ganado - ganadoRef : null
+  const faltan = !ok?.sinPrecio ? '' : ok.sinPrecio === 1 ? 'falta 1 precio' : `faltan ${ok.sinPrecio} precios`
+  const nota = plazo === 'todo' && linea.length ? `desde ${mesAno(linea[0].fecha)}` : faltan // una sola, para que quepa el nombre
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_auto]">
+    <section className="@container flex min-w-0 flex-col">
       <TarjetaCartera tinta={tinta}>
-        <div className="flex flex-wrap items-baseline gap-x-2 pt-2 pr-3 pl-5">
-          <h2 className="text-lg leading-tight"><a href={`#/cartera/${c.id}`} className="hover:underline">{c.nombre}</a></h2>
-          <p className="text-sm" title={referencia}>{referencia.replace(/ \(.*/, '')}</p>
-          {ok && ok.sinPrecio > 0 && <p className="ml-auto text-xs" title="Fondos que aún no han publicado el del último día: cuentan con el precio anterior">{ok.sinPrecio === 1 ? 'falta 1 precio' : `faltan ${ok.sinPrecio} precios`}</p>}
+        <div className="px-4.5 pt-3">
+          <div className="flex items-baseline gap-x-2">
+            <h2 className="min-w-0 truncate text-lg leading-tight" title={c.nombre}><a href={`#/cartera/${c.id}`} className="hover:underline">{c.nombre}</a></h2>
+            {nota && <p className="ml-auto shrink-0 text-xs" title={faltan && `${faltan}: fondos que aún no han publicado el del último día; cuentan con el precio anterior`}>{nota}</p>}
+          </div>
+          <div className="mt-1.5 flex h-13 items-end gap-3">
+            <p className="cifra shrink-0 text-2xl whitespace-nowrap @min-[23rem]:text-3xl">{ok ? pct(ganado) : '…'}</p>
+            {ok && ganado != null && <div className="min-w-0 pb-0.5 text-sm leading-snug">
+              {dif != null && <p className="font-semibold whitespace-nowrap">{Math.abs(dif) < IGUAL ? 'igual' : <>{dif > 0 ? '▲' : '▼'}<span className="sr-only">{dif > 0 ? 'más' : 'menos'}</span> {cifra(Math.abs(dif) * 100, 1)} pts</>}</p>}
+              <p className="flex gap-1 whitespace-nowrap" title={referencia}><span className="truncate">{referencia.replace(/ \(.*/, '')}</span> <span className="shrink-0">{ganadoRef != null ? pct(ganadoRef) : 'sin dato'}</span></p>
+            </div>}
+          </div>
         </div>
-        {ok && ok.linea.length > 1
-          ? <Relieve serie={ok.linea} referencia={ok.lineaRef} finRef={ytdRef} tinta={tinta} escala={escala} cursor={cursor} alMover={alMover} className={alto}
-            etiqueta={`${c.nombre}, este año: ${pct(ytd)}${ytdRef != null ? `; ${referencia}, ${pct(ytdRef)}` : ''}`} />
-          : <p className={`grid place-items-center text-sm ${alto}`}>{ok ? 'Sin historia suficiente para este año.' : r instanceof Error ? 'Sin calcular' : 'Calculando…'}</p>}
+        {linea.length
+          ? <Relieve serie={linea} referencia={lineaRef} finRef={ganadoRef} tinta={tinta} escala={escala} cursor={cursor && cursor >= linea[0].fecha ? cursor : null} alMover={alMover} className={alto}
+            etiqueta={`${c.nombre}, ${SUBTITULO[plazo].toLowerCase()}: ${pct(ganado)}${ganadoRef != null ? `; ${referencia}, ${pct(ganadoRef)}` : ''}`} />
+          : <p className={`grid place-items-center text-sm ${alto}`}>{ok ? 'Sin historia suficiente para este plazo.' : r instanceof Error ? 'Sin calcular' : 'Calculando…'}</p>}
       </TarjetaCartera>
-      <div className="flex items-center bg-panel px-4 py-2.5 xl:py-0 xl:pr-4 xl:pl-0">
-        {r instanceof Error ? <LeerFallo e={r} /> : (
-          <dl className={`grid w-full grid-cols-3 gap-x-1.5 gap-y-2 text-right md:grid-cols-9 ${REJILLA}`}>
-            {cifras.map(([v, vRef], i) => (
-              <div key={COLUMNAS[i][0]} className="flex flex-col xl:justify-center">
-                <dt className="min-h-9 text-xs text-suave xl:sr-only">{COLUMNAS[i][0]} {COLUMNAS[i][1] && <span className="block">{COLUMNAS[i][1]}</span>}</dt>
-                <dd className="cifra whitespace-nowrap">{ok || i === 8 ? v : '…'}</dd>
-                {vRef != null && <dd className="text-sm whitespace-nowrap text-suave"><span className="sr-only">referencia </span>{ok ? vRef : '…'}</dd>}
+      <div className="grow bg-panel px-4.5 py-2">
+        {r instanceof Error ? <LeerFallo e={r} /> : <>
+          <p aria-hidden="true" className="hidden grid-cols-[1fr_4.25rem_5rem] @min-[21rem]:grid-cols-[1fr_5.5rem_5.5rem] pb-1 text-right text-xs text-suave sm:grid">
+            <span className="col-start-2 flex items-center justify-end gap-1"><i className="hidden h-[3px] w-3 @min-[21rem]:block" style={{ background: tinta }} />Cartera</span>
+            <span className="flex items-center justify-end gap-1"><i className="hidden h-px w-3 bg-suave @min-[21rem]:block" />Referencia</span>
+          </p>
+          <dl className="grid grid-cols-[repeat(5,auto)] justify-between text-right whitespace-nowrap sm:grid-cols-1 sm:divide-y sm:divide-borde sm:border-t sm:border-borde">
+            {KPIS.map(([t, sub, v, k, f]) => (
+              <div key={t} className="sm:grid sm:grid-cols-[1fr_4.25rem_5rem] sm:@min-[21rem]:grid-cols-[1fr_5.5rem_5.5rem] sm:items-baseline sm:py-0.5">
+                <dt className="text-xs text-suave sm:text-left sm:text-sm">{t} <span className="block min-h-[1.4em] text-xs sm:inline">{sub}</span></dt>
+                <dd className="cifra whitespace-nowrap">{ok ? f(ok.m[v]?.[k]) : '…'}</dd>
+                <dd className="text-sm whitespace-nowrap text-suave"><span className="sr-only">referencia </span>{ok ? f(ok.ref?.[v]?.[k]) : '…'}</dd>
               </div>
             ))}
           </dl>
-        )}
+          <p className="mt-1 flex justify-between gap-3 border-t border-borde pt-1.5 text-sm">
+            <span>Esta semana <b className="font-semibold">{ok ? pct(ok.semana) : '…'}</b></span>
+            {n == null ? <span className="text-suave">…</span> : n ? <a href="#/revision" className="font-semibold text-aviso hover:underline">▲ {n} a revisar</a> : <span className="text-suave">nada que revisar</span>}
+          </p>
+        </>}
       </div>
     </section>
   )
