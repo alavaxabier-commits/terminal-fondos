@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anualDe, calcularCartera, conRentabilidad, lecturaRiesgo, montecarlo, periodos, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
+import { anualDe, calcularCartera, conRentabilidad, enPlazo, lecturaRiesgo, montecarlo, periodos, rendMensuales, repartoMeses, type CalculoCartera } from './cartera'
 import caso from './caso_metricas.json'
 import { semanal } from './metricas'
 
@@ -135,5 +135,25 @@ describe('periodos', () => {
     expect(periodos(s, 12)).toBeNull()
     const largo = Array.from({ length: 26 }, (_, i) => ({ fecha: `${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-28`, valor: 100 * 1.21 ** (i / 24) }))
     expect(periodos(largo, 24)!.mejor.r).toBeCloseTo(0.1, 9)
+  })
+})
+
+describe('enPlazo: lo de cada plazo del selector de Inicio', () => {
+  const sim = puntos([['2024-06-03', 100], ['2025-12-30', 110], ['2026-06-30', 120], ['2026-12-22', 132]])
+  const ref = puntos([['2024-05-31', 50], ['2025-12-26', 55], ['2026-12-18', 60.5]])
+  const m = { ytd: { rentabilidad: 0.2 }, '1a': { rentabilidad: 0.19, acumulada: 0.19 } }
+  const en = (p: Parameters<typeof enPlazo>[0], hoy = '2026-12-24', r = ref) => enPlazo(p, sim, r, m, { ytd: { rentabilidad: 0.1 } }, hoy)
+
+  it('las cifras, de las métricas; con «todo», el final de cada línea desde el mismo día', () => {
+    expect(en('ytd')).toMatchObject({ r: 0.2, ref: 0.1 })
+    expect(en('ytd').linea[0]).toEqual({ fecha: '2025-12-30', valor: 0 })
+    expect(en('1a')).toMatchObject({ r: 0.19, ref: null })
+    expect(en('todo').r).toBeCloseTo(0.32, 9)
+    expect(en('todo').ref).toBeCloseTo(0.21, 9)
+  })
+  it('vacío si la cartera no llega, si el año acaba de empezar o si la referencia empieza después', () => {
+    expect(en('3a')).toEqual({ linea: [], lineaRef: [], r: null, ref: null })
+    expect(en('ytd', '2027-01-01').r).toBeNull()
+    expect(en('todo', '2026-12-24', ref.slice(1)).ref).toBeNull()
   })
 })

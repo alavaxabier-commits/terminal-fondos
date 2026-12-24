@@ -3,7 +3,8 @@ import {
   anosDeMeses, caidaEn, combinarRend, contribuciones, CRISIS, metricasFondo, rendimientos, rendMeses, riesgo,
   semanal, serieDeRendimientos, simularCartera, VENTANAS, type Bandas, type Metricas, type Rebalanceo, type Semanal,
 } from './metricas'
-import type { Punto } from './series'
+import { tramo } from './ejes'
+import { haceAnos, type Punto } from './series'
 
 /** Serie de referencia ya hecha (la escribe Python): semanal, con clave el lunes, y de cierre de mes, con clave el día 1. */
 export type RefSerie = { semanal: Semanal; meses: Map<string, number> }
@@ -21,12 +22,6 @@ export type CalculoCartera = {
   volatilidadMedia: number | null // media ponderada de las volatilidades a 3 años de los fondos
   correlacion: { semanas: number; matriz: (number | null)[][] } | null
   fondos: { isin: string; pesoHoy: number; riesgo: number | null; aporta: Record<string, number> }[] // puntos por periodo ('ytd', este año)
-}
-
-function haceAnos(f: string, n: number): string {
-  const d = new Date(f + 'T00:00:00Z')
-  d.setUTCFullYear(d.getUTCFullYear() - n)
-  return d.toISOString().slice(0, 10)
 }
 
 /**
@@ -168,4 +163,20 @@ export function montecarlo(rends: number[], meses: number, { inicial = 100, apor
   for (let m = 1; m <= meses; m++) aportado.push(aportado[m - 1] + (aportes[m - 1] ?? 0))
   const perdida = valores.map((xs, m) => { const n = xs.findIndex((x) => x >= aportado[m]); return (n < 0 ? caminos : n) / caminos }) // ya ordenados
   return { bandas, aportado, perdida }
+}
+
+/** Los plazos del selector de Inicio. */
+export const PLAZOS_INICIO = [['Este año', 'ytd'], ['1 año', '1a'], ['3 años', '3a'], ['5 años', '5a'], ['Todo', 'todo']] as const
+export type PlazoInicio = (typeof PLAZOS_INICIO)[number][1]
+export type EnPlazo = { linea: Punto[]; lineaRef: Punto[]; r: number | null; ref: number | null }
+
+/** Una cartera y su referencia en un plazo: sus líneas desde el mismo día y lo ganado en total (sin anualizar), de sus métricas; con
+ *  «todo», desde que la cartera tiene precios, el final de cada línea. Sin historia para todo el plazo, vacío: no se enseña otro más corto. */
+export function enPlazo(plazo: PlazoInicio, sim: Punto[], serieRef: Punto[], m: Metricas, mRef: Metricas | null, hoy: string): EnPlazo {
+  const desde = plazo === 'todo' ? sim[0].fecha : plazo === 'ytd' ? `${+hoy.slice(0, 4) - 1}-12-31` : haceAnos(sim.at(-1)!.fecha, parseInt(plazo))
+  const linea = tramo(sim, desde)
+  if (linea.length < 2) return { linea: [], lineaRef: [], r: null, ref: null }
+  const lineaRef = tramo(serieRef, desde)
+  const total = (x: Metricas | null, l: Punto[]) => (plazo === 'todo' ? l.at(-1)?.valor : x?.[plazo]?.[plazo === 'ytd' ? 'rentabilidad' : 'acumulada']) ?? null
+  return { linea, lineaRef, r: total(m, linea), ref: total(mRef, lineaRef) }
 }
