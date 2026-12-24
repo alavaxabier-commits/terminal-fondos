@@ -72,7 +72,7 @@ export default function EnCategoria({ fondo, m, dist, color }: Props) {
   const nTotal = dist?.get(clave(plazo, 'rentabilidad'))?.n
 
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${conCategoria ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]' : ''}`}>
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 ${conCategoria ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]' : ''}`}>
       <Tarjeta titulo={conCategoria ? 'Cada cifra en su categoría' : 'Cifras por plazo'} extra={<span className="text-xs text-suave" title={conCategoria ? `${fondo.categoria}: una clase por fondo` : undefined}>
         {conCategoria ? `${nTotal ? `${nTotal} fondos · ` : ''}▲ mejor 25 % · ▼ peor 25 % · suave, el resto` : 'fuera del universo o sin categoría: sin comparar'}</span>}>
         <Mapa indexado={indexado} m={m} dist={dist} filas={filas} abierta={conCategoria ? abierta : null} abrir={abrir} />
@@ -114,7 +114,7 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
         className={`flex min-h-10 flex-col items-end justify-center px-1.5 text-right sm:min-h-7 sm:flex-row sm:items-center sm:justify-end ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
-        <span className="estrecha text-sm font-semibold whitespace-nowrap">{fmt(Number(x.valor))}</span>
+        <span className="text-sm font-semibold whitespace-nowrap">{fmt(Number(x.valor))}</span>
         <span className="sm:w-14"><Percentil p={p} /></span>
       </button>
     )

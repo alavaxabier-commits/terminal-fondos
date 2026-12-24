@@ -143,7 +143,7 @@ export default function Plan({ id }: { id?: number }) {
   const anosPlan = calc && otro ? [...Object.keys(calc.metricas).filter((k) => /^\d{4}$/.test(k)).sort().slice(-8), 'ytd'] : []
 
   return (
-    <article className="space-y-2.5">
+    <article className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-lg!">{guardado.nombre}{' '}
           <span className="text-sm font-normal text-suave">· plan {cambiado ? 'sin guardar' : 'sin cambios'} · {!suyas.length ? 'ninguna cartera sale de él'
@@ -164,8 +164,8 @@ export default function Plan({ id }: { id?: number }) {
       )}
       {fallo && <p role="alert" className="text-sm text-baja">{fallo}</p>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[67rem]:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
+        <section className="min-w-0">
           <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Reparto</h2><span className="text-xs text-suave max-sm:hidden">La raya ámbar, su peso</span></div>
           {huecos.length > 0 && (
             <table className="w-full table-fixed text-right text-sm tabular">
@@ -214,12 +214,12 @@ export default function Plan({ id }: { id?: number }) {
             <label htmlFor="p-nombre">Nombre</label>
             <input id="p-nombre" value={borrador.nombre} onChange={(e) => editar({ nombre: e.target.value })} className={campo} />
             <label htmlFor="p-notas" className="self-start pt-1.5">Notas</label>
-            <textarea id="p-notas" rows={2} value={borrador.notas ?? ''} onChange={(e) => editar({ notas: e.target.value || null })} placeholder="Para qué es, qué riesgo aceptas…" className={`${campo} xl:min-h-24`} />
+            <textarea id="p-notas" rows={2} value={borrador.notas ?? ''} onChange={(e) => editar({ notas: e.target.value || null })} placeholder="Para qué es, qué riesgo aceptas…" className={`${campo} @min-[67rem]:min-h-24`} />
           </div>
           {corta && <p className="mt-3 text-xs text-suave"><b className="text-aviso">▲ Poca historia, y sin la caída de la covid:</b> {corto(nombreDe(limita.indice_id))} empieza en {mes(calc.serie[0].fecha, 'long')}. El riesgo real puede ser mayor.</p>}
         </section>
 
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
+        <section className="min-w-0">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><h2 className="text-lg">Cómo habría ido</h2>
             <label className="flex items-center gap-2 text-xs text-suave">frente a
               <select value={contra} onChange={(e) => setFrente(e.target.value)} className="max-w-52 border border-gris bg-panel px-2 py-1 text-sm text-texto outline-none focus:border-foco">

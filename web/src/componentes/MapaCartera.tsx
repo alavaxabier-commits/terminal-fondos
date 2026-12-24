@@ -29,13 +29,13 @@ export default function MetricasCartera({ calc, lineas, sim, tinta, diferencia }
   const plazos = PLAZOS.filter(([v]) => calc.metricas[v])
   if (!plazos.length) return <p className="text-suave">Sin historia suficiente para las métricas (hace falta al menos un año).</p>
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         {diferencia}
         <Cifras calc={calc} plazos={plazos} />
       </div>
       <Caidas lineas={lineas} crisis={calc.crisis} nombre="Cartera" />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-2">
         <Moviles lineas={lineas} inicial={1} alto="h-56" />
         <Meses calc={calc} sim={sim} tinta={tinta} />
       </div>

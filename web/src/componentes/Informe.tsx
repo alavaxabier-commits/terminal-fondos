@@ -54,17 +54,17 @@ const Hoja = ({ children }: { children: React.ReactNode }) => (
 )
 const Bloque = ({ titulo, nota, children, className = '' }: { titulo: string; nota?: string; children: React.ReactNode; className?: string }) => (
   <section className={`min-w-0 border-t-2 border-regla pt-1.5 ${className}`}>
-    <h2 className="estrecha mb-1.5 flex items-baseline justify-between gap-3 text-[9.5pt]! font-bold uppercase">
+    <h2 className="mb-1.5 flex items-baseline justify-between gap-3 text-[9.5pt]! font-bold uppercase">
       {titulo}{nota && <small className="font-sans text-[7.5pt] font-normal normal-case text-suave">{nota}</small>}
     </h2>
     {children}
   </section>
 )
 const Sub = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="estrecha mt-2 mb-0.5 flex justify-between border-b border-regla text-[7.2pt] font-bold uppercase text-suave first:mt-0">{children}</h3>
+  <h3 className="mt-2 mb-0.5 flex justify-between border-b border-regla text-[7.2pt] font-bold uppercase text-suave first:mt-0">{children}</h3>
 )
 const tono = (v: number | null | undefined) => (v == null ? '' : v >= 0 ? 'text-sube' : 'text-baja')
-const th = 'estrecha px-1 pb-0.5 text-right text-[7pt] font-semibold uppercase text-suave first:pl-0 first:text-left'
+const th = 'px-1 pb-0.5 text-right text-[7pt] font-semibold uppercase text-suave first:pl-0 first:text-left'
 const td = 'border-b border-borde px-1 py-[0.9mm] text-right tabular first:pl-0 first:text-left'
 
 // ------------------------------------------------------------------ hoja 1
@@ -113,7 +113,7 @@ function HojaRentabilidad({ nombre, calc, sim }: { nombre: string; calc: Calculo
           </thead>
           <tbody>
             {GRUPOS.map(([g, filas]) => [
-              <tr key={g}><td colSpan={9} className="estrecha border-b border-regla pt-1.5 text-[7pt] font-bold uppercase text-suave">{g}</td></tr>,
+              <tr key={g}><td colSpan={9} className="border-b border-regla pt-1.5 text-[7pt] font-bold uppercase text-suave">{g}</td></tr>,
               ...filas.filter(([k]) => plazos.some(([v]) => m[v]?.[k] != null)).map(([k, et, f, conRef]) => (
                 <tr key={k}>
                   <td className={td}>{et}</td>
@@ -224,7 +224,7 @@ function HojaFondos({ calc, fondos, coste, expo, divisas }: {
           <tbody>
             {fondos.map(({ fondo: f, peso }, i) => (
               <tr key={f.isin}>
-                <td className={`${td} estrecha font-bold text-suave`}>{LETRAS[i]}</td>
+                <td className={`${td} font-bold text-suave`}>{LETRAS[i]}</td>
                 <td className={`${td} max-w-[62mm] truncate text-left!`}>{f.nombre}</td>
                 <td className={`${td} font-mono text-[7pt]`}>{f.isin}</td>
                 <td className={`${td} max-w-[30mm] truncate text-left! text-suave`}>{f.gestora ?? '—'}</td>
@@ -298,7 +298,7 @@ function Barras({ filas }: { filas: Fila[] }) {
 function Grupos({ grupos }: { grupos: { nombre: string; pct: number; filas: Fila[] }[] }) {
   return <>{grupos.filter((g) => g.pct >= 0.05).map((g) => (
     <div key={g.nombre}>
-      <h4 className="estrecha mt-1 flex justify-between border-b border-regla text-[7pt] font-bold uppercase text-suave"><span>{g.nombre}</span><span className="tabular">{p1(g.pct)} %</span></h4>
+      <h4 className="mt-1 flex justify-between border-b border-regla text-[7pt] font-bold uppercase text-suave"><span>{g.nombre}</span><span className="tabular">{p1(g.pct)} %</span></h4>
       <Barras filas={g.filas} />
     </div>
   ))}</>
@@ -329,11 +329,11 @@ function Triangulo({ matriz }: { matriz: (number | null)[][] }) {
   const n = matriz.length
   return (
     <table className="w-full text-[6.6pt]">
-      <thead><tr><th />{matriz.slice(0, -1).map((_, j) => <th key={j} className="estrecha text-center font-semibold text-suave">{LETRAS[j]}</th>)}</tr></thead>
+      <thead><tr><th />{matriz.slice(0, -1).map((_, j) => <th key={j} className="text-center font-semibold text-suave">{LETRAS[j]}</th>)}</tr></thead>
       <tbody>
         {matriz.slice(1).map((fila, k) => (
           <tr key={k}>
-            <td className="estrecha pr-1 font-bold">{LETRAS[k + 1]}</td>
+            <td className="pr-1 font-bold">{LETRAS[k + 1]}</td>
             {fila.slice(0, n - 1).map((v, j) => j <= k ? (
               <td key={j} className="border-b border-borde px-[0.3mm] py-[0.5mm] text-center tabular"
                 style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-acento) ${Math.max(0, v) * 70}%, transparent)`, color: v > 0.6 ? 'var(--color-sobre-acento)' : undefined }}>

@@ -18,7 +18,7 @@ import { textoCifra } from '../componentes/FrenteALoTuyo'
 import Grafico from '../componentes/Grafico'
 import { Raya } from '../componentes/TablaComparar'
 import { useAncha } from '../componentes/TablaFondos'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 import { useTeclasLista } from '../componentes/teclas'
 
 const AYUDA_NUEVA = 'La semana anterior no la tenía (solo Nota baja y Empeora: el TER y las correlaciones no se guardan por semana).'
@@ -59,7 +59,7 @@ export default function Revision() {
   const elegir = (i: string) => { setSel(i); if (!ancha) panel.current?.scrollIntoView({ block: 'start' }) } // en estrecho, el panel va encima
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-lg!">{n ? `${n} ${n === 1 ? 'fondo' : 'fondos'} a revisar` : 'Nada que revisar'}{' '}
           <span className="text-sm font-normal text-suave">
@@ -71,7 +71,7 @@ export default function Revision() {
       </div>
       {error && <Fallo>No se ha podido guardar: {error}</Fallo>}
       {!isins.length ? <p className="text-suave">No hay fondos que revisar. <a href="#/" className="font-medium underline">Crea una cartera en Inicio</a>.</p> : (
-        <div className={ancha ? 'grid grid-cols-[minmax(0,1fr)_33rem] gap-2.5' : 'flex flex-col-reverse gap-2.5'}>
+        <div className={ancha ? 'grid grid-cols-[minmax(0,1fr)_33rem] gap-x-9 gap-y-6' : 'flex flex-col-reverse gap-x-9 gap-y-6'}>
           <Matriz datos={datos} sel={sel} elegir={elegir} tinta={tinta} />
           <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
             {sel && <Elegido key={sel} en={enCarteras(datos, sel)} tinta={tinta} setError={setError} />}
@@ -94,7 +94,7 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
     ['Desvío', bandas.length > 1 ? 'su banda' : bandas[0] ?? '', 'Fuera de banda: puntos que se ha alejado de su peso. Solo avisa en las carteras que rebalancean por bandas'],
   ]
   return (
-    <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
+    <section className="min-w-0">
       <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[43rem] table-fixed text-center text-sm whitespace-nowrap tabular">
@@ -115,7 +115,7 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
                   const avisa = t.length > 0 || banda.includes(i) || novedad.has(i)
                   const cel = (x: { v: number | null; parte: number | null } | null, texto: (v: number) => string, aviso: boolean, nada = '—', titulo?: string) => {
                     const cerca = !aviso && (x?.parte ?? 0) >= CERCA
-                    return <td title={titulo} className={`border-l-2 border-panel ${aviso ? 'font-extrabold' : ''} ${x?.v == null || (x.parte == null) ? 'text-suave' : ''}`}
+                    return <td title={titulo} className={`border-l-2 border-panel ${aviso ? 'font-semibold' : ''} ${x?.v == null || (x.parte == null) ? 'text-suave' : ''}`}
                       style={aviso || cerca ? { background: `color-mix(in srgb, var(--color-baja) ${aviso ? 42 : 16}%, var(--color-panel))`, color: 'var(--color-texto)' } : undefined}>
                       {x?.v == null ? nada : texto(x.v)}{(aviso || cerca) && <span className="sr-only">, {aviso ? 'avisa' : 'cerca de avisar'}</span>}</td>
                   }
@@ -188,7 +188,7 @@ function Elegido({ en, tinta, setError }: { en: EnCartera[]; tinta: Map<number, 
   const columnas = nombresColumna((datos ?? []).map((d) => d.f.nombre)), elegida = datos?.[alt + 1]?.f
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <div>
         <h2 className="text-lg leading-tight"><a href={`#/fondo/${isin}`} className="hover:underline">{f.fondo.nombre}</a></h2>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs">

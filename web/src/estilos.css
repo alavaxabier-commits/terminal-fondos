@@ -1,80 +1,73 @@
 @import "tailwindcss";
 
-/* Estética «Relieve», la misma línea que la app de Finanzas: suelo gris verdoso, paneles blancos planos (sin borde, sombra ni
-   esquinas redondas) y, por cartera, un panel de color liso con su cifra y su gráfico en relieve. Cada cartera tiene su color en
-   todas las pantallas, y un fondo lleva el de la cartera en la que está (gris si no está en ninguna). La acción principal y lo
-   elegido van en tinta; el ámbar subraya la pantalla actual.
-   Bricolage Grotesque para todo, con cifras tabulares; títulos y cifras en extranegrita.
-   Sube en petróleo y baja en teja (nunca solo con color: siempre con signo o símbolo); ámbar oscuro para avisos.
-   Texto ≥ 4,5:1 sobre fondo, panel, tintes y paneles de color en los dos temas (lo comprueba estilos.test.ts).
+/* Papel blanco y reglas finas: la información manda. Los bloques no llevan caja: un título con su línea debajo y aire entre ellos; solo
+   se tiñen el lateral, las barras de la cabecera y del pie y las filas que agrupan. Un único color de acción, el petróleo (acento):
+   enlaces, lo elegido (sobre elegido) y el botón principal. Verde y rojo solo dicen mejor o peor, y siempre con signo o símbolo.
+   Cada cartera tiene su color en todas las pantallas: el de su línea y el del cuadradito delante de su nombre.
+   Public Sans para todo, con cifras tabulares; el peso máximo es 700 y lo normal en títulos y cifras, 600.
+   Texto ≥ 4,5:1 en los dos temas (lo comprueba estilos.test.ts).
    Series (serie1…5): para comparar cosas que no son carteras y, serie1, para las cantidades (exposición, solapes); tres colores y dos grises, validadas con dataviz. */
-@font-face { font-family: "Bricolage Grotesque"; src: url("./fuentes/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("./fuentes/public-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("./fuentes/public-sans-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF; }
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
-  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-estrecha: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
   /* Escala tipográfica: siete tamaños y ninguno por debajo de 12 px (lo comprueba estilos.test.ts; el informe A4 va en puntos). */
   --text-xs: 12.5px; --text-xs--line-height: 1.4;
-  --text-sm: 14px; --text-sm--line-height: 1.45;
-  --text-base: 15px; --text-base--line-height: 1.5;
-  --text-lg: 18px; --text-lg--line-height: 1.35;
-  --text-xl: 22px; --text-xl--line-height: 1.2;
-  --text-2xl: 28px; --text-2xl--line-height: 1.1;
-  --text-3xl: 52px; --text-3xl--line-height: 1;
-  --color-fondo: #e7eeee;
+  --text-sm: 13.5px; --text-sm--line-height: 1.45;
+  --text-base: 14px; --text-base--line-height: 1.5;
+  --text-lg: 15.5px; --text-lg--line-height: 1.4;
+  --text-xl: 18px; --text-xl--line-height: 1.3;
+  --text-2xl: 22px; --text-2xl--line-height: 1.2;
+  --text-3xl: 30px; --text-3xl--line-height: 1.1;
+  --radius-control: 5px;
+  --color-fondo: #ffffff;
   --color-panel: #ffffff;
-  --color-borde: #d9e3e4;
-  --color-regla: #a3b5b8;
-  --color-texto: #0d3540;
-  --color-suave: #4b6167;
-  --color-acento: #0d3540;
+  --color-cabecera: #f5f7f6; /* lateral, barras y filas que agrupan */
+  --color-borde: #dfe4e3; /* entre filas */
+  --color-regla: #aeb7b6; /* bajo un título o una cabecera de tabla, y el filo de los botones */
+  --color-gris: #87928f; /* el filo de los campos, marcas y la referencia en barras */
+  --color-texto: #1d2427;
+  --color-suave: #55605f;
+  --color-acento: #0c5a66;
   --color-sobre-acento: #ffffff;
-  --color-sube: #0a6a74;
-  --color-baja: #a63d0b;
-  --color-aviso: #584000;
-  --color-gris: #84979b;
-  --color-cabecera: #e7eeee;
-  --color-sobre-cabecera: #0d3540;
-  --color-once: #0d3540;
-  --color-sobre-once: #ffffff;
-  --color-tuyo: #eef4f4;
-  /* Tintes de las celdas de métricas: sube y baja suaves sobre el panel; encima, texto normal (las flechas dicen la zona). */
-  --color-tinte-sube: #d5ebec;
-  --color-tinte-baja: #fbe6da;
-  --color-segmento: #dfe8e9;
+  --color-elegido: #dfeae9; /* detrás de lo elegido, con el texto en acento */
+  --color-sube: #187a2a;
+  --color-baja: #b3261e;
+  --color-aviso: #6f5500;
+  --color-tuyo: #eef4f3;
+  --color-segmento: #e6ebea; /* la parte vacía de una barra */
   --color-foco: #0c737d;
-  --color-ambar: #f0a53a; /* la raya bajo la pantalla actual */
+  /* Tintes de las celdas: mejor, peor y aviso; encima, texto normal. */
+  --color-tinte-sube: #e0f1e4;
+  --color-tinte-baja: #fbe4e2;
+  --color-tinte-aviso: #fdf5e4;
   /* Caja de la nota, más fuerte cuanto más alta (CajaNota): ≥ 90, ≥ 75, ≥ 50 y menos. */
-  --color-nota1: #8cc4c6; --color-nota2: #bfe0e0; --color-nota3: #dfe8e9; --color-nota4: #fbe6da;
-  /* Carteras, por orden de creación (tintas() en calculo/jornada.ts): la tinta de su línea sobre un panel (cartera1) y, en su panel de color, el fondo (a), el relleno del gráfico (b) y el texto (t). */
-  --color-cartera1: #0d3540; --color-cartera1-a: #0d3540; --color-cartera1-b: #2a5562; --color-cartera1-t: #ffffff;
-  --color-cartera2: #0c737d; --color-cartera2-a: #0c737d; --color-cartera2-b: #29808a; --color-cartera2-t: #ffffff;
-  --color-cartera3: #b87410; --color-cartera3-a: #f0a53a; --color-cartera3-b: #f7c680; --color-cartera3-t: #0d3540;
-  --color-cartera4: #6b3f5e; --color-cartera4-a: #6b3f5e; --color-cartera4-b: #80566f; --color-cartera4-t: #ffffff;
-  --color-cartera5: #4a6a94; --color-cartera5-a: #4a6a94; --color-cartera5-b: #54749d; --color-cartera5-t: #ffffff;
-  --color-sincartera: #5b7177; --color-sincartera-a: #ccd8da; --color-sincartera-b: #dde6e7; --color-sincartera-t: #0d3540;
+  --color-nota1: #b7d6d3; --color-nota2: #d8e8e6; --color-nota3: #edf1f0; --color-nota4: #fbe4e2;
+  /* Carteras, por orden de creación (tintas() en calculo/jornada.ts), y los fondos que no están en ninguna. */
+  --color-cartera1: #0d3540;
+  --color-cartera2: #0f7f8a;
+  --color-cartera3: #b9770e;
+  --color-cartera4: #7d4a6e;
+  --color-cartera5: #4a6a94;
+  --color-sincartera: #5b7177;
   --color-serie1: #4a7ad5;
   --color-serie2: #ac7809;
   --color-serie3: #b96095;
   --color-serie4: #64635f;
   --color-serie5: #93928d;
 }
-/* Cifra grande: extranegrita y prieta, tabular. */
-@utility cifra { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+/* Cifra: seminegrita y tabular. */
+@utility cifra { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #08191e; --color-panel: #10272e; --color-borde: #203d46; --color-regla: #3f5f68; --color-texto: #e3eeef; --color-suave: #a2b8bc;
-    --color-acento: #e3eeef; --color-sobre-acento: #0d3540; --color-sube: #4dbbc4; --color-baja: #f58a57; --color-aviso: #f2c94c; --color-gris: #5f7b82;
-    --color-cabecera: #08191e; --color-sobre-cabecera: #e3eeef; --color-once: #e3eeef; --color-sobre-once: #0d3540; --color-tuyo: #17323a; --color-tinte-sube: #15414a; --color-tinte-baja: #40281c;
-    --color-segmento: #1f3d46; --color-foco: #4dbbc4;
-    /* de noche cambian las líneas; los paneles de color son casi los mismos, salvo la tinta y el gris, que se fundirían con el suelo */
-    --color-cartera1: #a9c4ca; --color-cartera2: #1e9aa5; --color-cartera3: #e09a35; --color-cartera4: #b98aac; --color-cartera5: #7f9fca; --color-sincartera: #8aa2a7;
-    --color-sincartera-a: #2c4b54; --color-sincartera-b: #3b5c66; --color-sincartera-t: #ffffff;
+    --color-fondo: #111819; --color-panel: #111819; --color-cabecera: #19211f; --color-borde: #2a3534; --color-regla: #4a5856; --color-gris: #74827f; --color-texto: #e6ebea; --color-suave: #a5b1af;
+    --color-acento: #7cc3cf; --color-sobre-acento: #08252b; --color-elegido: #1c3a3f; --color-sube: #84cf66; --color-baja: #f28b82; --color-aviso: #ecc94b; --color-tuyo: #172725; --color-segmento: #2a3534; --color-foco: #7cc3cf;
+    --color-tinte-sube: #183a25; --color-tinte-baja: #45211f; --color-tinte-aviso: #33290f;
+    --color-nota1: #1f5a62; --color-nota2: #1c444a; --color-nota3: #253130; --color-nota4: #45211f;
+    --color-cartera1: #b3cdd3; --color-cartera2: #27a3ae; --color-cartera3: #e09a35; --color-cartera4: #c293b4; --color-cartera5: #86a5cf; --color-sincartera: #8aa2a7;
     --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #b0b0b4; --color-serie5: #707076;
-    --color-cartera1-a: #1a4350; --color-cartera1-b: #2f6070; --color-cartera1-t: #ffffff; --color-cartera2-a: #0c737d; --color-cartera2-b: #29808a; --color-cartera2-t: #ffffff; --color-cartera3-a: #e09a35; --color-cartera3-b: #edb968; --color-cartera3-t: #0d3540; --color-cartera4-a: #6b3f5e; --color-cartera4-b: #80566f; --color-cartera4-t: #ffffff; --color-cartera5-a: #4a6a94; --color-cartera5-b: #54749d; --color-cartera5-t: #ffffff;
-    --color-ambar: #e09a35; --color-nota1: #236b74; --color-nota2: #1f545d; --color-nota3: #1f3d46; --color-nota4: #40281c;
     color-scheme: dark;
   }
 
@@ -82,8 +75,8 @@
      barras de desplazamiento, casillas y deslizadores) también con la paleta. */
   button, [role="tab"], a { transition: color 80ms linear, background-color 80ms linear, border-color 80ms linear, box-shadow 80ms linear; }
   :focus-visible { outline: 2px solid var(--color-foco); outline-offset: 2px; }
-  :root { accent-color: var(--color-acento); caret-color: var(--color-acento); scrollbar-color: var(--color-gris) transparent; }
-  /* el texto y la tinta de la acción son el mismo color: un enlace se reconoce por el subrayado */
+  :root { accent-color: var(--color-acento); caret-color: var(--color-acento); scrollbar-color: var(--color-regla) transparent; }
+  input, select, textarea { font: inherit; border-radius: var(--radius-control); }
   a { text-underline-offset: 3px; }
   a:hover { text-decoration-line: underline; }
   /* Lo que solo oye el lector de pantalla (sr-only) va en absoluto: sin esto se sale de la tabla y ensancha la página en el móvil. */
@@ -107,45 +100,49 @@
   .aparece { animation-name: aparece-quieto; }
 }
 
-/* Un solo par de botones en toda la web, a escuadra: el principal (tinta) y el secundario (contorno). */
+/* Un solo par de botones en toda la web: el principal (acento) y el secundario (contorno). */
 @utility boton {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.875rem;
-  border: 1px solid var(--color-gris); background: var(--color-panel); color: var(--color-texto); font-weight: 600; white-space: nowrap;
-  &:hover:not(:disabled) { border-color: var(--color-texto); }
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.125rem; padding: 0 0.8125rem;
+  border: 1px solid var(--color-regla); border-radius: var(--radius-control); background: var(--color-panel); color: var(--color-texto); font-weight: 500; white-space: nowrap;
+  &:hover:not(:disabled) { border-color: var(--color-acento); text-decoration-line: none; }
   &:disabled { color: var(--color-suave); cursor: default; }
 }
 @utility boton-pri {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.875rem;
-  border: 1px solid var(--color-acento); background: var(--color-acento); color: var(--color-sobre-acento); font-weight: 600; white-space: nowrap;
-  &:hover:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 88%, var(--color-texto)); }
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.125rem; padding: 0 0.8125rem;
+  border: 1px solid var(--color-acento); border-radius: var(--radius-control); background: var(--color-acento); color: var(--color-sobre-acento); font-weight: 500; white-space: nowrap;
+  &:hover:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 88%, var(--color-texto)); text-decoration-line: none; }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
-/* Panel: la superficie de los bloques (Tarjeta, tablas sueltas, desplegables). */
+/* La superficie de un bloque: el mismo papel, sin caja. */
 @utility panel { background-color: var(--color-panel); }
+/* La fila del título de un bloque, con su línea debajo; a la derecha, su enlace o su leyenda. */
+@utility titulo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem; row-gap: 0.125rem; border-bottom: 1px solid var(--color-regla); padding-bottom: 0.3125rem; margin-bottom: 0.5rem; }
+/* Un enlace de texto: en acento, subrayado al pasar el ratón. */
+@utility enlace { color: var(--color-acento); font-weight: 500; &:hover { text-decoration-line: underline; } }
 /* Lo que flota encima (desplegables, menús, diálogos): la única sombra de la web, para que se lea por encima del contenido. */
-@utility flota { box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12); }
-/* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): casillas pegadas sobre blanco; la elegida, en
-   tinta (aria-selected en las de rol tab, aria-pressed en los botones de filtro). Dentro de un panel de color, la clase `sobre`. */
-@utility pestanas { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-borde); scrollbar-width: none; }
-/* Selector pequeño (plazos, desgloses): las mismas casillas pegadas. */
-@utility casillas { background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-borde); }
+@utility flota { border: 1px solid var(--color-borde); border-radius: 6px; box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12); }
+/* Elegir entre opciones. Secciones de una pantalla (role="tablist"): palabras sobre una línea, la elegida en acento y subrayada. Filtros
+   y plazos (aria-pressed): botones pegados con filo, el elegido teñido. */
+@utility pestanas {
+  display: flex; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--color-regla); border-radius: var(--radius-control); background: var(--color-panel);
+  &[role="tablist"] { width: auto; gap: 1.375rem; border-width: 0 0 1px; border-radius: 0; border-color: var(--color-borde); }
+}
+/* Selector pequeño (desgloses): los mismos botones pegados. */
+@utility casillas { border: 1px solid var(--color-regla); border-radius: var(--radius-control); background: var(--color-panel); overflow: hidden; }
 @utility pestana {
-  padding: 0.4375rem 0.8125rem; font-size: var(--text-sm); white-space: nowrap; color: var(--color-texto);
-  &:hover { background: var(--color-segmento); }
+  padding: 0.3125rem 0.6875rem; font-size: var(--text-sm); white-space: nowrap; color: var(--color-texto);
+  :where(.pestanas, .casillas) > & + & { border-left: 1px solid var(--color-regla); }
+  &:hover { background: var(--color-cabecera); }
   /* los nombres vienen en minúscula del código (también son claves): mayúscula inicial al enseñarlos */
   &::first-letter { text-transform: uppercase; }
-  &[aria-selected="true"], &[aria-pressed="true"] { background: var(--color-acento); color: var(--color-sobre-acento); font-weight: 600; }
+  &[aria-selected="true"], &[aria-pressed="true"] { background: var(--color-elegido); color: var(--color-acento); font-weight: 600; }
   &:focus-visible { outline-offset: -2px; }
+  [role="tablist"].pestanas > & { padding: 0.4375rem 0; border: 0; font-size: var(--text-base); background: none; color: var(--color-suave); }
+  [role="tablist"].pestanas > &:hover { color: var(--color-texto); }
+  [role="tablist"].pestanas > &[aria-selected="true"] { color: var(--color-acento); box-shadow: inset 0 -2px var(--color-acento); }
 }
-.sobre { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent); }
-.sobre .pestana { color: inherit; }
-.sobre .pestana:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
-.sobre .pestana[aria-pressed="true"] { background: #ffffff; color: #0d3540; }
 /* Rótulo: pequeño, medio y en gris (cabeceras de bloque y de tabla), en minúscula de frase. */
-@utility rotulo { font-family: var(--font-sans); font-weight: 400; font-size: var(--text-xs); color: var(--color-suave); }
-/* Títulos de bloque y cifras de tabla (antes, la letra estrecha): tabular. */
-@utility estrecha { font-family: var(--font-estrecha); font-variant-numeric: tabular-nums; }
-
+@utility rotulo { font-weight: 400; font-size: var(--text-xs); color: var(--color-suave); }
 html, body, #raiz { height: 100%; }
 body {
   background: var(--color-fondo);
@@ -156,16 +153,18 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: var(--color-once); color: var(--color-sobre-once); }
-input, select, textarea { font: inherit; }
+::selection { background: var(--color-acento); color: var(--color-sobre-acento); }
 ::placeholder { color: var(--color-suave); opacity: 1; }
 .tabular { font-variant-numeric: tabular-nums; }
 /* Fuera de capa a propósito: manda sobre text-lg/font-bold de los h1 de cada pantalla. */
-h2:not(.rotulo) { font-weight: 800; letter-spacing: -0.01em; }
-h1 { font-family: var(--font-sans); font-weight: 800; font-size: var(--text-2xl); line-height: 1.1; letter-spacing: -0.025em; text-transform: none; text-wrap: balance; }
+h2:not(.rotulo) { font-weight: 600; }
+h1 { font-weight: 600; font-size: var(--text-2xl); line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
 
 /* Pantallas de la cabecera en el móvil: si no caben, se desvanecen a la derecha para decir que hay más (se desplazan). */
 @media (max-width: 767px) { .pantallas { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
+
+/* Las pantallas de Carteras van junto al lateral: sus bloques miran este ancho (variantes @min-…). En papel no, que rompería las hojas del informe. */
+@media screen { .contenedor { container-type: inline-size; } }
 
 /* Celda sin cifra en el mapa de métricas de la ficha (sin historia o sin calcular): rayado suave. */
 .rayado { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--color-borde) 55%, transparent) 6px 7px); }
@@ -180,5 +179,5 @@ h1 { font-family: var(--font-sans); font-weight: 800; font-size: var(--text-2xl)
   @page { size: A4; margin: 0; }
   html, body, #raiz { height: auto; background: var(--color-panel); }
   /* En papel, las líneas de tinta: el gris de pantalla apenas se ve impreso. */
-  :root, :root[data-tema="oscuro"] { --color-regla: #0d3540; }
+  :root, :root[data-tema="oscuro"] { --color-regla: #1d2427; }
 }

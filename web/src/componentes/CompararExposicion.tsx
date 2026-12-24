@@ -41,7 +41,7 @@ export default function CompararExposicion({ fondos, corr, rango }: { fondos: Fo
   const varios = fondos.length > 1
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
         {rv && <>
           <Matriz titulo="Regiones" de="% de las acciones" filas={fondos} bloques={[{ filas: lineas((x) => x.regiones.flatMap((g) => g.filas), 'Acciones') }]} />
           <Matriz titulo="Sectores" de="% de las acciones" filas={fondos} bloques={[{ filas: lineas((x) => x.sectores.flatMap((g) => g.filas), 'Acciones') }]} />

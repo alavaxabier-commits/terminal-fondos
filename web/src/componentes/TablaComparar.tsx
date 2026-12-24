@@ -5,7 +5,7 @@ import { COLUMNAS, cubierta, indexada, mejora, percentilDe, tipoActivo, valorDe,
 import CajaNota from './CajaNota'
 import { CIFRAS_MONETARIO, textoCifra } from './FrenteALoTuyo'
 import { COLS, tinte } from './TablaFondos'
-import { MiniTarjeta } from './TarjetaCartera'
+import { MiniTarjeta } from './MiniTarjeta'
 
 export type Comparado = { f: Puntuado; corto: string; columna: string; color: string; mi: boolean; carteras: { id: number; nombre: string; tinta?: string }[] }
 
@@ -69,7 +69,7 @@ export default function TablaComparar({ filas, ventana, base, medir, quitar, pie
                   <span className="flex items-center gap-2 pr-2">
                     <Raya color={color} />
                     {carteras.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={c.tinta} />)}
-                    <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}${mi ? ' · en MyInvestor' : ' · no está en MyInvestor'}`} className={`truncate hover:underline ${es ? 'font-extrabold' : 'font-semibold'}`}>{f.nombre}</a>
+                    <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}${mi ? ' · en MyInvestor' : ' · no está en MyInvestor'}`} className={`truncate hover:underline ${es ? 'font-bold' : 'font-medium'}`}>{f.nombre}</a>
                     {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="shrink-0 bg-borde/60 px-1 text-xs text-suave max-sm:hidden">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
                     {!mi && <span className="shrink-0 text-xs text-suave max-sm:hidden">fuera de MyInvestor</span>}
                     {filas.length > 1 && <button type="button" aria-pressed={es} onClick={(e) => { e.stopPropagation(); medir(f.isin) }}

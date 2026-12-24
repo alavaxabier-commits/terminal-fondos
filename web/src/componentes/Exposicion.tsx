@@ -61,7 +61,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
     </> : <SinDato />, x.estiloRfDe ? `% ${parcial(x.estiloRfDe)}` : ''],
   ]
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <Tarjeta>
         <h2 className="sr-only">Tipo de activo</h2>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
@@ -95,7 +95,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
       </Tarjeta>
 
       {tab === 'rv' && (
-        <div className="grid grid-flow-dense grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-flow-dense grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 md:grid-cols-2 @min-[58rem]:grid-cols-3">
           <Tarjeta titulo="Sectores" className="md:col-span-2" extra={DE_ACCIONES}><Perfil grupos={x.sectores} /></Tarjeta>
           <Tarjeta titulo="Estilo y tamaño" extra={DE_ACCIONES}>
             <Caja valores={x.estiloRv} {...CAJA_RV} />
@@ -112,9 +112,9 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
       {tab === 'rf' && (
         <>
           <Tarjeta><h2 className="sr-only">Cifras medias de los bonos</h2><Cifras cifras={x.estadisticasRf.filter(([, v]) => v != null)} grande /></Tarjeta>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 lg:grid-cols-6">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 md:grid-cols-2 @min-[58rem]:grid-cols-6">
             {listasRf.map(([t, lista, pie], i) => (
-              <Tarjeta key={t} titulo={t} className={`md:max-lg:last:col-span-2 ${i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}`} extra={<span className="text-xs text-suave">{pie}</span>}>{lista}</Tarjeta>
+              <Tarjeta key={t} titulo={t} className={`md:@max-[58rem]:last:col-span-2 ${i < 3 ? '@min-[58rem]:col-span-2' : '@min-[58rem]:col-span-3'}`} extra={<span className="text-xs text-suave">{pie}</span>}>{lista}</Tarjeta>
             ))}
           </div>
         </>
@@ -122,7 +122,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
 
       {conDatos.length > 1 && <Aportes fondos={fondos} elegido={elegido} elegir={(n) => setElegido(n === elegido ? '' : n)} rv={tab === 'rv'} />}
 
-      <div className={conDatos.length > 1 ? 'grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2' : ''}>
+      <div className={conDatos.length > 1 ? 'grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 md:grid-cols-2' : ''}>
         <Posiciones titulo={tab === 'rf' ? 'Mayores bonos y otras posiciones' : 'Mayores acciones'} filas={deParte} columnas={conDatos.length > 1 ? 1 : 2} incompletas={x.incompletas} />
         {conDatos.length > 1 && <MatrizSolapes fondos={fondos} />}
       </div>
@@ -158,8 +158,8 @@ const MAPA: [string, string, [string, string, string][]][] = [
 function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
   if (!zonas.some((g) => g.filas.length)) return <SinDato />
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)_minmax(0,1.4fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4 @min-[58rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)_minmax(0,1.4fr)]">
         {MAPA.map(([bloque, titulo, casillas]) => {
           const g = zonas.find((z) => z.nombre === bloque)!
           return (
@@ -315,7 +315,7 @@ function Cifras({ cifras, grande }: { cifras: Cifra[]; grande?: boolean }) {
   const valor = ([, v, u]: Cifra) => (v == null ? '—' : u === '%' ? p1(v, 2) : u === 'años' ? `${cifra(v, 2)} años` : cifra(v, 1))
   if (grande)
     return (
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:flex lg:gap-x-14">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 @min-[58rem]:flex @min-[58rem]:gap-x-14">
         {cifras.map((c) => (
           <div key={c[0]}>
             <dt className="rotulo">{c[0]}</dt>

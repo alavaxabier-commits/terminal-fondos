@@ -25,10 +25,9 @@ import ListaNovedades from '../componentes/ListaNovedades'
 import EquipoGestor from '../componentes/EquipoGestor'
 import EnCategoria from '../componentes/EnCategoria'
 import CajaNota from '../componentes/CajaNota'
-import Relieve from '../componentes/Relieve'
+import Evolucion from '../componentes/Evolucion'
 import { IGUAL, textoDif } from '../calculo/frase'
-import { enRelieve } from '../calculo/ejes'
-import TarjetaCartera from '../componentes/TarjetaCartera'
+import { enEvolucion } from '../calculo/ejes'
 import { SIN_CARTERA, tintas, tokenDe } from '../calculo/jornada'
 import { novedades, umbralesNovedades } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
@@ -116,7 +115,7 @@ export const FILAS: [string, string, (v: number) => string][] = [
 ]
 
 /** Alto de la rentabilidad móvil según las crisis que haya en la tabla de al lado (de 0 a 4), para que las dos tarjetas acaben a la vez. */
-const ALTO_MOVIL = ['lg:h-60', 'lg:h-68', 'lg:h-76', 'lg:h-84', 'lg:h-93']
+const ALTO_MOVIL = ['@min-[58rem]:h-60', '@min-[58rem]:h-68', '@min-[58rem]:h-76', '@min-[58rem]:h-84', '@min-[58rem]:h-93']
 
 const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
 
@@ -290,9 +289,9 @@ export default function Ficha({ isin }: { isin: string }) {
   ]
 
   // el panel del fondo, del color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
-  const relieve = enRelieve(lineas)
+  const relieve = enEvolucion(lineas)
   const tarjeta = (conCifra: boolean) => (
-    <TarjetaCartera tinta={datos.tinta} className="flex flex-col">
+    <div className="flex flex-col">
       <div className="px-5 pt-4 pb-3.5">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-72">
@@ -302,7 +301,7 @@ export default function Ficha({ isin }: { isin: string }) {
               {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
           </div>
           {conCifra && (
-            <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
+            <div role="group" aria-label="Periodo del gráfico" className="pestanas">
               {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta.toUpperCase()}</button>)}
             </div>
           )}
@@ -319,9 +318,9 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
       </div>
       {conCifra && (relieve[0]?.length > 1
-        ? <Relieve grande serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
+        ? <Evolucion grande serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
         : <p className="px-5 pb-5">Aún no hay valores descargados de este fondo.</p>)}
-    </TarjetaCartera>
+    </div>
   )
 
   return (
@@ -356,7 +355,7 @@ export default function Ficha({ isin }: { isin: string }) {
 
       <div id="panel-ficha" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6">
             {nov.length ? (
               <section aria-label="Novedades" className="panel border border-aviso/45 px-5 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-lg font-semibold">Novedades, 12 meses</h2>
@@ -364,7 +363,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="text-acento underline">{n.tipo === 'gestor' ? 'ver gestión' : 'ver patrimonio'}</button>} />
               </section>
             ) : null}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
               {tarjeta(true)}
               <section className="panel flex flex-col px-4.5 py-4">
                 {e ? (
@@ -413,7 +412,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 )}
               </section>
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[67rem]:grid-cols-2">
               <Tarjeta titulo="Rentabilidad y riesgo" extra={<span className="text-xs text-suave">p73: mejor que el 73 % de su categoría</span>}>
                 <table className="w-full tabular">
                   <thead><tr className="text-xs text-suave">
@@ -456,7 +455,7 @@ export default function Ficha({ isin }: { isin: string }) {
           <div className="flex flex-col gap-2.5">
             <EnCategoria fondo={f} m={m} dist={datos.dist} color={tokenDe(datos.tinta)} />
             {movilesFicha.length > 0 && (
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-2">
                 <Caidas lineas={movilesFicha} crisis={crisis} nombre="Fondo" debajo />
                 <Moviles lineas={movilesFicha} cuenta alto={`h-56 ${ALTO_MOVIL[Object.values(crisis).filter((c) => c.propia).length]}`} />
               </div>
@@ -503,8 +502,8 @@ export default function Ficha({ isin }: { isin: string }) {
         </>)}
 
         {pestana === 'fondo' && (
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+          <div className="space-y-6">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-2">
               <EquipoGestor fondo={f} cambios={datos.cambios} serie={datos.serie} serieRef={datos.serieRef} nombreRef={nombreRef} />
               <Tarjeta titulo="Patrimonio y flujos" extra={<span className="text-xs text-suave">todas las clases del fondo</span>}>
                 <dl className="grid grid-cols-3 gap-x-4 sm:flex sm:gap-x-8">
@@ -527,7 +526,7 @@ export default function Ficha({ isin }: { isin: string }) {
               </Tarjeta>
             </div>
             <Tarjeta titulo="El fondo">
-              <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-10 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-10 text-sm sm:grid-cols-2 @min-[58rem]:grid-cols-3">
                 {datosFondo.map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between gap-3 border-t border-borde/60 py-1.5">
                     <dt className="shrink-0 text-suave">{k}</dt><dd className="text-right first-letter:uppercase">{v}</dd>

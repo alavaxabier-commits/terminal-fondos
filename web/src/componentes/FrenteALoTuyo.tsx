@@ -2,7 +2,7 @@ import { cifra, pct } from '../calculo/formato'
 import { cubierta, frenteALoTuyo, mejora, tipoActivo, valorDe, type MetricaRango, type Puntuado } from '../calculo/screener'
 import { COLS, fmtMetrica, type Jornada } from './TablaFondos'
 import CajaNota from './CajaNota'
-import { MiniTarjeta } from './TarjetaCartera'
+import { MiniTarjeta } from './MiniTarjeta'
 
 const CIFRAS = ['nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
 export const CIFRAS_MONETARIO = ['ter', 'm1', 'm3', 'm12', 'mneg']
@@ -35,7 +35,7 @@ export default function FrenteALoTuyo({ seguidos, tuyos, sel, elegir, jornada }:
                   <td className={`text-left ${tuyo && !suyo ? 'pl-7.5' : 'pl-3'} ${sel === f.isin ? 'shadow-[inset_4px_0_0_var(--color-acento)]' : ''}`}>
                     <span className="flex items-center">
                       {suyo && jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
-                      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}`} className={`truncate hover:underline ${suyo ? 'font-extrabold' : 'font-semibold'}`}>{f.nombre}</a>
+                      <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}`} className={`truncate hover:underline ${suyo ? 'font-bold' : 'font-medium'}`}>{f.nombre}</a>
                       {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 shrink-0 bg-borde/60 px-1 text-xs text-suave">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
                     </span>
                   </td>

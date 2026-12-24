@@ -4,7 +4,7 @@ import { PLAZOS, type Plazo } from '../calculo/nota'
 import { cifraDe, COLUMNAS, cubierta, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
 import CajaNota from './CajaNota'
-import { MiniTarjeta } from './TarjetaCartera'
+import { MiniTarjeta } from './MiniTarjeta'
 
 /** Con cuántos se compara un fondo con nota, si son menos de MIN_CATEGORIA (0 si son bastantes o no se sabe). */
 export const conPocos = (f: Puntuado, puestos: Map<string, Puestos> | null) => { const de = puestos?.get(f.isin)?.de ?? 0; return f.nota != null && de < MIN_CATEGORIA ? de : 0 }
@@ -54,7 +54,7 @@ const colDe = (k: string, notaPropia: boolean, propias?: Record<string, Col>): C
 /** Las de la vista Monetarios, que no se eligen: lo que rinde ahora en lugar de la nota. */
 export const COLS_MONETARIOS = ['m1', 'm2', 'm3', 'dif', 'm12', 'mneg', 'ter']
 
-// En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las estrechas, se abre bajo su fila.
+// En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las s, se abre bajo su fila.
 const ANCHA = '(min-width: 88rem)' // la tabla entera (unos 65rem) y al menos 20rem de ficha
 export function useAncha() {
   const [ancha, setAncha] = useState(() => matchMedia(ANCHA).matches)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cifra, pct } from '../calculo/formato'
 import { cifraDe, type Liga, type Puntuado } from '../calculo/screener'
 import CajaNota from './CajaNota'
-import { MiniTarjeta } from './TarjetaCartera'
+import { MiniTarjeta } from './MiniTarjeta'
 
 /** Categorías que se ven de entrada; las demás, al pedirlas. */
 export const LIGAS_VISTAS = 12

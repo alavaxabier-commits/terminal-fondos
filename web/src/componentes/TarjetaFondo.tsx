@@ -12,8 +12,7 @@ import CajaNota from './CajaNota'
 import { Columnas } from './EstadisticasCartera'
 import NubeFondos from './NubeFondos'
 import { MAPA_MONETARIOS, mapaRiesgo } from '../calculo/mapa'
-import Relieve from './Relieve'
-import TarjetaCartera from './TarjetaCartera'
+import Evolucion from './Evolucion'
 import { SIN_CARTERA } from '../calculo/jornada'
 import { textoDif } from '../calculo/frase'
 import { NombreBloque } from './TablaNota'
@@ -46,11 +45,11 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
 /** Cómo se ve la ficha: plazo del gráfico, si es el mapa de su categoría y de dónde salen las alternativas. Lo guarda el Screener, para que no cambie al
  *  pasar de un fondo a otro. */
 export type VistaFicha = { rango: (typeof RANGOS)[number]; alts: 'mi' | 'todo'; mapa?: boolean }
-const titulo = 'text-base font-extrabold'
+const titulo = 'text-base font-semibold'
 const segmento = (on: boolean) => `px-2.5 py-0.5 ${on ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
-/** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
+/** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas s, bajo su fila): lo que la fila
  *  no dice. Arriba, su panel de color con el relieve frente a su referencia; debajo, en dos columnas si caben (según el ancho de la ficha,
  *  no de la pantalla), por qué la nota (cada bloque, al pulsarlo, dice qué mide) y año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
@@ -108,7 +107,7 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
   return (
     <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="bg-panel text-left text-sm whitespace-normal">
       {/* El panel del fondo, del color de su cartera, con su relieve; debajo, sus datos, las acciones y sus señales. */}
-      <TarjetaCartera tinta={tinta}>
+      <div>
         <div className="px-4 pt-3.5 pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -130,10 +129,10 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
               <span className="cifra mr-2 whitespace-nowrap text-2xl leading-none">{d ? pct(d.fondo.at(-1)! / 100 - 1) : extra ? '—' : '…'}</span>{d && <b className="font-semibold">{periodo}</b>}
               {conRef && <span className="mt-1 block">{textoDif(dif!)}</span>}
             </p>
-            <div role="group" aria-label="Qué se dibuja" className="pestanas sobre">
+            <div role="group" aria-label="Qué se dibuja" className="pestanas">
               {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana px-2.5! py-0.5!">{t}</button>)}
             </div>
-            <div role="group" aria-label="Plazo del gráfico" className="pestanas sobre">
+            <div role="group" aria-label="Plazo del gráfico" className="pestanas">
               {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana px-2.5! py-0.5!">{n}A</button>)}
             </div>
           </div>
@@ -143,9 +142,9 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
             <p className="px-2 text-xs">{mapa.y.texto} y {mapa.x.texto} · {vista.alts === 'mi' ? 'MyInvestor' : 'todo el universo'}</p>
             <NubeFondos sobre filas={iguales} mapa={mapa} sel={f.isin} tuyos={tuyos} elegir={elegir} className="h-44" />
           </div>
-        ) : d ? <Relieve grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
+        ) : d ? <Evolucion grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
           : <p className="grid h-44 place-items-center">{extra == null ? 'Cargando…' : 'Sin valores descargados.'}</p>}
-      </TarjetaCartera>
+      </div>
       <div className="grid gap-x-6 gap-y-4 p-4 @2xl:grid-cols-2">
       <div className="min-w-0 space-y-3 @2xl:col-span-2">
           <div className="flex flex-wrap gap-1 text-xs">

@@ -35,7 +35,7 @@ export default function FiabilidadNota() {
   const dec = grupo === 'monetario' ? 2 : 1 // sus diferencias son de centésimas
   const tope = Math.max(50, ...sel.map((f) => f.bate!))
   return (
-    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
+    <section className="min-w-0">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="text-lg">¿Acierta la nota?</h2>
         <span className="text-xs text-suave">% que bate a su referencia: los de mejor nota menos los de peor</span>

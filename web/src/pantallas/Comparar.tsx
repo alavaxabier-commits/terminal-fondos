@@ -20,7 +20,7 @@ import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 
 type Datos = {
   fondo: q.Fondo; serie: Punto[]; comp: Composicion | null
@@ -132,7 +132,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
   )
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <h1 className="sr-only">Comparador</h1>
       {isins.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div role="tablist" aria-label="Secciones del comparador" className="pestanas">
@@ -170,7 +170,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
       )}
 
       {listos && fondos.length > 0 && (
-        <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-2.5">
+        <div id="panel-comparar" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-6">
           {pestana === 'resumen' && <Resumen lineas={lineas} rango={rango} base={isins.length > 1 && medida && isins.includes(medida) ? medida : null} medir={(i) => setMedida((m) => (m === i ? null : i))}
             filas={filas} quitar={quitar} anadir={botonAnadir} />}
           {pestana === 'métricas' && <CompararMetricas filas={filas} lineas={lineas} series={series} rango={rango} />}
@@ -194,7 +194,7 @@ function Resumen({ filas, lineas, rango, base, medir, quitar, anadir }: {
     <>
       <TablaComparar filas={filas} ventana={`${rango}a`} base={base} medir={medir} quitar={quitar}
         pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En verde, lo que mejora al elegido más de un 5 %; en teja, lo que lo empeora.' : 'En verde, el mejor; en teja, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <Tarjeta titulo={vara ? `Ventaja sobre ${vara.corto}` : lineas.length > 1 ? 'Lo que ha ganado cada uno' : 'Lo que ha ganado'} extra={desde && <span className={`text-xs ${corta ? 'text-aviso' : 'text-suave'}`}>
           {vara ? 'cuánto más o menos tendrías, %' : 'en euros'} · desde el {fecha(desde)}{corta && ', cuando empieza el más nuevo'}</span>}>
           {lineas.length ? <Grafico lineas={dibujo} alFinal alto="h-64 sm:h-80" /> : <p className="text-suave">Aún no hay valores descargados.</p>}

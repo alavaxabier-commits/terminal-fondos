@@ -18,7 +18,7 @@ export const cercano = (serie: Punto[], fecha: string) =>
 
 /** Marcas redondas (1, 2 o 5 × 10ⁿ) entre dos tantos por uno, unas cuatro, con el 0 siempre entre ellas; nunca por debajo del 1 %. */
 export function marcasValor(mn: number, mx: number): number[] {
-  const crudo = Math.max(mx - mn, 0.01) / 3.5, pot = 10 ** Math.floor(Math.log10(crudo))
+  const crudo = Math.max(mx - mn, 0.01) / 4.5, pot = 10 ** Math.floor(Math.log10(crudo))
   const paso = Math.max(0.01, pot * ([1, 2, 5].find((k) => k * pot >= crudo * 0.999) ?? 10))
   const out: number[] = []
   for (let k = Math.ceil(mn / paso - 1e-9); k * paso <= mx + 1e-9; k++) out.push(k === 0 ? 0 : Number((k * paso).toFixed(6)))
@@ -46,7 +46,7 @@ export function separar(a: number, b: number | null, hueco: number): [number, nu
 
 /** Líneas en una misma escala, en tanto por uno desde el primer valor de la primera; como mucho unos `tope` puntos cada una, siempre
  *  con el primero y el último. */
-export function enRelieve(lineas: { serie: Punto[] }[], tope = 260): Punto[][] {
+export function enEvolucion(lineas: { serie: Punto[] }[], tope = 260): Punto[][] {
   const base = lineas[0]?.serie[0]?.valor
   return lineas.map(({ serie: s }) => {
     const paso = Math.ceil(s.length / tope)

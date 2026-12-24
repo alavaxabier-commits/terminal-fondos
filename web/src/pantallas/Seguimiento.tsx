@@ -144,7 +144,7 @@ export default function Seguimiento() {
   const avisos = new Map([...senales].filter(([, ss]) => ss.length).map(([i, ss]) => [i, ss.map((s) => `${s.tipo}: ${s.motivo}`).join(' · ')]))
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
       {suyos.length === 0 ? <p className="text-suave">No sigues ningún fondo. Se añaden desde el Screener o desde una ficha («s»).</p> : (<>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
@@ -154,9 +154,9 @@ export default function Seguimiento() {
             {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
           </div>
         </div>
-        <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>
+        <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-x-9 gap-y-6' : ''}>
           {forma === 'tuyo' ? <FrenteALoTuyo seguidos={suyos} tuyos={tuyos} sel={lado ? sel : null} elegir={lado ? setSel : abrirFicha} jornada={jornada} /> : (
-            <div className="min-w-0 space-y-2.5">
+            <div className="min-w-0 space-y-6">
               {grupos.map((x) => (
                 <Tabla key={x.t} titulo={`${NOMBRE_TIPO[x.t]} · ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
                   sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha} abierta={!!ficha}

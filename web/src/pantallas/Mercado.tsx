@@ -7,7 +7,7 @@ import { carteras, mercado, type Mercado as Datos } from '../datos/consultas'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import Grafico from '../componentes/Grafico'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 
 /** id del índice; nombre en la tabla; corto, en el gráfico si el de la tabla no se entiende solo; sector, su código en Morningstar;
  *  tir, la categoría de la que salen TIR y duración. */
@@ -93,20 +93,20 @@ export default function Mercado() {
   const matriz = { cifras, elegidos, elegir: (id: string) => setElegidos((e) => alternar(e, id)), columnas: COLUMNAS(datos.fecha.slice(0, 4)) }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h1 className="text-lg!">Mercado</h1>
         <p className="text-xs text-suave">En euros, a {fecha(datos.fecha)} · índices sin gastos · 3 años, al año · caída, desde el máximo de 3 años</p>
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-3">
+      <div className="grid gap-x-9 gap-y-6 lg:grid-cols-3">
         <Matriz titulo="Zonas" nota="%" grupos={ZONAS} {...matriz} />
         <Matriz titulo="Sectores" nota="% · al lado, lo que pesan en la bolsa mundial" pesos={datos.sectores}
           grupos={[{ filas: SECTORES }, { titulo: 'Estilo: mediana de los fondos de grandes compañías', filas: ESTILO }, { titulo: 'Materias primas', filas: MATERIAS }]} {...matriz} />
         <Matriz titulo="Renta fija y divisas" nota="% · duración en años" grupos={[...RENTA_FIJA, DIVISAS]} tir={tir} {...matriz} columnas={matriz.columnas.filter((c) => c.k !== 'm3' && c.k !== 'caida')} />
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_33.75rem]">
+      <div className="grid gap-x-9 gap-y-6 lg:grid-cols-[minmax(0,1fr)_33.75rem]">
         <section aria-labelledby="t-grafico" className="panel flex min-w-0 flex-col p-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
@@ -134,7 +134,7 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
 }) {
   const celda = 'border-l-2 border-panel px-0 text-center', oculta = (c: Columna) => (c.movil ? '' : 'max-sm:hidden')
   return (
-    <section aria-label={titulo} className="panel min-w-0 p-4">
+    <section aria-label={titulo} className="min-w-0">
       <h2 className="text-base font-bold">{titulo} <span className="text-xs font-normal text-suave">{nota}</span></h2>
       <table className="tabular mt-1 w-full table-fixed text-sm">
         <thead className="text-xs text-suave">
@@ -178,7 +178,7 @@ const verEnScreener = (categoria: string) => {
 
 function TusCategorias({ filas, tinta, ano }: { filas: Datos['liga']; tinta: Map<number, string>; ano: string }) {
   return (
-    <section aria-labelledby="t-tuyas" className="panel min-w-0 p-4">
+    <section aria-labelledby="t-tuyas" className="min-w-0">
       <h2 id="t-tuyas" className="text-base font-bold">Tus categorías <span className="text-xs font-normal text-suave">%, mediana de sus fondos · de más a menos a 1 año</span></h2>
       {!filas.length ? <p className="mt-2 text-sm text-suave">Cuando tengas fondos en una cartera, aquí verás cómo van sus categorías.</p> : (
         <table className="tabular mt-1 w-full table-fixed text-sm">

@@ -47,8 +47,8 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
   const [abierto, setAbierto] = useState<TipoSenal | null>(null)
   useEffect(() => { q.umbrales().then(setFilas).catch((e: Error) => setError(e.message)) }, [])
 
-  if (error) return <section className="panel p-4"><h2 className="text-lg">Avisos</h2><Fallo>No se han podido leer los umbrales: {error}</Fallo></section>
-  if (!filas) return <section className="panel p-4"><h2 className="text-lg">Avisos</h2><p className="py-2 text-suave">Cargando…</p></section>
+  if (error) return <section className=""><h2 className="text-lg">Avisos</h2><Fallo>No se han podido leer los umbrales: {error}</Fallo></section>
+  if (!filas) return <section className=""><h2 className="text-lg">Avisos</h2><p className="py-2 text-suave">Cargando…</p></section>
 
   const guardados: Record<string, number> = { solo_myinvestor: 0, misma_divisa: 1, indice_r2: 95, indice_ter: 1, ...UMBRALES_NOVEDADES, ...Object.fromEntries(filas.map((f) => [f.clave, f.valor])) }
   const u = { ...guardados }
@@ -100,7 +100,7 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
     </div>
   )
   return (
-    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
+    <section className="min-w-0">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="text-lg">Avisos</h2>
         <span className="text-xs text-suave">{total == null ? 'revisando tus carteras…' : `cuántos de tus ${total} fondos avisan hoy; pulsa uno para verlos`}</span>

@@ -15,7 +15,7 @@ import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
 import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
 import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
 import Tabla, { anos, COLS, COLS_MONETARIOS, conPocos, tinte, useAncha, type Jornada } from '../componentes/TablaFondos'
-import { MiniTarjeta } from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/MiniTarjeta'
 
 const POR_PAGINA = 100
 /** Cómo se ven los fondos que pasan los filtros. */
@@ -307,7 +307,7 @@ export default function Screener() {
       </div>
     ),
     liga: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         <fieldset className="space-y-1.5">
           <legend className="flex w-full items-baseline justify-between gap-2 text-sm">
             <span>Categorías ({categorias.length}){elegidas.length > 0 && `: ${elegidas.length} elegida${elegidas.length > 1 ? 's' : ''}`}</span>
@@ -340,7 +340,7 @@ export default function Screener() {
       </div>
     ),
     cartera: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         <Campo etiqueta="Diversificar con">
           <select value={carteraId} onChange={(e) => setCarteraId(e.target.value ? +e.target.value : '')} className={`${control} max-w-44`}>
             <option value="">ninguna</option>
@@ -354,7 +354,7 @@ export default function Screener() {
       </div>
     ),
     coste: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         <Campo etiqueta="TER máximo (%)"><CampoNumero valor={filtros.terMax} cambiar={(v) => filtrar({ terMax: v })} /></Campo>
         <Campo etiqueta="SRRI máximo">
           <span className="flex gap-0.5" role="group" aria-label="SRRI máximo">
@@ -369,7 +369,7 @@ export default function Screener() {
       </div>
     ),
     metricas: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5 text-sm">
           <span /><span className="rotulo">Plazo</span><span className="rotulo">Desde</span><span className="rotulo">Hasta</span>
           {METRICAS_RANGO.map(([m, nombre, u]) => (
@@ -387,7 +387,7 @@ export default function Screener() {
       </div>
     ),
     exposicion: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         {!expo && (errorExpo ? <p role="status" className="text-sm text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-sm text-suave">Cargando la exposición de los fondos…</p>)}
         {reglasExpo.length > 0 && (
           <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-2 gap-y-1.5 text-sm">
@@ -414,7 +414,7 @@ export default function Screener() {
       </div>
     ),
     columnas: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         {columnas.map((k, i) => (
           <Campo key={i} etiqueta={`Columna ${i + 3}`}>
             <select value={k} onChange={(e) => setColumnas((c) => c.map((x, j) => (j === i ? e.target.value : x)))} className={`${control} max-w-48`}>
@@ -427,7 +427,7 @@ export default function Screener() {
       </div>
     ),
     donde: (
-      <div className="space-y-2.5">
+      <div className="space-y-6">
         <Campo etiqueta="Solo MyInvestor">
           <Opcion on={!!filtros.soloMyinvestor} onClick={() => filtrar({ soloMyinvestor: filtros.soloMyinvestor ? undefined : true })}>{filtros.soloMyinvestor ? 'sí' : 'no'}</Opcion>
         </Campo>
@@ -481,7 +481,7 @@ export default function Screener() {
   const desplegable = (k: Exclude<Panel, null>, clase: string) => (
     <div data-desplegable role="dialog" aria-label={titulos[k]} ref={dentro} className={`aparece flota z-20 panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="estrecha text-lg font-semibold">{titulos[k]}</h2>
+        <h2 className="text-lg font-semibold">{titulos[k]}</h2>
         <button onClick={() => setPanel(null)} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
       </div>
       {contenido[k]}
@@ -489,7 +489,7 @@ export default function Screener() {
   )
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       {/* Sin título a la vista (la pestaña de arriba ya dice Screener): la altura, para la tabla. */}
       <h1 className="sr-only">Screener</h1>
 
@@ -540,7 +540,7 @@ export default function Screener() {
       {errorJornada && <p role="status" className="text-sm text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
 
       <div className="relative">
-        {/* Pesos: a la derecha, encima de la tabla, para ver la nota moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
+        {/* Pesos: a la derecha, encima de la tabla, para ver la nota moverse mientras se afinan; en pantallas s, encima de todo. */}
         {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
@@ -561,8 +561,8 @@ export default function Screener() {
           </div>
           {/* En pantalla ancha: la tabla, a su ancho, a la izquierda; la ficha, en el hueco que deja, fija y con su propio
               desplazamiento, para ver a la vez las filas y el fondo elegido. */}
-          <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>
-          <div className="min-w-0 space-y-2.5">
+          <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-x-9 gap-y-6' : ''}>
+          <div className="min-w-0 space-y-6">
           {forma === 'categorias' ? (
             <Ligas ligas={porLigas} sel={lado ? sel : null} abrir={(i) => { if (lado) setSel(i); else location.hash = `#/fondo/${i}` }}
               abrirCategoria={(c) => { filtrar({ categorias: [c] }); setForma('lista') }} carteras={deCarteras} tinta={jornada.tinta} monetarios={monetarios} />
@@ -618,7 +618,7 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
   const filas: [React.ReactNode, string][] = [
     [<MiniTarjeta tinta="var(--color-cartera1)" className="align-[-1px]" />, 'En una de tus carteras, del color de cada una'],
     ...(monetarios ? [] : [
-      [<b className="estrecha text-texto">7.º/22</b>, 'Puesto en su categoría con la nota guardada el lunes'],
+      [<b className="text-texto">7.º/22</b>, 'Puesto en su categoría con la nota guardada el lunes'],
       [<><b className="text-sube">▲</b><b className="text-baja">▼</b></>, 'Puestos ganados o perdidos en un mes'],
       [<s>7.º</s>, 'Tachado: puesto de otra semana'],
     ] as [React.ReactNode, string][]),
@@ -635,7 +635,7 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
       <button popoverTarget="leyenda-screener" className="hover:text-texto">Leyenda</button>
       <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] flota panel p-4 text-texto backdrop:bg-fondo/60">
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-lg font-semibold">Leyenda</h2>
+          <h2 className="text-lg font-semibold">Leyenda</h2>
           <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>
         <dl className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm">

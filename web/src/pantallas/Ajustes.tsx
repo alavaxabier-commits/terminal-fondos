@@ -16,7 +16,7 @@ export default function Ajustes({ estado, finanzas, releerRevision }: { estado: 
   const [contrasena, setContrasena] = useState(false)
   const [direccion, setDireccion] = useState(false)
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-lg!">Ajustes</h1>
         <button onClick={() => setContrasena(true)} className="boton text-sm">Contraseña</button>
@@ -24,7 +24,7 @@ export default function Ajustes({ estado, finanzas, releerRevision }: { estado: 
       </div>
       {direccion && <DireccionFinanzas key={finanzas} actual={finanzas ?? ''} />}
       <EstadoDatos estado={estado} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-[minmax(0,1fr)_33rem] 2xl:grid-cols-[minmax(0,1fr)_36rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 xl:grid-cols-[minmax(0,1fr)_33rem] 2xl:grid-cols-[minmax(0,1fr)_36rem]">
         <Avisos revision={estado.revision} releer={releerRevision} />
         <FiabilidadNota />
       </div>
@@ -67,7 +67,7 @@ function Pesos() {
   useEffect(() => { leer() }, [])
   const actual = perfiles?.find((p) => p.nombre === elegido) ?? perfiles?.find((p) => p.nombre === 'Por defecto') ?? perfiles?.[0]
   return (
-    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
+    <section className="min-w-0">
       {error ? <Fallo>No se han podido leer los pesos: {error}</Fallo>
         : !perfiles ? <p className="text-suave">Cargando los pesos…</p>
         : !actual ? <p className="text-suave">No hay pesos guardados: guárdalos desde el Screener.</p>

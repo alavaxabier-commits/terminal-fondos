@@ -46,9 +46,9 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
         <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
         {antes && <span className="text-xs text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
       </div>
-      <div aria-live="polite" className="grid grid-cols-2 border-y border-borde lg:grid-cols-5">
+      <div aria-live="polite" className="grid grid-cols-2 border-y border-borde @min-[58rem]:grid-cols-5">
         {celdas.map(([et, v, pie], i) => (
-          <div key={et} className={`py-3 pr-3 ${i ? 'lg:border-l lg:border-borde lg:pl-4' : ''}`}>
+          <div key={et} className={`py-3 pr-3 ${i ? '@min-[58rem]:border-l @min-[58rem]:border-borde @min-[58rem]:pl-4' : ''}`}>
             <div className="text-xs text-suave">{et}</div>
             <div className="cifra text-2xl leading-tight tabular">{v}</div>
             <div className="text-xs tabular">{pie}</div>
@@ -65,8 +65,8 @@ type Fila = { isin: string; nombre: string; peso: number; ter: number | null; ca
 function Barra({ v, max, color, fuerte }: { v: number | null; max: number; color: string; fuerte?: boolean }) {
   return (
     <span className="flex items-center gap-2 leading-4.5">
-      <span aria-hidden="true" className="h-2.5 flex-1 max-sm:hidden">{v != null && <span className="mueve block h-full" style={{ width: `${Math.min(100, Math.max(0, (v / max) * 100))}%`, background: color }} />}</span>
-      <span className={`w-10 shrink-0 text-right max-sm:w-full ${fuerte ? 'font-extrabold' : 'text-suave'}`}>{v == null ? '—' : pct(Math.round(v * 100) / 100 || 0, 0, false)}</span>
+      <span aria-hidden="true" className="h-1.75 flex-1 max-sm:hidden">{v != null && <span className="mueve block h-full" style={{ width: `${Math.min(100, Math.max(0, (v / max) * 100))}%`, background: color }} />}</span>
+      <span className={`w-10 shrink-0 text-right max-sm:w-full ${fuerte ? 'font-semibold' : 'text-suave'}`}>{v == null ? '—' : pct(Math.round(v * 100) / 100 || 0, 0, false)}</span>
     </span>
   )
 }
@@ -93,13 +93,13 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
     : <span className={Math.abs(v) < 0.0005 ? 'text-suave' : v > 0 ? 'text-sube' : 'text-baja'}>{Math.abs(v) < 0.0005 ? 'igual' : `${v > 0 ? '+' : ''}${cifra(v * 100, 1)}`}</span>
   const uno = (v: number | null | undefined) => (v == null ? nada : pct(v))
   return (
-    <Tarjeta titulo="Los fondos" extra={!editar && n > 0 && <a href="#/revision" className="text-xs font-semibold text-baja hover:underline">▲ {n} a revisar</a>}>
+    <Tarjeta titulo="Fondos" extra={!editar && n > 0 && <a href="#/revision" className="text-sm font-semibold text-aviso hover:underline">{n} a revisar</a>}>
       <table className="w-full tabular text-sm">
         <thead>
           <tr className="rotulo">
             <th scope="col" className="pb-1.5 text-left align-bottom font-normal">Fondo</th>
             {editar && <th scope="col" className={th}>Peso, %</th>}
-            <th scope="col" className={`${th} ${siCabe} sm:w-32 sm:text-left! min-[87.5rem]:w-44`} title="Peso en la cartera y, debajo, la parte de la volatilidad a 3 años que pone el fondo">
+            <th scope="col" className={`${th} ${siCabe} sm:w-32 sm:text-left! @min-[72rem]:w-44`} title="Peso en la cartera y, debajo, la parte de la volatilidad a 3 años que pone el fondo">
               <span className="inline-flex flex-wrap justify-end gap-x-2.5 sm:justify-start">
                 <span className="flex items-center gap-1"><i aria-hidden="true" className="h-2.5 w-2.5 max-sm:hidden" style={{ background: tinta }} />Peso</span>
                 <span className="flex items-center gap-1"><i aria-hidden="true" className="h-2.5 w-2.5 bg-gris max-sm:hidden" />Riesgo<span className="max-sm:hidden"> que pone</span></span>
@@ -107,6 +107,7 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
             </th>
             <th scope="col" className={`${th} ${siCabe}`} title="Nota de la semana y su percentil en la categoría">Nota</th>
             <th scope="col" className={`${th} ${ancho}`}>TER</th>
+            <th scope="col" className={`${th} ${ancho}`}>Este año</th>
             <th scope="col" className={`${th} ${ancho}`}>1 año</th>
             <th scope="col" className={`${th} ${siCabe}`} title="Rentabilidad anualizada">3 años</th>
             <th scope="col" className={`${th} ${ancho}`} title="Puntos al año, a 3 años, frente a su referencia: su índice o, si no tiene, la media de su categoría">Frente a ref.</th>
@@ -124,7 +125,7 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
             const avisado = !editar && porRevisar.some((p) => p.isin === f.isin)
             return (
               <Fragment key={f.isin}>
-                <tr className="border-t border-borde">
+                <tr className={`border-t border-borde ${avisado ? 'bg-tinte-aviso' : ''}`}>
                   <td className="py-1.5 text-left">
                     <span className="flex items-baseline gap-2">
                       {x ? <Numero n={x.n} /> : <span className="w-5 shrink-0" />}
@@ -150,6 +151,7 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                   </td>
                   <td className={`${td} ${siCabe} whitespace-nowrap`}>{nota ? <><CajaNota nota={nota.nota} className="h-6 w-8 text-sm" />{nota.percentil != null && <span className="ml-1.5 inline-block w-7 text-left text-xs text-suave max-md:hidden">p{Math.round(nota.percentil)}</span>}</> : nada}</td>
                   <td className={`${td} ${ancho} whitespace-nowrap`}>{f.ter == null ? nada : pct(f.ter / 100, 2, false)}</td>
+                  <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(v?.get('ytd|rentabilidad'))}</td>
                   <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(v?.get('1a|rentabilidad'))}</td>
                   <td className={`${td} ${siCabe} font-semibold whitespace-nowrap`}>{uno(v?.get('3a|rentabilidad'))}<span className="block text-xs font-normal md:hidden">{dif(frente)}</span></td>
                   <td className={`${td} ${ancho}`}>{dif(frente)}</td>
@@ -163,21 +165,22 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                 </tr>
                 {avisado && (
                   <tr>
-                    <td colSpan={9} className="pb-1.5 pl-7 text-left text-xs">
-                      <span className="font-semibold text-baja" title={motivos.map((p) => p.texto).join(' ')}>▲ {motivos.length ? motivos.map((p) => `${p.titulo}: ${p.corto}`).join(' · ') : 'Hay algo claramente mejor'}</span>
-                      {alt && nota && <> · <a href={`#/simular/${idCartera}/${f.isin}/${alt.isin}`} className="underline">Probar {alt.nombre}</a> <span className="text-suave">({cifra(nota.nota, 0)} → {cifra(alt.nota, 0)} de nota)</span></>}
+                    <td colSpan={10} className="bg-tinte-aviso pb-2 pl-7 text-left text-sm">
+                      <span className="font-semibold text-aviso" title={motivos.map((p) => p.texto).join(' ')}>▲ {motivos.length ? motivos.map((p) => `${p.titulo}: ${p.corto}`).join(' · ') : 'Hay algo claramente mejor'}</span>
+                      {alt && nota && <><span className="mx-2 text-suave">·</span><a href={`#/simular/${idCartera}/${f.isin}/${alt.isin}`} className="enlace">Probar {alt.nombre}</a> <span className="text-suave">({cifra(nota.nota, 0)} → {cifra(alt.nota, 0)} de nota)</span></>}
                     </td>
                   </tr>
                 )}
               </Fragment>
             )
           })}
-          <tr className="border-t border-borde text-suave">
+          <tr className="border-t border-regla font-medium">
             <td className="py-1.5 pl-7 text-left">Cartera</td>
             {editar && <td className={`${td} md:hidden`}>{cifra(suma, suma % 1 ? 1 : 0)} %</td>}{editar && <td className={ancho} />}
             <td className={`${td} ${siCabe}`}><span className={Math.abs(suma - 100) >= 0.01 ? 'text-baja' : ''}>{cifra(suma, suma % 1 ? 1 : 0)} %</span></td>
             <td className={siCabe} />
             <td className={`${td} ${ancho} whitespace-nowrap`}>{coste == null ? '' : pct(coste / 100, 2, false)}</td>
+            <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(m?.ytd?.rentabilidad)}</td>
             <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(m?.['1a']?.rentabilidad)}</td>
             <td className={`${td} ${siCabe} font-semibold whitespace-nowrap`}>{uno(m3?.rentabilidad)}</td>
             <td className={`${td} ${ancho}`}>{dif(m3?.diferencia_seguimiento)}</td>

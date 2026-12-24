@@ -97,7 +97,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
       className="cajon fixed inset-0 z-20 m-0 flex flex-col bg-panel sm:inset-y-0 sm:left-auto sm:w-[min(46rem,92vw)] sm:border-l sm:border-borde">
       <div className="space-y-3 border-b border-borde p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="estrecha text-lg font-semibold">Añadir fondos</h2>
+          <h2 className="text-lg font-semibold">Añadir fondos</h2>
           <span className="ml-auto text-xs text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
           <button onClick={cerrar} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
         </div>
@@ -159,7 +159,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                         <a href={`#/fondo/${f.isin}`} className="block truncate hover:text-acento" title={f.nombre}>{f.nombre}</a>
                         <span className="block truncate text-xs text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ' · fuera del universo'}</span>
                       </td>
-                      <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-xl font-extrabold leading-none">{Math.round(p.nota)}</span>}</td>
+                      <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-xl font-semibold leading-none">{Math.round(p.nota)}</span>}</td>
                       {c(p?.ter ?? null, `${cifra(p?.ter)} %`)}
                       <td className={`pl-3 ${tono(p ? valor.rent(p) : null)}`}>{pct(p ? valor.rent(p) : null)}</td>
                       {c(p ? valor.vol(p) : null, pct(p ? valor.vol(p) : null, 1, false))}

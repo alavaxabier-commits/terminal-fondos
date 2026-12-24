@@ -152,6 +152,9 @@ export async function carteras(): Promise<Cartera[]> {
   return (data ?? []) as Cartera[]
 }
 
+/** Tras cambiar una cartera o un plan: el menú, el lateral e Inicio vuelven a leer (App.tsx y datos/resumenes.ts). */
+const cambian = () => { dispatchEvent(new Event('carteras')) }
+
 /** Una cartera con sus fondos (de más a menos peso). */
 export async function cartera(id: number): Promise<{ cartera: Cartera; fondos: CarteraFondo[] } | null> {
   const { data, error: e } = await supabase
@@ -299,6 +302,7 @@ export async function crearCartera(c: CarteraEditable, fondos: { isin: string; p
 /** Guarda nombre, rebalanceo y fondos de una cartera y, si cambian los pesos, lo anota en el historial con el motivo (en una transacción). */
 export async function guardarCartera(id: number, c: CarteraEditable, fondos: { isin: string; peso: number }[], motivo: string) {
   error((await supabase.rpc('guardar_cartera', { p_id: id, p_cartera: c, p_fondos: fondos, p_cambios: [{ motivo: motivo.trim() || null }] })).error)
+  cambian()
 }
 
 /** Índices que se pueden elegir como referencia de una cartera (todos tienen serie en referencia_serie). */
@@ -322,10 +326,12 @@ export async function refCartera(c: Pick<Cartera, 'referencia' | 'plan_id'>): Pr
 
 export async function elegirReferencia(id: number, referencia: string | null) {
   error((await supabase.from('cartera').update({ referencia }).eq('id', id)).error)
+  cambian()
 }
 
 export async function enlazarPlan(id: number, plan_id: number | null) {
   error((await supabase.from('cartera').update({ plan_id }).eq('id', id)).error)
+  cambian()
 }
 
 // ------------------------------------------------------------------ planes (solo el propietario, por RLS)
@@ -356,19 +362,23 @@ export async function nuevoPlan(): Promise<number> {
 /** Guarda los datos y los huecos de un plan en una transacción. */
 export async function guardarPlan({ id, huecos, ...p }: Plan) {
   error((await supabase.rpc('guardar_plan', { p_id: id, p_plan: p, p_huecos: huecos })).error)
+  cambian()
 }
 
 export async function borrarPlan(id: number) {
   error((await supabase.from('plan').delete().eq('id', id)).error)
+  cambian()
 }
 
 export async function archivarCartera(id: number) {
   error((await supabase.from('cartera').update({ archivada: true }).eq('id', id)).error)
+  cambian()
 }
 
 /** Borra una cartera que nunca se llegó a guardar (sin fondos ni historial). */
 export async function borrarCartera(id: number) {
   error((await supabase.from('cartera').delete().eq('id', id)).error)
+  cambian()
 }
 
 export type HistorialCartera = { creada: string; cambios: import('../calculo/historial').Cambio[] }

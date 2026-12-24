@@ -24,7 +24,7 @@ type Linea = { nombre: string; corto: string; color: string; serie: Punto[] }
 /** Pestaña Métricas del comparador. `lineas`: el tramo del plazo elegido, en base 100; `series`: cada fondo con toda su historia. */
 export default function CompararMetricas({ filas, lineas, series, rango }: { filas: Comparado[]; lineas: Linea[]; series: Linea[]; rango: number }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
       <div className="flex min-w-0 flex-col gap-2.5">
         <Moviles lineas={lineas} series={series} rango={rango} />
         <Anos filas={filas} />

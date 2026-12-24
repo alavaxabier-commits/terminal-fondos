@@ -197,7 +197,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const media = (p: Pesos) => { const fs = [...p].filter(([, x]) => x > 0); return fs.length && fs.every(([i]) => notas.has(i)) ? fs.reduce((s, [i, x]) => s + x * notas.get(i)!, 0) / suma(p) : null }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-lg!">Simular <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a>{' '}
           <span className="text-sm font-normal text-suave">· {igual ? 'sin cambios todavía' : 'propuesta sin guardar'} · rebalanceo {reb === 'bandas' ? 'por bandas' : reb}</span></h1>
@@ -209,8 +209,8 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
       </header>
       {falloGuardar && <p role="alert" className="text-sm text-baja">No se ha podido guardar: {falloGuardar}. La propuesta sigue aquí: vuelve a pulsar «Aplicar a la cartera».</p>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-2 xl:grid-rows-[auto_1fr]">
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[67rem]:grid-cols-2 @min-[67rem]:grid-rows-[auto_1fr]">
+        <section className="min-w-0">
           <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Propuesta</h2><span className="text-xs text-suave">Pulsa un fondo para buscarle sustituto<span className="max-sm:hidden">. La raya ámbar, el riesgo que pone ahora</span></span></div>
           <table className="w-full table-fixed text-right text-sm tabular">
             <colgroup><col /><col className="w-11 max-sm:hidden" /><col className="w-12 max-sm:hidden" /><col className="w-14 max-sm:w-11" /><col className="w-20 max-sm:w-17" /><col className="w-9" /><col className="w-[7.5rem] max-sm:hidden" /><col className="w-10" /></colgroup>
@@ -264,7 +264,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
           {calculada && calculada.pesos === clave(propuesta) && <p role="status" className="mt-1.5 text-xs text-suave">{calculada.aviso} Mantiene lo que hay en cada tipo de activo.</p>}
         </section>
 
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <section className="min-w-0  @min-[67rem]:col-start-2 @min-[67rem]:row-span-2 @min-[67rem]:row-start-1">
           <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En verde, lo que mejora; en teja, lo que empeora</span></div>
           {!listos ? <Cargando alto="h-[30rem]" /> : !a || !b ? <p className="text-sm text-suave">{suma(propuesta) > 0 ? 'Algún fondo no tiene precios todavía.' : 'Pon algún peso en la propuesta.'}</p>
             : <Efecto a={a} b={b} igual={igual} ter={[ter(actual), ter(propuesta)]} nota={[media(actual), media(propuesta)]} />}

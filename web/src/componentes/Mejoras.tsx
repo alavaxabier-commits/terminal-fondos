@@ -66,7 +66,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
     try { await onProbar(m.sale, m.entra) } catch (e) { setFallo((e as Error).message) } finally { setOcupado('') }
   }
   return (
-    <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
+    <section className="min-w-0">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <h2 className="text-lg" title={fondos[i]?.nombre}>En lugar de {cortos[i] ?? 'uno de sus fondos'}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
