@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { enAnos } from '../calculo/formato'
 import { gana, movil, type Punto } from '../calculo/series'
 import { Selector } from './EnCategoria'
 import Grafico from './Grafico'
@@ -16,7 +17,7 @@ export default function Moviles({ lineas, inicial = 3, alto = 'h-56 sm:h-72', cu
   const moviles = useMemo(() => (anos ? lineas.map((l) => ({ ...l, serie: movil(l.serie, anos) })).filter((l) => l.serie.length) : []), [lineas, anos])
   const veces = cuenta && moviles[1] ? gana(moviles[0].serie, moviles[1].serie) : null
   return (
-    <Tarjeta titulo="Rentabilidad móvil" extra={plazos.length > 1 && <Selector opciones={plazos.map((n) => [String(n), `${n}A`])} valor={String(anos)} cambiar={(v) => setElegido(Number(v))} etiqueta="Plazo de la rentabilidad móvil" />}>
+    <Tarjeta titulo="Rentabilidad móvil" extra={plazos.length > 1 && <Selector opciones={plazos.map((n) => [String(n), enAnos(n)])} valor={String(anos)} cambiar={(v) => setElegido(Number(v))} etiqueta="Plazo de la rentabilidad móvil" />}>
       {anos ? <>
         <Grafico lineas={moviles} alto={alto} />
         <p className="mt-2 text-xs text-suave">En cada fecha, la rentabilidad {anos === 1 ? 'del año anterior' : `anual de los ${anos} años anteriores`}, en % y en euros.{veces != null && <> Ha ganado a su referencia en el <strong className="text-texto">{Math.round(veces * 100)} %</strong> de las fechas.</>}</p>

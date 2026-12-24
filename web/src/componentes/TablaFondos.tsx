@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { cifra, pct } from '../calculo/formato'
 import { PLAZOS, type Plazo } from '../calculo/nota'
-import { cifraDe, COLUMNAS, cubierta, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
+import { cifraDe, COLUMNAS, cubierta, mediana, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, valorDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
 import CajaNota from './CajaNota'
 import { MiniTarjeta } from './TarjetaCartera'
@@ -50,6 +50,9 @@ export const COLS: Record<string, Col> = {
   mneg: { texto: 'Meses < 0', ancho: 5.2, orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
     celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} /> },
 }
+/** La cifra de una columna, sin «%», como en sus celdas. */
+export const textoCifra = (k: string, v: number) => (['nota', 'mneg', 'srri', 'patrimonio'].includes(k) ? cifra(v, 0) : k === 'ter' ? cifra(v)
+  : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, k === 'dif')).replace(/\s%$/, '')
 const colDe = (k: string, notaPropia: boolean, propias?: Record<string, Col>): Col => (propias?.[k] ?? (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k]))
 /** Las de la vista Monetarios, que no se eligen: lo que rinde ahora en lugar de la nota. */
 export const COLS_MONETARIOS = ['m1', 'm2', 'm3', 'dif', 'm12', 'mneg', 'ter']
@@ -75,6 +78,7 @@ type PropsTabla = {
   titulo?: string // en la cabecera, en lugar de «Fondo»
   anchoCategoria?: number // en rem
   propias?: Record<string, Col> // columnas que solo tiene quien la pone
+  medianaDe?: Puntuado[] // de quiénes es la fila «Mediana», pegada a la cabecera (todos los que pasan los filtros, no solo los que se ven)
   avisos?: Map<string, string> // ▲ tras el nombre, con su motivo al pasar el ratón
 }
 
@@ -115,7 +119,7 @@ export function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: str
 
 /** La clasificación, una línea por fondo. La categoría, desde 1024 px; en el móvil tampoco sale el puesto y el resto de columnas se
  *  alcanza deslizando. En pantallas anchas no se desplaza de lado, para que su cabecera se quede pegada al bajar. */
-export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFicha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia, titulo, anchoCategoria = 10.5, propias, avisos }: PropsTabla) {
+export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFicha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia, titulo, anchoCategoria = 10.5, propias, avisos, medianaDe }: PropsTabla) {
   const cols = columnas.map((k) => ({ k, ...colDe(k, notaPropia, propias) }))
   const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
   const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
@@ -137,6 +141,16 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
               ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} orden={orden} setOrden={setOrden} />
               : <th key={i} className="pl-2 text-left font-normal max-sm:hidden" title={c.titulo}>{cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
           </tr>
+          {medianaDe && medianaDe.length > 1 && (
+            <tr className="h-8 border-t border-borde bg-tuyo text-sm text-texto">
+              <th scope="row" colSpan={2} className="pl-3 text-left font-semibold" title="La mitad de los fondos de la lista está por encima y la otra mitad, por debajo">Mediana</th>
+              {conCategoria && <td className="max-lg:hidden" />}
+              {cols.map((c, i) => {
+                const v = c.orden ? mediana(medianaDe.map(valorDe(c.orden))) : null
+                return <td key={i} className={`pr-2 ${c.k === 'puesto' ? 'max-sm:hidden' : ''}`}>{v != null ? textoCifra(c.k, v) : c.orden ? '—' : ''}</td>
+              })}
+            </tr>
+          )}
         </thead>
         <tbody>
           {filas.map((f, i) => {
@@ -149,7 +163,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
                 )}
                 {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
                 <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
-                  className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+2.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
+                  className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+4.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
                   <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : i + 1}</td>
                   <td className="pl-1 text-left">
                     <span className="flex items-center">
@@ -158,7 +172,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
                       {avisos?.has(f.isin) && <span className="ml-1 shrink-0 text-xs text-aviso" role="img" aria-label={avisos.get(f.isin)} title={avisos.get(f.isin)}>▲</span>}
                       {seguidos.has(f.isin) && <span className="ml-1 shrink-0 text-acento" role="img" aria-label="En seguimiento" title="En seguimiento">★</span>}
                       {f.myinvestor && !sinMI && <span className={`${marca} border border-acento/60 font-medium text-acento`} title="Se puede comprar en MyInvestor">MI</span>}
-                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : undefined}>{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
+                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : undefined}>{cubierta(f.nombre) ? (f.divisa === 'EUR' ? 'cub.' : `${f.divisa} cub.`) : f.divisa}</span>}
                       {f.solo3a && <span className={`${marca} bg-aviso/15 text-aviso`} title="Menos de 5 años: métricas a 3 años">3A</span>}
                     </span>
                   </td>

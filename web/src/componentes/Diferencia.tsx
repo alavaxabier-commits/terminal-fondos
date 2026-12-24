@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { atribuir } from '../calculo/atribucion'
 import type { FondoCartera, RefSerie } from '../calculo/cartera'
-import { cifra, pct } from '../calculo/formato'
+import { cifra, enAnos, pct } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
 import { Selector } from './EnCategoria'
 import Tarjeta from './Tarjeta'
@@ -42,7 +42,7 @@ export default function Diferencia({ fondos, sim, refFija, nombreDe, coste }: {
   )
   return (
     <Tarjeta titulo="De dónde sale la diferencia" extra={<span className="flex items-center gap-2 text-xs text-suave">puntos al año
-      {por.length > 1 && <Selector opciones={por.map(([n]) => [String(n), `${n}A`])} valor={String(anos)} cambiar={(v) => setElegido(Number(v))} etiqueta="Plazo de la diferencia" />}</span>}>
+      {por.length > 1 && <Selector opciones={por.map(([n]) => [String(n), enAnos(n)])} valor={String(anos)} cambiar={(v) => setElegido(Number(v))} etiqueta="Plazo de la diferencia" />}</span>}>
       <table className="w-full table-fixed text-sm tabular">
         <tbody>
           {partes.map(([n, x, que]) => fila(n, <>{n}<span className="block text-xs text-suave">{que}</span></>, x))}

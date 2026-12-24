@@ -23,7 +23,7 @@ type Pesos = Map<string, number> // ISIN → %
 
 type Lado = { sim: ReturnType<typeof simularCartera>['valor']; calc: CalculoCartera | null } | null
 
-const PLAZOS = [['3', '3A'], ['5', '5A'], ['todo', 'Todo']] as const
+const PLAZOS = [['3', '3 años'], ['5', '5 años'], ['todo', 'Todo']] as const
 
 const suma = (p: Pesos) => [...p.values()].reduce((s, x) => s + x, 0)
 const correlacionMedia = (c: CalculoCartera | null) => {
@@ -199,7 +199,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   return (
     <div className="space-y-2.5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="text-lg!">Simular <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a>{' '}
+        <h1>Simular <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a>{' '}
           <span className="text-sm font-normal text-suave">· {igual ? 'sin cambios todavía' : 'propuesta sin guardar'} · rebalanceo {reb === 'bandas' ? 'por bandas' : reb}</span></h1>
         <div className="flex min-w-0 grow gap-2 text-sm sm:max-w-[36rem]">
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial)" title={motivo || undefined}
@@ -213,7 +213,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
           <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Propuesta</h2><span className="text-xs text-suave">Pulsa un fondo para buscarle sustituto<span className="max-sm:hidden">. La raya ámbar, el riesgo que pone ahora</span></span></div>
           <table className="w-full table-fixed text-right text-sm tabular">
-            <colgroup><col /><col className="w-11 max-sm:hidden" /><col className="w-12 max-sm:hidden" /><col className="w-14 max-sm:w-11" /><col className="w-20 max-sm:w-17" /><col className="w-9" /><col className="w-[7.5rem] max-sm:hidden" /><col className="w-10" /></colgroup>
+            <colgroup><col /><col className="w-11 max-sm:hidden" /><col className="w-12 max-sm:hidden" /><col className="w-14 max-sm:w-11" /><col className="w-20 max-sm:w-17" /><col className="w-9" /><col className="w-20 max-sm:hidden" /><col className="w-10" /></colgroup>
             <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-6">
               <th className="text-left"><span className="sr-only">Fondo</span></th><th className="text-center max-sm:hidden">Nota</th><th className="max-sm:hidden">TER</th><th>Ahora</th><th className="pr-1">Propuesta</th><th />
               <th colSpan={2} className="max-sm:hidden" title="Parte de la volatilidad de la cartera que pone cada fondo, a 3 años">Riesgo que pone, %</th><th className="sm:hidden">Riesgo</th></tr></thead>

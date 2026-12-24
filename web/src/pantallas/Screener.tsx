@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { cifra, hoy, pct } from '../calculo/formato'
+import { cifra, enAnos, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
 import { cifraDe, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
@@ -35,7 +35,7 @@ const textoRango = (m: MetricaRango, x: Rango) => {
   const [, nombre, u] = METRICAS_RANGO.find(([k]) => k === m)!
   const n = (v: number) => cifra(v, m === 'sharpe' ? 2 : 1)
   const que = x.min != null && x.max != null ? `${n(x.min)}–${n(x.max)}` : x.min != null ? `≥ ${n(x.min)}` : `≤ ${n(x.max!)}`
-  return `${nombre} ${x.plazo.toUpperCase()} ${que}${u && ` ${u}`}`
+  return `${nombre} a ${enAnos(parseInt(x.plazo))} ${que}${u && ` ${u}`}`
 }
 const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.getItem(CLAVE) ?? '{}') } catch { return {} } }
 const escribir = (g: Partial<Guardado>) => { try { sessionStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...g })) } catch { /* sin almacenamiento: se pierde al salir */ } }
@@ -237,20 +237,22 @@ export default function Screener() {
   const quitarTodos = () => { setFiltros({}); setCarteraId(''); setExcluirSuyos(false); setMostrar(POR_PAGINA) }
 
   const enMapa = useMemo(() => (forma === 'mapa' ? puntosDe(puntuados, mapa).length : 0), [forma, puntuados, mapa])
-  // la línea de resultado: medianas de lo que pasa los filtros
+  // la línea de resultado: lo que pasa los filtros, con sus medianas si no están ya en la fila «Mediana» de la tabla
   const mi = puntuados.filter((f) => f.myinvestor).length
-  const sobre = (xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
+  const sobre = (col: string, xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
     const v = xs.filter((x): x is number => x != null)
-    return v.length ? `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}` : ''
+    if (!v.length) return ''
+    if (forma === 'lista' && v.length > 1 && (monetarios ? COLS_MONETARIOS : columnas).includes(col)) return mejor && `${que.replace(/,? median[ao]/, '')} ${mejor === 'max' ? 'hasta' : 'desde'} ${f(Math[mejor](...v))}`
+    return `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}`
   }
   const resultado = datos ? [
     `${cifra(puntuados.length, 0)} fondos, una clase de cada uno`, !filtros.soloMyinvestor && `${cifra(mi, 0)} en MyInvestor`,
     ...(monetarios ? [
-      sobre(puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
-      sobre(puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
-    ] : [sobre(puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
-    sobre(puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
-    ...(monetarios ? [] : [sobre(puntuados.map((f) => f.r3), (v) => pct(v), '3 años', null, ' mediana')]),
+      sobre('m3', puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
+      sobre('dif', puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
+    ] : [sobre('nota', puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
+    sobre('ter', puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
+    ...(monetarios ? [] : [sobre('3a|rentabilidad', puntuados.map((f) => f.r3), (v) => pct(v), '3 años', null, ' mediana')]),
   ].filter(Boolean).join(' · ') : ''
 
   const guardarPerfil = async () => {
@@ -282,7 +284,7 @@ export default function Screener() {
     { k: 'metricas', t: 'Métricas', v: rangosPuestos.length ? rangosPuestos.map(([m, x]) => textoRango(m, x)).join(' · ') : 'sin rangos', puesto: rangosPuestos.length > 0 },
     { k: 'exposicion', t: 'Exposición', v: reglasPuestas.map(([d, r]) => textoExpo(d, r)).join(' · ') || 'sin límites', puesto: reglasPuestas.length > 0 },
     { k: 'donde', t: 'Dónde', v: unir([filtros.soloMyinvestor && 'solo MyInvestor', filtros.divisa]) || 'todos', puesto: !!(filtros.soloMyinvestor || filtros.divisa) },
-    { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? plazo.toUpperCase() : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
+    { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? enAnos(parseInt(plazo)) : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
       puesto: !!plazo, no: monetarios },
   ]
   const abrir = (k: Panel) => setPanel(panel === k ? null : k)
@@ -329,10 +331,10 @@ export default function Screener() {
         </fieldset>
         <div className="space-y-1.5">
           <span className="text-sm">Gestión</span>
-          <div role="group" aria-label="Gestión" className="flex casillas text-xs">
+          <div role="group" aria-label="Gestión" className="casillas w-full">
             {GESTIONES.map(([k, t]) => (
               <button key={k} aria-pressed={gestionVista === k} onClick={() => elegirGestion(k)}
-                className={`flex-1 px-2 py-1 ${gestionVista === k ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+                className="pestana flex-1 px-2!">{t}</button>
             ))}
           </div>
           <p className="text-xs text-suave">«Separadas»: dos tablas, indexados y activos. Sin gestión conocida, un fondo cuenta como activo.</p>
@@ -376,7 +378,7 @@ export default function Screener() {
             <Fragment key={m}>
               <span>{nombre}{u && <span className="text-suave"> ({u})</span>}</span>
               <select value={filtros.rangos?.[m]?.plazo ?? '3a'} onChange={(e) => ponRango(m, { plazo: e.target.value as Plazo })} aria-label={`Plazo de ${nombre}`} className={control}>
-                {PLAZOS.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+                {PLAZOS.map((p) => <option key={p} value={p}>{enAnos(parseInt(p))}</option>)}
               </select>
               <CampoNumero valor={filtros.rangos?.[m]?.min} cambiar={(v) => ponRango(m, { min: v })} etiqueta={`${nombre}: desde`} />
               <CampoNumero valor={filtros.rangos?.[m]?.max} cambiar={(v) => ponRango(m, { max: v })} etiqueta={`${nombre}: hasta`} />
@@ -446,10 +448,10 @@ export default function Screener() {
             {GRUPOS_PESOS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </Campo>
-        <div role="group" aria-label="Plazo de las métricas de la nota" className="flex casillas text-xs">
+        <div role="group" aria-label="Plazo de las métricas de la nota" className="casillas w-full">
           {(['', ...PLAZOS] as const).map((p) => (
             <button key={p} aria-pressed={plazo === p} onClick={() => setPlazo(p)}
-              className={`flex-1 px-2 py-0.5 ${plazo === p ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{p ? p.toUpperCase() : 'Auto'}</button>
+              className="pestana flex-1 px-2!">{p ? enAnos(parseInt(p)) : 'Auto'}</button>
           ))}
         </div>
         {BLOQUES_NOTA.map((k) => (
@@ -547,9 +549,9 @@ export default function Screener() {
             {!datos ? <p className="text-suave">Cargando el universo…</p>
               : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>)
               : <p role="status" title={resultado} className="min-w-0 max-sm:truncate">{resultado}</p>}
-            <div className="flex items-center gap-3 text-xs text-suave">
-              <div role="group" aria-label="Cómo se ven" className="pestanas">
-                {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
+            <div className="flex items-center gap-3 text-xs text-suave max-sm:gap-2">
+              <div role="group" aria-label="Cómo se ven" className="casillas">
+                {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana">{t}</button>)}
               </div>
               {forma === 'lista' && <div data-desplegable className="relative">
                 <button onClick={() => abrir('columnas')} aria-expanded={panel === 'columnas'} disabled={monetarios} title={monetarios ? 'Columnas fijas en monetarios' : 'Elegir las columnas de la tabla'}
@@ -570,11 +572,11 @@ export default function Screener() {
             <section className="panel p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex max-w-full flex-wrap items-center gap-2">
-                  {!monetarios && <div role="group" aria-label="Qué compara el mapa" className="pestanas">
-                    {(Object.entries(mapas(plazoMapa)) as [ClaveMapa, typeof mapa][]).map(([k, x]) => <button key={k} onClick={() => setClaveMapa(k)} aria-pressed={claveMapa === k} className="pestana py-1!">{x.nombre}</button>)}
+                  {!monetarios && <div role="group" aria-label="Qué compara el mapa" className="casillas">
+                    {(Object.entries(mapas(plazoMapa)) as [ClaveMapa, typeof mapa][]).map(([k, x]) => <button key={k} onClick={() => setClaveMapa(k)} aria-pressed={claveMapa === k} className="pestana">{x.nombre}</button>)}
                   </div>}
-                  {!monetarios && claveMapa === 'riesgo' && <div role="group" aria-label="Plazo del mapa" className="pestanas">
-                    {(['1a', '3a', '5a'] as const).map((p) => <button key={p} onClick={() => setPlazoMapa(p)} aria-pressed={plazoMapa === p} className="pestana px-2.5! py-1!">{p.toUpperCase()}</button>)}
+                  {!monetarios && claveMapa === 'riesgo' && <div role="group" aria-label="Plazo del mapa" className="casillas">
+                    {(['1a', '3a', '5a'] as const).map((p) => <button key={p} onClick={() => setPlazoMapa(p)} aria-pressed={plazoMapa === p} className="pestana">{enAnos(parseInt(p))}</button>)}
                   </div>}
                 </div>
                 <h2 className="text-sm">{mapa.pregunta}</h2>
@@ -591,7 +593,7 @@ export default function Screener() {
           {listas.map(([titulo, filas]) => (
             <section key={titulo}>
               {titulo && <h2 className="mb-2 text-lg font-semibold">{titulo}, {filas.length}</h2>}
-              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? COLS_MONETARIOS : columnas} notaPropia={notaPropia} />
+              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? COLS_MONETARIOS : columnas} notaPropia={notaPropia} medianaDe={filas} />
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-sm">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}

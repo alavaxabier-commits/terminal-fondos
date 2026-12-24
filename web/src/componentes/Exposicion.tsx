@@ -67,10 +67,10 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
           <Activos filas={x.activos} />
           {partes.length > 1 && (
-            <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap casillas text-sm">
+            <div role="group" aria-label="Parte de la cartera" className="casillas">
               {partes.map(([k, t, v]) => (
                 <button key={k} type="button" aria-pressed={k === tab} onClick={() => setParte(k)}
-                  className={`px-3 py-1 ${k === tab ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
+                  className="pestana">
                   {t} · <span className="tabular">{p1(v, 0)}</span>
                 </button>
               ))}
@@ -382,10 +382,10 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
   const rejilla = { gridTemplateColumns: `minmax(8rem,16rem) repeat(${a.cols.length}, minmax(3.25rem,1fr))` }
   return (
     <Tarjeta titulo="Quién aporta qué" extra={
-      <div role="group" aria-label="Desglose" className="flex flex-wrap casillas text-sm">
+      <div role="group" aria-label="Desglose" className="casillas">
         {datos.map(([k, t]) => (
           <button key={k} type="button" aria-pressed={k === v} onClick={() => setVista(k)}
-            className={`px-3 py-1 ${k === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+            className="pestana">{t}</button>
         ))}
       </div>
     }>

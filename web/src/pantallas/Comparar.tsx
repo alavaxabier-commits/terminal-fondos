@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { nombresColumna } from '../calculo/comparar'
 import type { Composicion } from '../calculo/exposicion'
-import { fecha } from '../calculo/formato'
+import { enAnos, fecha } from '../calculo/formato'
 import { rendimientos, riesgo, semanal } from '../calculo/metricas'
 import { tintas } from '../calculo/jornada'
 import { PESOS_TIPO_DEFECTO } from '../calculo/nota'
@@ -123,10 +123,10 @@ export default function Comparar({ isins }: { isins: string[] }) {
     ? <button type="button" onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a" className="min-h-9 text-suave hover:text-acento">+ Añadir fondo <span className="ml-1 text-xs">a</span></button>
     : <span className="text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>
   const plazo = (
-    <div role="group" aria-label="Plazo" className="flex casillas text-xs">
+    <div role="group" aria-label="Plazo" className="casillas">
       {RANGOS.map((n) => (
         <button key={n} onClick={() => setRango(n)} aria-pressed={rango === n}
-          className={`min-h-6 px-3 py-0.5 ${rango === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{n}A</button>
+          className="pestana">{enAnos(n)}</button>
       ))}
     </div>
   )

@@ -95,7 +95,7 @@ export default function Mercado() {
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h1 className="text-lg!">Mercado</h1>
+        <h1>Mercado</h1>
         <p className="text-xs text-suave">En euros, a {fecha(datos.fecha)} · índices sin gastos · 3 años, al año · caída, desde el máximo de 3 años</p>
       </div>
 
@@ -111,11 +111,11 @@ export default function Mercado() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
             <div className="ml-auto flex flex-wrap gap-2">
-              <button type="button" onClick={() => setFrente((x) => !x)} aria-pressed={frente}
-                className={`casillas min-h-6 px-3 py-0.5 text-xs ${frente ? 'bg-acento! text-sobre-acento' : 'text-suave hover:text-texto'}`}>Frente a la bolsa mundial</button>
-              <div role="group" aria-label="Plazo" className="flex casillas text-xs">
+              <div className="casillas"><button type="button" onClick={() => setFrente((x) => !x)} aria-pressed={frente}
+                className="pestana">Frente a la bolsa mundial</button></div>
+              <div role="group" aria-label="Plazo" className="casillas">
                 {PLAZOS.map(([t, n]) => <button key={n} type="button" onClick={() => setSemanas(n)} aria-pressed={semanas === n}
-                  className={`min-h-6 px-3 py-0.5 ${semanas === n ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>)}
+                  className="pestana">{t}</button>)}
               </div>
             </div>
           </div>

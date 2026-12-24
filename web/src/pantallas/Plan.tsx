@@ -145,7 +145,7 @@ export default function Plan({ id }: { id?: number }) {
   return (
     <article className="space-y-2.5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="text-lg!">{guardado.nombre}{' '}
+        <h1>{guardado.nombre}{' '}
           <span className="text-sm font-normal text-suave">· plan {cambiado ? 'sin guardar' : 'sin cambios'} · {!suyas.length ? 'ninguna cartera sale de él'
             : <>de él {suyas.length === 1 ? 'sale' : 'salen'} {suyas.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="underline">{c.nombre}</a></span>)}</>}</span></h1>
         <div className="flex flex-wrap gap-2 text-sm">

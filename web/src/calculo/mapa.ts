@@ -1,4 +1,5 @@
 // Mapas del Screener: qué dos cifras compara cada uno, y su escala (sin red ni pantalla).
+import { enAnos } from './formato'
 import { cifraDe, type Puntuado } from './screener'
 import type { Plazo } from './nota'
 
@@ -11,14 +12,14 @@ export type ClaveMapa = 'riesgo' | 'constancia' | 'precio' | 'caracter'
 const enPct = (clave: string) => (f: Puntuado) => { const v = cifraDe(f, clave); return v == null ? null : v * 100 }
 
 export const mapaRiesgo = (p: Plazo): Mapa => ({ nombre: 'Riesgo', pregunta: '¿Cuánto gana por lo que se mueve?',
-  x: { texto: `volatilidad a ${p.toUpperCase()}, %`, v: enPct(`${p}|volatilidad`) }, y: { texto: 'Rentabilidad anual, %', v: enPct(`${p}|rentabilidad`) },
+  x: { texto: `volatilidad a ${enAnos(parseInt(p))}, %`, v: enPct(`${p}|volatilidad`) }, y: { texto: 'Rentabilidad anual, %', v: enPct(`${p}|rentabilidad`) },
   bueno: ['más con menos riesgo', 'izq'], malo: ['menos con más riesgo', 'der'] })
 
 /** Sharpe y caída máxima no tienen mapa: frente a la rentabilidad dicen casi lo mismo que ella o que la volatilidad. */
 export const mapas = (plazo: Plazo): Record<ClaveMapa, Mapa> => ({
   riesgo: mapaRiesgo(plazo),
   constancia: { nombre: 'Constancia', pregunta: '¿Es una racha o viene de lejos?',
-    x: { texto: 'rentabilidad anual a 5A, %', v: enPct('5a|rentabilidad') }, y: { texto: 'Rentabilidad a 1A, %', v: enPct('1a|rentabilidad') },
+    x: { texto: 'rentabilidad anual a 5 años, %', v: enPct('5a|rentabilidad') }, y: { texto: 'Rentabilidad a 1 año, %', v: enPct('1a|rentabilidad') },
     bueno: ['bien ahora y de lejos', 'der'], malo: ['mal en los dos', 'izq'] },
   precio: { nombre: 'Precio', pregunta: '¿Vale lo que cobra?',
     x: { texto: 'TER, %', v: (f) => f.ter }, y: { texto: 'Nota', v: (f) => f.nota, de100: true },

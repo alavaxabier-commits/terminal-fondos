@@ -161,7 +161,7 @@ export default function App() {
           <div className={`ml-auto min-w-0 flex-1 md:max-w-sm ${finanzas ? 'max-md:order-last max-md:basis-16' : ''}`}><Buscador /></div>
           <button onClick={() => { const t = tema === 'claro' ? 'oscuro' : 'claro'; setTema(t); ponerTema(t, true) }}
             aria-label={tema === 'claro' ? 'Pasar a tema oscuro' : 'Pasar a tema claro'} title={tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}
-            className="grid h-8 w-8 shrink-0 place-items-center opacity-75 max-md:ml-auto hover:opacity-100">
+            className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-9 shrink-0 place-items-center opacity-75 max-md:ml-auto hover:opacity-100">
             {/* En claro, la luna (lleva al oscuro); en oscuro, el sol. */}
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
               {tema === 'claro'
@@ -170,19 +170,19 @@ export default function App() {
             </svg>
           </button>
           <a href="#/ajustes" aria-label="Ajustes" aria-current={ruta === '#/ajustes' ? 'page' : undefined} title="Pesos del screener, umbrales y cuenta"
-            className={`grid min-h-8 min-w-8 shrink-0 place-items-center text-sm hover:opacity-100 ${ruta === '#/ajustes' ? 'font-semibold' : 'opacity-75'}`}>
+            className={`grid min-h-8 min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-9 shrink-0 place-items-center text-sm hover:opacity-100 ${ruta === '#/ajustes' ? 'font-semibold' : 'opacity-75'}`}>
             {/* en el móvil, iconos: el buscador necesita el sitio */}
             <span className="hidden sm:inline">Ajustes</span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
           </a>
-          <button onClick={() => supabase.auth.signOut()} aria-label="Salir" className="grid min-h-8 min-w-8 shrink-0 place-items-center text-sm opacity-75 hover:opacity-100" title="Cerrar sesión">
+          <button onClick={() => supabase.auth.signOut()} aria-label="Salir" className="grid min-h-8 min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-9 shrink-0 place-items-center text-sm opacity-75 hover:opacity-100" title="Cerrar sesión">
             <span className="hidden sm:inline">Salir</span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
           </button>
         </div>
         {g !== 'inicio' && (
-          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="pb-1.5">
-            <div className={`pantallas mx-auto flex min-h-8 ${ancho} items-stretch gap-0.5 overflow-x-auto px-4 text-sm lg:px-8 [&>a:first-child]:-ml-3`}>
+          <nav aria-label={g === 'fondos' ? 'Fondos' : 'Carteras'} className="pb-1.5 pointer-coarse:pb-0">
+            <div className={`pantallas mx-auto flex min-h-8 pointer-coarse:min-h-11 ${ancho} items-stretch gap-0.5 overflow-x-auto px-4 text-sm lg:px-8 [&>a:first-child]:-ml-3`}>
               {(g === 'fondos'
                 ? SUB_FONDOS.map(([h, t]) => [h, t[0].toUpperCase() + t.slice(1), ruta === h || (h === '#/comparar' && !!comparar)] as const)
                 : [...carteras.map((c) => [`#/cartera/${c.id}`, c.nombre, c.id === Number(cartera ?? simular?.[1])] as const), ['#/plan', 'Planes', !!plan] as const, ['#/revision', 'Revisión', ruta === '#/revision'] as const]
@@ -247,7 +247,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
         : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>
         : <span>{descargas ? 'sin registro de descargas' : 'descargas …'}</span>}
       {base && (
-        <span title={`${base.tablas.map((t) => `${t.tabla} ${mb(t.bytes)}`).join(', ')} MB`}>
+        <span className={uso < 0.8 ? 'max-sm:hidden' : ''} title={`${base.tablas.map((t) => `${t.tabla} ${mb(t.bytes)}`).join(', ')} MB`}>
           base <span className={tono}>{mb(base.total)}</span>/{LIMITE_MB} MB
         </span>
       )}

@@ -86,12 +86,12 @@ export default function EnCategoria({ fondo, m, dist, color }: Props) {
   )
 }
 
-export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: (readonly [string, string])[]; valor: string; cambiar: (v: string) => void; etiqueta: string }) {
+export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: readonly (readonly [string, string])[]; valor: string; cambiar: (v: string) => void; etiqueta: string }) {
   return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap casillas text-xs">
+    <div role="group" aria-label={etiqueta} className="casillas">
       {opciones.map(([v, t]) => (
         <button key={v} onClick={() => cambiar(v)} aria-pressed={valor === v}
-          className={`px-3 py-0.5 ${valor === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+          className="pestana">{t}</button>
       ))}
     </div>
   )
@@ -208,7 +208,7 @@ function Dispersion({ fondo, fondos, fallo, plazo, plazos, setPlazo, cruce, setC
   return (
     <Tarjeta titulo="Dónde está" className="flex flex-col" extra={
       <div className="flex flex-wrap items-center gap-2">
-        <Selector opciones={plazos.map(([v]) => [v, v.toUpperCase()])} valor={plazo} cambiar={setPlazo} etiqueta="Plazo" />
+        <Selector opciones={plazos} valor={plazo} cambiar={setPlazo} etiqueta="Plazo" />
         <Selector opciones={presets.some(([v]) => v === actual) ? presets : [...presets, [actual, iy.nombre]]}
           valor={actual} cambiar={(v) => { const [y, x] = v.split('|'); setCruce({ y, x }) }} etiqueta="Qué cruzar" />
       </div>}>

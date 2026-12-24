@@ -74,7 +74,7 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
           if (e.key === 'Enter' && filas[i]) abrir(filas[i])
           if (e.key === 'Escape') campo.current?.blur()
         }}
-        placeholder={indicacion}
+        placeholder={onElegir || !matchMedia('(max-width: 639px)').matches ? indicacion : 'Buscar'}
         aria-label={indicacion}
         role="combobox"
         aria-expanded={visible}

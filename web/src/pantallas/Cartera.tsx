@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, type RefSerie } from '../calculo/cartera'
 import { frentePlan } from '../calculo/plan'
-import { cifra, fecha, hoy, pct } from '../calculo/formato'
+import { cifra, delta, fecha, hoy, pct } from '../calculo/formato'
 import { atrasados, rendimientos, simularCartera, type Bandas } from '../calculo/metricas'
 import { divisas, exposicion } from '../calculo/exposicion'
 import { porDias } from '../calculo/historial'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
 import Reparto from '../componentes/Reparto'
-import FrenteReferencia from '../componentes/FrenteReferencia'
+import FrenteReferencia, { type FilaReferencia } from '../componentes/FrenteReferencia'
 import Relieve from '../componentes/Relieve'
 import TarjetaCartera from '../componentes/TarjetaCartera'
 import { enRelieve } from '../calculo/ejes'
@@ -38,7 +38,7 @@ type Borrador = q.CarteraEditable & { fondos: Linea[]; motivo: string }
 const PESTANAS = ['resumen', 'fondos', 'métricas', 'exposición', 'futuro', 'cambios'] as const
 type Pestana = (typeof PESTANAS)[number]
 const ESTE_ANO = -1
-const RANGOS = [['Este año', ESTE_ANO], ['1A', 1], ['3A', 3], ['5A', 5], ['10A', 10], ['Todo', 0]] as const
+const RANGOS = [['Este año', ESTE_ANO], ['1 año', 1], ['3 años', 3], ['5 años', 5], ['10 años', 10], ['Todo', 0]] as const
 const campo = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
 
 const REVISION = { diaria: 'cada día', mensual: 'cada mes', trimestral: 'cada trimestre', semestral: 'cada semestre', anual: 'cada año' }
@@ -284,12 +284,19 @@ export default function Cartera({ id }: { id: number }) {
     refTarde && `la referencia, desde el ${fecha(grafica[1].serie[0].fecha)}`,
     sinPrecio > 0 && `${sinPrecio} ${sinPrecio === 1 ? 'fondo' : 'fondos'} sin precio aún del ${fecha(sim.at(-1)!.fecha)}: con el último suyo`,
   ].filter(Boolean).join(' · ')
+  /** Una fila de «Frente a su referencia»: la diferencia, en puntos (el Sharpe, tal cual), y si es a mejor (en la volatilidad, menos). */
+  const fila = (etiqueta: string, v: string, k: 'rentabilidad' | 'sharpe' | 'volatilidad' | 'max_caida'): FilaReferencia => {
+    const a = m?.[v]?.[k], b = ref[v]?.[k], tanto = k === 'sharpe'
+    const texto = (x: number | null | undefined) => (tanto ? cifra(x) : pct(x, 1, k !== 'volatilidad'))
+    const d = a == null || b == null ? null : Number(tanto ? (a - b).toFixed(2) : ((a - b) * 100).toFixed(1))
+    return { etiqueta, v: texto(a), ref: texto(b), dif: d == null ? '—' : d === 0 ? 'igual' : delta(d, tanto ? 2 : 1), bien: d ? (d > 0) !== (k === 'volatilidad') : null }
+  }
   const panelCartera = (conCifra: boolean) => (
     <TarjetaCartera tinta={tinta} className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-3.5 pb-2">
         <div className={conCifra ? 'min-w-0 grow basis-72' : 'flex min-w-0 flex-wrap items-baseline gap-x-6'}>
-          <h1 className="text-xl!">{cartera.nombre || 'Sin nombre'}{cartera.objetivo && <span className="ml-3 text-sm font-normal tracking-normal">Objetivo: {cartera.objetivo}</span>}</h1>
-          {ajustes}
+          <h1>{cartera.nombre || 'Sin nombre'}{cartera.objetivo && <span className="ml-3 text-sm font-normal">Objetivo: {cartera.objetivo}</span>}</h1>
+          {!conCifra && ajustes}
         </div>
         {conCifra && (
           <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
@@ -298,6 +305,7 @@ export default function Cartera({ id }: { id: number }) {
         )}
       </div>
       {conCifra && <>
+        <div className="-mt-1 mb-2.5 px-5">{ajustes}</div>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5">
           <p className="cifra whitespace-nowrap text-3xl leading-none">{pct(ganado)}</p>
           <p className="text-sm font-semibold">{ganado != null && ganadoRef != null && !refTarde ? textoDif(ganado - ganadoRef) : `Desde el ${fecha(inicio)}`}</p>
@@ -422,16 +430,14 @@ export default function Cartera({ id }: { id: number }) {
         {pestana === 'resumen' && (
           // El panel de color con cómo ha ido y, a su lado, las cifras; debajo, los años, el reparto y los fondos en corto; al final, el plan.
           <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_26rem]">
               {hayCalculo && sim.length > 1 ? panelCartera(true) : <Tarjeta>{sinCalculo}</Tarjeta>}
               {calc && (
                 <Tarjeta titulo="Frente a su referencia">
                   <FrenteReferencia filas={[
                     ...([['Este año', 'ytd'], ['1 año', '1a'], ['3 años, anual', '3a'], ['5 años, anual', '5a'], ['10 años, anual', '10a']] as const).filter(([, v]) => m?.[v])
-                      .map(([et, v]): [string, string, string | null] => [et, pct(m?.[v]?.rentabilidad), pct(ref[v]?.rentabilidad)]),
-                    ['Sharpe, 3 años', m?.['3a']?.sharpe == null ? '—' : cifra(m['3a'].sharpe), ref['3a']?.sharpe == null ? '—' : cifra(ref['3a'].sharpe)],
-                    ['Volatilidad, 3 años', pct(m?.['3a']?.volatilidad, 1, false), pct(ref['3a']?.volatilidad, 1, false)],
-                    ['Caída máx., 3 años', pct(m?.['3a']?.max_caida), pct(ref['3a']?.max_caida)],
+                      .map(([et, v]) => fila(et, v, 'rentabilidad')),
+                    fila('Sharpe, 3 años', '3a', 'sharpe'), fila('Volatilidad, 3 años', '3a', 'volatilidad'), fila('Caída máx., 3 años', '3a', 'max_caida'),
                   ]} />
                   <dl className="mt-2 space-y-0.5 border-t border-borde pt-2 text-sm">
                     <div className="flex justify-between gap-3"><dt>Coste anual, TER medio</dt><dd className="cifra text-base">{coste == null ? '—' : pct(coste / 100, 2, false)}</dd></div>
@@ -441,7 +447,7 @@ export default function Cartera({ id }: { id: number }) {
                 </Tarjeta>
               )}
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_21.5rem]">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_26rem]">
               {calc && <div className="grid grid-cols-[minmax(0,1fr)] md:col-span-2 xl:col-span-1"><Parejas metricas={calc.metricas} referencia={calc.referencia} color={tinta}
                 nombreRef={refActual || plan ? textoRef.replace(/ \(.*/, '') : 'referencia'} /></div>}
               <Tarjeta titulo="Reparto" extra={<button onClick={() => setPestana('exposición')} className="text-xs text-suave underline hover:text-texto">Exposición</button>}>

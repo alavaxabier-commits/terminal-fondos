@@ -39,9 +39,9 @@ export default function FiabilidadNota() {
       <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="text-lg">¿Acierta la nota?</h2>
         <span className="text-xs text-suave">% que bate a su referencia: los de mejor nota menos los de peor</span>
-        {publicadas && <div role="group" aria-label="Notas" className="casillas ml-auto flex text-xs">
+        {publicadas && <div role="group" aria-label="Notas" className="casillas ml-auto">
           {([['reconstruida', 'Reconstruida'], ['publicada', 'Publicada']] as const).map(([o, t]) => (
-            <button key={o} onClick={() => setOrigen(o)} aria-pressed={origen === o} className="px-2.5 py-1 aria-pressed:bg-acento aria-pressed:text-sobre-acento">{t}</button>))}
+            <button key={o} onClick={() => setOrigen(o)} aria-pressed={origen === o} className="pestana">{t}</button>))}
         </div>}
       </div>
       {error ? <p className="py-2 text-baja">No se ha podido leer: {error}</p> : !datos ? <p className="py-2 text-suave">Cargando…</p> : !filas.length ? <p className="py-2 text-suave">Aún no hay mediciones.</p> : (

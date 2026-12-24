@@ -18,7 +18,7 @@ export default function Ajustes({ estado, finanzas, releerRevision }: { estado: 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-lg!">Ajustes</h1>
+        <h1 className="mr-auto">Ajustes</h1>
         <button onClick={() => setContrasena(true)} className="boton text-sm">Contraseña</button>
         <button onClick={() => setDireccion(!direccion)} aria-expanded={direccion} className="boton text-sm"><span className="max-sm:hidden">Dirección de</span>Finanzas</button>
       </div>

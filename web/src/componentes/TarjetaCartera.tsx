@@ -3,9 +3,10 @@ import { SIN_CARTERA } from '../calculo/jornada'
 /** Una parte de la tinta de una cartera: `a`, el fondo de su panel; `b`, el relleno de su gráfico; `t`, el texto encima. */
 export const parte = (tinta: string, p: 'a' | 'b' | 't') => tinta.replace(')', `-${p})`)
 
-/** Panel de color liso: el color es el de la cartera (`tinta`, de `tintas()`); gris si no hay ninguna. */
-export default function TarjetaCartera({ tinta = SIN_CARTERA, className = '', children }: { tinta?: string; className?: string; children: React.ReactNode }) {
-  return <div className={className} style={{ background: parte(tinta, 'a'), color: parte(tinta, 't') }}>{children}</div>
+/** Panel de color liso: el color es el de la cartera (`tinta`, de `tintas()`); gris si no hay ninguna. `claro`: sobre blanco y con el
+ *  color solo en el filo de arriba, para un fondo. */
+export default function TarjetaCartera({ tinta = SIN_CARTERA, claro, className = '', children }: { tinta?: string; claro?: boolean; className?: string; children: React.ReactNode }) {
+  return <div className={`${claro ? 'bg-panel text-texto ' : ''}${className}`} style={claro ? { boxShadow: `inset 0 4px 0 ${tinta}` } : { background: parte(tinta, 'a'), color: parte(tinta, 't') }}>{children}</div>
 }
 
 /** El mismo color en un cuadrito, delante de un nombre: de qué cartera es. Con `nombre`, lo dice también a quien no lo ve. El

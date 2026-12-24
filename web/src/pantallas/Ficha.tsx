@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { barraPercentil, cifra, fecha, hoy, millones, pct } from '../calculo/formato'
+import { barraPercentil, cifra, enAnos, fecha, hoy, millones, pct } from '../calculo/formato'
 import Percentil from '../componentes/Percentil'
 import { anosDeMeses, caidaEn, CRISIS, rendMeses, semanal, type Metricas } from '../calculo/metricas'
 import { Parejas } from '../componentes/EstadisticasCartera'
@@ -246,7 +246,7 @@ export default function Ficha({ isin }: { isin: string }) {
   // si la serie empieza después del periodo pedido (fondo joven o referencia corta), se dice desde cuándo
   const inicio = lineas[0]?.serie[0]?.fecha
   const plazo = !inicio || !ultimo || Date.parse(inicio) - Date.parse(haceAnos(ultimo.fecha, rango)) < 10 * 864e5
-    ? `en ${rango === 1 ? '1 año' : `${rango} años`}` : `desde el ${fecha(inicio)}`
+    ? `en ${enAnos(rango)}` : `desde el ${fecha(inicio)}`
   const desdeHist = f.fecha_lanzamiento ?? datos.serie[0]?.fecha
   const anosHist = desdeHist ? Math.floor((Date.now() - Date.parse(desdeHist)) / (365.25 * 864e5)) : null
   const dif = rendFondo != null && rendRef != null ? rendFondo - rendRef : null
@@ -292,18 +292,18 @@ export default function Ficha({ isin }: { isin: string }) {
   // el panel del fondo, del color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
   const relieve = enRelieve(lineas)
   const tarjeta = (conCifra: boolean) => (
-    <TarjetaCartera tinta={datos.tinta} className="flex flex-col">
+    <TarjetaCartera claro tinta={datos.tinta} className="flex flex-col">
       <div className="px-5 pt-4 pb-3.5">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-72">
-            <h1 className="text-xl!">{f.nombre}</h1>
+            <h1>{f.nombre}</h1>
             <p className="mt-0.5 text-sm">{f.isin} · {f.categoria ?? 'sin categoría'}
               {datos.carteras.map((c) => <Fragment key={c.id}> · <a href={`#/cartera/${c.id}`} className="font-semibold underline">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)}
               {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
           </div>
           {conCifra && (
-            <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
-              {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta.toUpperCase()}</button>)}
+            <div role="group" aria-label="Periodo del gráfico" className="pestanas">
+              {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{enAnos(n)}</button>)}
             </div>
           )}
         </div>
@@ -319,7 +319,7 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
       </div>
       {conCifra && (relieve[0]?.length > 1
-        ? <Relieve grande serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
+        ? <Relieve grande claro serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
         : <p className="px-5 pb-5">Aún no hay valores descargados de este fondo.</p>)}
     </TarjetaCartera>
   )
@@ -442,7 +442,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 <dl className="grid grid-cols-3 gap-x-3 border-t border-regla pt-2">
                   {RIESGO.map(([et, k, fmt]) => {
                     const x = m.get(k)
-                    return <div key={k}><dt className="text-xs text-suave">{et} 3A</dt><dd><span className="cifra mr-1.5 text-lg whitespace-nowrap">{x ? fmt(x.valor) : '—'}</span><Percentil p={x?.percentil} /></dd></div>
+                    return <div key={k}><dt className="text-xs text-suave">{et}, 3 años</dt><dd><span className="cifra mr-1.5 text-lg whitespace-nowrap">{x ? fmt(x.valor) : '—'}</span><Percentil p={x?.percentil} /></dd></div>
                   })}
                 </dl>
               </Tarjeta>

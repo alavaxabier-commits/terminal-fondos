@@ -56,12 +56,12 @@ export default function Revision() {
   const resueltos = isins.flatMap((i) => { const { f } = enCarteras(datos, i)[0]; return f.antes.filter((t) => !tipos(f).includes(t)).map((t) => `${f.fondo.nombre}: ya sin «${t}»`) })
   const semana = datos.carteras.flatMap((c) => c.fondos.map((f) => f.nota?.fecha ?? '')).sort().at(-1)
   const tinta = tintas(datos.carteras.map((c) => c.cartera.id))
-  const elegir = (i: string) => { setSel(i); if (!ancha) panel.current?.scrollIntoView({ block: 'start' }) } // en estrecho, el panel va encima
+  const elegir = (i: string) => { setSel(i); if (!ancha) panel.current?.scrollIntoView({ block: 'start' }) } // en estrecho, el panel va debajo
 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-lg!">{n ? `${n} ${n === 1 ? 'fondo' : 'fondos'} a revisar` : 'Nada que revisar'}{' '}
+        <h1>{n ? `${n} ${n === 1 ? 'fondo' : 'fondos'} a revisar` : 'Nada que revisar'}{' '}
           <span className="text-sm font-normal text-suave">
             {nNuevas > 0 && <span className="text-aviso" title={AYUDA_NUEVA}>· {nNuevas} {nNuevas === 1 ? 'señal nueva' : 'señales nuevas'} </span>}
             {resueltos.length > 0 && <span className="text-sube" title={resueltos.join('\n')}>· {resueltos.length} ya sin señal </span>}
@@ -71,7 +71,7 @@ export default function Revision() {
       </div>
       {error && <Fallo>No se ha podido guardar: {error}</Fallo>}
       {!isins.length ? <p className="text-suave">No hay fondos que revisar. <a href="#/" className="font-medium underline">Crea una cartera en Inicio</a>.</p> : (
-        <div className={ancha ? 'grid grid-cols-[minmax(0,1fr)_33rem] gap-2.5' : 'flex flex-col-reverse gap-2.5'}>
+        <div className={ancha ? 'grid grid-cols-[minmax(0,1fr)_33rem] gap-2.5' : 'flex flex-col gap-2.5'}>
           <Matriz datos={datos} sel={sel} elegir={elegir} tinta={tinta} />
           <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
             {sel && <Elegido key={sel} en={enCarteras(datos, sel)} tinta={tinta} setError={setError} />}
@@ -98,7 +98,7 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
       <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[43rem] table-fixed text-center text-sm whitespace-nowrap tabular">
-          <colgroup><col className="max-sm:w-[10rem]" /><col className="w-10" /><col className="w-13" /><col className="w-11" />{cols.map(([t]) => <col key={t} className="w-[4.5rem]" />)}</colgroup>
+          <colgroup><col className="max-sm:w-[10rem]" /><col className="w-10" /><col className="w-13" /><col className="w-11" />{cols.map(([t]) => <col key={t} className="w-[4.2rem]" />)}</colgroup>
           <thead className="text-xs text-suave [&_th]:font-normal">
             <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel"><span className="sr-only">Fondo</span></th><th className="text-right">Peso</th><th>Nota</th><th title="Puntos de nota ganados o perdidos esta semana">Sem.</th>{cols.map(([t, , ayuda]) => <th key={t} title={ayuda}>{t}</th>)}</tr>
             <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel text-left">avisa a partir de</th><td colSpan={3} />{cols.map(([t, a]) => <td key={t}>{a}</td>)}</tr>
@@ -262,5 +262,5 @@ function Evolucion({ datos }: { datos: Comparado[] }) {
     return con.map((d) => ({ nombre: d.f.nombre, corto: corto(d.f.nombre), color: d.color, serie: base100(d.serie, desde).map((p) => ({ ...p, valor: p.valor - 100 })) }))
   }, [datos])
   if (!lineas.length) return null
-  return <div><h3 className="-mb-5 text-xs font-normal text-suave">Ganado desde el {fecha(lineas[0].serie[0]?.fecha)}, %</h3><Grafico lineas={lineas} alFinal alto="h-52" /></div>
+  return <div><h3 className="mb-1 text-xs font-normal text-suave">Ganado desde el {fecha(lineas[0].serie[0]?.fecha)}, %</h3><Grafico lineas={lineas} alFinal alto="h-52" /></div>
 }

@@ -21,7 +21,7 @@ export function conjunto(calc: CalculoCartera | null, coste: number | null, fond
   }
 }
 
-/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde azulado). */
+/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde). */
 function Delta({ a, b, menosMejor, decimales = 1, escala = 100 }: { a: number | null; b: number | null | undefined; menosMejor: boolean; decimales?: number; escala?: number }) {
   if (a == null || b == null) return null
   const x = (a - b) * escala

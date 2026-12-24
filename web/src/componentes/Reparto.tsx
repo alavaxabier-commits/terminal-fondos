@@ -2,7 +2,7 @@ import type { Fila } from '../calculo/exposicion'
 import { pct } from '../calculo/formato'
 
 /** Color de cada tipo de activo (el resto, gris), en la ficha y la cartera (Inicio usa tonos neutros). */
-export const COLOR_ACTIVO: Record<string, string> = { Acciones: 'var(--color-cartera2)', Bonos: 'var(--color-nota1)', Liquidez: 'var(--color-gris)' }
+export const COLOR_ACTIVO: Record<string, string> = { Acciones: 'var(--color-serie1)', Bonos: 'color-mix(in srgb, var(--color-serie1) 45%, var(--color-panel))', Liquidez: 'var(--color-gris)' }
 const color = (n: string) => COLOR_ACTIVO[n] ?? 'var(--color-serie3)'
 
 /** Tipo de activo en una barra partida (dataviz: un total en ≤ 6 partes, de un vistazo, mejor que un donut) y su lista con las cifras.

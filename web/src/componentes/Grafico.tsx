@@ -92,8 +92,8 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal
 
   const alternar = (n: string) => setOcultas((o) => { const x = new Set(o); if (!x.delete(n)) x.add(n); return x })
   return (
-    <div>
-      <div className="flex items-start gap-3">
+    <div className="relative">
+      <div className={alFinal ? 'absolute right-0 bottom-0 z-1' : 'flex items-start gap-3'}>
         {lineas.length > 1 && !tabla && !alFinal && (
           <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-xs">
             {lineas.map((l) => (

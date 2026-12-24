@@ -148,10 +148,10 @@ export default function Seguimiento() {
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
       {suyos.length === 0 ? <p className="text-suave">No sigues ningún fondo. Se añaden desde el Screener o desde una ficha («s»).</p> : (<>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-          <h1 className="text-lg!">{suyos.length} {suyos.length === 1 ? 'fondo' : 'fondos'} en seguimiento{' '}
+          <h1>{suyos.length} {suyos.length === 1 ? 'fondo' : 'fondos'} en seguimiento{' '}
             <span className="text-sm font-normal text-suave">{[cuenta(suyos.filter((f) => (f.nota ?? 0) >= 90).length, 'con nota 90 o más'), cuenta(suyos.filter((f) => avisos.has(f.isin)).length, 'con aviso ▲', 'con avisos ▲'), cuenta(suyos.filter((f) => enCarteras.has(f.isin)).length, 'en tus carteras')].filter(Boolean).map((x) => `· ${x} `)}</span></h1>
-          <div role="group" aria-label="Cómo se ven" className="pestanas">
-            {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
+          <div role="group" aria-label="Cómo se ven" className="casillas">
+            {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana">{t}</button>)}
           </div>
         </div>
         <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>

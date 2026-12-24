@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { cifra, hoy, pct } from '../calculo/formato'
+import { cifra, enAnos, hoy, pct } from '../calculo/formato'
 import { anosDeMeses, rendMeses } from '../calculo/metricas'
 import { BLOQUES, grupoPesos, pesosEfectivos, queMide, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
 import { alternativas, cifraDe, cubierta, unaPorFondo, type Puntuado } from '../calculo/screener'
@@ -47,7 +47,6 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
  *  pasar de un fondo a otro. */
 export type VistaFicha = { rango: (typeof RANGOS)[number]; alts: 'mi' | 'todo'; mapa?: boolean }
 const titulo = 'text-base font-extrabold'
-const segmento = (on: boolean) => `px-2.5 py-0.5 ${on ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
@@ -85,7 +84,7 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
   const enSerie = (vs: number[]) => vs.map((v, i) => ({ fecha: d!.fechas[i], valor: v / 100 - 1 }))
   // si el fondo (o la referencia) tiene menos historia que el plazo, se dice desde cuándo
   const corto = d && extra?.serie.length && Date.parse(d.desde) - Date.parse(haceAnos(extra.serie.at(-1)!.fecha, vista.rango)) > 10 * 864e5
-  const periodo = corto ? `desde ${MESES[+d!.desde.slice(5, 7) - 1]} ${d!.desde.slice(0, 4)}` : `en ${vista.rango === 1 ? '1 año' : `${vista.rango} años`}`
+  const periodo = corto ? `desde ${MESES[+d!.desde.slice(5, 7) - 1]} ${d!.desde.slice(0, 4)}` : `en ${enAnos(vista.rango)}`
   const refAnos = useMemo(() => (extra?.refMeses ? anosDeMeses(rendMeses(extra.refMeses), hoy()) : null), [extra])
   const anosVistos = Object.keys(anosFondo ?? {}).filter((k) => /^\d{4}$/.test(k)).sort().slice(-5).concat(anosFondo?.ytd != null ? ['ytd'] : [])
   const w = pesosEfectivos(f.bloques, pesos)
@@ -107,8 +106,8 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
 
   return (
     <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="bg-panel text-left text-sm whitespace-normal">
-      {/* El panel del fondo, del color de su cartera, con su relieve; debajo, sus datos, las acciones y sus señales. */}
-      <TarjetaCartera tinta={tinta}>
+      {/* El panel del fondo, con el filo y la línea del color de su cartera; debajo, sus datos, las acciones y sus señales. */}
+      <TarjetaCartera claro tinta={tinta}>
         <div className="px-4 pt-3.5 pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -130,20 +129,20 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
               <span className="cifra mr-2 whitespace-nowrap text-2xl leading-none">{d ? pct(d.fondo.at(-1)! / 100 - 1) : extra ? '—' : '…'}</span>{d && <b className="font-semibold">{periodo}</b>}
               {conRef && <span className="mt-1 block">{textoDif(dif!)}</span>}
             </p>
-            <div role="group" aria-label="Qué se dibuja" className="pestanas sobre">
-              {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana px-2.5! py-0.5!">{t}</button>)}
+            <div role="group" aria-label="Qué se dibuja" className="casillas">
+              {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana">{t}</button>)}
             </div>
-            <div role="group" aria-label="Plazo del gráfico" className="pestanas sobre">
-              {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana px-2.5! py-0.5!">{n}A</button>)}
+            <div role="group" aria-label="Plazo del gráfico" className="casillas">
+              {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana">{enAnos(n)}</button>)}
             </div>
           </div>
         </div>
         {vista.mapa ? (
           <div className="px-2 pb-1">
             <p className="px-2 text-xs">{mapa.y.texto} y {mapa.x.texto} · {vista.alts === 'mi' ? 'MyInvestor' : 'todo el universo'}</p>
-            <NubeFondos sobre filas={iguales} mapa={mapa} sel={f.isin} tuyos={tuyos} elegir={elegir} className="h-44" />
+            <NubeFondos mini filas={iguales} mapa={mapa} sel={f.isin} tuyos={tuyos} elegir={elegir} className="h-44" />
           </div>
-        ) : d ? <Relieve grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
+        ) : d ? <Relieve claro grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
           : <p className="grid h-44 place-items-center">{extra == null ? 'Cargando…' : 'Sin valores descargados.'}</p>}
       </TarjetaCartera>
       <div className="grid gap-x-6 gap-y-4 p-4 @2xl:grid-cols-2">
@@ -217,9 +216,9 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
       <div className="min-w-0 border-t border-borde pt-3 @2xl:col-span-2">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <h3 className={titulo}>Alternativas en su categoría</h3>
-          <div role="group" aria-label="De dónde salen las alternativas" className="flex casillas text-xs">
+          <div role="group" aria-label="De dónde salen las alternativas" className="casillas">
             {([['mi', 'MyInvestor'], ['todo', 'Todo el universo']] as const).map(([k, t]) => (
-              <button key={k} onClick={() => setVista({ ...vista, alts: k })} aria-pressed={vista.alts === k} className={segmento(vista.alts === k)}>{t}</button>
+              <button key={k} onClick={() => setVista({ ...vista, alts: k })} aria-pressed={vista.alts === k} className="pestana">{t}</button>
             ))}
           </div>
         </div>
