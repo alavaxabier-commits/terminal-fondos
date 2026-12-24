@@ -197,7 +197,7 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
   )
 }
 
-/** Tipo de activo en una línea: cada parte con su cifra y la barra partida. Lo negativo (corto neto) no cabe en la barra: solo su cifra, en teja. */
+/** Tipo de activo en una línea: cada parte con su cifra y la barra partida. Lo negativo (corto neto) no cabe en la barra: solo su cifra, en naranja. */
 function Activos({ filas }: { filas: Fila[] }) {
   const color = (n: string) => COLOR_ACTIVO[n] ?? 'var(--color-serie5)'
   return (
@@ -216,7 +216,7 @@ function Activos({ filas }: { filas: Fila[] }) {
   )
 }
 
-/** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en teja. */
+/** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en naranja. */
 function Lista({ filas, colores }: { filas: Fila[]; colores?: Record<string, string> }) {
   const max = Math.max(...filas.map(([, v]) => v), 1)
   if (!filas.length) return <SinDato />
@@ -431,7 +431,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
           </tbody>
         </table>
       </div>
-      {a.filas.some((r) => r.valores?.some((x) => x <= -0.05)) && <p className="mt-2 text-xs text-suave">Las cifras son netas: lo marcado en teja es una posición corta.</p>}
+      {a.filas.some((r) => r.valores?.some((x) => x <= -0.05)) && <p className="mt-2 text-xs text-suave">Las cifras son netas: lo marcado en naranja es una posición corta.</p>}
     </Tarjeta>
   )
 }

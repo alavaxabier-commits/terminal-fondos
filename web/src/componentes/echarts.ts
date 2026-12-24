@@ -12,11 +12,11 @@ export { echarts }
 /** Lo común de todos los gráficos, con los colores del tema actual: texto en gris a 12 px, rejilla tenue, ejes sin línea ni
  *  marcas y la lectura al pasar el ratón con el aspecto de un panel que flota (como los desplegables). */
 export function estiloGrafico() {
-  const [texto, suave, borde, panel] = ['texto', 'suave', 'borde', 'panel'].map(token)
+  const [texto, suave, borde, regla, flota] = ['texto', 'suave', 'borde', 'regla', 'tuyo'].map(token)
   const fuente = getComputedStyle(document.body).fontFamily
   return {
     texto: { fontFamily: fuente, color: suave, fontSize: 12 },
-    tooltip: { backgroundColor: panel, borderColor: borde, borderWidth: 1, padding: [8, 12], textStyle: { color: texto, fontFamily: fuente, fontSize: 12 },
+    tooltip: { backgroundColor: flota, borderColor: regla, borderWidth: 1, padding: [8, 12], textStyle: { color: texto, fontFamily: fuente, fontSize: 12 },
       extraCssText: 'box-shadow:0 12px 32px -12px rgb(0 0 0 / 0.28),0 2px 6px -2px rgb(0 0 0 / 0.12);' },
     eje: { axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: borde, opacity: 0.7 } } },
   }

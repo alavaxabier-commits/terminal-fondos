@@ -88,7 +88,7 @@ function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: stri
   )
 }
 
-/** Fondo de una celda según su percentil: verde hacia arriba, teja hacia abajo, nada en el medio. */
+/** Fondo de una celda según su percentil: azul hacia arriba, naranja hacia abajo, nada en el medio. */
 export const tinte = (p: number | null) => (p == null || Math.abs(p - 50) <= 12 ? undefined
   : { background: `color-mix(in srgb, var(--color-${p > 50 ? 'sube' : 'baja'}) ${Math.round((Math.abs(p - 50) - 12) * 0.75)}%, transparent)` })
 
@@ -145,7 +145,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
             return (
               <Fragment key={f.isin}>
                 {orden === 'nota' && pocos(f) > 0 && !(i > 0 && pocos(filas[i - 1])) && (
-                  <tr className="border-t border-borde bg-fondo/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
+                  <tr className="border-t border-borde bg-segmento/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
                 )}
                 {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
                 <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}

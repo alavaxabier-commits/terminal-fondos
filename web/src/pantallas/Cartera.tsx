@@ -243,7 +243,7 @@ export default function Cartera({ id }: { id: number }) {
     ? frentePlan(plan.huecos, conPeso.map((l) => ({ isin: l.fondo.isin, peso: l.peso, indice_id: l.fondo.indice_id })),
       new Map(indices.filter((i) => i.cubierto).map((i) => [i.id, i.cubierto!])))
     : null
-  // Dentro del panel de color: se eligen al momento, sin pasar por «Editar»
+  // Junto al nombre: se eligen al momento, sin pasar por «Editar»
   const enPanel = 'min-w-0 cursor-pointer truncate [field-sizing:content] border-b border-current bg-transparent font-medium outline-offset-2'
   const opcion = 'bg-panel text-texto'
   const ajustes = !borrador && (
@@ -272,7 +272,7 @@ export default function Cartera({ id }: { id: number }) {
   const riesgoDe = new Map(calc?.fondos.map((f) => [f.isin, f.riesgo]))
   const nRevisar = aRevisar(porRevisar)
 
-  // El panel de la cartera, de su color: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo su nombre
+  // El bloque de la cartera, con su color: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo su nombre
   const relieve = enRelieve(grafica), inicio = grafica[0]?.serie[0]?.fecha
   const refTarde = grafica[1] && Date.parse(grafica[1].serie[0].fecha) - Date.parse(inicio!) > 10 * 864e5 // no se comparan desde fechas distintas
   // este año, los dos con cierres de mes exactos, como en «Frente a su referencia»
@@ -292,7 +292,7 @@ export default function Cartera({ id }: { id: number }) {
           {ajustes}
         </div>
         {conCifra && (
-          <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
+          <div role="group" aria-label="Periodo del gráfico" className="pestanas">
             {rangos.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta}</button>)}
           </div>
         )}
@@ -420,7 +420,7 @@ export default function Cartera({ id }: { id: number }) {
 
       <div id="panel-cartera" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
-          // El panel de color con cómo ha ido y, a su lado, las cifras; debajo, los años, el reparto y los fondos en corto; al final, el plan.
+          // Cómo ha ido y, a su lado, las cifras; debajo, los años, el reparto y los fondos en corto; al final, el plan.
           <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
               {hayCalculo && sim.length > 1 ? panelCartera(true) : <Tarjeta>{sinCalculo}</Tarjeta>}

@@ -1,6 +1,6 @@
 import { barraPercentil, colorPercentil, flechaPercentil } from '../calculo/formato'
 
-/** Percentil en la categoría (100 = mejor) con el lenguaje de toda la web: «▲ pNN» sobre tinte verde en el mejor cuarto, «▼ pNN» sobre tinte teja en el peor,
+/** Percentil en la categoría (100 = mejor) con el lenguaje de toda la web: «▲ pNN» sobre tinte azul en el mejor cuarto, «▼ pNN» sobre tinte naranja en el peor,
  *  neutro en medio; con `barra`, delante una barra fina del color de su zona. `className` cambia el tamaño o el sitio del texto. */
 export default function Percentil({ p, barra = false, className = 'text-xs' }: { p: number | null | undefined; barra?: boolean; className?: string }) {
   if (p == null) return null

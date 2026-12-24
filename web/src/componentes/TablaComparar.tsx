@@ -39,7 +39,7 @@ function diferencia(k: string, d: number): string {
   return pct(v / 100, dec, v !== 0).replace(/\s%$/, '')
 }
 
-/** Los fondos que se comparan, uno por línea: en verde el mejor de cada cifra y en teja el peor, si se llevan más de un 5 %. Al pulsar
+/** Los fondos que se comparan, uno por línea: en azul el mejor de cada cifra y en naranja el peor, si se llevan más de un 5 %. Al pulsar
  *  uno (`base`), los demás enseñan su diferencia con él, con el color de si lo mejoran o lo empeoran. La nota no se colorea: va en
  *  la escala de la categoría de cada uno. */
 export default function TablaComparar({ filas, ventana, base, medir, quitar, pie }: {

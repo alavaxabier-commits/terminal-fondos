@@ -35,7 +35,7 @@ Herramienta personal, no un producto: cifras calculadas como Morningstar (mismas
 
 ## Brand Commitments
 
-- Estética «La jornada» (cada categoría es una liga), elegida en noviembre de 2026; tema claro y oscuro. El sistema está en DESIGN.md, no aquí.
+- Estética «Matriz» (las carteras una al lado de otra, cada cifra en su fila), elegida en diciembre de 2026; tema claro y oscuro. El sistema está en DESIGN.md, no aquí.
 - Nada de aspecto de bróker ni de frialdad (lo pidió Xabier al elegirla).
 
 ## Evidence on Hand

@@ -73,11 +73,14 @@ const MAX_REVISAR = 3, MAX_SEGUIDOS = 6
 
 /** Las cifras de cada cartera, siempre en el mismo orden y sitio: rótulo y plazo. */
 const COLUMNAS = [['Este año', ''], ['Frente a ref.', 'este año'], ['1 año', ''], ['3 años', 'anual'], ['Sharpe', '3 años'], ['Volatilidad', '3 años'], ['Caída máx.', '3 años'], ['Semana', ''], ['A revisar', '']] as const
-const REJILLA = 'xl:grid-cols-[6.25rem_5.5rem_4.75rem_4.75rem_4rem_5.25rem_5.25rem_4.75rem_4.25rem]'
+/** En ancho, la matriz: el gráfico, los títulos y una fila por cifra, compartidas por todas las carteras (subgrid); dentro de cada una, su
+ *  cifra, la de su referencia y un respiro. */
+const FILAS = 'xl:row-span-11 xl:grid xl:grid-rows-subgrid', CELDAS = 'xl:grid xl:grid-cols-[1.2fr_1fr_.9fr]', altoFila = (i: number) => (i ? 'xl:h-6.5' : 'xl:h-8.5')
 
-/** Inicio, en una pantalla de portátil: una fila por cartera modelo, con su panel de color y sus cifras sobre las de su referencia,
- *  todas con la misma escala y el mismo día señalado; debajo, lo que hay que revisar, con su cambio, y el seguimiento. Los índices
- *  están en Mercado. Descargas y revisión llegan de App, que las lee una vez para la barra de estado. */
+/** Inicio, en una pantalla de portátil: una columna por cartera modelo, con su gráfico y sus cifras al lado de las de su referencia, cada
+ *  cifra en la misma fila para todas, con la misma escala y el mismo día señalado; debajo, lo que hay que revisar, con su cambio, y el
+ *  seguimiento. En estrecho, una cartera debajo de otra. Los índices están en Mercado. Descargas y revisión llegan de App, que las lee una
+ *  vez para la barra de estado. */
 export default function Inicio({ estado: { descargas, revision, error: errorEstado } }: { estado: Estado }) {
   // Cada parte: null mientras carga, Error si falla su lectura (lo dice ella misma, no se queda «cargando»).
   const [carteras, setCarteras] = useState<Cartera[] | Error | null>(null)
@@ -143,17 +146,19 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         : carteras instanceof Error ? <LeerFallo e={carteras} />
         : !carteras.length ? <p className="py-2 text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento underline">+ nueva cartera</button></p>
         : !conTarjeta.length ? <p className="py-2 text-suave">Ninguna cartera tiene fondos todavía.</p>
-        : <>
-          <div aria-hidden="true" className="panel hidden items-center py-1.5 text-xs text-suave xl:flex">
-            <p className="flex-1 pl-5">Línea gruesa, la cartera; fina, la referencia. En cada cifra, debajo, la de la referencia</p>
-            <div className={`grid gap-x-1.5 pr-4 text-right ${REJILLA}`}>{COLUMNAS.map(([t, plazo]) => <span key={t}>{t}{plazo && <span className="block">{plazo}</span>}</span>)}</div>
+        : (
+          <div className="grid gap-y-2.5 pt-[3px] xl:grid-cols-[9.75rem_repeat(var(--n),minmax(12.5rem,1fr))] xl:gap-y-0 xl:overflow-x-auto" style={{ ['--n' as string]: conTarjeta.length }}>
+            <div aria-hidden="true" className={`hidden text-sm text-suave ${FILAS}`}>
+              <p className="self-end pr-5 pb-1.5 text-xs">Línea gruesa, la cartera; fina, la referencia</p><span />
+              {COLUMNAS.map(([rotulo, plazo], i) => <span key={rotulo} className={`flex items-center border-t border-borde whitespace-nowrap ${altoFila(i)}`}>{rotulo} {plazo}</span>)}
+            </div>
+            {conTarjeta.map((c) => {
+              const rev = revision?.carteras.find((x) => x.cartera.id === c.id)
+              return <ColumnaCartera key={c.id} c={c} r={resumenes.get(c.id)} tinta={tinta.get(c.id)!} escala={escala} baja={conTarjeta.length > 3} cursor={cursor} alMover={setCursor}
+                porRevisar={rev ? aRevisar(pendientes(rev)) : null} referencia={c.referencia ? indices.get(c.referencia) ?? c.referencia : 'Ref. de sus fondos'} />
+            })}
           </div>
-          {conTarjeta.map((c) => {
-            const rev = revision?.carteras.find((x) => x.cartera.id === c.id)
-            return <FilaCartera key={c.id} c={c} r={resumenes.get(c.id)} tinta={tinta.get(c.id)!} escala={escala} baja={conTarjeta.length > 3} cursor={cursor} alMover={setCursor}
-              porRevisar={rev ? aRevisar(pendientes(rev)) : null} referencia={c.referencia ? indices.get(c.referencia) ?? c.referencia : 'Ref. de sus fondos'} />
-          })}
-        </>}
+        )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
         <PorRevisar lista={revisar} revision={revision} fallo={!!errorEstado} tinta={tinta} />
         <ListaSeguimiento seg={seg} />
@@ -164,14 +169,15 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
 
 const diaCorto = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
 
-/** Una cartera: su panel de color, con su relieve frente a la referencia, y sus cifras sobre las de la referencia. Se calcula por su
+/** Una cartera: su gráfico frente a la referencia y sus cifras junto a las de la referencia. Se calcula por su
  *  cuenta: mientras tanto, o si falla, lo dice ella. */
-function FilaCartera({ c, r, tinta, referencia, porRevisar: n, escala, baja, cursor, alMover }: {
+function ColumnaCartera({ c, r, tinta, referencia, porRevisar: n, escala, baja, cursor, alMover }: {
   c: Cartera; r: ResumenCartera | null | Error | undefined; tinta: string; referencia: string; porRevisar: number | null
   escala: [number, number]; baja: boolean; cursor: string | null; alMover: (fecha: string | null) => void
 }) {
   const ok = r && !(r instanceof Error) ? r : null
-  const alto = baja ? 'h-16' : 'h-22' // con cuatro carteras o más, filas más bajas
+  const alto = `${baja ? 'h-16' : 'h-22'} mt-auto xl:h-35` // una debajo de otra, con cuatro carteras o más, gráficos más bajos
+  const falta = ok && ok.sinPrecio > 0 && `${ok.sinPrecio} sin precio`, porQue = 'Fondos que aún no han publicado el del último día: cuentan con el precio anterior'
   const { m, ref } = ok ?? {}
   const ytd = m?.ytd?.rentabilidad, ytdRef = ref?.ytd?.rentabilidad
   const dif = ytd != null && ytdRef != null ? ytd - ytdRef : null
@@ -185,31 +191,33 @@ function FilaCartera({ c, r, tinta, referencia, porRevisar: n, escala, baja, cur
     [n == null ? '…' : n ? <a href="#/revision" className="text-aviso hover:underline">▲ {n}</a> : <span className="font-normal text-suave">nada</span>, null],
   ]
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_auto]">
-      <TarjetaCartera tinta={tinta}>
-        <div className="flex flex-wrap items-baseline gap-x-2 pt-2 pr-3 pl-5">
-          <h2 className="text-lg leading-tight"><a href={`#/cartera/${c.id}`} className="hover:underline">{c.nombre}</a></h2>
+    <section className={`min-w-0 ${FILAS}`}>
+      <TarjetaCartera tinta={tinta} className="flex flex-col xl:mr-4.5">
+        <div className="flex flex-wrap items-baseline gap-x-2 pt-1.5 pb-1 xl:pb-0">
+          <h2 className="text-lg leading-tight"><a href={`#/cartera/${c.id}`} className="hover:underline" style={{ color: `color-mix(in srgb, ${tinta} 80%, var(--color-texto))` }}>{c.nombre}</a></h2>
           <p className="text-sm" title={referencia}>{referencia.replace(/ \(.*/, '')}</p>
-          {ok && ok.sinPrecio > 0 && <p className="ml-auto text-xs" title="Fondos que aún no han publicado el del último día: cuentan con el precio anterior">{ok.sinPrecio === 1 ? 'falta 1 precio' : `faltan ${ok.sinPrecio} precios`}</p>}
+          {falta && <p className="ml-auto text-xs xl:hidden" title={porQue}>{falta}</p>}
         </div>
         {ok && ok.linea.length > 1
           ? <Relieve serie={ok.linea} referencia={ok.lineaRef} finRef={ytdRef} tinta={tinta} escala={escala} cursor={cursor} alMover={alMover} className={alto}
             etiqueta={`${c.nombre}, este año: ${pct(ytd)}${ytdRef != null ? `; ${referencia}, ${pct(ytdRef)}` : ''}`} />
           : <p className={`grid place-items-center text-sm ${alto}`}>{ok ? 'Sin historia suficiente para este año.' : r instanceof Error ? 'Sin calcular' : 'Calculando…'}</p>}
       </TarjetaCartera>
-      <div className="flex items-center bg-panel px-4 py-2.5 xl:py-0 xl:pr-4 xl:pl-0">
-        {r instanceof Error ? <LeerFallo e={r} /> : (
-          <dl className={`grid w-full grid-cols-3 gap-x-1.5 gap-y-2 text-right md:grid-cols-9 ${REJILLA}`}>
-            {cifras.map(([v, vRef], i) => (
-              <div key={COLUMNAS[i][0]} className="flex flex-col xl:justify-center">
-                <dt className="min-h-9 text-xs text-suave xl:sr-only">{COLUMNAS[i][0]} {COLUMNAS[i][1] && <span className="block">{COLUMNAS[i][1]}</span>}</dt>
-                <dd className="cifra whitespace-nowrap">{ok || i === 8 ? v : '…'}</dd>
-                {vRef != null && <dd className="text-sm whitespace-nowrap text-suave"><span className="sr-only">referencia </span>{ok ? vRef : '…'}</dd>}
-              </div>
-            ))}
-          </dl>
-        )}
+      <div className={`hidden pt-1 text-right text-xs text-suave ${CELDAS}`}>
+        <span aria-hidden="true">Cartera</span><span aria-hidden="true">Referencia</span>
+        {falta && <span className="pr-4.5" title={porQue}>{falta}</span>}
       </div>
+      {r instanceof Error ? <div className="xl:row-span-9"><LeerFallo e={r} /></div> : (
+        <dl className="grid grid-cols-3 gap-x-1.5 gap-y-2 py-2 text-right md:grid-cols-9 xl:row-span-9 xl:grid-cols-1 xl:grid-rows-subgrid xl:gap-0 xl:py-0">
+          {cifras.map(([v, vRef], i) => (
+            <div key={COLUMNAS[i][0]} className={`flex flex-col xl:items-center xl:border-t xl:border-borde ${CELDAS} ${altoFila(i)}`}>
+              <dt className="min-h-9 text-xs text-suave xl:sr-only">{COLUMNAS[i][0]} {COLUMNAS[i][1] && <span className="block">{COLUMNAS[i][1]}</span>}</dt>
+              <dd className="cifra whitespace-nowrap">{ok || i === 8 ? v : '…'}</dd>
+              {vRef != null && <dd className="text-sm whitespace-nowrap text-suave"><span className="sr-only">referencia </span>{ok ? vRef : '…'}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   )
 }
@@ -285,7 +293,7 @@ function ListaSeguimiento({ seg }: { seg: Seguido[] | Error | null }) {
 
 const hora = (ts: string) => `${fecha(ts)} ${new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 
-/** En teja, las alarmas y las tareas que no han pasado cuando tocaba (si todo va bien, solo lo dice la barra de estado). */
+/** En naranja, las alarmas y las tareas que no han pasado cuando tocaba (si todo va bien, solo lo dice la barra de estado). */
 function AlarmasDescargas({ tareas }: { tareas: Tarea[] }) {
   const mal = tareas.filter((t) => t.alarmas.length || t.atrasada)
   if (!mal.length) return null

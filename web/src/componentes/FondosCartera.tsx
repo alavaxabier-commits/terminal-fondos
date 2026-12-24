@@ -21,7 +21,7 @@ export function conjunto(calc: CalculoCartera | null, coste: number | null, fond
   }
 }
 
-/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde azulado). */
+/** Diferencia con la cartera guardada, en puntos, con su color (mejor en azul). */
 function Delta({ a, b, menosMejor, decimales = 1, escala = 100 }: { a: number | null; b: number | null | undefined; menosMejor: boolean; decimales?: number; escala?: number }) {
   if (a == null || b == null) return null
   const x = (a - b) * escala
@@ -129,7 +129,7 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                     <span className="flex items-baseline gap-2">
                       {x ? <Numero n={x.n} /> : <span className="w-5 shrink-0" />}
                       <span className="min-w-0">
-                        <a href={`#/fondo/${f.isin}`} className="font-semibold hover:underline">{f.nombre}</a>
+                        <a href={`#/fondo/${f.isin}`} className="font-semibold hover:underline max-md:tracking-tight">{f.nombre}</a>
                         <span className="block text-xs text-suave max-md:hidden">{f.categoria ?? 'sin categoría'}</span>
                       </span>
                     </span>

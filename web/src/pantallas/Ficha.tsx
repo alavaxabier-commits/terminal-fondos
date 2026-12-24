@@ -289,7 +289,7 @@ export default function Ficha({ isin }: { isin: string }) {
     ['', datos.myinvestor.has(f.isin) ? 'En MyInvestor' : 'No está en MyInvestor'],
   ]
 
-  // el panel del fondo, del color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
+  // el bloque del fondo, con el color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
   const relieve = enRelieve(lineas)
   const tarjeta = (conCifra: boolean) => (
     <TarjetaCartera tinta={datos.tinta} className="flex flex-col">
@@ -302,7 +302,7 @@ export default function Ficha({ isin }: { isin: string }) {
               {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
           </div>
           {conCifra && (
-            <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
+            <div role="group" aria-label="Periodo del gráfico" className="pestanas">
               {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta.toUpperCase()}</button>)}
             </div>
           )}

@@ -193,7 +193,7 @@ function Resumen({ filas, lineas, rango, base, medir, quitar, anadir }: {
   return (
     <>
       <TablaComparar filas={filas} ventana={`${rango}a`} base={base} medir={medir} quitar={quitar}
-        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En verde, lo que mejora al elegido más de un 5 %; en teja, lo que lo empeora.' : 'En verde, el mejor; en teja, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
+        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En azul, lo que mejora al elegido más de un 5 %; en naranja, lo que lo empeora.' : 'En azul, el mejor; en naranja, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <Tarjeta titulo={vara ? `Ventaja sobre ${vara.corto}` : lineas.length > 1 ? 'Lo que ha ganado cada uno' : 'Lo que ha ganado'} extra={desde && <span className={`text-xs ${corta ? 'text-aviso' : 'text-suave'}`}>
           {vara ? 'cuánto más o menos tendrías, %' : 'en euros'} · desde el {fecha(desde)}{corta && ', cuando empieza el más nuevo'}</span>}>
