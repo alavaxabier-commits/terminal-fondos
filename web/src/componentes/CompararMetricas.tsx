@@ -5,7 +5,6 @@ import { volatilidadMovil } from '../calculo/metricas'
 import { cifraDe, percentilDe } from '../calculo/screener'
 import { caidas, movil, type Punto } from '../calculo/series'
 import { FILAS, GRUPOS } from '../pantallas/Ficha'
-import { Selector } from './EnCategoria'
 import Grafico from './Grafico'
 import { CabeceraFondos, fondoExtremo, Raya, type Comparado } from './TablaComparar'
 import Tarjeta from './Tarjeta'
@@ -24,8 +23,8 @@ type Linea = { nombre: string; corto: string; color: string; serie: Punto[] }
 /** Pestaña Métricas del comparador. `lineas`: el tramo del plazo elegido, en base 100; `series`: cada fondo con toda su historia. */
 export default function CompararMetricas({ filas, lineas, series, rango }: { filas: Comparado[]; lineas: Linea[]; series: Linea[]; rango: number }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-      <div className="flex min-w-0 flex-col gap-2.5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 @min-[58rem]:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+      <div className="flex min-w-0 flex-col gap-6">
         <Moviles lineas={lineas} series={series} rango={rango} />
         <Anos filas={filas} />
       </div>
@@ -41,13 +40,17 @@ function Moviles({ lineas, series, rango }: { lineas: Linea[]; series: Linea[]; 
     : series.map((l) => ({ ...l, serie: vista === 'movil' ? movil(l.serie, anos) : volatilidadMovil(l.serie, anos) }))).filter((l) => l.serie.length), [vista, anos, lineas, series])
   const cuanto = anos === 1 ? 'el año anterior' : `los ${anos} años anteriores`
   return (
-    <section className="panel flex flex-1 flex-col px-4.5 py-4">
+    <section className="flex min-w-0 flex-1 flex-col">
       <h2 className="sr-only">{VISTAS.find(([v]) => v === vista)![1]}</h2>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Selector opciones={VISTAS} valor={vista} cambiar={setVista} etiqueta="Qué enseña el gráfico" />
-        {vista !== 'caida' && <Selector opciones={PLAZOS.map((n) => [String(n), n === 1 ? '1 año' : `${n} años`])} valor={String(anos)} cambiar={(v) => setAnos(Number(v))} etiqueta="Tramo de cada punto" />}
+        <div role="group" aria-label="Qué enseña el gráfico" className="pestanas">
+          {VISTAS.map(([v, t]) => <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v} className="pestana">{t}</button>)}
+        </div>
+        {vista !== 'caida' && <div role="group" aria-label="Tramo de cada punto" className="pestanas">
+          {PLAZOS.map((n) => <button key={n} type="button" onClick={() => setAnos(n)} aria-pressed={anos === n} className="pestana">{n === 1 ? '1 año' : `${n} años`}</button>)}
+        </div>}
       </div>
-      {dibujo.length ? <Grafico lineas={dibujo} alFinal sinSigno={vista === 'volatilidad'} alto="h-64 sm:h-80 lg:h-96" /> : <p className="flex-1 text-suave">Hace falta más de {anos === 1 ? 'un año' : `${anos} años`} de historia.</p>}
+      {dibujo.length ? <Grafico lineas={dibujo} alFinal sinSigno={vista === 'volatilidad'} alto="h-64 sm:h-80 @min-[58rem]:h-96" /> : <p className="flex-1 text-suave">Hace falta más de {anos === 1 ? 'un año' : `${anos} años`} de historia.</p>}
       <p className="mt-auto pt-1 text-xs text-suave">{vista === 'caida' ? `Cuánto ha estado por debajo de su máximo, en los últimos ${rango === 1 ? '12 meses' : `${rango} años`}.`
         : vista === 'movil' ? `En cada fecha, lo que había ganado en ${cuanto}${anos > 1 ? ', al año' : ''}.` : `En cada fecha, cuánto había oscilado en ${cuanto}, en % al año.`}
         {vista !== 'caida' && dibujo.length < series.length && dibujo.length > 0 && ` Sin historia para salir: ${series.filter((s) => !dibujo.some((d) => d.nombre === s.nombre)).map((s) => s.corto).join(', ')}.`}</p>
@@ -59,7 +62,7 @@ function Anos({ filas }: { filas: Comparado[] }) {
   const anos = [...new Set(filas.flatMap(({ f }) => Object.keys(f.cifras ?? {}).filter((k) => /^\d{4}\|rentabilidad$/.test(k)).map((k) => k.slice(0, 4))))].sort().slice(-8)
   const cols = [...anos.map((a) => [a, `${a}|rentabilidad`]), ['Este año', 'ytd|rentabilidad']]
   return (
-    <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">rentabilidad en %{filas.length > 1 && ' · en verde, el mejor; en teja, el peor'}</span>}>
+    <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">rentabilidad en %{filas.length > 1 && ' · en verde, el mejor; en rojo, el peor'}</span>}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] table-fixed text-center text-sm whitespace-nowrap tabular">
           <colgroup><col className="w-[11rem] max-sm:w-[8.5rem]" /></colgroup>

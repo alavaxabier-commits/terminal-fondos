@@ -13,7 +13,7 @@ export default function EvolucionRF({ historial, color }: { historial: Historial
   if (!con.length) return null
   return (
     <Tarjeta titulo="Evolución de la renta fija" extra={<span className="text-xs text-suave">un dato por cartera publicada, más o menos al mes</span>}>
-      <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 ${con.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 ${con.length > 1 ? '@min-[58rem]:grid-cols-2' : ''}`}>
         {con.map(({ nombre, unidad, dec, serie }) => {
           const [a, z] = [serie[0], serie.at(-1)!]
           return (

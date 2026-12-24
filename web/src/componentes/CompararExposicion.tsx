@@ -41,7 +41,7 @@ export default function CompararExposicion({ fondos, corr, rango }: { fondos: Fo
   const varios = fondos.length > 1
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 md:grid-cols-2 @min-[67rem]:grid-cols-3">
         {rv && <>
           <Matriz titulo="Regiones" de="% de las acciones" filas={fondos} bloques={[{ filas: lineas((x) => x.regiones.flatMap((g) => g.filas), 'Acciones') }]} />
           <Matriz titulo="Sectores" de="% de las acciones" filas={fondos} bloques={[{ filas: lineas((x) => x.sectores.flatMap((g) => g.filas), 'Acciones') }]} />
@@ -73,14 +73,13 @@ export default function CompararExposicion({ fondos, corr, rango }: { fondos: Fo
   )
 }
 
-const Titulo = ({ titulo, de }: { titulo: string; de: string }) => <h2 className="mb-1 text-lg">{titulo} <span className="text-xs font-normal text-suave">{de}</span></h2>
+const De = ({ children }: { children: string }) => <span className="text-xs text-suave">{children}</span>
 
 /** Una fila por cada cosa y una columna por fondo, más oscura cuanto más pesa. */
 function Matriz({ titulo, de, filas, bloques, sinColor, vacio = 'Morningstar no lo desglosa.' }: { titulo: string; de: string; filas: Comparado[]; bloques: Bloque[]; sinColor?: boolean; vacio?: string }) {
   const con = bloques.filter((b) => b.filas.length)
   return (
-    <Tarjeta>
-      <Titulo titulo={titulo} de={de} />
+    <Tarjeta titulo={titulo} extra={<De>{de}</De>}>
       {!con.length ? <p className="text-suave">{vacio}</p> : (
         <table className="w-full table-fixed text-center text-sm tabular max-sm:text-xs">
           <CabeceraFondos filas={filas} />
@@ -112,8 +111,7 @@ function Matriz({ titulo, de, filas, bloques, sinColor, vacio = 'Morningstar no 
 /** Cada fondo con cada uno de los demás. */
 function Parejas({ titulo, de, filas, valor, pie }: { titulo: string; de: string; filas: Comparado[]; valor: (i: number, j: number) => { fuerza: number; texto: string } | null; pie: string }) {
   return (
-    <Tarjeta>
-      <Titulo titulo={titulo} de={de} />
+    <Tarjeta titulo={titulo} extra={<De>{de}</De>}>
       <table className="w-full table-fixed text-center text-sm tabular max-sm:text-xs">
         <CabeceraFondos filas={filas} />
         <tbody>

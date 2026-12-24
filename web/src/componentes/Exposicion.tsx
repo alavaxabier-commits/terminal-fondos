@@ -67,10 +67,9 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
           <Activos filas={x.activos} />
           {partes.length > 1 && (
-            <div role="group" aria-label="Parte de la cartera" className="flex flex-wrap casillas text-sm">
+            <div role="group" aria-label="Parte de la cartera" className="pestanas">
               {partes.map(([k, t, v]) => (
-                <button key={k} type="button" aria-pressed={k === tab} onClick={() => setParte(k)}
-                  className={`px-3 py-1 ${k === tab ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>
+                <button key={k} type="button" aria-pressed={k === tab} onClick={() => setParte(k)} className="pestana">
                   {t} · <span className="tabular">{p1(v, 0)}</span>
                 </button>
               ))}
@@ -158,13 +157,13 @@ const MAPA: [string, string, [string, string, string][]][] = [
 function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
   if (!zonas.some((g) => g.filas.length)) return <SinDato />
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4 @min-[58rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)_minmax(0,1.4fr)]">
+    <div className="@container"><div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-4 @min-[52rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.6fr)_minmax(0,1.4fr)]">
         {MAPA.map(([bloque, titulo, casillas]) => {
           const g = zonas.find((z) => z.nombre === bloque)!
           return (
             <section key={bloque} className="flex min-w-0 flex-col">
-              <h3 className="mb-1 flex items-baseline justify-between gap-2 text-sm"><span className="truncate" title={bloque}>{titulo}</span><span className="cifra tabular shrink-0 text-lg">{p1(g.pct)}</span></h3>
+              <h3 className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-sm"><span title={bloque}>{titulo}</span><span className="cifra tabular ml-auto shrink-0 text-lg">{p1(g.pct)}</span></h3>
               <dl className="grid flex-1 auto-rows-[minmax(2.75rem,1fr)] sm:auto-rows-[minmax(3.25rem,1fr)] grid-cols-2 gap-1 text-center">
                 {casillas.map(([zona, corto, sitio]) => {
                   const v = g.filas.find(([n]) => n === zona)?.[1] ?? 0
@@ -183,7 +182,7 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
       </div>
       <div className="min-w-0">
         <h3 className="mb-1 flex justify-between border-b border-borde pb-1 text-sm">10 mayores países {emergentes != null && <span className="text-xs text-suave" title="Suma de todos los mercados emergentes, según Morningstar">emergentes {p1(emergentes)}</span>}</h3>
-        <ol className="text-sm">
+        <ol className="text-sm @min-[34rem]:columns-2 @min-[34rem]:gap-x-9 @min-[52rem]:columns-1">
           {paises.map(([n, v]) => (
             <li key={n} className="grid grid-cols-[7rem_minmax(0,1fr)_3.5rem] items-center gap-2 py-0.5">
               <span className="truncate" title={n}>{n}</span>
@@ -193,11 +192,11 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
           ))}
         </ol>
       </div>
-    </div>
+    </div></div>
   )
 }
 
-/** Tipo de activo en una línea: cada parte con su cifra y la barra partida. Lo negativo (corto neto) no cabe en la barra: solo su cifra, en teja. */
+/** Tipo de activo en una línea: cada parte con su cifra y la barra partida. Lo negativo (corto neto) no cabe en la barra: solo su cifra, en rojo. */
 function Activos({ filas }: { filas: Fila[] }) {
   const color = (n: string) => COLOR_ACTIVO[n] ?? 'var(--color-serie5)'
   return (
@@ -216,7 +215,7 @@ function Activos({ filas }: { filas: Fila[] }) {
   )
 }
 
-/** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en teja. */
+/** Desglose en lista: nombre, barra (la mayor, entera) y cifra; lo negativo, sin barra y en rojo. */
 function Lista({ filas, colores }: { filas: Fila[]; colores?: Record<string, string> }) {
   const max = Math.max(...filas.map(([, v]) => v), 1)
   if (!filas.length) return <SinDato />
@@ -382,10 +381,9 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
   const rejilla = { gridTemplateColumns: `minmax(8rem,16rem) repeat(${a.cols.length}, minmax(3.25rem,1fr))` }
   return (
     <Tarjeta titulo="Quién aporta qué" extra={
-      <div role="group" aria-label="Desglose" className="flex flex-wrap casillas text-sm">
+      <div role="group" aria-label="Desglose" className="pestanas">
         {datos.map(([k, t]) => (
-          <button key={k} type="button" aria-pressed={k === v} onClick={() => setVista(k)}
-            className={`px-3 py-1 ${k === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+          <button key={k} type="button" aria-pressed={k === v} onClick={() => setVista(k)} className="pestana">{t}</button>
         ))}
       </div>
     }>
@@ -431,7 +429,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
           </tbody>
         </table>
       </div>
-      {a.filas.some((r) => r.valores?.some((x) => x <= -0.05)) && <p className="mt-2 text-xs text-suave">Las cifras son netas: lo marcado en teja es una posición corta.</p>}
+      {a.filas.some((r) => r.valores?.some((x) => x <= -0.05)) && <p className="mt-2 text-xs text-suave">Las cifras son netas: lo marcado en rojo es una posición corta.</p>}
     </Tarjeta>
   )
 }
