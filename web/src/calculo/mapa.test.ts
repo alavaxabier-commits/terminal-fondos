@@ -26,7 +26,7 @@ it('mapa: solo los fondos con las dos cifras, y escala que no pierde lo elegido'
   const m = mapas('3a').riesgo
   const c = (v: number, r: number): Partial<Puntuado> => ({ cifras: { '3a|volatilidad': [v, null], '3a|rentabilidad': [r, null] } })
   expect(puntosDe([f('a', c(0.1, 0.05)), f('b')], m)).toMatchObject([{ x: 10, y: 5 }])
-  expect(puntosDe([f('a', { categoria: 'EUR Money Market', cifras: { '3m|rentabilidad': [0.02, null] } }), f('b', { categoria: 'USD Money Market', cifras: { '3m|rentabilidad': [0.3, null] } })], MAPA_MONETARIOS)).toHaveLength(1)
+  expect(puntosDe([f('a', { ter: 0.2, cifras: { '3m|rentabilidad': [0.02, null] } })], MAPA_MONETARIOS)).toMatchObject([{ x: 0.2, y: 2 }])
   const vs = Array.from({ length: 300 }, (_, i) => i / 10).concat(500)
   expect(limites(vs, m.x)[1]).toBeLessThan(40)
   expect(limites(vs, m.x, [500])[1]).toBeGreaterThan(500)

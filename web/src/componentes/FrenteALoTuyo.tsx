@@ -1,20 +1,21 @@
 import { cifra, pct } from '../calculo/formato'
-import { cubierta, frenteALoTuyo, mejora, tipoActivo, valorDe, type MetricaRango, type Puntuado } from '../calculo/screener'
+import { cubierta, frenteALoTuyo, mejora, otraDivisa, tipoActivo, valorDe, type MetricaRango, type Puntuado } from '../calculo/screener'
 import { COLS, fmtMetrica, type Jornada } from './TablaFondos'
 import CajaNota from './CajaNota'
 import { MiniTarjeta } from './TarjetaCartera'
 
 const CIFRAS = ['nota', 'ter', '3a|rentabilidad', '5a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe']
-export const CIFRAS_MONETARIO = ['ter', 'm1', 'm3', 'm12', 'mneg']
+/** Las de los monetarios; si alguno tiene riesgo de divisa, también lo que puso el cambio. */
+export const cifrasMonetario = (fs: Puntuado[]) => (fs.some(otraDivisa) ? ['ter', 'm1', 'm3', 'c3', 'm12', 'c12', 'mneg'] : ['ter', 'm1', 'm3', 'm12', 'mneg'])
 /** La cifra de una columna, sin «%». */
-export const textoCifra = (k: string, v: number) => (k === 'nota' || k === 'mneg' ? cifra(v, 0) : k === 'ter' ? cifra(v) : k === 'ytd' ? pct(v) : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, false)).replace(/\s%$/, '')
+export const textoCifra = (k: string, v: number) => (k === 'nota' || k === 'mneg' ? cifra(v, 0) : k === 'ter' ? cifra(v) : k === 'ytd' ? pct(v) : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, k[0] === 'c')).replace(/\s%$/, '')
 
 /** Vista «Frente a lo tuyo» de Seguimiento: cada fondo tuyo y, debajo, los que sigues de su categoría, con el color de si lo mejoran
  *  o lo empeoran; al final, los de categorías donde no tienes nada. */
 export default function FrenteALoTuyo({ seguidos, tuyos, sel, elegir, jornada }: { seguidos: Puntuado[]; tuyos: Puntuado[]; sel: string | null; elegir: (isin: string) => void; jornada: Jornada }) {
   const { pares, sueltos } = frenteALoTuyo(seguidos, tuyos)
   const tabla = (titulo: string, filas: Puntuado[], tuyo: Puntuado | null) => {
-    const cols = filas.every((f) => tipoActivo(f.categoria) === 'monetario') ? CIFRAS_MONETARIO : CIFRAS
+    const cols = filas.every((f) => tipoActivo(f.categoria) === 'monetario') ? cifrasMonetario(filas) : CIFRAS
     return (
       <div key={tuyo?.isin ?? titulo} className="panel overflow-x-auto">
         <table className="w-full min-w-[46rem] table-fixed text-right text-sm whitespace-nowrap tabular">

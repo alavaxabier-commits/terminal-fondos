@@ -344,8 +344,9 @@ def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], 
         if ref:
             resultados[isin].update(m.metricas_relativas(s, ref))  # para la nota nueva
         if isin in datos.get('diarios', {}):  # monetarios y renta fija a corto: rendimiento reciente con la serie diaria
-            resultados[isin].update(m.metricas_monetario(serie_eur(datos['diarios'][isin], fondos[isin].get('divisa'), tipos),
-                                                         datos['estr']))
+            diaria = serie_eur(datos['diarios'][isin], fondos[isin].get('divisa'), tipos)
+            riesgo = m.divisa_de_riesgo(diaria, fondos[isin].get('divisa'), fondos[isin].get('categoria'), tipos)
+            resultados[isin].update(m.metricas_monetario(diaria, datos['estr'], tipos.get(riesgo)))
         if isin in datos.get('patrimonio', {}):  # flujos: patrimonio y serie, los dos en euros
             resultados[isin].update(m.metricas_flujos(datos['patrimonio'][isin], en_eur[isin], hoy))
         if fondos[isin].get('ter') is not None:

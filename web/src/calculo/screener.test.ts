@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { comparaTer, filaDe, frenteALoTuyo, mejora, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { comparaTer, filaDe, frenteALoTuyo, mejora, mismaDivisa, otraDivisa, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, type Puntuado, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -215,4 +215,23 @@ it('el TER de una alternativa frente al del fondo', () => {
   expect(comparaTer(0.6, 0.601)).toBe('mismo TER')
   expect(comparaTer(null, 0.6)).toBe('TER 0,60 %')
   expect(comparaTer(0.6, null)).toBe('sin TER')
+})
+
+describe('monetarios con riesgo de divisa', () => {
+  const m = (isin: string, r: number, ter: number, cambio?: number): Puntuado => ({ ...fila({ isin, categoria: 'Money Market - Other', ter,
+    cifras: { '3m|rentabilidad': [r, null], '1a|rentabilidad': [r, null], ...(cambio == null ? {} : { '3m|cambio': [cambio, null] as [number, null] }) } }), bloques: {}, solo3a: false, nota: null })
+  const euro = m('EURO', 0.025, 0.2), euro2 = m('EURO2', 0.028, 0.1), dolar = m('DOLAR', 0.035, 0.2, 0.074), dolar2 = m('DOLAR2', 0.038, 0.1, 0.071), yen = m('YEN', 0.05, 0.05, 0.047)
+  const todos = [euro, euro2, dolar, dolar2, yen]
+  it('se reconocen por el cambio guardado, no por la divisa de la clase', () => {
+    expect(todos.map(otraDivisa)).toEqual([false, false, true, true, true])
+    expect([mismaDivisa(euro, euro2), mismaDivisa(dolar, dolar2), mismaDivisa(euro, dolar), mismaDivisa(dolar, yen)]).toEqual([true, true, false, false])
+  })
+  it('las alternativas, solo de la misma divisa', () => {
+    expect(alternativas(euro, todos, true).map((a) => a.f.isin)).toEqual(['EURO2'])
+    expect(alternativas(dolar, todos, true).map((a) => a.f.isin)).toEqual(['DOLAR2'])
+  })
+  it('lo que rinden en monedas distintas no se compara; lo ganado en euros, sí', () => {
+    expect([mejora(dolar, euro, 'm3'), mejora(dolar, euro, 'm12'), mejora(dolar2, dolar, 'm3')]).toEqual([null, 1, 1])
+    expect(frenteALoTuyo([dolar, euro2], [euro]).sueltos.map((f) => f.isin)).toEqual(['DOLAR'])
+  })
 })

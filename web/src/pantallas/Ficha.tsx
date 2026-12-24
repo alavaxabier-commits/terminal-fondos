@@ -462,12 +462,12 @@ export default function Ficha({ isin }: { isin: string }) {
               </div>
             )}
             {m.has('3m|rentabilidad') && (
-              <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-xs text-suave">monetario · anualizado, con la serie diaria y neto de gastos</span>}>
+              <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-xs text-suave">{m.has('3m|cambio') ? 'con riesgo de divisa: el rendimiento, en su moneda y anualizado; el cambio, aparte y sin anualizar' : 'monetario · anualizado, con la serie diaria y neto de gastos'}</span>}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] tabular">
                     <thead><tr className="rotulo"><th />{['Último mes', '2 meses', '3 meses'].map((t) => <th key={t} className="w-[20%] pb-1.5 pl-4 text-right font-normal">{t}</th>)}</tr></thead>
                     <tbody>
-                      {([['rentabilidad', 'Lo que rinde ahora, en % anual', 'Lo ganado en ese tiempo, pasado a un año.'], ['diferencial_estr', 'Frente al €STR', 'Lo que rinde de más sobre el €STR medio de esos meses.']] as const).map(([k, et, ayuda]) => (
+                      {([['rentabilidad', 'Lo que rinde ahora, en % anual', 'Lo ganado en ese tiempo, pasado a un año.'], m.has('3m|cambio') ? ['cambio', 'Cambio de la divisa frente al euro, en %', 'Lo que sumó o restó el cambio en ese tiempo, sin pasarlo a un año.'] : ['diferencial_estr', 'Frente al €STR', 'Lo que rinde de más sobre el €STR medio de esos meses.']] as const).map(([k, et, ayuda]) => (
                         <tr key={k} className="border-t border-borde/60">
                           <td className="py-2 pr-4 text-left" title={ayuda}>{et}</td>
                           {['1m', '2m', '3m'].map((v) => {

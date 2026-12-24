@@ -10,7 +10,7 @@ import calendar
 import datetime as dt
 import math
 import re
-from statistics import correlation, fmean, pstdev, stdev
+from statistics import correlation, fmean, median, pstdev, stdev
 
 Semana = tuple[int, int]            # (año ISO, semana ISO)
 SerieSemanal = dict[Semana, float]  # valor por semana
@@ -45,6 +45,13 @@ def a_eur(serie: dict[dt.date, float], por_eur: dict[dt.date, float]) -> dict[dt
         if fechas[j] <= f:
             out[f] = serie[f] / por_eur[fechas[j]]
     return out
+
+
+def tipo_en(por_eur: dict[dt.date, float], dia: dt.date) -> float:
+    """El tipo del BCE de ese día o del último anterior con tipo (el mismo que usa `a_eur`)."""
+    while dia not in por_eur:
+        dia -= dt.timedelta(days=1)
+    return por_eur[dia]
 
 
 def rendimientos(s: SerieSemanal) -> dict[Semana, float]:
@@ -402,10 +409,37 @@ def rendimiento_reciente(categoria: str | None) -> bool:
     return bool(re.search(r'money market|short[- ]term', categoria or '', re.I))
 
 
-def metricas_monetario(diaria: dict[dt.date, float], estr: dict[dt.date, float]) -> dict[tuple[str, str], float]:
-    """Rendimiento reciente de un monetario con la serie diaria: rentabilidad anualizada a 1, 2 y 3 meses
+DIVISA_CLARA = 0.7  # en su divisa se mueve bastante menos que en euros: monetarios 0–0,30 y renta fija a corto hasta 0,61; las carteras globales sin cubrir, desde 0,82
+
+
+def divisa_de_riesgo(diaria: dict[dt.date, float], divisa: str | None, categoria: str | None, tipos: dict[str, dict[dt.date, float]]) -> str:
+    """La divisa que mueve de verdad un monetario o un fondo de renta fija a corto: aquella en la que su serie (en euros)
+    oscila claramente menos de una semana a otra. Ni la divisa de la clase ni la categoría bastan: hay clases en euros sin
+    cubrir y clases en euros cubiertas dentro de categorías en dólares. La mediana no se entera de los repartos."""
+    propia = 'GBP' if divisa == 'GBX' else divisa or 'EUR'
+    de_categoria = [d for d in tipos if re.search(rf'\b{d}\b', categoria or '')]
+    fechas = list({f.isocalendar()[:2]: f for f in sorted(diaria)}.values())  # el último día de cada semana
+    if len(fechas) < 10:
+        return propia if propia in tipos else 'EUR'
+
+    def oscila(d: str) -> float:
+        s = [diaria[f] * (tipo_en(tipos[d], f) if d != 'EUR' else 1) for f in fechas]
+        return median(abs(math.log(b / a)) for a, b in zip(s, s[1:]))
+
+    # shortcut: solo la de la clase, la de la categoría y el dólar; si sale una clase en euros de otra divisa sin categoría propia, añadirla
+    otras = {d: oscila(d) for d in dict.fromkeys([propia, *de_categoria, 'USD']) if d in tipos and min(tipos[d]) <= fechas[0]}
+    mejor = min(otras, key=otras.get, default=None)
+    return mejor if mejor and otras[mejor] < DIVISA_CLARA * oscila('EUR') else 'EUR'
+
+
+def metricas_monetario(diaria: dict[dt.date, float], estr: dict[dt.date, float],
+                       por_eur: dict[dt.date, float] | None = None) -> dict[tuple[str, str], float]:
+    """Rendimiento reciente de un monetario con la serie diaria en euros: rentabilidad anualizada a 1, 2 y 3 meses
     ((final / inicial) ** (12 / N) − 1), su diferencial con el €STR medio de la ventana y los
-    meses naturales negativos de los últimos 12. Cada ventana empieza el mismo día N meses antes o el último anterior."""
+    meses naturales negativos de los últimos 12. Cada ventana empieza el mismo día N meses antes o el último anterior.
+    Con riesgo de divisa (`por_eur`, los tipos de `divisa_de_riesgo`), la rentabilidad es la de su moneda, no hay diferencial
+    con el €STR y lo que sumó o restó el cambio va aparte, sin anualizar (`cambio`, también a un año, con las mismas
+    semanas que la rentabilidad a 1 año): anualizar tres meses de dólar daría cifras irreales."""
     out: dict[tuple[str, str], float] = {}
     if len(diaria) < 2:
         return out
@@ -417,11 +451,20 @@ def metricas_monetario(diaria: dict[dt.date, float], estr: dict[dt.date, float])
         if not previas or (inicio - previas[-1]).days > 7:  # sin dato cerca del inicio: no hay ventana
             continue
         f0 = previas[-1]
-        r = (diaria[ultima] / diaria[f0]) ** (12 / n) - 1
+        cambio = tipo_en(por_eur, f0) / tipo_en(por_eur, ultima) if por_eur else 1
+        r = (diaria[ultima] / diaria[f0] / cambio) ** (12 / n) - 1
         out[(f'{n}m', 'rentabilidad')] = r
+        if por_eur:
+            out[(f'{n}m', 'cambio')] = cambio - 1
+            continue
         tipos = [v for f, v in estr.items() if f0 < f <= ultima]
         if tipos:
             out[(f'{n}m', 'diferencial_estr')] = r - fmean(tipos) / 100
+    if por_eur:
+        inicio = lunes_de(semana_hace(ultima.isocalendar()[:2], 1))
+        semana = [f for f in fechas if inicio <= f < inicio + dt.timedelta(weeks=1)]
+        if semana:
+            out[('1a', 'cambio')] = tipo_en(por_eur, semana[-1]) / tipo_en(por_eur, ultima) - 1
     cierres = cierres_mes(diaria)
     meses = [k for k in sorted(cierres) if k < (ultima.year, ultima.month)][-13:]
     if len(meses) == 13 and (meses[-1][0] * 12 + meses[-1][1]) - (meses[0][0] * 12 + meses[0][1]) == 12:
@@ -459,7 +502,7 @@ def metricas_flujos(patrimonio: dict[dt.date, float], valores: dict[dt.date, flo
 # Dónde menos es mejor: el percentil se invierte. La beta no lleva percentil (ni mejor ni peor).
 MENOS_ES_MEJOR = {'ter', 'volatilidad', 'volatilidad_mensual', 'tracking_error', 'captura_bajista', 'recuperacion_semanas',
                   'meses_negativos'}
-SIN_PERCENTIL = {'beta', 'acumulada', 'r2', 'flujo', 'flujo_pct'}
+SIN_PERCENTIL = {'beta', 'acumulada', 'cambio', 'r2', 'flujo', 'flujo_pct'}
 
 
 def percentiles(valores: dict[str, float], nombre: str) -> dict[str, float]:

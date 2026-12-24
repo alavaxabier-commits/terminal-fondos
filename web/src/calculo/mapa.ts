@@ -5,8 +5,8 @@ import type { Plazo } from './nota'
 
 export type Eje = { texto: string; v: (f: Puntuado) => number | null; de100?: boolean }
 type Esquina = [string, 'izq' | 'der']
-/** `fuera`: quién no sale, si no es solo por falta de datos. `bueno`: lo que significa la esquina de arriba que interesa; `malo`: la de abajo de la que huir. */
-export type Mapa = { nombre: string; pregunta: string; x: Eje; y: Eje; bueno: Esquina; malo: Esquina; fuera?: string }
+/** `bueno`: lo que significa la esquina de arriba que interesa; `malo`: la de abajo de la que huir. */
+export type Mapa = { nombre: string; pregunta: string; x: Eje; y: Eje; bueno: Esquina; malo: Esquina }
 export type ClaveMapa = 'riesgo' | 'constancia' | 'precio' | 'caracter'
 
 const enPct = (clave: string) => (f: Puntuado) => { const v = cifraDe(f, clave); return v == null ? null : v * 100 }
@@ -29,10 +29,10 @@ export const mapas = (plazo: Plazo): Record<ClaveMapa, Mapa> => ({
     y: { texto: 'Rentabilidad frente a su índice, 0–100', v: (f) => f.bloques.rentabilidad ?? null, de100: true },
     bueno: ['gana y aguanta', 'der'], malo: ['ni gana ni aguanta', 'izq'] },
 })
-/** El de los monetarios: no tienen nota y su riesgo es casi cero. Solo los de euros: en los demás manda el cambio de la divisa. */
+/** El de los monetarios: no tienen nota y su riesgo es casi cero. Los de otras divisas van en su propia lista, con lo que rinden en su moneda. */
 export const MAPA_MONETARIOS: Mapa = { nombre: 'Rendimiento', pregunta: '¿Rinde lo que cobra?',
-  x: { texto: 'TER, %', v: (f) => f.ter }, y: { texto: 'Lo que rinde a 3 meses, % anual', v: (f) => (/^EUR /.test(f.categoria ?? '') ? enPct('3m|rentabilidad')(f) : null) },
-  bueno: ['rinde más y cobra menos', 'izq'], malo: ['rinde menos y cobra más', 'der'], fuera: 'los de otras divisas no salen, porque en ellos manda el cambio' }
+  x: { texto: 'TER, %', v: (f) => f.ter }, y: { texto: 'Lo que rinde a 3 meses, % anual', v: (f) => enPct('3m|rentabilidad')(f) },
+  bueno: ['rinde más y cobra menos', 'izq'], malo: ['rinde menos y cobra más', 'der'] }
 
 export type PuntoMapa = { f: Puntuado; x: number; y: number }
 export const puntosDe = (filas: Puntuado[], m: Mapa): PuntoMapa[] => filas.flatMap((f) => {

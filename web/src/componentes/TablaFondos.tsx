@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { cifra, pct } from '../calculo/formato'
 import { PLAZOS, type Plazo } from '../calculo/nota'
-import { cifraDe, COLUMNAS, cubierta, mediana, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, valorDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
+import { cifraDe, COLUMNAS, cubierta, mediana, otraDivisa, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, valorDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
 import CajaNota from './CajaNota'
 import { MiniTarjeta } from './TarjetaCartera'
@@ -40,22 +40,28 @@ export const COLS: Record<string, Col> = {
   }))),
   // rendimiento reciente de la vista Monetarios: solo lo tienen los monetarios y la renta fija a corto y ultracorto
   ...Object.fromEntries(([['m1', '1m', 'Último mes'], ['m2', '2m', '2 meses'], ['m3', '3m', '3 meses']] as const).map(([o, v, t]): [string, Col] => [o, {
-    texto: `Rinde ${v.toUpperCase()}`, orden: o, ancho: 5, titulo: `${t}: lo que ha ganado, pasado a un año (% anual; monetarios y renta fija a corto)`,
+    texto: `Rinde ${v.toUpperCase()}`, orden: o, ancho: 5, titulo: `${t}: lo que ha ganado, pasado a un año (% anual; monetarios y renta fija a corto). Con riesgo de divisa, en su moneda, sin el cambio`,
     celda: (f) => <ConPct v={cifraDe(f, `${v}|rentabilidad`)} p={percentilDe(f, `${v}|rentabilidad`)} texto={pct(cifraDe(f, `${v}|rentabilidad`), 2, false)} />,
   }])),
-  m12: { texto: '12 meses', orden: 'm12', ancho: 5, titulo: 'Lo que ha ganado de verdad en los últimos 12 meses, %',
+  m12: { texto: '12 meses', orden: 'm12', ancho: 5, titulo: 'Lo que ha ganado de verdad en los últimos 12 meses, en euros, %',
     celda: (f) => <ConPct v={cifraDe(f, '1a|rentabilidad')} p={percentilDe(f, '1a|rentabilidad')} texto={pct(cifraDe(f, '1a|rentabilidad'), 2, false)} /> },
   dif: { texto: 'vs €STR', ancho: 5, orden: 'dif', titulo: '3 meses: puntos por encima del €STR medio (monetarios y renta fija a corto)',
     celda: (f) => <ConPct v={cifraDe(f, '3m|diferencial_estr')} p={percentilDe(f, '3m|diferencial_estr')} texto={pct(cifraDe(f, '3m|diferencial_estr'), 2)} /> },
+  ...Object.fromEntries(([['c3', '3m', '3 meses'], ['c12', '1a', '12 meses']] as const).map(([o, v, t]): [string, Col] => [o, {
+    texto: `Cambio ${v === '1a' ? '12M' : '3M'}`, orden: o, ancho: 5.6, titulo: `${t}: lo que sumó o restó el cambio de su divisa frente al euro, %, sin pasarlo a un año`,
+    celda: (f) => <ConPct v={cifraDe(f, `${v}|cambio`)} p={null} texto={pct(cifraDe(f, `${v}|cambio`), 2)} />,
+  }])),
   mneg: { texto: 'Meses < 0', ancho: 5.2, orden: 'mneg', titulo: 'Meses naturales en pérdidas en los últimos 12 (monetarios y renta fija a corto)',
     celda: (f) => <ConPct v={cifraDe(f, '12m|meses_negativos')} p={percentilDe(f, '12m|meses_negativos')} texto={cifra(cifraDe(f, '12m|meses_negativos'), 0)} /> },
 }
 /** La cifra de una columna, sin «%», como en sus celdas. */
 export const textoCifra = (k: string, v: number) => (['nota', 'mneg', 'srri', 'patrimonio'].includes(k) ? cifra(v, 0) : k === 'ter' ? cifra(v)
-  : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, k === 'dif')).replace(/\s%$/, '')
+  : k.includes('|') ? fmtMetrica[k.split('|')[1] as MetricaRango](v) : pct(v, 2, ['dif', 'c3', 'c12'].includes(k))).replace(/\s%$/, '')
 const colDe = (k: string, notaPropia: boolean, propias?: Record<string, Col>): Col => (propias?.[k] ?? (notaPropia && k === 'nota' ? { ...COLS[k], texto: 'Tu nota', titulo: TITULO_TU_NOTA } : COLS[k]))
 /** Las de la vista Monetarios, que no se eligen: lo que rinde ahora en lugar de la nota. */
 export const COLS_MONETARIOS = ['m1', 'm2', 'm3', 'dif', 'm12', 'mneg', 'ter']
+/** Y las de «Otras divisas»: lo que rinden en su moneda y, aparte, el cambio. */
+export const COLS_OTRAS_DIVISAS = ['m1', 'm3', 'c3', 'm12', 'c12', 'mneg', 'ter']
 
 // En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las estrechas, se abre bajo su fila.
 const ANCHA = '(min-width: 88rem)' // la tabla entera (unos 65rem) y al menos 20rem de ficha
@@ -172,7 +178,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
                       {avisos?.has(f.isin) && <span className="ml-1 shrink-0 text-xs text-aviso" role="img" aria-label={avisos.get(f.isin)} title={avisos.get(f.isin)}>▲</span>}
                       {seguidos.has(f.isin) && <span className="ml-1 shrink-0 text-acento" role="img" aria-label="En seguimiento" title="En seguimiento">★</span>}
                       {f.myinvestor && !sinMI && <span className={`${marca} border border-acento/60 font-medium text-acento`} title="Se puede comprar en MyInvestor">MI</span>}
-                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : undefined}>{cubierta(f.nombre) ? (f.divisa === 'EUR' ? 'cub.' : `${f.divisa} cub.`) : f.divisa}</span>}
+                      {(f.divisa !== 'EUR' || cubierta(f.nombre) || otraDivisa(f)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : f.divisa === 'EUR' ? 'La clase está en euros, pero se mueve con otra divisa' : undefined}>{f.divisa === 'EUR' && otraDivisa(f) ? 'EUR sin cubrir' : cubierta(f.nombre) ? (f.divisa === 'EUR' ? 'cub.' : `${f.divisa} cub.`) : f.divisa}</span>}
                       {f.solo3a && <span className={`${marca} bg-aviso/15 text-aviso`} title="Menos de 5 años: métricas a 3 años">3A</span>}
                     </span>
                   </td>

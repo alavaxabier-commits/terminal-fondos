@@ -1,9 +1,9 @@
 import { extremos } from '../calculo/comparar'
 import { cifra, pct } from '../calculo/formato'
 import { grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, queMide, BLOQUES } from '../calculo/nota'
-import { COLUMNAS, cubierta, indexada, mejora, percentilDe, tipoActivo, valorDe, type Puntuado } from '../calculo/screener'
+import { COLUMNAS, cubierta, EN_SU_MONEDA, indexada, mejora, mismaDivisa, percentilDe, tipoActivo, valorDe, type Puntuado } from '../calculo/screener'
 import CajaNota from './CajaNota'
-import { CIFRAS_MONETARIO, textoCifra } from './FrenteALoTuyo'
+import { cifrasMonetario, textoCifra } from './FrenteALoTuyo'
 import { COLS, tinte } from './TablaFondos'
 import { MiniTarjeta } from './TarjetaCartera'
 
@@ -34,7 +34,7 @@ const CLAVE: Record<string, string> = { ter: 'hoy|ter', ytd: 'ytd|rentabilidad',
 
 /** La diferencia de dos cifras de una columna, con signo y en su unidad (puntos en las que van en %). */
 function diferencia(k: string, d: number): string {
-  const enPct = k !== 'ter' && k !== 'mneg' && !k.endsWith('sharpe'), dec = k === 'mneg' ? 0 : !enPct || k[0] === 'm' ? 2 : 1
+  const enPct = k !== 'ter' && k !== 'mneg' && !k.endsWith('sharpe'), dec = k === 'mneg' ? 0 : !enPct || 'mc'.includes(k[0]) ? 2 : 1
   const v = Number((enPct ? d * 100 : d).toFixed(dec)) || 0 // sin «-0,0»
   return pct(v / 100, dec, v !== 0).replace(/\s%$/, '')
 }
@@ -45,9 +45,10 @@ function diferencia(k: string, d: number): string {
 export default function TablaComparar({ filas, ventana, base, medir, quitar, pie }: {
   filas: Comparado[]; ventana: string; base: string | null; medir: (isin: string) => void; quitar: (isin: string) => void; pie: React.ReactNode
 }) {
-  const cols = filas.every((x) => tipoActivo(x.f.categoria) === 'monetario') ? CIFRAS_MONETARIO : ['nota', `${ventana}|rentabilidad`, 'ytd', `${ventana}|volatilidad`, `${ventana}|max_caida`, `${ventana}|sharpe`, 'ter']
+  const cols = filas.every((x) => tipoActivo(x.f.categoria) === 'monetario') ? cifrasMonetario(filas.map((x) => x.f)) : ['nota', `${ventana}|rentabilidad`, 'ytd', `${ventana}|volatilidad`, `${ventana}|max_caida`, `${ventana}|sharpe`, 'ter']
   const vara = filas.find((x) => x.f.isin === base)?.f
-  const deCol = Object.fromEntries(cols.map((k) => [k, extremos(filas.map((x) => valorDe(k)(x.f)), COLUMNAS[k]?.[1])]))
+  const mezcla = filas.some((x) => !mismaDivisa(x.f, filas[0].f)) // lo que rinden en monedas distintas no tiene mejor ni peor
+  const deCol = Object.fromEntries(cols.map((k) => [k, EN_SU_MONEDA.includes(k) && mezcla ? { mejor: null, peor: null } : extremos(filas.map((x) => valorDe(k)(x.f)), COLUMNAS[k]?.[1])]))
   return (
     <div className="panel overflow-x-auto">
       <table className="w-full min-w-[42rem] table-fixed text-right text-sm whitespace-nowrap tabular">

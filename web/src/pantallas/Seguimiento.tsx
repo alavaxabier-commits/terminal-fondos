@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { fecha, pct } from '../calculo/formato'
 import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
 import { grupoPesos, PESOS_TIPO_DEFECTO } from '../calculo/nota'
-import { DE_MONETARIOS, filaDe, frenteALoTuyo, indexada, ordenar, pocosDetras, puntuar, tipoActivo, TIPOS, type Orden, type Puntuado, type Tipo } from '../calculo/screener'
+import { DE_MONETARIOS, otraDivisa, filaDe, frenteALoTuyo, indexada, ordenar, pocosDetras, puntuar, tipoActivo, TIPOS, type Orden, type Puntuado, type Tipo } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
 import { desdeAlta, refSemanal } from '../calculo/series'
 import { alternar } from '../datos/bandeja'
@@ -12,7 +12,7 @@ import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import FrenteALoTuyo from '../componentes/FrenteALoTuyo'
-import Tabla, { COLS_MONETARIOS, conPocos, useAncha, type Col, type Jornada } from '../componentes/TablaFondos'
+import Tabla, { COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAncha, type Col, type Jornada } from '../componentes/TablaFondos'
 import TarjetaFondo, { type Cats, type VistaFicha } from '../componentes/TarjetaFondo'
 import { useTeclasLista } from '../componentes/teclas'
 
@@ -20,6 +20,7 @@ type Forma = 'lista' | 'tuyo'
 const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['tuyo', 'Frente a lo tuyo']]
 const NOMBRE_TIPO: Record<Tipo, string> = { 'renta variable': 'Renta variable', 'renta fija': 'Renta fija', mixto: 'Mixtos', monetario: 'Monetarios', otros: 'Otros' }
 const COLUMNAS = ['puesto', 'nota', 'ter', '3a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe', 'alta', 'ref']
+const COLUMNAS_OTRAS = [...COLS_OTRAS_DIVISAS, 'alta']
 const COLUMNAS_MONETARIO = [...COLS_MONETARIOS.filter((k) => k !== 'm2'), 'alta']
 const NADIE = new Set<string>()
 
@@ -94,12 +95,12 @@ export default function Seguimiento() {
   const suyos = useMemo(() => filas.filter((f) => seguidos?.some((s) => s.isin === f.isin)), [filas, seguidos])
   const tuyos = useMemo(() => filas.filter((f) => enCarteras.has(f.isin)), [filas, enCarteras])
   // cada tipo, por la columna elegida; si no la tiene, por nota (los monetarios, por lo que rinden a 3 meses)
-  const grupos = useMemo(() => TIPOS.map((t) => {
-    const cols = t === 'monetario' ? COLUMNAS_MONETARIO : COLUMNAS
+  const grupos = useMemo(() => TIPOS.flatMap((t) => (t === 'monetario' ? [false, true] : [false]).map((otras) => ({ t, otras }))).map(({ t, otras }) => {
+    const cols = otras ? COLUMNAS_OTRAS : t === 'monetario' ? COLUMNAS_MONETARIO : COLUMNAS
     const o = cols.includes(orden) ? orden : t === 'monetario' ? DE_MONETARIOS[2] : 'nota'
     const k = o === 'alta' ? 'a' : o === 'ref' ? 'dif' : null, v = (f: Puntuado) => (k && desde.get(f.isin)?.[k]) ?? -Infinity
-    const fs = ordenar(suyos.filter((f) => tipoActivo(f.categoria) === t), o)
-    return { t, cols, orden: o, filas: k ? [...fs].sort((a, b) => (v(b) > v(a) ? 1 : v(b) < v(a) ? -1 : 0)) : o === 'nota' ? pocosDetras(fs, (f) => conPocos(f, puestos) > 0) : fs }
+    const fs = ordenar(suyos.filter((f) => tipoActivo(f.categoria) === t && (t !== 'monetario' || otraDivisa(f) === otras)), o)
+    return { t, otras, cols, orden: o, filas: k ? [...fs].sort((a, b) => (v(b) > v(a) ? 1 : v(b) < v(a) ? -1 : 0)) : o === 'nota' ? pocosDetras(fs, (f) => conPocos(f, puestos) > 0) : fs }
   }).filter((x) => x.filas.length), [suyos, orden, desde, puestos])
 
   const visibles = useMemo(() => {
@@ -158,7 +159,7 @@ export default function Seguimiento() {
           {forma === 'tuyo' ? <FrenteALoTuyo seguidos={suyos} tuyos={tuyos} sel={lado ? sel : null} elegir={lado ? setSel : abrirFicha} jornada={jornada} /> : (
             <div className="min-w-0 space-y-2.5">
               {grupos.map((x) => (
-                <Tabla key={x.t} titulo={`${NOMBRE_TIPO[x.t]} · ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
+                <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''} · ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
                   sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha} abierta={!!ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}

@@ -3,7 +3,7 @@ import { cifra, colorPercentil, delta, enAnos, flechaPercentil, hoy, millones, p
 import { SIN_CARTERA, viejo } from '../calculo/jornada'
 import { anosDeMeses, rendMeses } from '../calculo/metricas'
 import { BLOQUES_NOTA, grupoPesos, pesosEfectivos, queMide, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
-import { alternativas, cifraDe, comparaTer, cubierta, indexada, type Puntuado } from '../calculo/screener'
+import { alternativas, cifraDe, comparaTer, cubierta, indexada, otraDivisa, type Puntuado } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
 import { distancia, haceAnos, refSemanal, type Punto } from '../calculo/series'
 import { alternar, MAX_BANDEJA, useBandeja } from '../datos/bandeja'
@@ -67,6 +67,8 @@ function Celda({ c, texto }: { c: Cifra; texto: (v: number) => string }) {
   )
 }
 
+const cifraSola = (v: number | null): Cifra => (v == null ? null : [v, null])
+
 /** Ficha del fondo elegido en el Screener o en Seguimiento (a la derecha de la tabla o, en pantallas estrechas, bajo su fila), para
  *  decidir sin desplazarse: sus cifras a 1, 3 y 5 años con el percentil (el plazo que se pulsa es el del gráfico), el relieve frente a
  *  su referencia, los bloques de la nota (al pulsar uno, qué mide y cuánto pone) y las alternativas de su categoría. En los
@@ -118,6 +120,13 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
     const r = medida(`${v}|rentabilidad`), de = v === '1a' && !nombreRef.includes('€STR') ? null : medida(`${v}|${k}`)?.[0] ?? null
     return { t, r, de, estr: r?.[0] != null && de != null ? r[0] - de : null }
   })
+  // con riesgo de divisa: lo que rinde en su moneda (a un año, lo ganado en euros sin el cambio), el cambio y los dos juntos
+  const conDivisa = otraDivisa(f)
+  const enDivisa = ([['1 mes', '1m', 1 / 12], ['3 meses', '3m', 1 / 4], ['1 año', '1a', 1]] as const).map(([t, v, anos]) => {
+    const r = medida(`${v}|rentabilidad`)?.[0] ?? null, cambio = medida(`${v}|cambio`)?.[0] ?? null
+    if (r == null || cambio == null) return { t, suyo: null, cambio, euros: v === '1a' ? r : null }
+    return v === '1a' ? { t, suyo: (1 + r) / (1 + cambio) - 1, cambio, euros: r } : { t, suyo: r, cambio, euros: (1 + r) ** anos * (1 + cambio) - 1 }
+  })
   const refAnos = useMemo(() => (extra?.refMeses ? anosDeMeses(rendMeses(extra.refMeses), hoy()) : null), [extra])
   const anosVistos = Object.keys(medidas ?? {}).filter((k) => /^\d{4}\|rentabilidad$/.test(k)).map((k) => k.slice(0, 4)).sort().slice(-5).concat(medidas?.['ytd|rentabilidad']?.[0] != null ? ['ytd'] : [])
   const perdidas = cifraDe(f, '12m|meses_negativos')
@@ -156,7 +165,17 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
         </div>
 
         <div className="flex min-w-0 flex-col gap-1">
-          {monetario ? (
+          {monetario && conDivisa ? (<>
+            <table className={tabla}>
+              <thead className="text-xs"><tr><th className="text-suave">En %</th>{enDivisa.map((x) => <th key={x.t} className="px-1">{x.t}</th>)}</tr></thead>
+              <tbody>
+                <tr><th>Rinde en su moneda, al año</th>{enDivisa.map((x) => <Celda key={x.t} c={cifraSola(x.suyo)} texto={(v) => pct(v, 2, false)} />)}</tr>
+                <tr><th>Cambio frente al euro</th>{enDivisa.map((x) => <Celda key={x.t} c={cifraSola(x.cambio)} texto={(v) => pct(v, 2)} />)}</tr>
+                <tr><th>Ganado en euros</th>{enDivisa.map((x) => <Celda key={x.t} c={cifraSola(x.euros)} texto={(v) => pct(v, 2)} />)}</tr>
+              </tbody>
+            </table>
+            <p className="text-xs text-suave">{f.divisa === 'EUR' && 'La clase está en euros, pero se mueve con otra divisa. '}Cambio y ganado, los de ese tiempo, sin pasarlos a un año.</p>
+          </>) : monetario ? (
             <table className={tabla}>
               <thead className="text-xs"><tr><th className="text-suave">En % anual</th>{rinde.map((x) => <th key={x.t} className="px-1">{x.t}</th>)}</tr></thead>
               <tbody>
@@ -222,7 +241,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
                   <li key={a.isin}><button onClick={() => elegir(a.isin)} title={motivo} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 py-0.5 text-left hover:bg-segmento">
                     <span className="truncate">{a.nombre}</span>
                     <span className="text-xs text-suave">{comparaTer(f.ter, a.ter)}{vista.alts === 'todo' && a.myinvestor && <span title="Se puede comprar en MyInvestor" className="ml-1.5 border border-acento/60 px-1 font-medium text-acento">MI</span>}</span>
-                    {monetario ? <span className="tabular" title="3 meses, en % anual">{pct(cifraDe(a, '3m|rentabilidad'), 2, false)}</span> : <CajaNota nota={a.nota!} className="h-6 w-8 text-sm" />}
+                    {monetario ? <span className="tabular" title={conDivisa ? '3 meses en su moneda, en % anual' : '3 meses, en % anual'}>{pct(cifraDe(a, '3m|rentabilidad'), 2, false)}</span> : <CajaNota nota={a.nota!} className="h-6 w-8 text-sm" />}
                   </button></li>
                 ))}
               </ul>

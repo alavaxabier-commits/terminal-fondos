@@ -44,6 +44,7 @@ export type Filtros = {
   tipo?: Tipo; grupo?: string; categorias?: string[]; gestion?: 'activa' | 'indexada'; terMax?: number; srriMax?: number; anosMin?: number
   patrimonioMin?: number; divisa?: string; soloMyinvestor?: boolean; rangos?: Partial<Record<MetricaRango, Rango>>
   exposicion?: Record<string, RangoExpo | undefined>
+  otrasDivisas?: boolean // en la vista Monetarios, los que tienen riesgo de divisa en lugar de los de euros
 }
 /** Regla de exposición: mínimo y máximo en % del fondo (la duración, en años). */
 export type RangoExpo = { min?: number; max?: number }
@@ -125,6 +126,17 @@ export const MIN_CATEGORIA = 5
 export const cifraDe = (f: FilaScreener, clave: string): number | null => f.cifras?.[clave]?.[0] ?? null
 export const percentilDe = (f: FilaScreener, clave: string): number | null => f.cifras?.[clave]?.[1] ?? null
 
+/** Monetario (o renta fija a corto) que se mueve con otra divisa, aunque la clase esté en euros: lo decide Python con su serie
+ *  (`divisa_de_riesgo`) y entonces guarda aparte el cambio. Lo que rinde va en su moneda. */
+export const otraDivisa = (f: FilaScreener) => cambioDe(f) != null
+const cambioDe = (f: FilaScreener) => cifraDe(f, '3m|cambio') ?? cifraDe(f, '1m|cambio')
+/** Si el rendimiento reciente de dos fondos se puede comparar: los dos sin riesgo de divisa o los dos con la misma.
+ * shortcut: la misma si el cambio les sumó casi igual (1 punto, por si no acaban el mismo día); si dos divisas coincidieran, guardar cuál es. */
+export function mismaDivisa(a: FilaScreener, b: FilaScreener): boolean {
+  const x = cambioDe(a), y = cambioDe(b)
+  return x == null || y == null ? x === y : Math.abs(x - y) <= 0.01
+}
+
 /** Columnas ordenables: cómo se lee el valor y si menos es mejor (entonces se ordena de menor a mayor). */
 export const COLUMNAS = {
   ter: [(f: FilaScreener) => f.ter, true], r3: [(f: FilaScreener) => f.r3, false], r5: [(f: FilaScreener) => f.r5, false],
@@ -132,6 +144,7 @@ export const COLUMNAS = {
   m1: [(f: FilaScreener) => cifraDe(f, '1m|rentabilidad'), false], m2: [(f: FilaScreener) => cifraDe(f, '2m|rentabilidad'), false],
   m3: [(f: FilaScreener) => cifraDe(f, '3m|rentabilidad'), false], m12: [(f: FilaScreener) => cifraDe(f, '1a|rentabilidad'), false],
   dif: [(f: FilaScreener) => cifraDe(f, '3m|diferencial_estr'), false],
+  c3: [(f: FilaScreener) => cifraDe(f, '3m|cambio'), false], c12: [(f: FilaScreener) => cifraDe(f, '1a|cambio'), false],
   mneg: [(f: FilaScreener) => cifraDe(f, '12m|meses_negativos'), true], ytd: [(f: FilaScreener) => cifraDe(f, 'ytd|rentabilidad'), false],
   srri: [(f: FilaScreener) => f.srri, true], patrimonio: [(f: FilaScreener) => f.patrimonio_meur, false],
   // cada métrica de la vista a cada plazo ('3a|volatilidad'…), para las columnas que se eligen
@@ -139,7 +152,7 @@ export const COLUMNAS = {
 } as Record<string, [(f: FilaScreener) => number | null, boolean]>
 export type Orden = string // 'nota' o una clave de COLUMNAS
 /** Columnas propias de la vista Monetarios (con el tipo «monetario», el ranking cambia a ellas; por defecto, 3M). */
-export const DE_MONETARIOS: Orden[] = ['m1', 'm2', 'm3', 'm12', 'dif', 'mneg']
+export const DE_MONETARIOS: Orden[] = ['m1', 'm2', 'm3', 'm12', 'dif', 'mneg', 'c3', 'c12']
 
 /** Orden de la tabla: por nota (como sale de puntuar) o por una columna; los que no tienen el dato, al final. */
 export function ordenar(filas: Puntuado[], orden: Orden): Puntuado[] {
@@ -186,14 +199,17 @@ export function filaDe(f: Omit<FilaScreener, 'pct' | 'cifras' | 'r3' | 'r5' | 'm
 /** Los que sigues y no tienes, bajo cada fondo tuyo de su categoría (uno puede salir bajo varios); los demás, en `sueltos`. */
 export function frenteALoTuyo(seguidos: Puntuado[], tuyos: Puntuado[]): { pares: { tuyo: Puntuado; otros: Puntuado[] }[]; sueltos: Puntuado[] } {
   const libres = seguidos.filter((f) => !tuyos.some((t) => t.isin === f.isin))
-  const pares = tuyos.map((tuyo) => ({ tuyo, otros: libres.filter((f) => f.categoria != null && f.categoria === tuyo.categoria) })).filter((p) => p.otros.length)
+  const pares = tuyos.map((tuyo) => ({ tuyo, otros: libres.filter((f) => f.categoria != null && f.categoria === tuyo.categoria && mismaDivisa(f, tuyo)) })).filter((p) => p.otros.length)
   return { pares: pares.sort((a, b) => b.otros.length - a.otros.length || a.tuyo.nombre.localeCompare(b.tuyo.nombre)), sueltos: libres.filter((f) => !pares.some((p) => p.otros.includes(f))) }
 }
 
+/** Las columnas que van en la moneda del fondo: entre divisas distintas no se comparan. */
+export const EN_SU_MONEDA: Orden[] = ['m1', 'm2', 'm3']
 /** Si `f` mejora (1) o empeora (−1) a `tuyo` en una columna más de un 5 %; 0 si van parecidos y null si no se pueden comparar:
- *  sin dato, o la nota de un indexado con la de un activo, que van en escalas distintas. */
+ *  sin dato, la nota de un indexado con la de un activo, que van en escalas distintas, o lo que rinden en monedas distintas. */
 export function mejora(f: Puntuado, tuyo: Puntuado, col: Orden): 1 | 0 | -1 | null {
   if (col === 'nota' && indexada(f) !== indexada(tuyo)) return null
+  if (EN_SU_MONEDA.includes(col) && !mismaDivisa(f, tuyo)) return null
   const v = valorDe(col), a = v(f), b = v(tuyo)
   if (a == null || b == null) return null
   const d = (a - b) * (COLUMNAS[col]?.[1] ? -1 : 1)
@@ -234,7 +250,7 @@ export function comparaTer(suyo: number | null, otro: number | null): string {
 
 /** Hasta tres fondos de la misma categoría que el elegido que merecen una mirada, con el porqué: más nota y más
  * barato; nota parecida (±3) y al menos 0,05 puntos de TER menos; o claramente más nota (+5). En los monetarios
- * cuenta lo que rinden a 3 meses en lugar de la nota (parecido = ±0,05 puntos). */
+ * cuenta lo que rinden a 3 meses en lugar de la nota (parecido = ±0,05 puntos), solo entre los de la misma divisa. */
 export function alternativas(f: Puntuado, todos: Puntuado[], monetario: boolean): { f: Puntuado; motivo: string }[] {
   const valor = (x: Puntuado) => (monetario ? cifraDe(x, '3m|rentabilidad') : x.nota)
   const v = valor(f)
@@ -244,7 +260,7 @@ export function alternativas(f: Puntuado, todos: Puntuado[], monetario: boolean)
   const out: { f: Puntuado; motivo: string; orden: number }[] = []
   for (const x of todos) {
     const w = valor(x)
-    if (x.isin === f.isin || x.categoria !== f.categoria || indexada(x) !== indexada(f) || w == null) continue // notas de activos e indexados: escalas distintas
+    if (x.isin === f.isin || x.categoria !== f.categoria || indexada(x) !== indexada(f) || w == null || (monetario && !mismaDivisa(x, f))) continue // notas de activos e indexados: escalas distintas
     const barato = x.ter != null && f.ter != null && x.ter <= f.ter - 0.05
     const masBarato = x.ter != null && f.ter != null && x.ter < f.ter
     const que = monetario ? 'Rinde más' : 'Más nota'

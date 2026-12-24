@@ -246,6 +246,34 @@ def test_monetario_rendimiento_reciente():
     assert metricas_monetario({D(2026, 1, 2): 1.0, D(2026, 1, 5): 1.0}, {}) == {}  # sin un mes de historia
 
 
+def test_monetario_en_otra_divisa():
+    from fondos.calculo import serie_eur
+    from fondos.nucleo.metricas import divisa_de_riesgo, meses_antes, metricas_monetario, tipo_en
+    dias = [f for i in range(460) if (f := D(2025, 9, 1) + dt.timedelta(days=i)).weekday() < 5]
+    # el dólar va y viene un 1 % y sube cerca de un 10 % al año; un monetario que rinde el 3,5 % en dólares y uno al 2 % en euros
+    tipos = {'USD': {f: 1.2 * 0.9 ** (i / 260) * (1.01 if i // 5 % 2 else 1) for i, f in enumerate(dias)}}
+    crece = lambda r: {f: 100 * (1 + r) ** ((f - dias[0]).days / 365) for f in dias}
+    dolar, euro = crece(0.035), crece(0.02)
+    en_eur = serie_eur(dolar, 'USD', tipos)
+    assert divisa_de_riesgo(en_eur, 'USD', 'USD Money Market', tipos) == 'USD'
+    assert divisa_de_riesgo(en_eur, 'EUR', 'Money Market - Other', tipos) == 'USD'  # clase en euros sin cubrir
+    assert divisa_de_riesgo(euro, 'EUR', 'USD Money Market - Short Term', tipos) == 'EUR'  # clase en euros cubierta
+    reparto = {f: v * (0.98 if f > dias[150] else 1) for f, v in euro.items()}
+    assert divisa_de_riesgo(reparto, 'EUR', 'EUR Money Market', tipos) == 'EUR'
+    corta = {f: en_eur[f] for f in dias[-20:]}
+    assert divisa_de_riesgo(corta, 'USD', None, tipos) == 'USD' and divisa_de_riesgo(corta, 'SEK', None, tipos) == 'EUR'
+
+    out, ultima = metricas_monetario(en_eur, {f: 2.0 for f in dias}, tipos['USD']), dias[-1]
+    assert out[('3m', 'rentabilidad')] == pytest.approx(0.035, abs=0.001)
+    assert ('3m', 'diferencial_estr') not in out
+    f0 = max(f for f in dias if f <= meses_antes(ultima, 3))
+    assert out[('3m', 'cambio')] == pytest.approx(tipos['USD'][f0] / tipos['USD'][ultima] - 1)
+    # rendimiento y cambio, juntos, dan lo ganado en euros
+    assert (1 + out[('3m', 'rentabilidad')]) ** (3 / 12) * (1 + out[('3m', 'cambio')]) == pytest.approx(en_eur[ultima] / en_eur[f0])
+    assert out[('1a', 'cambio')] > 0.05
+    assert tipo_en(tipos['USD'], D(2026, 1, 4)) == tipos['USD'][D(2026, 1, 2)]  # domingo: el del viernes
+
+
 def test_tipo_activo_y_pesos_por_tipo():
     from fondos.nucleo.metricas import PESOS_NOTA, PESOS_TIPO, papel, tipo_activo
     assert tipo_activo('GBP Allocation 80%+ Equity') == 'mixto' and tipo_activo('EUR Money Market') == 'monetario'

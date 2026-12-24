@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, enAnos, hoy, pct } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
-import { cifraDe, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
+import { cifraDe, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, otraDivisa, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
 import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
 import TarjetaFondo, { type VistaFicha } from '../componentes/TarjetaFondo'
@@ -14,7 +14,7 @@ import Fallo from '../componentes/Fallo'
 import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
 import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
 import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
-import Tabla, { anos, COLS, COLS_MONETARIOS, conPocos, tinte, useAncha, type Jornada } from '../componentes/TablaFondos'
+import Tabla, { anos, COLS, COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, tinte, useAncha, type Jornada } from '../componentes/TablaFondos'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 const POR_PAGINA = 100
@@ -91,7 +91,15 @@ export default function Screener() {
   // con el tipo monetario (o monetarios con renta fija a corto), el ranking cambia a la vista Monetarios (por defecto, por 3M); al salir, vuelve a la nota
   const monetarios = vistaMonetarios(filtros)
   const [buscaCat, setBuscaCat] = useState('')
-  const ordenEf: Orden = monetarios ? (DE_MONETARIOS.includes(orden) || orden === 'ter' ? orden : 'm3') : DE_MONETARIOS.includes(orden) && !columnas.includes(orden) ? 'nota' : orden
+  const pasan = useMemo(() => {
+    const excluir = excluirSuyos ? enCartera : new Set<string>()
+    return (datos ?? []).filter((f) => pasa(f, filtros, hoy(), excluir, expo ?? undefined))
+  }, [datos, filtros, excluirSuyos, enCartera, expo])
+  // los monetarios con riesgo de divisa no compiten con los de euros: van en su lista (si los filtros solo dejan de esos, sale ella)
+  const conDivisa = useMemo(() => (monetarios ? pasan.filter(otraDivisa) : []), [monetarios, pasan])
+  const enOtras = monetarios && (filtros.otrasDivisas ?? (conDivisa.length > 0 && conDivisa.length === pasan.length))
+  const colsMon = enOtras ? COLS_OTRAS_DIVISAS : COLS_MONETARIOS
+  const ordenEf: Orden = monetarios ? (colsMon.includes(orden) ? orden : 'm3') : DE_MONETARIOS.includes(orden) && !columnas.includes(orden) ? 'nota' : orden
 
   const falla = (e: Error) => setError(e.message)
   useEffect(() => {
@@ -143,11 +151,10 @@ export default function Screener() {
 
   // sin cartera elegida, Diversificación no tiene datos y su peso se reparte entre los demás bloques
   const puntuados = useMemo(() => {
-    const excluir = excluirSuyos ? enCartera : new Set<string>()
-    if (!datos) return []
-    const xs = unaPorFondo(ordenar(puntuar(datos.filter((f) => pasa(f, filtros, hoy(), excluir, expo ?? undefined)), pesos, div, plazo || undefined), ordenEf), deCarteras)
+    const suyos = enOtras ? conDivisa : conDivisa.length ? pasan.filter((f) => !otraDivisa(f)) : pasan
+    const xs = unaPorFondo(ordenar(puntuar(suyos, pesos, div, plazo || undefined), ordenEf), deCarteras)
     return ordenEf === 'nota' ? pocosDetras(xs, (f) => conPocos(f, puestos) > 0) : xs
-  }, [datos, filtros, excluirSuyos, enCartera, pesos, div, ordenEf, plazo, expo, deCarteras, puestos])
+  }, [pasan, conDivisa, enOtras, pesos, div, ordenEf, plazo, deCarteras, puestos])
   // todo el universo con la misma nota, para las alternativas de la tarjeta (no dependen de los filtros)
   const todos = useMemo(() => (datos ? puntuar(datos, pesos, div, plazo || undefined) : []), [datos, pesos, div, plazo])
   const pocos = (f: Puntuado) => conPocos(f, puestos)
@@ -242,13 +249,13 @@ export default function Screener() {
   const sobre = (col: string, xs: (number | null | undefined)[], f: (v: number) => string, que: string, mejor: 'max' | 'min' | null, cola = '') => {
     const v = xs.filter((x): x is number => x != null)
     if (!v.length) return ''
-    if (forma === 'lista' && v.length > 1 && (monetarios ? COLS_MONETARIOS : columnas).includes(col)) return mejor && `${que.replace(/,? median[ao]/, '')} ${mejor === 'max' ? 'hasta' : 'desde'} ${f(Math[mejor](...v))}`
+    if (forma === 'lista' && v.length > 1 && (monetarios ? colsMon : columnas).includes(col)) return mejor && `${que.replace(/,? median[ao]/, '')} ${mejor === 'max' ? 'hasta' : 'desde'} ${f(Math[mejor](...v))}`
     return `${que} ${f(mediana(v)!)}${mejor ? ` (${mejor === 'max' ? 'mejor' : 'mínimo'} ${f(Math[mejor](...v))})` : ''}${cola}`
   }
   const resultado = datos ? [
     `${cifra(puntuados.length, 0)} fondos, una clase de cada uno`, !filtros.soloMyinvestor && `${cifra(mi, 0)} en MyInvestor`,
     ...(monetarios ? [
-      sobre('m3', puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), 'rinde a 3 meses, mediana', 'max'),
+      sobre('m3', puntuados.map((f) => cifraDe(f, '3m|rentabilidad')), (v) => pct(v, 2), enOtras ? 'rinde a 3 meses en su moneda, mediana' : 'rinde a 3 meses, mediana', 'max'),
       sobre('dif', puntuados.map((f) => cifraDe(f, '3m|diferencial_estr')), (v) => pct(v, 2), 'vs €STR, mediana', null),
     ] : [sobre('nota', puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
     sobre('ter', puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
@@ -420,7 +427,7 @@ export default function Screener() {
         {columnas.map((k, i) => (
           <Campo key={i} etiqueta={`Columna ${i + 3}`}>
             <select value={k} onChange={(e) => setColumnas((c) => c.map((x, j) => (j === i ? e.target.value : x)))} className={`${control} max-w-48`}>
-              {Object.entries(COLS).filter(([id]) => id !== 'm12').map(([id, c]) => <option key={id} value={id}>{c.titulo && id !== 'puesto' ? c.titulo : c.texto}</option>)}
+              {Object.entries(COLS).filter(([id]) => !['m12', 'c3', 'c12'].includes(id)).map(([id, c]) => <option key={id} value={id}>{c.titulo && id !== 'puesto' ? c.titulo : c.texto}</option>)}
             </select>
           </Campo>
         ))}
@@ -500,7 +507,7 @@ export default function Screener() {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div role="group" aria-label="Tipo de activo" className="pestanas">
         {([undefined, ...TIPOS] as (Filtros['tipo'] | undefined)[]).map((t) => (
-          <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categorias: undefined })}
+          <button key={t ?? 'todos'} aria-pressed={filtros.tipo === t} onClick={() => filtrar({ tipo: t, grupo: undefined, categorias: undefined, otrasDivisas: undefined })}
             className="pestana">
             {t ?? 'Todos'}
           </button>
@@ -513,6 +520,13 @@ export default function Screener() {
             <button key={g} aria-pressed={filtros.grupo === g} title={`${porGrupo.get(g)} fondos`} onClick={() => filtrar({ grupo: filtros.grupo === g ? undefined : g, categorias: undefined })} className="pestana">
               {g === 'otros' ? 'resto' : g}{filtros.grupo === g && <span className="font-normal opacity-75"> {porGrupo.get(g)}</span>}
             </button>
+          ))}
+        </div>
+      )}
+      {monetarios && (
+        <div role="group" aria-label="Riesgo de divisa" className="pestanas">
+          {([[false, 'en euros', 'Sin riesgo de divisa, aunque la clase o la categoría sean de otra'], [true, 'otras divisas', 'Se mueven con otra divisa, aunque la clase esté en euros']] as const).map(([v, t, ayuda]) => (
+            <button key={t} aria-pressed={enOtras === v} title={ayuda} onClick={() => filtrar({ otrasDivisas: v })} className="pestana">{t}</button>
           ))}
         </div>
       )}
@@ -582,7 +596,7 @@ export default function Screener() {
                 <h2 className="text-sm">{mapa.pregunta}</h2>
               </div>
               <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-suave">
-                <p>{cifra(enMapa, 0)} de {cifra(puntuados.length, 0)} fondos{enMapa < puntuados.length && `; ${mapa.fuera ?? 'el resto no tiene estos datos'}`}</p>
+                <p>{cifra(enMapa, 0)} de {cifra(puntuados.length, 0)} fondos{enMapa < puntuados.length && '; el resto no tiene estos datos'}</p>
                 <LeyendaNube notas={!monetarios} />
               </div>
               <NubeFondos filas={puntuados} mapa={mapa} notas={!monetarios} sel={sel} tuyos={deCarteras} elegir={(i) => { setSel(i); setAbierta(true) }} className="h-80 sm:h-[clamp(20rem,calc(100dvh-24.5rem),44rem)]" />
@@ -593,14 +607,14 @@ export default function Screener() {
           {listas.map(([titulo, filas]) => (
             <section key={titulo}>
               {titulo && <h2 className="mb-2 text-lg font-semibold">{titulo}, {filas.length}</h2>}
-              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? COLS_MONETARIOS : columnas} notaPropia={notaPropia} medianaDe={filas} />
+              <Tabla filas={filas.slice(0, mostrar)} {...deTabla} pocos={pocos} plazo={plazo} cargandoJornada={puestos == null} columnas={monetarios ? colsMon : columnas} notaPropia={notaPropia} medianaDe={filas} />
               {filas.length > mostrar && (
                 <button onClick={() => setMostrar((n) => n + POR_PAGINA)} className="boton mt-3 text-sm">Ver {Math.min(POR_PAGINA, filas.length - mostrar)} más</button>
               )}
             </section>
           ))}
           <p className="text-xs text-suave">
-            {monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los que se comparan con menos de 5 fondos y los de menos de 3 años, sin nota.'}
+            {enOtras ? 'Rinde: en la moneda del fondo y en % anual. Cambio: lo que sumó o restó la divisa frente al euro, sin pasarlo a un año. 12 meses: lo ganado en euros, con el cambio dentro.' : monetarios ? 'En clases de distribución el cupón no entra y la cifra sale baja.' : 'Al final, los que se comparan con menos de 5 fondos y los de menos de 3 años, sin nota.'}
           </p>
           </>)}
           </div>
