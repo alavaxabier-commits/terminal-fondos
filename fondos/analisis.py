@@ -14,7 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 from collections import defaultdict
-from statistics import correlation, fmean
+from statistics import correlation, fmean, median
 
 from .calculo import calcular, notas_nuevas, orden_clase, percentiles_categoria, percentiles_nota
 from .nucleo import metricas as m
@@ -91,6 +91,7 @@ def foto(datos: dict, corte: dt.date) -> dict[str, dict]:
         out[isin] = {'bloques': b[0] if b else {}, 'sin_propios': sin[0] if sin else {}, 'indexada': indexada,
                      'nueva': nuevas[isin][0] if isin in nuevas else None,
                      'bloques_nueva': nuevas[isin][2] if isin in nuevas else {},
+                     'pct': pct.get(isin, {}),
                      'valores': valores.get(isin, {}),
                      'ventanas': por_plazo if len(por_plazo) == len(VENTANAS) else {}}  # solo con todos: misma muestra
     return out
@@ -205,7 +206,7 @@ def analizar(datos: dict, hoy: dt.date, desde: dt.date = dt.date(2019, 6, 30), l
             if despues in fotos:
                 for r in RESULTADOS:
                     resultados[(c, h, r)] = evaluar(fotos[c], fotos[despues], datos['fondos'], h, r)
-    return (comparar_notas(fotos, datos['fondos']) + '\n' + informe(resultados) + '\n' + validar(fotos, datos['fondos'])
+    return (por_tipo(fotos, datos['fondos']) + '\n' + comparar_notas(fotos, datos['fondos']) + '\n' + informe(resultados) + '\n' + validar(fotos, datos['fondos'])
             + '\n' + comparar_propios(fotos, datos['fondos']))
 
 
@@ -432,5 +433,124 @@ def comparar_notas(fotos: dict[dt.date, dict], fondos: dict[str, dict]) -> str:
                 favor = '' if n in ('nota de hoy', 'todos (sin elegir)') else f'{sum(x[1] > base[x[0]] for x in xs)}/{len(xs)}'
                 lineas.append(f'| {n} | {fmean(x[1] for x in xs):.1f} % | {fmean(x[2] for x in xs):+.2f} | '
                               f'{fmean(x[3] for x in xs):.1f} | {favor} | {fmean(x[4] for x in xs):.0f} |')
+            lineas.append('')
+    return '\n'.join(lineas)
+
+
+# ------------------------------------------------------------------ pesos de la nota por tipo de activo
+# La nota de hoy (`PESOS_GRUPO`, sin Coste) en los fondos activos: en cada corte, el 20 % mejor y el 20 % peor de cada
+# categoría según cada puntuación y qué les pasó después. Los pesos se buscan con una mitad de los cortes y se miden en
+# la otra, y al revés: solo vale lo que aguanta en las dos.
+BLOQUES_SIN_COSTE = ('proteccion', 'riesgo', 'consistencia', 'rentabilidad')
+TIPOS_NUEVA = ('renta variable', 'renta fija', 'mixto', 'otros')
+MITAD = {1: dt.date(2022, 6, 30), 3: dt.date(2021, 6, 30)}  # primer corte de la segunda mitad, por horizonte
+Caso = tuple[dict[str, float], dict, float, float]  # bloques, percentiles, exceso futuro, caída futura
+
+
+def casos_tipo(antes: dict[str, dict], despues: dict[str, dict], fondos: dict[str, dict], h: int) -> dict[str, list[list[Caso]]]:
+    """{tipo: [fondos de cada categoría]} de un corte: activos con nota y resultado `h` años después, una clase por fondo."""
+    ke, kc = (f'{h}a', 'diferencia_seguimiento'), (f'{h}a', 'max_caida')
+    elegida: dict[str, str] = {}
+    for i in sorted(antes, key=orden_clase(fondos)):
+        f, v = fondos[i], despues.get(i, {}).get('valores', {})
+        if f.get('en_universo') and f.get('categoria') and antes[i].get('bloques_nueva') and ke in v and kc in v:
+            elegida.setdefault(f.get('fund_id') or i, i)
+    por_cat: dict[str, list[Caso]] = defaultdict(list)
+    for i in sorted(elegida.values()):
+        v = despues[i]['valores']
+        por_cat[fondos[i]['categoria']].append((antes[i]['bloques_nueva'], antes[i].get('pct', {}), v[ke], v[kc]))
+    out: dict[str, list] = defaultdict(list)
+    for cat, xs in por_cat.items():
+        if len(xs) >= MIN_CATEGORIA:
+            out[tipo(cat)].append(xs)
+    return out
+
+
+def extremos(categorias: list[list[Caso]], puntuar) -> tuple[float, ...] | None:
+    """El 20 % mejor frente a todos y frente al peor: (% que bate del mejor, de todos, del peor, exceso mediano del mejor
+    y de todos, caída media del mejor y de todos), con los fondos que tienen esa puntuación."""
+    alto, bajo, todos = [], [], []
+    for xs in categorias:
+        con = sorted(((p, x[2], x[3]) for x in xs if (p := puntuar(x)) is not None), key=lambda x: -x[0])
+        if len(con) >= MIN_CATEGORIA:
+            k = math.ceil(len(con) / 5)
+            alto += con[:k]
+            bajo += con[-k:]
+            todos += con
+    if not todos:
+        return None
+
+    def bate(xs):
+        return 100 * fmean(x[1] > 0 for x in xs)
+    return (bate(alto), bate(todos), bate(bajo), 100 * median(x[1] for x in alto), 100 * median(x[1] for x in todos),
+            100 * fmean(x[2] for x in alto), 100 * fmean(x[2] for x in todos))
+
+
+def repartos_sin_coste() -> list[dict[str, int]]:
+    """Todos los repartos de 100 entre los bloques de resultados, de 10 en 10."""
+    return [dict(zip(BLOQUES_SIN_COSTE, (a, b, c, 100 - a - b - c)))
+            for a in range(0, 101, 10) for b in range(0, 101 - a, 10) for c in range(0, 101 - a - b, 10)]
+
+
+def por_tipo(fotos: dict[dt.date, dict], fondos: dict[str, dict]) -> str:
+    casos = {}
+    for h in HORIZONTES:
+        for c in fotos:
+            if (d := dt.date(c.year + h, c.month, c.day)) in fotos:
+                casos[(h, c)] = casos_tipo(fotos[c], fotos[d], fondos, h)
+
+    def con_pesos(pesos):
+        return lambda x: m.ponderar(x[0], pesos)
+    lineas = ['## Pesos de la nota por tipo (activos)', '',
+              'El 20 % con mejor puntuación de cada categoría y qué le pasó después. Ventaja: puntos de % de fondos que baten '
+              'a su referencia frente a todos los de la muestra. Mejor − peor: frente al 20 % peor. Exceso y caída: del 20 % '
+              'mejor menos los de todos (caída positiva = cae menos). 1.ª y 2.ª: ventaja en cada mitad de los cortes.', '']
+    for t in TIPOS_NUEVA:
+        for h in HORIZONTES:
+            cs = sorted(c for hh, c in casos if hh == h and casos[(h, c)].get(t))
+            if not cs:
+                continue
+
+            def medir(puntuar, cortes_=cs):
+                return [(c, e) for c in cortes_ if (e := extremos(casos[(h, c)][t], puntuar))]
+
+            def ventaja(res):
+                return fmean(e[0] - e[1] for _, e in res) if res else None
+            puntuaciones_ = {'nota de hoy': con_pesos(m.PESOS_GRUPO[t]), 'nota con el coste a 45': con_pesos(m.PESOS_NOTA_NUEVA)}
+            puntuaciones_ |= {f'bloque {b}': (lambda x, b=b: x[0].get(b)) for b in ('coste',) + BLOQUES_SIN_COSTE}
+            claves = sorted({k for c in cs for xs in casos[(h, c)][t] for x in xs for k in x[1] if k[0] in ('1a', '3a', '5a', 'hist')})
+            puntuaciones_ |= {f'{v} {n}': (lambda x, k=(v, n): x[1].get(k)) for v, n in claves}
+            n = fmean(sum(map(len, casos[(h, c)][t])) for c in cs)
+            lineas += [f'### {t} a {h} año{"s" if h > 1 else ""} · {len(cs)} cortes ({cs[0]} a {cs[-1]}) · {n:.0f} fondos por corte', '',
+                       '| Puntuación | Bate | Ventaja | A favor | Mejor − peor | Exceso | Caída | 1.ª | 2.ª |', '|---|' + '---:|' * 8]
+            primera, segunda = [c for c in cs if c < MITAD[h]], [c for c in cs if c >= MITAD[h]]
+
+            def fila(nombre, puntuar):
+                res = medir(puntuar)
+                if not res:
+                    return None
+                a, b = (ventaja([r for r in res if r[0] in g]) for g in (primera, segunda))
+                es = [e for _, e in res]
+                return (f'| {nombre} | {fmean(e[0] for e in es):.0f} % | {ventaja(res):+.1f} | {sum(e[0] > e[1] for e in es)}/{len(es)} | '
+                        f'{fmean(e[0] - e[2] for e in es):+.1f} | {fmean(e[3] - e[4] for e in es):+.2f} | '
+                        f'{fmean(e[5] - e[6] for e in es):+.1f} | ' + ' | '.join('—' if x is None else f'{x:+.1f}' for x in (a, b)) + ' |')
+            lineas += [f for n_, p in puntuaciones_.items() if (f := fila(n_, p))]
+            lineas += ['', 'Ventaja de la nota de hoy, corte a corte: ' + ' · '.join(
+                f'{c:%m/%y} {e[0] - e[1]:+.0f}' for c, e in medir(puntuaciones_['nota de hoy'])), '']
+            if not primera or not segunda:
+                continue
+            todos = [(w, medir(con_pesos(w))) for w in repartos_sin_coste()]
+            tabla = [(w, ventaja([r for r in res if r[0] in primera]), ventaja([r for r in res if r[0] in segunda])) for w, res in todos]
+            tabla = [x for x in tabla if None not in x]
+            if not tabla:
+                continue
+            medias = [fmean(x[k] for x in tabla) for k in (1, 2)]
+            corr = correlation([x[1] for x in tabla], [x[2] for x in tabla]) if len({x[1] for x in tabla}) > 1 < len({x[2] for x in tabla}) else 0
+            lineas += [f'Repartos ({len(tabla)}): ventaja media {medias[0]:+.1f} en la 1.ª mitad y {medias[1]:+.1f} en la 2.ª; '
+                       f'correlación entre mitades {corr:+.2f}.', '',
+                       '| Elegido en | ' + ' | '.join(BLOQUES_SIN_COSTE) + ' | 1.ª | 2.ª |', '|---|' + '---:|' * 6]
+            for nombre, orden in (('1.ª', lambda x: x[1]), ('2.ª', lambda x: x[2]), ('la peor de las dos', lambda x: min(x[1:]))):
+                for w, a, b in sorted(tabla, key=orden, reverse=True)[:3]:
+                    lineas.append(f'| {nombre} | ' + ' | '.join(str(w[k]) for k in BLOQUES_SIN_COSTE) + f' | {a:+.1f} | {b:+.1f} |')
             lineas.append('')
     return '\n'.join(lineas)

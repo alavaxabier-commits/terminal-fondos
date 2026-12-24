@@ -86,3 +86,14 @@ def test_nota_de_hoy_frente_a_la_nueva():
     assert '| nota nueva | 100.0 % | +3.50 | -10.0 | 1/1 | 2 |' in texto
     assert '| hoy · coste | 0.0 % |' in texto
     assert '| todos (sin elegir) | 40.0 % |' in texto
+
+
+def test_extremos_por_tipo():
+    from fondos.analisis import extremos, repartos_sin_coste
+    # diez fondos: los de más puntuación baten a su referencia y caen menos
+    xs = [({'riesgo': 10.0 * k}, {}, 0.01 * (k - 4.5), -0.3 + 0.01 * k) for k in range(10)]
+    e = extremos([xs, xs[:3]], lambda x: x[0]['riesgo'])  # la categoría de tres no cuenta
+    assert [round(v, 2) for v in e] == [100, 50, 0, 4, 0, -21.5, -25.5]
+    assert extremos([xs[:3]], lambda x: x[0]['riesgo']) is None
+    ws = repartos_sin_coste()
+    assert len(ws) == 286 and all(sum(w.values()) == 100 for w in ws)
