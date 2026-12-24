@@ -3,7 +3,7 @@ import { cifra } from '../calculo/formato'
 import { cuantil, limites, marcas, puntosDe, type Eje, type Mapa } from '../calculo/mapa'
 import type { Puntuado } from '../calculo/screener'
 
-/** El color de cada tramo de nota; en un panel de color (`sobre`), la tinta del texto más o menos fuerte. */
+/** El color de cada tramo de nota; en la ficha de al lado (`sobre`), la tinta del texto más o menos fuerte. */
 const TRAMOS = [[90, 'nota 90 o más', 'var(--color-sube)', 1], [75, '75 a 89', 'color-mix(in srgb, var(--color-sube) 58%, var(--color-panel))', 0.75],
   [50, '50 a 74', 'color-mix(in srgb, var(--color-sube) 26%, var(--color-panel))', 0.45], [0, 'menos de 50', 'color-mix(in srgb, var(--color-baja) 28%, var(--color-panel))', 0.25]] as const
 const tramo = (nota: number | null) => TRAMOS.find(([desde]) => nota != null && nota >= desde)
@@ -18,7 +18,7 @@ export function LeyendaNube({ notas = true }: { notas?: boolean }) {
 }
 
 /** Un punto por fondo, con las dos cifras del mapa: al pulsar se elige el más cercano. Las líneas de puntos son las medianas de lo
- *  que se ve. `className` pone el alto; `notas`: el color, por la nota; `sobre`: dentro de un panel de color, sin esquinas, medianas ni títulos de los ejes. */
+ *  que se ve. `className` pone el alto; `notas`: el color, por la nota; `sobre`: en pequeño, dentro de la ficha de al lado, sin esquinas, medianas ni títulos de los ejes. */
 export default function NubeFondos({ filas, mapa, sel, tuyos, elegir, sobre = false, notas = true, className }: {
   filas: Puntuado[]; mapa: Mapa; sel: string | null; tuyos?: { has: (isin: string) => boolean }; elegir: (isin: string) => void; sobre?: boolean; notas?: boolean; className: string
 }) {

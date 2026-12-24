@@ -154,8 +154,8 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                   const c = (v: number | null, t: string) => <td className={`pl-3 ${v == null ? 'text-suave' : ''}`}>{v == null ? '—' : t}</td>
                   return (
                     <tr key={f.isin} data-candidato={f.isin} onMouseEnter={() => setActiva(k)}
-                      className={`border-t border-borde/60 ${k === i ? 'bg-fondo' : ''} ${p ? '' : 'text-suave'}`}>
-                      <td className={`sticky left-0 w-full max-w-0 min-w-44 py-1.5 pr-2 text-left ${k === i ? 'bg-fondo' : 'bg-panel'}`}>
+                      className={`border-t border-borde/60 ${k === i ? 'bg-segmento' : ''} ${p ? '' : 'text-suave'}`}>
+                      <td className={`sticky left-0 w-full max-w-0 min-w-44 py-1.5 pr-2 text-left ${k === i ? 'bg-segmento' : 'bg-panel'}`}>
                         <a href={`#/fondo/${f.isin}`} className="block truncate hover:text-acento" title={f.nombre}>{f.nombre}</a>
                         <span className="block truncate text-xs text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ' · fuera del universo'}</span>
                       </td>

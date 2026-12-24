@@ -36,9 +36,11 @@ test('contraste del texto ≥ 4,5:1 en los dos temas', () => {
 })
 test('sobre-acento legible sobre el acento', () => { for (const tema of [claro, oscuro]) expect(contraste(tema['sobre-acento'], tema.acento)).toBeGreaterThanOrEqual(4.5) })
 test('aviso y baja se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.aviso, tema.baja)).toBeGreaterThanOrEqual(15) })
-test('las tarjetas de cartera: texto legible sobre el panel y sobre el relleno del gráfico, y líneas que se ven sobre el panel', () => {
+const mezcla = (a: string, b: string, p: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('')
+test('las carteras: texto legible sobre el relleno del gráfico, su nombre en su color (Inicio) y líneas que se ven sobre el panel', () => {
   for (const tema of [claro, oscuro]) for (const c of ['cartera1', 'cartera2', 'cartera3', 'cartera4', 'cartera5', 'sincartera']) {
-    for (const e of ['a', 'b']) expect(contraste(tema[`${c}-t`], tema[`${c}-${e}`])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(tema.texto, tema[`${c}-b`])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(mezcla(tema[c], tema.texto, 0.8), tema.panel)).toBeGreaterThanOrEqual(4.5)
     expect(contraste(tema[c], tema.panel)).toBeGreaterThanOrEqual(3)
   }
 })
@@ -48,7 +50,6 @@ test('texto legible sobre los tintes de las métricas', () => {
 })
 
 test('texto legible sobre los mapas de calor en azul (55 % de serie1, lo más fuerte que llegan)', () => {
-  const mezcla = (a: string, b: string, p: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('')
   for (const tema of [claro, oscuro]) expect(contraste(tema.texto, mezcla(tema.serie1, tema.panel, 0.55))).toBeGreaterThanOrEqual(4.5)
 })
 

@@ -95,7 +95,7 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
   ]
   return (
     <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
-      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En naranja, lo que avisa; en naranja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[43rem] table-fixed text-center text-sm whitespace-nowrap tabular">
           <colgroup><col className="max-sm:w-[10rem]" /><col className="w-10" /><col className="w-13" /><col className="w-11" />{cols.map(([t]) => <col key={t} className="w-[4.5rem]" />)}</colgroup>
@@ -200,7 +200,7 @@ function Elegido({ en, tinta, setError }: { en: EnCartera[]; tinta: Map<number, 
         <ul className="space-y-1 text-sm">{motivos.map((m) => (
           <li key={m.titulo + m.texto}><b className="text-aviso">{m.titulo}</b>{nueva.includes(m.titulo as Senal['tipo']) && <span title={AYUDA_NUEVA} className="ml-1.5 border border-aviso px-1 text-xs font-semibold text-aviso">Nueva</span>} · {m.texto}</li>
         ))}</ul>
-      ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en teja claro en la tabla)'}.</p>}
+      ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en naranja claro en la tabla)'}.</p>}
       {fallo ? <Fallo>No se han podido leer sus cifras: {fallo}</Fallo> : !datos ? <Cargando alto="h-[30rem]" /> : <>
         <Tabla datos={datos} columnas={columnas} fuera={new Set(opciones.filter((o) => !o.myinvestor).map((o) => o.isin))} alt={alt} setAlt={setAlt} />
         {!elegida ? <p className="text-sm text-suave">Sin alternativas en su categoría con los filtros de Ajustes (MyInvestor y divisa).</p> : (
@@ -249,7 +249,7 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
           {otros.length > 0 && <tr className="h-7 border-t border-borde/60"><th scope="row" className="text-left font-normal" title="Con tu fondo, a 3 años">Correlación</th><td className="text-suave">—</td>{corr.map((c, j) => <td key={j}>{cifra(c)}</td>)}</tr>}
         </tbody>
       </table>
-      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En verde, lo que mejora al tuyo más de un 5 %; en teja, lo que lo empeora.</p>}
+      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En azul, lo que mejora al tuyo más de un 5 %; en naranja, lo que lo empeora.</p>}
     </div>
   )
 }

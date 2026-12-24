@@ -162,7 +162,7 @@ export default function Seguimiento() {
                   sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha} abierta={!!ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}
-              <p className="text-xs text-suave">El color, según su percentil en la categoría: verde, de los mejores; teja, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>
+              <p className="text-xs text-suave">El color, según su percentil en la categoría: azul, de los mejores; naranja, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>
             </div>
           )}
           {lado && <aside className="panel sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain">{ficha}</aside>}

@@ -59,7 +59,7 @@ function Anos({ filas }: { filas: Comparado[] }) {
   const anos = [...new Set(filas.flatMap(({ f }) => Object.keys(f.cifras ?? {}).filter((k) => /^\d{4}\|rentabilidad$/.test(k)).map((k) => k.slice(0, 4))))].sort().slice(-8)
   const cols = [...anos.map((a) => [a, `${a}|rentabilidad`]), ['Este año', 'ytd|rentabilidad']]
   return (
-    <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">rentabilidad en %{filas.length > 1 && ' · en verde, el mejor; en teja, el peor'}</span>}>
+    <Tarjeta titulo="Año a año" extra={<span className="text-xs text-suave">rentabilidad en %{filas.length > 1 && ' · en azul, el mejor; en naranja, el peor'}</span>}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] table-fixed text-center text-sm whitespace-nowrap tabular">
           <colgroup><col className="w-[11rem] max-sm:w-[8.5rem]" /></colgroup>

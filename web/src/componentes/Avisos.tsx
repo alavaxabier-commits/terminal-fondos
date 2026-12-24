@@ -135,7 +135,7 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
   )
 }
 
-/** Un punto por fondo en la escala de su cifra; en la zona teja, avisa. Al pasar por un punto (o tocarlo), qué fondo es. */
+/** Un punto por fondo en la escala de su cifra; en la zona naranja, avisa. Al pasar por un punto (o tocarlo), qué fondo es. */
 function Reparto({ a, t, corte: c, cifra: f, escala }: { a: Aviso; t: TipoSenal; corte: number; cifra: (v: number) => string; escala: [number, number] }) {
   const [cual, setCual] = useState<string | null>(null)
   const vs = a.puntos.map((p) => p.v), lo = Math.min(escala[0], ...vs, c), hi = Math.max(escala[1], ...vs, c)

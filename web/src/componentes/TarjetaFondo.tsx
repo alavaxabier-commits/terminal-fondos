@@ -51,7 +51,7 @@ const segmento = (on: boolean) => `px-2.5 py-0.5 ${on ? 'bg-acento text-sobre-ac
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
- *  no dice. Arriba, su panel de color con el relieve frente a su referencia; debajo, en dos columnas si caben (según el ancho de la ficha,
+ *  no dice. Arriba, con su color, el relieve frente a su referencia; debajo, en dos columnas si caben (según el ancho de la ficha,
  *  no de la pantalla), por qué la nota (cada bloque, al pulsarlo, dice qué mide) y año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
@@ -107,7 +107,7 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
 
   return (
     <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="bg-panel text-left text-sm whitespace-normal">
-      {/* El panel del fondo, del color de su cartera, con su relieve; debajo, sus datos, las acciones y sus señales. */}
+      {/* El bloque del fondo, con el color de su cartera, con su relieve; debajo, sus datos, las acciones y sus señales. */}
       <TarjetaCartera tinta={tinta}>
         <div className="px-4 pt-3.5 pb-3">
           <div className="flex items-start justify-between gap-3">
@@ -130,10 +130,10 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
               <span className="cifra mr-2 whitespace-nowrap text-2xl leading-none">{d ? pct(d.fondo.at(-1)! / 100 - 1) : extra ? '—' : '…'}</span>{d && <b className="font-semibold">{periodo}</b>}
               {conRef && <span className="mt-1 block">{textoDif(dif!)}</span>}
             </p>
-            <div role="group" aria-label="Qué se dibuja" className="pestanas sobre">
+            <div role="group" aria-label="Qué se dibuja" className="pestanas">
               {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana px-2.5! py-0.5!">{t}</button>)}
             </div>
-            <div role="group" aria-label="Plazo del gráfico" className="pestanas sobre">
+            <div role="group" aria-label="Plazo del gráfico" className="pestanas">
               {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana px-2.5! py-0.5!">{n}A</button>)}
             </div>
           </div>
@@ -150,7 +150,7 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
       <div className="min-w-0 space-y-3 @2xl:col-span-2">
           <div className="flex flex-wrap gap-1 text-xs">
             {[f.gestion === 'indexada' ? 'Indexado' : f.gestion === 'activa' ? 'Gestión activa' : 'Gestión sin dato', `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`,
-              f.ter != null && `TER ${cifra(f.ter)} %`, f.patrimonio_meur != null && `${cifra(f.patrimonio_meur, 0)} M€`, f.myinvestor && 'En MyInvestor'].filter(Boolean).map((t) => <span key={t as string} className="bg-fondo px-2.5 py-0.5">{t}</span>)}
+              f.ter != null && `TER ${cifra(f.ter)} %`, f.patrimonio_meur != null && `${cifra(f.patrimonio_meur, 0)} M€`, f.myinvestor && 'En MyInvestor'].filter(Boolean).map((t) => <span key={t as string} className="bg-segmento px-2.5 py-0.5">{t}</span>)}
           </div>
           <div className="flex flex-wrap gap-1.5">
             <a href={`#/fondo/${f.isin}`} className={`boton-pri flex-1 whitespace-nowrap ${tam}`}>Abrir ficha</a>

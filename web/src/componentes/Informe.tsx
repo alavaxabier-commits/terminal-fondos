@@ -49,7 +49,7 @@ export default function Informe({ nombre, objetivo, textoRef, rebalanceo, calc, 
 }
 
 const Hoja = ({ children }: { children: React.ReactNode }) => (
-  <section className="mx-auto flex h-[297mm] w-[210mm] flex-col gap-[3.5mm] overflow-hidden border border-borde bg-panel px-[12mm] pt-[11mm] pb-[9mm] text-[8.6pt] leading-snug text-texto
+  <section className="hoja mx-auto flex h-[297mm] w-[210mm] flex-col gap-[3.5mm] overflow-hidden border border-borde bg-panel px-[12mm] pt-[11mm] pb-[9mm] text-[8.6pt] leading-snug text-texto
     print:break-after-page print:border-0 print:bg-transparent">{children}</section>
 )
 const Bloque = ({ titulo, nota, children, className = '' }: { titulo: string; nota?: string; children: React.ReactNode; className?: string }) => (
