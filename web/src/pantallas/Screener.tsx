@@ -206,6 +206,9 @@ export default function Screener() {
     addEventListener('mousedown', fuera); addEventListener('keydown', esc)
     return () => { removeEventListener('mousedown', fuera); removeEventListener('keydown', esc) }
   }, [panel])
+  const dejarFondo = (isin: string) => {
+    if (confirm(q.DEJAR_DE_SEGUIR)) q.dejarDeSeguir(isin).then(() => setSeguidos((s) => new Set([...s].filter((i) => i !== isin)))).catch(falla)
+  }
   const seguirFondo = (isin: string) => q.seguir(isin).then(() => setSeguidos((s) => new Set(s).add(isin))).catch(falla)
 
   // lo que se ve, en orden: la lista del teclado; sin selección (o si los filtros la quitan), la primera fila
@@ -231,7 +234,7 @@ export default function Screener() {
   const lado = ancha && !!elegido
   const ficha = elegido && (abierta || lado) ? (
     <TarjetaFondo f={elegido} todos={todos} plazo={plazo} jornada={jornada} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
-      seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
+      seguido={seguidos.has(elegido.isin)} seguir={() => (seguidos.has(elegido.isin) ? dejarFondo : seguirFondo)(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
       pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
       elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null

@@ -14,12 +14,16 @@ import Mejoras, { tono } from '../componentes/Mejoras'
 import Grafico from '../componentes/Grafico'
 import TablaCambio, { cambio } from '../componentes/TablaCambio'
 import { useTeclasLista } from '../componentes/teclas'
+import { baseCartera, leerBorrador, ponerBorrador } from '../datos/borrador'
 import * as q from '../datos/consultas'
 import { cargarFondo, type DatosFondo } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 
 type Pesos = Map<string, number> // ISIN → %
+
+/** La propuesta sin aplicar que se guarda en la pestaña. */
+type Pendiente = { fondos: q.Fondo[]; propuesta: [string, number][]; probados: [string, string][]; motivo: string; automatico: string }
 
 type Lado = { sim: ReturnType<typeof simularCartera>['valor']; calc: CalculoCartera | null } | null
 
@@ -55,6 +59,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const [probados, setProbados] = useState<Map<string, string>>(new Map()) // fondo de la cartera → el que se prueba en su lugar
   const [notas, setNotas] = useState<Map<string, number>>(new Map()) // ISIN → nota de la semana
 
+  const borrador = ['simular', id, sale, entra].filter(Boolean).join('-') // cada cambio que se prueba, el suyo
   useEffect(() => {
     Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), entra ? q.fondo(entra) : null])
       .then(([c, cs, estr, nuevo]) => {
@@ -63,6 +68,15 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         setGuardada(c)
         if (!c) return
         q.refCartera(c.cartera).then(setRefFija).catch((e: Error) => setError(e.message))
+        const x = leerBorrador<Pendiente>(borrador, baseCartera(c))
+        if (x) {
+          setFondos(x.fondos)
+          setPropuesta(new Map(x.propuesta))
+          setProbados(new Map(x.probados))
+          setMotivo(x.motivo)
+          setAutomatico(x.automatico)
+          return
+        }
         const p: Pesos = new Map(c.fondos.map((l) => [l.fondo.isin, l.peso]))
         const fs = c.fondos.map((l) => l.fondo)
         if (sale && nuevo && p.has(sale) && !p.has(nuevo.isin)) {
@@ -117,6 +131,11 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     return { sim: simularCartera(fs, reb, bandas).valor, calc: calcularCartera(fs, reb, rf, hoy(), bandas, refFija) }
   }
   const clave = (p: Pesos) => JSON.stringify([...p])
+  const igual = clave(new Map([...propuesta].filter(([, x]) => x > 0))) === clave(actual)
+  useEffect(() => {
+    const x: Pendiente = { fondos, propuesta: [...propuesta], probados: [...probados], motivo, automatico }
+    if (guardada) ponerBorrador(borrador, baseCartera(guardada), igual ? null : x)
+  }, [borrador, guardada, igual, fondos, propuesta, probados, motivo, automatico])
   const a = useMemo(() => (listos ? simular(actual) : null), [listos, clave(actual), rf, bandas, refFija]) // eslint-disable-line react-hooks/exhaustive-deps
   const b = useMemo(() => (listos ? simular(propuesta) : null), [listos, clave(propuesta), rf, bandas, refFija]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -143,7 +162,6 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     setCalculada((c) => c && { ...c, ceros: c.ceros.filter((i) => i !== isin) })
   }
   const total = suma(propuesta)
-  const igual = clave(new Map([...propuesta].filter(([, x]) => x > 0))) === clave(actual)
 
   function proponerPesos() {
     const de = calculada && calculada.pesos === clave(propuesta) ? calculada.de : propuesta
@@ -179,6 +197,17 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     ponMotivo(textoCambios(c.propuesta, c.probados, (i) => (i === entra ? nuevo.nombre : nombreDe(i))))
   }
 
+  function deshacer() {
+    setFondos(guardada!.fondos.map((l) => l.fondo))
+    setPropuesta(actual)
+    setProbados(new Map())
+    setSel(null)
+    setMotivo('')
+    setAutomatico('')
+    setCalculada(null)
+    setFalloGuardar('')
+  }
+
   async function aplicar() {
     if (!confirm(`¿Guardar la propuesta como la nueva composición de «${c!.nombre}»? El cambio queda en su historial.`)) return
     setOcupado(true)
@@ -187,6 +216,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
       const ahora = new Map([...propuesta].filter(([, x]) => x > 0))
       const { id: _, ...datosCartera } = c!
       await q.guardarCartera(id, datosCartera, [...ahora].map(([isin, peso]) => ({ isin, peso })), motivo)
+      ponerBorrador(borrador, null, null)
       location.hash = `#/cartera/${id}`
     } catch (e) { setFalloGuardar((e as Error).message) } finally { setOcupado(false) } // la propuesta no se pierde
   }
@@ -204,6 +234,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         <div className="flex min-w-0 grow gap-2 text-sm sm:max-w-[36rem]">
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial)" title={motivo || undefined}
             aria-label="Motivo del cambio" className="min-w-0 flex-1 border border-gris bg-panel px-3 py-1 text-ellipsis outline-none focus:border-foco" />
+          {!igual && <button onClick={deshacer} disabled={ocupado} className="boton">Deshacer</button>}
           <button onClick={aplicar} disabled={ocupado || igual || !suma100 || [...propuesta.values()].some((x) => x < 0)} className="boton-pri">Aplicar a la cartera</button>
         </div>
       </header>

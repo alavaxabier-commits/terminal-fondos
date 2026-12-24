@@ -224,7 +224,10 @@ export default function Ficha({ isin }: { isin: string }) {
   const pesos = b ? pesosEfectivos(b.bloques, PESOS_TIPO_DEFECTO[grupo]) : {}
   const queMideBloque = queMide(grupo)
   const e = evolucion(datos.notas)
-  const seguir = () => q.seguir(f.isin).then(() => setSeguido(true)).catch((x: Error) => setError(x.message))
+  const seguir = () => {
+    if (seguido && !confirm(q.DEJAR_DE_SEGUIR)) return
+    void (seguido ? q.dejarDeSeguir : q.seguir)(f.isin).then(() => setSeguido(!seguido)).catch((x: Error) => setError(x.message))
+  }
   const anos = [...new Set((datos.metricas ?? []).filter((x) => /^\d{4}$/.test(x.ventana)).map((x) => x.ventana))]
   const doce = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)
   const nov = novedades([{ isin: f.isin, nombre: f.nombre, patrimonio: f.patrimonio_meur == null ? null : Number(f.patrimonio_meur),
@@ -348,8 +351,8 @@ export default function Ficha({ isin }: { isin: string }) {
           <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={llena} aria-pressed={enBandeja}
             title={llena ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
             className={`boton ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-          <button onClick={seguir} disabled={seguido}
-            className="boton-pri">{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
+          <button onClick={seguir} aria-pressed={seguido} title={seguido ? 'Dejar de seguir' : undefined}
+            className={seguido ? 'boton' : 'boton-pri'}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
         </div>
       </div>
       {pestana !== 'resumen' && tarjeta(false)}

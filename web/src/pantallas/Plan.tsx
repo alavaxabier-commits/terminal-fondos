@@ -10,6 +10,7 @@ import MonteCarlo, { Campo } from '../componentes/MonteCarlo'
 import TablaCambio from '../componentes/TablaCambio'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
+import { leerBorrador, ponerBorrador } from '../datos/borrador'
 import * as q from '../datos/consultas'
 
 const campo = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none focus:border-foco'
@@ -19,6 +20,9 @@ const mes = (f: string, month: 'short' | 'long' = 'short') => new Date(f + 'T00:
 const corto = (n: string) => n.replace('EUR cubierto', 'cub.').replace('Aggregate', 'Agg.')
 /** Tinte de una rentabilidad anual: más fuerte cuanto más lejos de cero. */
 const anual = (v: number | undefined) => (v ? tono(v, 0.14) : undefined)
+
+/** El plan guardado, para saber si un borrador es suyo: con pesos iguales, el orden de los huecos puede cambiar. */
+const basePlan = (p: q.Plan) => ({ ...p, huecos: p.huecos.map((h) => `${h.indice_id} ${h.peso}`).sort() })
 
 /** Plan de cartera: el reparto por índices (huecos) antes de elegir fondos; al lado, cómo habría ido frente a un mixto o al plan
  *  guardado, y debajo, el Montecarlo. Sin `id`, el primero. */
@@ -40,7 +44,7 @@ export default function Plan({ id }: { id?: number }) {
     setPlanes(ps)
     const p = ps.find((x) => x.id === id)
     if (!id && ps.length) location.replace(`#/plan/${ps[0].id}`)
-    setBorrador(p ?? null)
+    setBorrador((p && leerBorrador<q.Plan>(`plan-${p.id}`, basePlan(p))) ?? p ?? null)
   }
   useEffect(() => {
     leer().catch((e: Error) => setError(e.message))
@@ -54,6 +58,10 @@ export default function Plan({ id }: { id?: number }) {
 
   const huecos = borrador?.huecos ?? []
   const guardado = planes?.find((p) => p.id === borrador?.id)
+  const cambiado = JSON.stringify(guardado) !== JSON.stringify(borrador)
+  useEffect(() => {
+    if (guardado) ponerBorrador(`plan-${guardado.id}`, basePlan(guardado), cambiado ? borrador : null)
+  }, [guardado, borrador, cambiado])
   const mixtos = indices.filter((i) => i.id.startsWith('mixto-'))
 
   // las series de los índices que falten (y el €STR, para el Sharpe, y los mixtos con los que se compara)
@@ -100,7 +108,6 @@ export default function Plan({ id }: { id?: number }) {
   )
   if (!borrador || !guardado) return id ? <p className="text-suave">No existe ese plan.</p> : <Cargando pagina />
 
-  const cambiado = JSON.stringify(guardado) !== JSON.stringify(borrador)
   const puedeGuardar = cambiado && !!borrador.nombre.trim() && huecos.length > 0 && huecos.every((h) => h.peso > 0) && Math.abs(suma - 100) < 0.01
   const editar = (x: Partial<q.Plan>) => setBorrador((b) => b && { ...b, ...x })
   const ponHuecos = (hs: q.Hueco[]) => editar({ huecos: hs })

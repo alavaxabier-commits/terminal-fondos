@@ -69,7 +69,7 @@ export function senales(f: { isin: string; ter: number | null; fund_id: string |
   if (sigue && x?.exceso1a != null) {
     const pierde = (x.exceso! - x.exceso1a) * 100
     if (pierde >= MARGEN_INDICE) out.push({ tipo: 'Empeora', motivo: `Sigue peor a su índice: el último año, ${conSigno(x.exceso1a * 100)} puntos frente a él; en los 3 últimos, ${conSigno(x.exceso! * 100)} al año.`,
-      corto: `−${n2(pierde)} puntos frente a su índice` })
+      corto: `${conSigno(x.exceso1a * 100)} frente al índice, 1 año` })
   } else if (e?.periodo != null && e.periodo <= -u.empeora_puntos)
     out.push({ tipo: 'Empeora', motivo: `Ha perdido ${n0(-e.periodo)} puntos de nota en ${u.empeora_meses} meses (umbral ${u.empeora_puntos}).`,
       corto: `−${n0(-e.periodo)} puntos en ${u.empeora_meses} meses` })
@@ -99,6 +99,11 @@ export type FrenteIndice = { r2: number | null; exceso: number | null; exceso1a?
 const MARGEN_INDICE = 0.25
 /** Indexado que se mueve como su referencia (R² ≥ 98): si no, esa referencia no es su índice y la diferencia no dice si lo sigue bien. */
 const sigueIndice = (x: FrenteIndice | undefined) => x?.gestion === 'indexada' && x.conIndice && !x.distribucion && x.r2 != null && x.r2 >= 98 && x.exceso != null
+
+/** Entre indexados que siguen a su índice, los puntos al año (3 años) que `b` saca a `a`: su nota no lo dice, salta por unas décimas.
+ *  null si `b` no lo sigue; undefined si `a` no es uno de ellos y se comparan por la nota. */
+export const ventajaIndice = (a: FrenteIndice | undefined, b: FrenteIndice | undefined) =>
+  !sigueIndice(a) ? undefined : sigueIndice(b) ? (b!.exceso! - a!.exceso!) * 100 : null
 
 /** Fondo activo con un índice que no ha batido a 3 años (el que puede ser una copia cara). */
 const noLoBate = (x: FrenteIndice | undefined) => !!x?.conIndice && x.gestion !== 'indexada' && !x.distribucion && x.r2 != null && x.exceso != null && x.exceso <= 0

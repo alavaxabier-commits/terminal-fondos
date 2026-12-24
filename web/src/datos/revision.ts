@@ -3,13 +3,13 @@
 // de estado, que cuentan lo pendiente con calculo/pendientes.ts.
 import { riesgo, rendimientos, semanal, simularCartera } from '../calculo/metricas'
 import { novedades, umbralesNovedades, type FondoNovedades, type Novedad } from '../calculo/novedades'
-import { alternativas, evolucion, medidas, senalCopia, senales, senalesAntes, senalesCatalogo, type Medidas, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
+import { alternativas, evolucion, medidas, senalCopia, senales, senalesAntes, senalesCatalogo, ventajaIndice, type Medidas, type NotaSemanal, type Par, type Senal, type Umbrales } from '../calculo/senales'
 import type { Punto } from '../calculo/series'
 import { serieEur } from './series'
 import * as q from './consultas'
 import { hoy } from '../calculo/formato'
 
-export type Alternativa = Par & { myinvestor: boolean }
+export type Alternativa = Par & { myinvestor: boolean; ventaja: number | null | undefined } // ventaja: ventajaIndice
 export type FondoRevisado = {
   fondo: q.Fondo; peso: number; nota: ReturnType<typeof evolucion>; senales: Senal[]; alternativas: Alternativa[]
   /** Las cifras que miran las señales, avisen o no, y las mejores alternativas aunque no haya señal (`alternativas`, solo si la hay). */
@@ -79,7 +79,7 @@ export async function revisar(ids?: number[]): Promise<Revision> {
         const f = { isin: fondo.isin, ter: fondo.ter == null ? null : Number(fondo.ter), fund_id: fondo.fund_id ?? null }
         const copia = senalCopia(f.ter, indice.get(fondo.isin), u)
         const s = [...senalesCatalogo(mi.has(fondo.isin), series.get(fondo.isin)!.at(-1)?.fecha ?? null, hoy()), ...senales(f, suyas, pares, u, corr, candidatos, indice), ...copia]
-        const opciones = alternativasDe({ ...f, divisa: fondo.divisa, gestion: fondo.gestion }, pares, u, mi, copia.length > 0).map((a) => ({ ...a, myinvestor: mi.has(a.isin) }))
+        const opciones = alternativasDe({ ...f, divisa: fondo.divisa, gestion: fondo.gestion }, pares, u, mi, copia.length > 0).map((a) => ({ ...a, myinvestor: mi.has(a.isin), ventaja: ventajaIndice(indice.get(fondo.isin), indice.get(a.isin)) }))
         return { fondo, peso, nota: evolucion(suyas, u.empeora_meses), senales: s, alternativas: s.length ? opciones : [], opciones,
           medidas: medidas(f, suyas, pares, u, corr, candidatos, indice),
           antes: senalesAntes(f, suyas, pares, u, indice) }

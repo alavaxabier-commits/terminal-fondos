@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { calcularCartera, enPlazo, PLAZOS_INICIO, type EnPlazo, type PlazoInicio } from '../calculo/cartera'
-import { cifra, fecha, hoy, pct } from '../calculo/formato'
+import { cifra, delta, fecha, hoy, pct } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
 import { atrasados, rendimientos, simularCartera } from '../calculo/metricas'
 import { haceDias, variacion } from '../calculo/series'
@@ -239,7 +239,7 @@ function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[
             {lista.slice(0, MAX_REVISAR).map((f) => {
               const x = revision?.carteras.find((c) => c.cartera.id === f.carteras[0].id)?.fondos.find((y) => y.fondo.isin === f.isin), alt = x?.alternativas[0]
               // la nota de un indexado y la de un activo no van en la misma escala
-              const mas = alt && x.nota && (alt.gestion === 'indexada') === (x.fondo.gestion === 'indexada') ? Math.round(alt.nota - x.nota.nota) : null
+              const mas = alt && alt.ventaja === undefined && x.nota && (alt.gestion === 'indexada') === (x.fondo.gestion === 'indexada') ? Math.round(alt.nota - x.nota.nota) : null
               // que hay algo mejor ya lo dice la alternativa de al lado
               const otros = alt ? f.motivos.filter((m) => m.titulo !== 'Hay algo claramente mejor') : [], motivos = otros.length ? otros : f.motivos
               return (
@@ -255,7 +255,7 @@ function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[
                 </div>
                 {alt && <div className="min-w-0">
                   <a href={`#/simular/${f.carteras[0].id}/${f.isin}/${alt.isin}`} title={`Probar ${alt.nombre} en ${f.carteras[0].nombre}`} className="block truncate leading-snug font-medium underline">Probar {alt.nombre}</a>
-                  <p className="truncate text-sm leading-snug text-suave">{mas != null && `${mas > 0 ? '+' : ''}${mas} de nota · `}{alt.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</p>
+                  <p className="truncate text-sm leading-snug text-suave">{alt.ventaja != null ? `${delta(alt.ventaja, 2)} puntos al año · ` : mas != null && `${mas > 0 ? '+' : ''}${mas} de nota · `}{alt.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</p>
                 </div>}
               </li>
               )

@@ -524,6 +524,7 @@ export async function cambiarNotaSeguimiento(isin: string, nota: string | null) 
   error((await supabase.from('seguimiento').update({ nota }).eq('isin', isin)).error)
 }
 
+export const DEJAR_DE_SEGUIR = '¿Dejar de seguir este fondo? Se borran también tu nota y la fecha desde la que lo sigues.'
 export async function dejarDeSeguir(isin: string) {
   error((await supabase.from('seguimiento').delete().eq('isin', isin)).error)
 }

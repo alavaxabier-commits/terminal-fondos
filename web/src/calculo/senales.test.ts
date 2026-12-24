@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alternativas, evolucion, senalesCatalogo } from './senales'
+import { alternativas, evolucion, senalesCatalogo, ventajaIndice } from './senales'
 
 const n = (fecha: string, nota: number) => ({ isin: 'X', fecha, nota, percentil: 50 })
 
@@ -61,6 +61,10 @@ describe('indexados que siguen a su índice', () => {
   it('perder puesto entre fondos casi iguales no avisa; seguir peor al índice o que otro lo siga mejor de verdad, sí', () => {
     expect(tipos(idx(-0.001, -0.002), idx(0, 0))).toEqual([])
     expect(tipos(idx(-0.001, -0.004), idx(0, 0))).toEqual(['Empeora'])
+    expect(senales(f, notas, pares, U, [], pares, new Map([['A', idx(-0.001, -0.004)]]))[0].corto).toBe('−0,40 frente al índice, 1 año')
+    expect(ventajaIndice(idx(-0.001, 0), idx(0.002, 0))).toBeCloseTo(0.3)
+    expect(ventajaIndice(idx(0, 0), idx(0, 0, 90))).toBeNull() // el otro no lo sigue
+    expect(ventajaIndice(idx(0, 0, 90), idx(0, 0))).toBeUndefined() // por la nota
     const m = medidas(f, notas, pares, U, [], pares, new Map([['A', idx(-0.001, -0.004)]]))
     expect([m.sigue, m.cambio.v, m.cambio.parte! >= 1, m.mejor.v]).toEqual([true, null, true, null])
     expect(tipos(idx(-0.004, -0.004), idx(-0.001, 0))).toEqual(['Hay algo claramente mejor'])

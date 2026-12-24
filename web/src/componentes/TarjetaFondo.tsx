@@ -158,7 +158,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
             <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
               title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
               className={`boton flex-1 whitespace-nowrap ${tam}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-            {seguir && <button onClick={seguir} disabled={seguido} className={`boton flex-1 whitespace-nowrap ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>}
+            {seguir && <button onClick={seguir} aria-pressed={seguido} title={seguido ? 'Dejar de seguir' : undefined} className={`boton flex-1 whitespace-nowrap ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>}
           </div>
           {senales.map((s) => <p key={s.tipo} className="text-sm text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
           {children}

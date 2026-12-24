@@ -24,6 +24,7 @@ import Exposicion from '../componentes/Exposicion'
 import MonteCarlo from '../componentes/MonteCarlo'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
+import { baseCartera, leerBorrador, ponerBorrador } from '../datos/borrador'
 import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado } from '../datos/revision'
 import { cargarFondo, type DatosFondo } from '../datos/series'
@@ -53,6 +54,7 @@ export default function Cartera({ id }: { id: number }) {
   const [historial, setHistorial] = useState<q.HistorialCartera | null>(null)
   const [borrador, setBorrador] = useState<Borrador | null>(null)
   const [error, setError] = useState('')
+  const [fallo, setFallo] = useState('') // algo no ha salido, pero la cartera y lo que se edita siguen en pantalla
   const [ocupado, setOcupado] = useState(false)
   const [porRevisar, setPorRevisar] = useState<Pendiente[]>([])
   const [revision, setRevision] = useState<Map<string, FondoRevisado>>(new Map()) // nota de la semana y alternativas de cada fondo
@@ -63,29 +65,39 @@ export default function Cartera({ id }: { id: number }) {
   const [planes, setPlanes] = useState<q.Plan[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
 
+  const noLee = (que: string) => (e: Error) => setFallo(`No se ha podido leer ${que}: ${e.message}. Recarga la página para volver a intentarlo.`)
+
   async function leer() {
     const [c, cs, estr, h] = await Promise.all([q.cartera(id), q.categoriasReferencia(), q.referenciaSeries(['indice:estr']), q.historialCartera(id)])
     setCats(cs)
     setRf(rendimientos(estr.get('indice:estr')?.semanal ?? new Map()))
     setHistorial(h)
+    const pendiente = c && leerBorrador<Borrador>(`cartera-${id}`, baseCartera(c))
     setGuardada(c)
+    if (pendiente) { setBorrador(pendiente); setPestana('fondos') }
     setRefFija(c ? await q.refCartera(c.cartera) : null)
-    if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch((e: Error) => setError(e.message))
+    if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch(noLee('la diversificación'))
     // lo pendiente de sus fondos: la ▲ junto a cada uno; el detalle, en Revisión
     revisar([id]).then((r) => {
       setPorRevisar(r.carteras.flatMap(pendientes))
       setRevision(new Map(r.carteras.flatMap((x) => x.fondos.map((f) => [f.fondo.isin, f]))))
-    }).catch((e: Error) => setError(e.message))
-    if (c && !c.fondos.length) { setBorrador({ ...c.cartera, fondos: [], motivo: '' }); setPestana('fondos') } // cartera nueva: directa a editar
+    }).catch(noLee('lo pendiente de revisar'))
+    if (c && !c.fondos.length && !pendiente) { setBorrador(sinTocar(c)); setPestana('fondos') } // cartera nueva: directa a editar
   }
   const [informe, setInforme] = useState(false)
   const [tinta, setTinta] = useState(SIN_CARTERA) // el color de la cartera, el mismo que en Inicio
   useEffect(() => {
     leer().catch((e: Error) => setError(e.message))
-    q.indicesReferencia().then(setIndices).catch((e: Error) => setError(e.message))
-    q.planes().then(setPlanes).catch((e: Error) => setError(e.message))
-    q.carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)).get(id) ?? SIN_CARTERA)).catch((e: Error) => setError(e.message))
+    q.indicesReferencia().then(setIndices).catch(noLee('los índices'))
+    q.planes().then(setPlanes).catch(noLee('los planes'))
+    q.carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)).get(id) ?? SIN_CARTERA)).catch(noLee('el color de la cartera'))
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // lo editado se queda en la pestaña: vuelve al entrar otra vez en la cartera
+  const sinTocar = (g: NonNullable<typeof guardada>): Borrador => ({ ...g.cartera, fondos: g.fondos, motivo: '' })
+  useEffect(() => {
+    if (guardada) ponerBorrador(`cartera-${id}`, baseCartera(guardada), JSON.stringify(borrador) === JSON.stringify(sinTocar(guardada)) ? null : borrador)
+  }, [id, guardada, borrador])
 
   const cartera = borrador ?? (guardada ? { ...guardada.cartera, fondos: guardada.fondos } : null)
   const lineas = cartera?.fondos ?? []
@@ -97,7 +109,7 @@ export default function Cartera({ id }: { id: number }) {
     let vigente = true
     Promise.all(faltan.map(async (f) => [f.isin, await cargarFondo(f, cats)] as const))
       .then((nuevos) => vigente && setDatos((d) => new Map([...d, ...nuevos])))
-      .catch((e: Error) => setError(e.message))
+      .catch(noLee('los precios'))
     return () => { vigente = false }
   }, [cats, faltan.map((f) => f.isin).join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -153,7 +165,7 @@ export default function Cartera({ id }: { id: number }) {
     return () => removeEventListener('keydown', tecla)
   })
 
-  if (error) return <Fallo>No se ha podido leer o guardar la cartera: {error}</Fallo>
+  if (error) return <Fallo>No se ha podido leer la cartera: {error}</Fallo>
   if (guardada === undefined) return <Cargando pagina />
   if (!guardada || !cartera) return <p className="text-suave">No existe esa cartera.</p>
 
@@ -164,9 +176,10 @@ export default function Cartera({ id }: { id: number }) {
   const editar = (cambio: Partial<Borrador>) => setBorrador((b) => (b ? { ...b, ...cambio } : b))
   const puedeGuardar = borrador && borrador.nombre.trim() && borrador.banda > 0 && borrador.banda <= 100 && lineas.length > 0 && Math.abs(suma - 100) < 0.01 && lineas.every((l) => l.peso > 0)
 
-  async function hacer(accion: () => Promise<void>) {
+  async function hacer(que: string, accion: () => Promise<void>) {
     setOcupado(true)
-    try { await accion() } catch (e) { setError((e as Error).message) } finally { setOcupado(false) }
+    setFallo('')
+    try { await accion() } catch (e) { setFallo(`No se ha podido ${que}: ${(e as Error).message}.${borrador ? ' Lo que has escrito sigue aquí.' : ''}`) } finally { setOcupado(false) }
   }
 
   async function guardar() {
@@ -174,7 +187,7 @@ export default function Cartera({ id }: { id: number }) {
     await q.guardarCartera(id, { nombre: borrador.nombre.trim(), objetivo: borrador.objetivo?.trim() || null, rebalanceo: borrador.rebalanceo, banda: borrador.banda, banda_tipo: borrador.banda_tipo, revision: borrador.revision, referencia: guardada!.cartera.referencia },
       borrador.fondos.map((l) => ({ isin: l.fondo.isin, peso: l.peso })), borrador.motivo)
     setBorrador(null)
-    await leer()
+    await leer().catch((e: Error) => setError(e.message)) // ya está guardada: lo que falla es volver a leerla
   }
 
   async function duplicar() {
@@ -249,14 +262,14 @@ export default function Cartera({ id }: { id: number }) {
   const ajustes = !borrador && (
     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm">
       <span>Referencia</span>
-      <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarReferencia(e.target.value || null))} aria-label="Referencia" className={`${enPanel} max-w-52`}>
+      <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer('cambiar la referencia', () => cambiarReferencia(e.target.value || null))} aria-label="Referencia" className={`${enPanel} max-w-52`}>
         <option value="" className={opcion}>{plan ? 'el plan' : 'combinada de los fondos'}</option>
         {indices.map((i) => <option key={i.id} value={i.id} className={opcion}>{i.nombre}</option>)}
       </select>
       <span title={`${cartera.rebalanceo === 'bandas' ? `Revisadas ${REVISION[bandas.revision]}. ` : ''}${!hayCalculo ? '' : calc?.ultimoRebalanceo ? `El último, el ${fecha(calc.ultimoRebalanceo)}` : 'Ninguno todavía'}`}>
         · Rebalanceo {cartera.rebalanceo === 'bandas' ? `por bandas de ${textoBanda(bandas)}` : cartera.rebalanceo}</span>
       {planes.length > 0 && <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">· Plan
-        <select value={guardada.cartera.plan_id ?? ''} disabled={ocupado} onChange={(e) => hacer(() => cambiarPlan(e.target.value ? +e.target.value : null))} aria-label="Plan" className={`${enPanel} max-w-44`}>
+        <select value={guardada.cartera.plan_id ?? ''} disabled={ocupado} onChange={(e) => hacer('cambiar el plan', () => cambiarPlan(e.target.value ? +e.target.value : null))} aria-label="Plan" className={`${enPanel} max-w-44`}>
           <option value="" className={opcion}>ninguno</option>
           {planes.map((p) => <option key={p.id} value={p.id} className={opcion}>{p.nombre}</option>)}
         </select>
@@ -340,19 +353,20 @@ export default function Cartera({ id }: { id: number }) {
           <div className="ml-auto flex flex-wrap gap-2">
             <a href={`#/simular/${id}`} title="Atajo: m" className="boton">Simular cambios</a>
             {hayCalculo && calc && <button onClick={() => setInforme(true)} className="boton">Informe</button>}
-            <button onClick={() => { setBorrador({ ...guardada.cartera, fondos: guardada.fondos, motivo: '' }); setPestana('fondos') }}
+            <button onClick={() => { setBorrador(sinTocar(guardada)); setPestana('fondos') }}
               className="boton-pri">Editar</button>
             <details className="relative" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
               <summary aria-label="Más acciones" className="boton cursor-pointer list-none [&::-webkit-details-marker]:hidden">⋯</summary>
               <div className="absolute right-0 z-10 mt-1 flex w-max flex-col gap-1 flota panel p-1.5">
-                <button onClick={() => hacer(duplicar)} disabled={ocupado} className="boton">Duplicar</button>
-                <button onClick={() => hacer(archivar)} disabled={ocupado} className="boton hover:text-baja">Archivar</button>
+                <button onClick={() => hacer('duplicar la cartera', duplicar)} disabled={ocupado} className="boton">Duplicar</button>
+                <button onClick={() => hacer('archivar la cartera', archivar)} disabled={ocupado} className="boton hover:text-baja">Archivar</button>
               </div>
             </details>
           </div>
         )}
       </div>
       </header>
+      {fallo && <p role="alert" className="text-sm text-baja">{fallo}</p>}
       {(pestana !== 'resumen' || !hayCalculo || sim.length < 2) && panelCartera(false)}
 
       {!borrador && Math.abs(suma - 100) > 0.01 && <p className="text-baja">Los pesos suman {cifra(suma, 1)} %, no 100 %.</p>}
@@ -367,8 +381,8 @@ export default function Cartera({ id }: { id: number }) {
             <div className="flex gap-2">
               {guardada.fondos.length > 0
                 ? <button onClick={() => setBorrador(null)} disabled={ocupado} className="boton">Cancelar</button>
-                : <button onClick={() => hacer(descartar)} disabled={ocupado} className="boton">Cancelar</button>}
-              <button onClick={() => hacer(guardar)} disabled={!puedeGuardar || ocupado} className="boton-pri">Guardar</button>
+                : <button onClick={() => hacer('descartar la cartera', descartar)} disabled={ocupado} className="boton">Cancelar</button>}
+              <button onClick={() => hacer('guardar', guardar)} disabled={!puedeGuardar || ocupado} className="boton-pri">Guardar</button>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -558,7 +572,7 @@ export default function Cartera({ id }: { id: number }) {
 
         {pestana === 'cambios' && (
           <Historial historial={historial!} pesos={pesosGuardados} reb={reb} bandas={bandas} ocupado={ocupado}
-            quitar={(ids) => hacer(async () => { await q.quitarCambios(ids); setHistorial(await q.historialCartera(id)) })} />
+            quitar={(ids) => hacer('quitar el cambio', async () => { await q.quitarCambios(ids); setHistorial(await q.historialCartera(id)) })} />
         )}
       </div>
     </article>
