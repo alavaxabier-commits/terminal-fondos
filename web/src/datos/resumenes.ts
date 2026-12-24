@@ -66,6 +66,6 @@ export function useResumenes(carteras: q.Cartera[]) {
     return () => { vigente = false }
   }, [carteras])
   /** Con qué se compara: el índice elegido, su plan o la combinación de las de sus fondos. */
-  const referencia = (c: q.Cartera) => (c.referencia ? indices.get(c.referencia) ?? c.referencia : c.plan_id ? 'Su plan' : 'Ref. de sus fondos').replace(/ \(.*/, '')
+  const referencia = (c: q.Cartera) => (c.referencia ? indices.get(c.referencia) ?? c.referencia : c.plan_id ? 'Su plan' : 'Ref. de sus fondos')
   return { resumenes, referencia }
 }

@@ -28,7 +28,7 @@ export default function LateralCarteras({ carteras, actual, ruta, revision, nuev
                 <MiniTarjeta tinta={tinta.get(c.id)} />
                 <b className="truncate text-base font-semibold text-texto" title={c.nombre}>{c.nombre}</b>
                 <b className="cifra text-right text-base text-texto">{ok ? pct(v) : r === undefined ? '…' : '—'}</b>
-                <span className="col-start-2 truncate">{r === null ? 'sin fondos' : r instanceof Error ? 'sin calcular' : referencia(c)}</span>
+                <span className="col-start-2 truncate" title={referencia(c)}>{r === null ? 'sin fondos' : r instanceof Error ? 'sin calcular' : referencia(c).replace(/ \(.*/, '')}</span>
                 <span className="text-right">{d != null && <><b className={`cifra ${Math.abs(d) < IGUAL ? '' : d > 0 ? 'text-sube' : 'text-baja'}`}>{delta(d * 100, 1)}</b> pts</>}</span>
                 {ok?.semana != null && <span className="col-start-2">Semana {pct(ok.semana)}</span>}
                 {n ? <span className="col-start-3 text-right font-semibold text-aviso">{n} a revisar</span> : null}

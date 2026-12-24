@@ -323,13 +323,16 @@ export default function Cartera({ id }: { id: number }) {
             </div>
           )}
         </div>
-        <div role="tablist" aria-label="Secciones de la cartera" title="← → cambian de sección" className="pestanas mt-1.5">
-          {pestanas.map((p) => (
-            <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-cartera" onClick={() => setPestana(p)}
-              className="pestana">
-              {p}{p === 'cambios' && nCambios ? ` ${nCambios}` : ''}
-            </button>
-          ))}
+        <div className="mt-1.5 flex items-center gap-3 border-b border-borde">
+          <div role="tablist" aria-label="Secciones de la cartera" className="pestanas min-w-0 border-0!">
+            {pestanas.map((p) => (
+              <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-cartera" onClick={() => setPestana(p)}
+                className="pestana">
+                {p}{p === 'cambios' && nCambios ? ` ${nCambios}` : ''}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs whitespace-nowrap text-suave max-md:hidden">← → cambiar</span>
         </div>
       </header>
 

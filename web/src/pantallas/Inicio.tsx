@@ -159,7 +159,7 @@ function Columna({ c, r, tinta, referencia, porRevisar: n, escala, juntas, curso
       {r instanceof Error ? <LeerFallo e={r} /> : (
         <table className={`w-full table-fixed text-right whitespace-nowrap tabular [&_td]:pr-2.5 [&_tr]:h-7 xl:[&_tr]:h-8 ${filo}`}>
           <thead><tr className="border-b border-regla text-xs text-suave sm:text-sm [&>th]:pr-2.5 [&>th]:font-medium">
-            <th className={`w-[31%] ${juntas ? 'xl:w-2' : ''}`}><span className="sr-only">Cifra</span></th><th>Cartera</th><th className="truncate" title={`Referencia: ${referencia}`}>{referencia}</th><th>Dif.</th>
+            <th className={`w-[31%] ${juntas ? 'xl:w-2' : ''}`}><span className="sr-only">Cifra</span></th><th>Cartera</th><th className="truncate" title={`Referencia: ${referencia}`}>{referencia.replace(/ \(.*/, '')}</th><th>Dif.</th>
           </tr></thead>
           {GRUPOS.map(([g, cifras]) => (
             <tbody key={g}>
