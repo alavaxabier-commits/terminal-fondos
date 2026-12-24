@@ -5,7 +5,7 @@ import * as q from '../datos/consultas'
 import { Selector } from './EnCategoria'
 import Tarjeta from './Tarjeta'
 
-/** Fondo de celda de un cambio: verde si mejora y teja si empeora, más fuerte cuanto más cerca de `tope`. */
+/** Fondo de celda de un cambio: verde si mejora y rojo si empeora, más fuerte cuanto más cerca de `tope`. */
 export const tono = (x: number, tope: number) => ({ background: `color-mix(in srgb, var(--color-${x > 0 ? 'sube' : 'baja'}) ${Math.round(Math.min(34, 10 + (Math.abs(x) / tope) * 24))}%, var(--color-panel))` })
 
 const FILAS = 5
@@ -67,7 +67,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
   }
   return (
     <section className="min-w-0">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+      <div className="titulo items-center gap-y-1.5">
         <h2 className="text-lg" title={fondos[i]?.nombre}>En lugar de {cortos[i] ?? 'uno de sus fondos'}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <Selector opciones={[['t', 'mismo tipo'], ['c', 'misma categoría']]} valor={categoria ? 'c' : 't'} cambiar={(v) => setCategoria(v === 'c')} etiqueta="Dónde buscar" />
@@ -89,7 +89,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
                 {lista.slice(0, todas ? undefined : FILAS).map((m) => (
                   <tr key={m.entra} className="h-10 border-t border-borde/60">
                     <th scope="row" className="min-w-0 pr-2 text-left leading-tight font-normal">
-                      <a href={`#/fondo/${m.entra}`} title={m.fondo.nombre} className="line-clamp-2 hover:underline sm:line-clamp-1">{m.fondo.nombre}</a>
+                      <a href={`#/fondo/${m.entra}`} title={m.fondo.nombre} className="line-clamp-2 hover:underline">{m.fondo.nombre}</a>
                       <span className="block truncate text-xs text-suave">{[notas.has(m.entra) && `nota ${Math.round(notas.get(m.entra)!)}`, m.fondo.categoria, !m.myinvestor && 'fuera de MyInvestor'].filter(Boolean).join(' · ')}</span>
                     </th>
                     <td className="max-sm:hidden">{cifra(m.fondo.ter == null ? null : Number(m.fondo.ter))}</td>
@@ -97,15 +97,15 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
                       const v = m[k] == null ? null : m[k] * por, t = v == null ? '—' : delta(v, por === 1 ? 2 : 1)
                       return <td key={k} title={n === 'Sharpe' && m.sharpe_5a != null ? `A 5 años: ${delta(m.sharpe_5a, 2)}` : undefined} className="border-l-2 border-panel" style={v != null && /[1-9]/.test(t) ? tono(v * signo, tope) : undefined}>{t}</td>
                     })}
-                    <td className="text-right"><button onClick={() => probar(m)} disabled={!!ocupado} aria-label={`Probar ${m.fondo.nombre}`} className="min-h-8 pl-2 font-semibold underline underline-offset-2 disabled:text-suave">{ocupado === m.entra ? '…' : 'Probar'}</button></td>
+                    <td className="text-right"><button onClick={() => probar(m)} disabled={!!ocupado} aria-label={`Probar ${m.fondo.nombre}`} className="enlace min-h-8 pl-2 disabled:text-suave">{ocupado === m.entra ? '…' : 'Probar'}</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-suave">
-            {lista.length > FILAS && <button onClick={() => setTodas(!todas)} className="min-h-6 font-semibold text-texto underline">{todas ? `Ver ${FILAS}` : `Ver las ${lista.length}`}</button>}
-            {otros.length > 0 && <span>También hay para {otros.map((f, k) => <span key={f.isin}>{k > 0 && ' · '}<button onClick={() => elegir(f.isin)} className="min-h-6 underline hover:text-texto">{f.corto} ({f.n})</button></span>)}</span>}
+            {lista.length > FILAS && <button onClick={() => setTodas(!todas)} className="enlace min-h-6">{todas ? `Ver ${FILAS}` : `Ver las ${lista.length}`}</button>}
+            {otros.length > 0 && <span>También hay para {otros.map((f, k) => <span key={f.isin}>{k > 0 && ' · '}<button onClick={() => elegir(f.isin)} className="enlace min-h-6">{f.corto} ({f.n})</button></span>)}</span>}
           </p>
           <p className="mt-1 text-xs text-suave">Suben el Sharpe sin menos rentabilidad ni más volatilidad o caída. Es el pasado: sirve para elegir qué probar, no para predecir.</p>
         </>

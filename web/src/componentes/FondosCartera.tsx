@@ -21,7 +21,7 @@ export function conjunto(calc: CalculoCartera | null, coste: number | null, fond
   }
 }
 
-/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde azulado). */
+/** Diferencia con la cartera guardada, en puntos, con su color (mejor en verde). */
 function Delta({ a, b, menosMejor, decimales = 1, escala = 100 }: { a: number | null; b: number | null | undefined; menosMejor: boolean; decimales?: number; escala?: number }) {
   if (a == null || b == null) return null
   const x = (a - b) * escala
@@ -43,7 +43,7 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
   return (
     <section aria-labelledby="t-conjunto">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
+        <h2 id="t-conjunto" className="text-lg">La cartera en conjunto, 3 años</h2>
         {antes && <span className="text-xs text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
       </div>
       <div aria-live="polite" className="grid grid-cols-2 border-y border-borde @min-[58rem]:grid-cols-5">
@@ -138,11 +138,11 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                   {editar && (
                     <td className={td}>
                       <span className="inline-flex items-center gap-0.5">
-                        <button onClick={() => editar.peso(k, Math.max(0, f.peso - 1))} aria-label={`Bajar el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">−</button>
+                        <button onClick={() => editar.peso(k, Math.max(0, f.peso - 1))} aria-label={`Bajar el peso de ${f.nombre}`} className="h-8 w-7 rounded-control border border-gris bg-fondo hover:border-acento">−</button>
                         <input type="number" min={0} max={100} step={0.5} value={f.peso} aria-label={`Peso de ${f.nombre}`}
                           onChange={(e) => editar.peso(k, Number(e.target.value))}
                           className="h-8 w-16 border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
-                        <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">+</button>
+                        <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 rounded-control border border-gris bg-fondo hover:border-acento">+</button>
                       </span>
                     </td>
                   )}

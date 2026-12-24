@@ -337,7 +337,7 @@ export default function Cartera({ id }: { id: number }) {
       {!borrador && avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
 
       {borrador && (
-        <section aria-labelledby="t-editando" className="space-y-3 rounded-[6px] border border-acento bg-cabecera p-4">
+        <section aria-labelledby="t-editando" className="space-y-3 rounded-[6px] bg-cabecera p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="t-editando" className="text-lg font-semibold">
               Editando

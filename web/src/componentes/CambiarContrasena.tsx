@@ -23,7 +23,7 @@ export default function CambiarContrasena({ cerrar }: { cerrar: () => void }) {
     else setHecho(true)
   }
 
-  const campo = 'w-full border border-borde bg-fondo px-3 py-2 text-texto outline-none focus:border-acento'
+  const campo = 'w-full border border-gris bg-panel px-3 py-2 text-texto outline-none focus:border-foco'
   return (
     <div role="dialog" aria-modal="true" aria-label="Contraseña" onClick={cerrar} onKeyDown={(e) => e.key === 'Escape' && cerrar()}
       className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">

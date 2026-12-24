@@ -17,7 +17,6 @@ import Fallo from '../componentes/Fallo'
 import { textoCifra } from '../componentes/FrenteALoTuyo'
 import Grafico from '../componentes/Grafico'
 import { Raya } from '../componentes/TablaComparar'
-import { useAncha } from '../componentes/TablaFondos'
 import { MiniTarjeta } from '../componentes/MiniTarjeta'
 import { useTeclasLista } from '../componentes/teclas'
 
@@ -39,7 +38,6 @@ export default function Revision() {
   const [error, setError] = useState('')
   const [sel, setSel] = useState<string | null>(null)
   const panel = useRef<HTMLElement>(null)
-  const ancha = useAncha()
   useEffect(() => {
     revisar().then((d) => {
       const todos = d.carteras.flatMap((c) => c.fondos.map((f) => ({ c, f })))
@@ -56,24 +54,24 @@ export default function Revision() {
   const resueltos = isins.flatMap((i) => { const { f } = enCarteras(datos, i)[0]; return f.antes.filter((t) => !tipos(f).includes(t)).map((t) => `${f.fondo.nombre}: ya sin «${t}»`) })
   const semana = datos.carteras.flatMap((c) => c.fondos.map((f) => f.nota?.fecha ?? '')).sort().at(-1)
   const tinta = tintas(datos.carteras.map((c) => c.cartera.id))
-  const elegir = (i: string) => { setSel(i); if (!ancha) panel.current?.scrollIntoView({ block: 'start' }) } // en estrecho, el panel va encima
+  // en una columna (sin rejilla), el panel va encima de la tabla: se sube hasta él
+  const elegir = (i: string) => { setSel(i); const p = panel.current; if (p && getComputedStyle(p.parentElement!).display !== 'grid') p.scrollIntoView({ block: 'start' }) }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="text-lg!">{n ? `${n} ${n === 1 ? 'fondo' : 'fondos'} a revisar` : 'Nada que revisar'}{' '}
-          <span className="text-sm font-normal text-suave">
-            {nNuevas > 0 && <span className="text-aviso" title={AYUDA_NUEVA}>· {nNuevas} {nNuevas === 1 ? 'señal nueva' : 'señales nuevas'} </span>}
-            {resueltos.length > 0 && <span className="text-sube" title={resueltos.join('\n')}>· {resueltos.length} ya sin señal </span>}
-            · {isins.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}{semana && ` · semana del ${fecha(semana)}`}</span>
-        </h1>
-        <a href="#/ajustes" className="text-sm text-suave underline hover:text-texto">Cambiar umbrales</a>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1>{n ? `${n} ${n === 1 ? 'fondo' : 'fondos'} a revisar` : 'Nada que revisar'}</h1>
+        <p className="min-w-0 flex-1 text-suave max-sm:order-last max-sm:basis-full">
+          {nNuevas > 0 && <span className="text-aviso" title={AYUDA_NUEVA}>{nNuevas} {nNuevas === 1 ? 'señal nueva' : 'señales nuevas'} · </span>}
+          {resueltos.length > 0 && <span className="text-sube" title={resueltos.join('\n')}>{resueltos.length} ya sin señal · </span>}
+          {isins.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}{semana && ` · semana del ${fecha(semana)}`}</p>
+        <a href="#/ajustes" className="boton ml-auto">Cambiar umbrales</a>
       </div>
       {error && <Fallo>No se ha podido guardar: {error}</Fallo>}
-      {!isins.length ? <p className="text-suave">No hay fondos que revisar. <a href="#/" className="font-medium underline">Crea una cartera en Inicio</a>.</p> : (
-        <div className={ancha ? 'grid grid-cols-[minmax(0,1fr)_33rem] gap-x-9 gap-y-6' : 'flex flex-col-reverse gap-x-9 gap-y-6'}>
+      {!isins.length ? <p className="text-suave">No hay fondos que revisar. <a href="#/" className="enlace">Crea una cartera en Inicio</a>.</p> : (
+        <div className="flex flex-col-reverse gap-x-9 gap-y-6 @min-[66rem]:grid @min-[66rem]:grid-cols-[minmax(0,1fr)_27rem]">
           <Matriz datos={datos} sel={sel} elegir={elegir} tinta={tinta} />
-          <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
+          <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)]">
             {sel && <Elegido key={sel} en={enCarteras(datos, sel)} tinta={tinta} setError={setError} />}
           </section>
         </div>
@@ -95,12 +93,12 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
   ]
   return (
     <section className="min-w-0">
-      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
+      <div className="titulo"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En rojo, lo que avisa; en rojo claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[43rem] table-fixed text-center text-sm whitespace-nowrap tabular">
-          <colgroup><col className="max-sm:w-[10rem]" /><col className="w-10" /><col className="w-13" /><col className="w-11" />{cols.map(([t]) => <col key={t} className="w-[4.5rem]" />)}</colgroup>
+        <table className="w-full min-w-[38rem] table-fixed text-center text-sm whitespace-nowrap tabular max-sm:min-w-[43rem]">
+          <colgroup><col className="max-sm:w-[10rem]" /><col className="w-9" /><col className="w-11" /><col className="w-9" />{cols.map(([t]) => <col key={t} className="w-15" />)}</colgroup>
           <thead className="text-xs text-suave [&_th]:font-normal">
-            <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel"><span className="sr-only">Fondo</span></th><th className="text-right">Peso</th><th>Nota</th><th title="Puntos de nota ganados o perdidos esta semana">Sem.</th>{cols.map(([t, , ayuda]) => <th key={t} title={ayuda}>{t}</th>)}</tr>
+            <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel"><span className="sr-only">Fondo</span></th><th className="text-right">Peso</th><th>Nota</th><th title="Puntos de nota ganados o perdidos esta semana">Sem.</th>{cols.map(([t, , ayuda]) => <th key={t} title={ayuda} className="leading-tight whitespace-normal">{t}</th>)}</tr>
             <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel text-left">avisa a partir de</th><td colSpan={3} />{cols.map(([t, a]) => <td key={t}>{a}</td>)}</tr>
           </thead>
           {datos.carteras.map((c) => {
@@ -121,11 +119,11 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
                   }
                   const indice = m.sigue ? 'Indexado que sigue a su índice: su nota salta por unas décimas, así que se mira la diferencia con el índice' : undefined
                   return (
-                    <tr key={i} data-isin={i} aria-current={es || undefined} onClick={() => elegir(i)} className={`group h-8 scroll-mt-20 scroll-mb-10 cursor-pointer border-t border-borde/60 ${es ? 'bg-segmento' : 'hover:bg-borde/30'}`}>
-                      <th scope="row" className={`sticky left-0 z-1 pl-5.5 text-left font-normal ${es ? 'bg-segmento shadow-[inset_4px_0_0_var(--color-acento)]' : 'bg-panel group-hover:bg-tuyo'}`}>
+                    <tr key={i} data-isin={i} aria-current={es || undefined} onClick={() => elegir(i)} className={`group h-9 scroll-mt-20 scroll-mb-10 cursor-pointer border-t border-borde/60 ${es ? 'bg-elegido' : 'hover:bg-borde/30'}`}>
+                      <th scope="row" className={`sticky left-0 z-1 py-0.5 pl-5.5 text-left font-normal leading-tight ${es ? 'bg-elegido text-acento' : 'bg-panel group-hover:bg-tuyo'}`}>
                         <span className="relative flex items-center">
                           {avisa && <span className="absolute -left-4 text-xs text-aviso"><span aria-hidden="true">▲</span><span className="sr-only">a revisar: </span></span>}
-                          <a href={`#/fondo/${i}`} onClick={(e) => e.stopPropagation()} title={`${f.fondo.nombre} · ${f.fondo.categoria ?? 'sin categoría'}`} className={`truncate hover:underline ${avisa ? 'font-bold' : ''}`}>{f.fondo.nombre}</a>
+                          <a href={`#/fondo/${i}`} onClick={(e) => e.stopPropagation()} title={`${f.fondo.nombre} · ${f.fondo.categoria ?? 'sin categoría'}`} className={`line-clamp-2 whitespace-normal hover:underline ${avisa ? 'font-bold' : ''}`}>{f.fondo.nombre}</a>
                         </span>
                       </th>
                       <td className="text-right">{cifra(f.peso, 0)}</td>
@@ -153,7 +151,7 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
 const FILAS: [string, string][] = [['nota', 'Nota'], ['1a|rentabilidad', '1 año, %'], ['3a|rentabilidad', '3 años, % anual'], ['5a|rentabilidad', '5 años, % anual'], ['3a|sharpe', 'Sharpe 3 a.'],
   ['3a|volatilidad', 'Volatilidad 3 a., %'], ['3a|max_caida', 'Mayor caída 3 a., %'], ['ter', 'TER, %']]
 const FILAS_MONETARIO: [string, string][] = [['nota', 'Nota'], ['m1', 'Último mes, % anual'], ['m3', '3 meses, % anual'], ['m12', '12 meses, %'], ['mneg', 'Meses negativos'], ['ter', 'TER, %']]
-const COLORES = ['acento', 'serie1', 'serie2', 'serie3', 'serie4', 'serie5'] // el tuyo, en tinta; hasta 5 alternativas si copia al índice
+const COLORES = ['acento', 'serie1', 'serie2', 'serie3', 'serie4', 'serie5'] // el tuyo, en acento; hasta 5 alternativas si copia al índice
 type Comparado = { f: Puntuado; serie: Punto[] }
 
 /** El fondo elegido: por qué avisa y sus cifras frente a las de sus mejores alternativas. */
@@ -200,7 +198,7 @@ function Elegido({ en, tinta, setError }: { en: EnCartera[]; tinta: Map<number, 
         <ul className="space-y-1 text-sm">{motivos.map((m) => (
           <li key={m.titulo + m.texto}><b className="text-aviso">{m.titulo}</b>{nueva.includes(m.titulo as Senal['tipo']) && <span title={AYUDA_NUEVA} className="ml-1.5 border border-aviso px-1 text-xs font-semibold text-aviso">Nueva</span>} · {m.texto}</li>
         ))}</ul>
-      ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en teja claro en la tabla)'}.</p>}
+      ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en rojo claro en la tabla)'}.</p>}
       {fallo ? <Fallo>No se han podido leer sus cifras: {fallo}</Fallo> : !datos ? <Cargando alto="h-[30rem]" /> : <>
         <Tabla datos={datos} columnas={columnas} fuera={new Set(opciones.filter((o) => !o.myinvestor).map((o) => o.isin))} alt={alt} setAlt={setAlt} />
         {!elegida ? <p className="text-sm text-suave">Sin alternativas en su categoría con los filtros de Ajustes (MyInvestor y divisa).</p> : (
@@ -249,7 +247,7 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
           {otros.length > 0 && <tr className="h-7 border-t border-borde/60"><th scope="row" className="text-left font-normal" title="Con tu fondo, a 3 años">Correlación</th><td className="text-suave">—</td>{corr.map((c, j) => <td key={j}>{cifra(c)}</td>)}</tr>}
         </tbody>
       </table>
-      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En verde, lo que mejora al tuyo más de un 5 %; en teja, lo que lo empeora.</p>}
+      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En verde, lo que mejora al tuyo más de un 5 %; en rojo, lo que lo empeora.</p>}
     </div>
   )
 }
