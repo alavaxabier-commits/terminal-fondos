@@ -5,7 +5,7 @@ import * as q from '../datos/consultas'
 import { Selector } from './EnCategoria'
 import Tarjeta from './Tarjeta'
 
-/** Fondo de celda de un cambio: verde si mejora y teja si empeora, más fuerte cuanto más cerca de `tope`. */
+/** Fondo de celda de un cambio: azul si mejora y teja si empeora, más fuerte cuanto más cerca de `tope`. */
 export const tono = (x: number, tope: number) => ({ background: `color-mix(in srgb, var(--color-${x > 0 ? 'sube' : 'baja'}) ${Math.round(Math.min(34, 10 + (Math.abs(x) / tope) * 24))}%, var(--color-panel))` })
 
 const FILAS = 5

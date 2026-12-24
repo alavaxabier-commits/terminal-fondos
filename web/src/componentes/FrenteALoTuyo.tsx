@@ -61,7 +61,7 @@ export default function FrenteALoTuyo({ seguidos, tuyos, sel, elegir, jornada }:
     <div className="space-y-2.5">
       {pares.map(({ tuyo, otros }) => tabla(tuyo.categoria!, [tuyo, ...otros], tuyo))}
       {sueltos.length > 0 && tabla(pares.length ? 'De categorías donde no tienes nada' : 'Ninguno es de una categoría donde tengas algo', sueltos, null)}
-      {pares.length > 0 && <p className="text-xs text-suave">Arriba, el tuyo. En verde, lo que lo mejora más de un 5 %; en teja, lo que lo empeora. Son cifras pasadas: no dicen cuál irá mejor.</p>}
+      {pares.length > 0 && <p className="text-xs text-suave">Arriba, el tuyo. En azul, lo que lo mejora más de un 5 %; en teja, lo que lo empeora. Son cifras pasadas: no dicen cuál irá mejor.</p>}
     </div>
   )
 }

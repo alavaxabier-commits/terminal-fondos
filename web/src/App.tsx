@@ -139,7 +139,7 @@ export default function App() {
   const ancho = ruta === '#/screener' || ruta === '#/seguimiento' || ruta === '#/mercado' || ruta === '#/revision' || simular || plan || comparar || fondo || cartera || g === 'inicio' ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
-      {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, con una raya ámbar debajo. */}
+      {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, con una raya ocre debajo. */}
       {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
       <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
         if (!el) return

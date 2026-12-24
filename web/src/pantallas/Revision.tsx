@@ -249,7 +249,7 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
           {otros.length > 0 && <tr className="h-7 border-t border-borde/60"><th scope="row" className="text-left font-normal" title="Con tu fondo, a 3 años">Correlación</th><td className="text-suave">—</td>{corr.map((c, j) => <td key={j}>{cifra(c)}</td>)}</tr>}
         </tbody>
       </table>
-      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En verde, lo que mejora al tuyo más de un 5 %; en teja, lo que lo empeora.</p>}
+      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En azul, lo que mejora al tuyo más de un 5 %; en teja, lo que lo empeora.</p>}
     </div>
   )
 }

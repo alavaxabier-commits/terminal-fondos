@@ -92,7 +92,7 @@ function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: stri
   )
 }
 
-/** Fondo de una celda según su percentil: verde hacia arriba, teja hacia abajo, nada en el medio. */
+/** Fondo de una celda según su percentil: azul hacia arriba, teja hacia abajo, nada en el medio. */
 export const tinte = (p: number | null) => (p == null || Math.abs(p - 50) <= 12 ? undefined
   : { background: `color-mix(in srgb, var(--color-${p > 50 ? 'sube' : 'baja'}) ${Math.round((Math.abs(p - 50) - 12) * 0.75)}%, transparent)` })
 

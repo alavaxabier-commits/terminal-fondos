@@ -3,11 +3,11 @@
 /* Estética «Relieve», la misma línea que la app de Finanzas: suelo gris verdoso, paneles blancos planos (sin borde, sombra ni
    esquinas redondas) y, por cartera, un panel de color liso con su cifra y su gráfico en relieve. Cada cartera tiene su color en
    todas las pantallas; un fondo va sobre blanco, con el de la cartera en la que está en el filo y la línea (gris si no está en
-   ninguna). La acción principal y lo elegido van en tinta; el ámbar subraya la pantalla actual.
+   ninguna). La acción principal y lo elegido van en tinta; el ocre (token ambar) subraya la pantalla actual.
    Bricolage Grotesque para todo, con cifras tabulares; títulos y cifras en extranegrita.
-   Sube en verde y baja en teja (nunca solo con color: siempre con signo o símbolo); ámbar oscuro para avisos.
+   Sube en azul y baja en teja (nunca solo con color: siempre con signo o símbolo); ámbar oscuro para avisos.
    Texto ≥ 4,5:1 sobre fondo, panel, tintes y paneles de color en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): para comparar cosas que no son carteras y, serie1, para las cantidades (exposición, solapes); tres colores y dos grises, validadas con dataviz. */
+   Series (serie1…5): para comparar cosas que no son carteras y, serie1, en petróleo, para las cantidades (exposición, solapes): no en azul, que es lo que sube; tres colores y dos grises, validadas con dataviz. */
 @font-face { font-family: "Bricolage Grotesque"; src: url("./fuentes/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
   --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
@@ -21,43 +21,43 @@
   --text-xl: 22px; --text-xl--line-height: 1.2;
   --text-2xl: 28px; --text-2xl--line-height: 1.1;
   --text-3xl: 52px; --text-3xl--line-height: 1;
-  --color-fondo: #e7eeee;
+  --color-fondo: #e7eeef;
   --color-panel: #ffffff;
-  --color-borde: #d9e3e4;
-  --color-regla: #a3b5b8;
-  --color-texto: #0d3540;
-  --color-suave: #4b6167;
-  --color-acento: #0d3540;
+  --color-borde: #dae2e3;
+  --color-regla: #a5b5b6;
+  --color-texto: #0f363e;
+  --color-suave: #4c6063;
+  --color-acento: #0f363e;
   --color-sobre-acento: #ffffff;
-  --color-sube: #1a6e3c;
-  --color-baja: #a63d0b;
-  --color-aviso: #584000;
-  --color-gris: #84979b;
-  --color-cabecera: #e7eeee;
-  --color-sobre-cabecera: #0d3540;
-  --color-once: #0d3540;
+  --color-sube: #145d8b;
+  --color-baja: #9d4529;
+  --color-aviso: #533d01;
+  --color-gris: #849698;
+  --color-cabecera: #e7eeef;
+  --color-sobre-cabecera: #0f363e;
+  --color-once: #0f363e;
   --color-sobre-once: #ffffff;
-  --color-tuyo: #eef4f4;
+  --color-tuyo: #eef5f6;
   /* Tintes de las celdas de métricas: sube y baja suaves sobre el panel; encima, texto normal (las flechas dicen la zona). */
-  --color-tinte-sube: #d8eddc;
-  --color-tinte-baja: #fbe6da;
-  --color-segmento: #dfe8e9;
-  --color-foco: #0c737d;
-  --color-ambar: #f0a53a; /* la raya bajo la pantalla actual */
+  --color-tinte-sube: #d4e9fa;
+  --color-tinte-baja: #fee3da;
+  --color-segmento: #dee6e6;
+  --color-foco: #06717a;
+  --color-ambar: #bf965d; /* la raya bajo la pantalla actual */
   /* Caja de la nota, más fuerte cuanto más alta (CajaNota): ≥ 90, ≥ 75, ≥ 50 y menos. */
-  --color-nota1: #8cc4c6; --color-nota2: #bfe0e0; --color-nota3: #dfe8e9; --color-nota4: #fbe6da;
+  --color-nota1: #94c9cf; --color-nota2: #c3dfe3; --color-nota3: #dee6e6; --color-nota4: #fee3da;
   /* Carteras, por orden de creación (tintas() en calculo/jornada.ts): la tinta de su línea sobre un panel (cartera1) y, en su panel de color, el fondo (a), el relleno del gráfico (b) y el texto (t). */
-  --color-cartera1: #0d3540; --color-cartera1-a: #0d3540; --color-cartera1-b: #2a5562; --color-cartera1-t: #ffffff;
-  --color-cartera2: #0c737d; --color-cartera2-a: #0c737d; --color-cartera2-b: #29808a; --color-cartera2-t: #ffffff;
-  --color-cartera3: #b87410; --color-cartera3-a: #f0a53a; --color-cartera3-b: #f7c680; --color-cartera3-t: #0d3540;
-  --color-cartera4: #6b3f5e; --color-cartera4-a: #6b3f5e; --color-cartera4-b: #80566f; --color-cartera4-t: #ffffff;
-  --color-cartera5: #4a6a94; --color-cartera5-a: #4a6a94; --color-cartera5-b: #54749d; --color-cartera5-t: #ffffff;
-  --color-sincartera: #5b7177; --color-sincartera-a: #ccd8da; --color-sincartera-b: #dde6e7; --color-sincartera-t: #0d3540;
-  --color-serie1: #4a7ad5;
-  --color-serie2: #ac7809;
-  --color-serie3: #b96095;
-  --color-serie4: #64635f;
-  --color-serie5: #93928d;
+  --color-cartera1: #0f363e; --color-cartera1-a: #0f363e; --color-cartera1-b: #2f5058; --color-cartera1-t: #ffffff;
+  --color-cartera2: #2c656b; --color-cartera2-a: #2c656b; --color-cartera2-b: #3f7176; --color-cartera2-t: #ffffff;
+  --color-cartera3: #9e7a39; --color-cartera3-a: #d4b683; --color-cartera3-b: #e3ceab; --color-cartera3-t: #0f363e;
+  --color-cartera4: #604256; --color-cartera4-a: #604256; --color-cartera4-b: #6b5061; --color-cartera4-t: #ffffff;
+  --color-cartera5: #4e6582; --color-cartera5-a: #4e6582; --color-cartera5-b: #5d728d; --color-cartera5-t: #ffffff;
+  --color-sincartera: #5e7072; --color-sincartera-a: #d1d7d8; --color-sincartera-b: #dee4e5; --color-sincartera-t: #0f363e;
+  --color-serie1: #0e7f7c;
+  --color-serie2: #a47b36;
+  --color-serie3: #7b3660;
+  --color-serie4: #34393a;
+  --color-serie5: #919697;
 }
 /* Cifra grande: extranegrita y prieta, tabular. */
 @utility cifra { font-family: var(--font-sans); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -65,16 +65,16 @@
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #08191e; --color-panel: #10272e; --color-borde: #203d46; --color-regla: #3f5f68; --color-texto: #e3eeef; --color-suave: #a2b8bc;
-    --color-acento: #e3eeef; --color-sobre-acento: #0d3540; --color-sube: #62c388; --color-baja: #f58a57; --color-aviso: #f2c94c; --color-gris: #5f7b82;
-    --color-cabecera: #08191e; --color-sobre-cabecera: #e3eeef; --color-once: #e3eeef; --color-sobre-once: #0d3540; --color-tuyo: #17323a; --color-tinte-sube: #1a4530; --color-tinte-baja: #40281c;
-    --color-segmento: #1f3d46; --color-foco: #4dbbc4;
+    --color-fondo: #0d181b; --color-panel: #192528; --color-borde: #303d40; --color-regla: #505e61; --color-texto: #e8eef0; --color-suave: #a8b7bb;
+    --color-acento: #e8eef0; --color-sobre-acento: #0f363e; --color-sube: #80bde4; --color-baja: #ea906d; --color-aviso: #f2c94c; --color-gris: #6c7a7e;
+    --color-cabecera: #0d181b; --color-sobre-cabecera: #e8eef0; --color-once: #e8eef0; --color-sobre-once: #0f363e; --color-tuyo: #243033; --color-tinte-sube: #233e4f; --color-tinte-baja: #4f3328;
+    --color-segmento: #2f3c3f; --color-foco: #59bcc7;
     /* de noche cambian las líneas; los paneles de color son casi los mismos, salvo la tinta y el gris, que se fundirían con el suelo */
-    --color-cartera1: #a9c4ca; --color-cartera2: #1e9aa5; --color-cartera3: #e09a35; --color-cartera4: #b98aac; --color-cartera5: #7f9fca; --color-sincartera: #8aa2a7;
-    --color-sincartera-a: #2c4b54; --color-sincartera-b: #3b5c66; --color-sincartera-t: #ffffff;
-    --color-serie1: #6f9be6; --color-serie2: #c28d24; --color-serie3: #cf6ea8; --color-serie4: #b0b0b4; --color-serie5: #707076;
-    --color-cartera1-a: #1a4350; --color-cartera1-b: #2f6070; --color-cartera1-t: #ffffff; --color-cartera2-a: #0c737d; --color-cartera2-b: #29808a; --color-cartera2-t: #ffffff; --color-cartera3-a: #e09a35; --color-cartera3-b: #edb968; --color-cartera3-t: #0d3540; --color-cartera4-a: #6b3f5e; --color-cartera4-b: #80566f; --color-cartera4-t: #ffffff; --color-cartera5-a: #4a6a94; --color-cartera5-b: #54749d; --color-cartera5-t: #ffffff;
-    --color-ambar: #e09a35; --color-nota1: #236b74; --color-nota2: #1f545d; --color-nota3: #1f3d46; --color-nota4: #40281c;
+    --color-cartera1: #cee2e7; --color-cartera2: #5c9fa6; --color-cartera3: #daac5b; --color-cartera4: #9e7991; --color-cartera5: #90add3; --color-sincartera: #93a1a5;
+    --color-sincartera-a: #3b484b; --color-sincartera-b: #4b585b; --color-sincartera-t: #ffffff;
+    --color-serie1: #3c9d9a; --color-serie2: #ba904c; --color-serie3: #d688b4; --color-serie4: #bfc5c6; --color-serie5: #6a7070;
+    --color-cartera1-a: #1a3f48; --color-cartera1-b: #36575f; --color-cartera1-t: #ffffff; --color-cartera2-a: #2c656b; --color-cartera2-b: #3f7176; --color-cartera2-t: #ffffff; --color-cartera3-a: #caac7a; --color-cartera3-b: #dbc49f; --color-cartera3-t: #0f363e; --color-cartera4-a: #604256; --color-cartera4-b: #785c6e; --color-cartera4-t: #ffffff; --color-cartera5-a: #4e6582; --color-cartera5-b: #5d728d; --color-cartera5-t: #ffffff;
+    --color-ambar: #cca369; --color-nota1: #24656c; --color-nota2: #1c5056; --color-nota3: #2f3c3f; --color-nota4: #4f3328;
     color-scheme: dark;
   }
 
@@ -147,7 +147,7 @@
 .sobre { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent); }
 .sobre .pestana { color: inherit; }
 .sobre .pestana:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
-.sobre .pestana[aria-pressed="true"] { background: #ffffff; color: #0d3540; }
+.sobre .pestana[aria-pressed="true"] { background: #ffffff; color: #0f363e; }
 /* Con el dedo, los controles llegan a 44 px de alto. */
 @media (max-width: 639px) { .boton, .boton-pri { padding: 0 0.625rem; } }
 @media (pointer: coarse) { .boton, .boton-pri, .pestana { min-height: 2.75rem; } }
@@ -190,5 +190,5 @@ h1 > span { letter-spacing: normal; }
   @page { size: A4; margin: 0; }
   html, body, #raiz { height: auto; background: var(--color-panel); }
   /* En papel, las líneas de tinta: el gris de pantalla apenas se ve impreso. */
-  :root, :root[data-tema="oscuro"] { --color-regla: #0d3540; }
+  :root, :root[data-tema="oscuro"] { --color-regla: #0f363e; }
 }

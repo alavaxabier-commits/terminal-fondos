@@ -265,7 +265,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         </section>
 
         <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En verde, lo que mejora; en teja, lo que empeora</span></div>
+          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En azul, lo que mejora; en teja, lo que empeora</span></div>
           {!listos ? <Cargando alto="h-[30rem]" /> : !a || !b ? <p className="text-sm text-suave">{suma(propuesta) > 0 ? 'Algún fondo no tiene precios todavía.' : 'Pon algún peso en la propuesta.'}</p>
             : <Efecto a={a} b={b} igual={igual} ter={[ter(actual), ter(propuesta)]} nota={[media(actual), media(propuesta)]} />}
         </section>

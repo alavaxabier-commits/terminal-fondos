@@ -47,7 +47,7 @@ test('texto legible sobre los tintes de las métricas', () => {
   for (const tema of [claro, oscuro]) for (const f of ['tinte-sube', 'tinte-baja']) for (const t of ['texto', 'suave']) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
 })
 
-test('texto legible sobre los mapas de calor en azul (55 % de serie1, lo más fuerte que llegan)', () => {
+test('texto legible sobre los mapas de calor en petróleo (55 % de serie1, lo más fuerte que llegan)', () => {
   const mezcla = (a: string, b: string, p: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('')
   for (const tema of [claro, oscuro]) expect(contraste(tema.texto, mezcla(tema.serie1, tema.panel, 0.55))).toBeGreaterThanOrEqual(4.5)
 })

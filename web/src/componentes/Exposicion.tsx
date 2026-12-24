@@ -12,10 +12,10 @@ import Tarjeta from './Tarjeta'
 type FondoX = Fondo & { fechaCartera: string | null }
 
 const p1 = (v: number, dec = 1) => pct(v / 100, dec, false)
-/** Escala de un solo tono (dataviz: lo ordenado, de más a menos, en un color): azul (serie1) mezclado con el panel. */
+/** Escala de un solo tono (dataviz: lo ordenado, de más a menos, en un color): petróleo (serie1) mezclado con el panel. */
 const tono = (fuerza: number, serie = 'serie1') => `color-mix(in srgb, var(--color-${serie}) ${Math.round(fuerza)}%, var(--color-panel))`
 const COLOR_GRUPO: Record<string, string> = { Cíclico: 'var(--color-serie2)', Sensible: 'var(--color-serie1)', Defensivo: 'var(--color-serie3)' }
-/** Grado de inversión en azul y alto rendimiento en ocre, más fuerte cuanto más lejos de la frontera. */
+/** Grado de inversión en petróleo y alto rendimiento en ocre, más fuerte cuanto más lejos de la frontera. */
 const COLOR_CALIDAD: Record<string, string> = {
   AAA: tono(100), AA: tono(85), A: tono(70), BBB: tono(50), BB: tono(60, 'serie2'), B: tono(80, 'serie2'), 'Inferior a B': tono(100, 'serie2'), 'Sin calificación': 'var(--color-gris)',
 }
@@ -50,7 +50,7 @@ export default function Exposicion({ fondos }: { fondos: FondoX[] }) {
     ['Sectores', <Lista filas={x.sectoresRf} />, '% de los bonos y la liquidez'],
     ['Calidad crediticia', <>
       <Lista filas={ordenCalidad(x.calidadNeta)} colores={COLOR_CALIDAD} />
-      {x.calidadNeta.length > 0 && <p className="mt-2 text-xs text-suave">En azul, grado de inversión; en ocre, alto rendimiento.</p>}
+      {x.calidadNeta.length > 0 && <p className="mt-2 text-xs text-suave">En petróleo, grado de inversión; en ocre, alto rendimiento.</p>}
       {x.calidadNeta.some(([, v]) => v < 0) && <p className="mt-2 text-xs text-suave">En negativo, posiciones cortas con derivados.</p>}
     </>, `${calidadMedia ? `media ${calidadMedia} · ` : ''}${x.calidadNeta.length ? `% ${parcial(x.calidadNetaDe)}` : ''}`.replace(/ · $/, '')],
     ['Vencimientos', <Lista filas={x.vencimientos} />, '% de los bonos y futuros'],
