@@ -11,7 +11,7 @@ export type ClaveMapa = 'riesgo' | 'constancia' | 'precio' | 'caracter'
 
 const enPct = (clave: string) => (f: Puntuado) => { const v = cifraDe(f, clave); return v == null ? null : v * 100 }
 
-export const mapaRiesgo = (p: Plazo): Mapa => ({ nombre: 'Riesgo', pregunta: '¿Cuánto gana por lo que se mueve?',
+const mapaRiesgo = (p: Plazo): Mapa => ({ nombre: 'Riesgo', pregunta: '¿Cuánto gana por lo que se mueve?',
   x: { texto: `volatilidad a ${enAnos(parseInt(p))}, %`, v: enPct(`${p}|volatilidad`) }, y: { texto: 'Rentabilidad anual, %', v: enPct(`${p}|rentabilidad`) },
   bueno: ['más con menos riesgo', 'izq'], malo: ['menos con más riesgo', 'der'] })
 

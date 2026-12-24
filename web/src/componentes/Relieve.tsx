@@ -29,7 +29,7 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
   const punto = cursor ? cercano(serie, cursor) : serie.at(-1)!
   const ref = referencia.length > 1 ? (cursor ? cercano(referencia, punto.fecha) : referencia.at(-1)!) : null
   const vRef = ref && (cursor == null && finRef != null ? finRef : ref.valor)
-  const hueco = 9
+  const hueco = grande ? 11 : 9 // en % del alto: el más bajo (`grande`, 132 px) lleva la letra mayor
   const [yp, yr] = separar(y(punto.valor), ref && y(ref.valor), hueco)
   const libre = (v: number) => Math.min(Math.abs(y(v) - yp), yr == null ? 99 : Math.abs(y(v) - yr)) > hueco
   const marcas = grande ? marcasValor(mn, mx) : [0]

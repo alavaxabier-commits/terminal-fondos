@@ -223,10 +223,10 @@ export default function Screener() {
   const ancha = useAncha()
   const lado = ancha && !!elegido
   const ficha = elegido && (abierta || lado) ? (
-    <TarjetaFondo f={elegido} todos={todos} plazo={plazo} tinta={jornada.tinta.get(jornada.carteras.get(elegido.isin)?.[0].id ?? -1)} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
+    <TarjetaFondo f={elegido} todos={todos} plazo={plazo} jornada={jornada} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
       seguido={seguidos.has(elegido.isin)} seguir={() => seguirFondo(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
       pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
-      tuyos={deCarteras} elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
+      elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
   const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, seguidos, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
 

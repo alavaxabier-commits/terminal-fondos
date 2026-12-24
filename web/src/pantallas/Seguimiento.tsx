@@ -53,7 +53,7 @@ export default function Seguimiento() {
   useEffect(() => {
     q.carteras().then((cs) => setTinta(tintas(cs.map((c) => c.id)))).catch(falla)
     q.puestos().then(setPuestos).catch((e: Error) => { setPuestos(new Map()); falla(e) })
-    q.screener().then((d) => setUniverso(puntuar(d, PESOS_TIPO_DEFECTO))).catch(falla) // solo para las alternativas y el mapa de la ficha
+    q.screener().then((d) => setUniverso(puntuar(d, PESOS_TIPO_DEFECTO))).catch(falla) // solo para las alternativas de la ficha
     Promise.all([q.seguimiento(), q.fondosEnCarteras(), q.categoriasReferencia()]).then(async ([ss, car, cs]) => {
       const mios = ss.map((x) => x.isin), isins = [...new Set([...mios, ...car.keys()])]
       const [fichas, ms, mi] = await Promise.all([q.fichas(isins), q.metricasDe(isins), q.enMyinvestor(isins)])
@@ -124,8 +124,8 @@ export default function Seguimiento() {
   const lado = ancha && !!elegido
   const pocos = (f: Puntuado) => conPocos(f, puestos)
   const ficha = elegido && (lado || abierta) ? (
-    <TarjetaFondo f={elegido} todos={universo} plazo="" tinta={tinta.get(enCarteras.get(elegido.isin)?.[0].id ?? -1)} monetario={tipoActivo(elegido.categoria) === 'monetario'} cats={cats} pocos={pocos(elegido)}
-      seguido={!!seguido} senales={senales.get(elegido.isin) ?? []} pesos={PESOS_TIPO_DEFECTO[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} tuyos={enCarteras}
+    <TarjetaFondo f={elegido} todos={universo} plazo="" jornada={jornada} monetario={tipoActivo(elegido.categoria) === 'monetario'} cats={cats} pocos={pocos(elegido)}
+      seguido={!!seguido} senales={senales.get(elegido.isin) ?? []} pesos={PESOS_TIPO_DEFECTO[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista}
       cerrar={lado ? undefined : () => setAbierta(false)} elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else abrirFicha(i) }}>
       {seguido && (
         <div className="space-y-1.5">

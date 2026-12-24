@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { filaDe, frenteALoTuyo, mejora, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { comparaTer, filaDe, frenteALoTuyo, mejora, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -207,4 +207,12 @@ describe('seguimiento frente a lo tuyo', () => {
     expect(Object.keys(f.pct!)).toHaveLength(1)
     void [pct, cifras, r3, r5, myinvestor]
   })
+})
+
+it('el TER de una alternativa frente al del fondo', () => {
+  expect(comparaTer(1.86, 1.45)).toBe('0,41 más barato')
+  expect(comparaTer(0.6, 1.6)).toBe('1,00 más caro')
+  expect(comparaTer(0.6, 0.601)).toBe('mismo TER')
+  expect(comparaTer(null, 0.6)).toBe('TER 0,60 %')
+  expect(comparaTer(0.6, null)).toBe('sin TER')
 })
