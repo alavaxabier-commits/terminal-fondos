@@ -19,7 +19,7 @@ import { useTeclasLista } from '../componentes/teclas'
 type Forma = 'lista' | 'tuyo'
 const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['tuyo', 'Frente a lo tuyo']]
 const NOMBRE_TIPO: Record<Tipo, string> = { 'renta variable': 'Renta variable', 'renta fija': 'Renta fija', mixto: 'Mixtos', monetario: 'Monetarios', otros: 'Otros' }
-const COLUMNAS = ['puesto', 'nota', 'ter', '3a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe', 'alta', 'ref']
+const COLUMNAS = ['nota', 'puesto', '3a|rentabilidad', '3a|volatilidad', '3a|max_caida', '3a|sharpe', 'ter', 'alta', 'ref']
 const COLUMNAS_MONETARIO = [...COLS_MONETARIOS.filter((k) => k !== 'm2'), 'alta']
 const NADIE = new Set<string>()
 
@@ -133,8 +133,8 @@ export default function Seguimiento() {
             onBlur={(x) => x.target.value !== (seguido.nota ?? '') && cambiarNota(seguido.isin, x.target.value || null)} className="block w-full border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco" />
           <p className="flex flex-wrap justify-between gap-x-3 text-xs text-suave">
             {quitando === seguido.isin
-              ? <><span>¿Dejar de seguirlo? Se borra también tu nota.</span><span><button onClick={() => quitar(seguido.isin)} className="font-semibold text-baja underline">Dejar de seguir</button> <button onClick={() => setQuitando(null)} className="ml-2 underline">Cancelar</button></span></>
-              : <><span>Lo sigues desde el {fecha(seguido.alta)}</span><button onClick={() => setQuitando(seguido.isin)} className="underline hover:text-baja">Dejar de seguir</button></>}
+              ? <><span>¿Dejar de seguirlo? Se borra también tu nota.</span><span><button onClick={() => quitar(seguido.isin)} className="font-semibold text-baja hover:underline">Dejar de seguir</button> <button onClick={() => setQuitando(null)} className="enlace ml-3">Cancelar</button></span></>
+              : <><span>Lo sigues desde el {fecha(seguido.alta)}</span><button onClick={() => setQuitando(seguido.isin)} className="enlace hover:text-baja">Dejar de seguir</button></>}
           </p>
         </div>
       )}
@@ -144,17 +144,18 @@ export default function Seguimiento() {
   const avisos = new Map([...senales].filter(([, ss]) => ss.length).map(([i, ss]) => [i, ss.map((s) => `${s.tipo}: ${s.motivo}`).join(' · ')]))
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {error && <Fallo>No se ha podido leer o guardar: {error}</Fallo>}
       {suyos.length === 0 ? <p className="text-suave">No sigues ningún fondo. Se añaden desde el Screener o desde una ficha («s»).</p> : (<>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <div className={lado ? `grid grid-cols-[minmax(0,1fr)_27.5rem] ${error ? '' : '-mt-3'}` : ''}>
+        <div className={`min-w-0 ${lado ? 'pt-3 pr-7' : ''}`}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <h1 className="text-lg!">{suyos.length} {suyos.length === 1 ? 'fondo' : 'fondos'} en seguimiento{' '}
             <span className="text-sm font-normal text-suave">{[cuenta(suyos.filter((f) => (f.nota ?? 0) >= 90).length, 'con nota 90 o más'), cuenta(suyos.filter((f) => avisos.has(f.isin)).length, 'con aviso ▲', 'con avisos ▲'), cuenta(suyos.filter((f) => enCarteras.has(f.isin)).length, 'en tus carteras')].filter(Boolean).map((x) => `· ${x} `)}</span></h1>
           <div role="group" aria-label="Cómo se ven" className="pestanas">
-            {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1! text-xs!">{t}</button>)}
+            {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana px-2.5! py-1!">{t}</button>)}
           </div>
         </div>
-        <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-x-9 gap-y-6' : ''}>
           {forma === 'tuyo' ? <FrenteALoTuyo seguidos={suyos} tuyos={tuyos} sel={lado ? sel : null} elegir={lado ? setSel : abrirFicha} jornada={jornada} /> : (
             <div className="min-w-0 space-y-6">
               {grupos.map((x) => (
@@ -162,10 +163,15 @@ export default function Seguimiento() {
                   sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha} abierta={!!ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}
-              <p className="text-xs text-suave">El color, según su percentil en la categoría: verde, de los mejores; teja, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>
+              <p className="text-xs text-suave">El color, según su percentil en la categoría: verde, de los mejores; rojo, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>
             </div>
           )}
-          {lado && <aside className="panel sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain">{ficha}</aside>}
+        </div>
+          {lado && (
+            <aside className="border-l border-borde pl-7">
+              <div className="sticky top-(--alto-cabecera,48px) -mr-3 max-h-[calc(100dvh-var(--alto-cabecera,48px)-2rem)] overflow-y-auto overscroll-contain py-3 pr-3">{ficha}</div>
+            </aside>
+          )}
         </div>
       </>)}
     </div>

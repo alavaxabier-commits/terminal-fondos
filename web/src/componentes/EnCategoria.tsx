@@ -88,10 +88,10 @@ export default function EnCategoria({ fondo, m, dist, color }: Props) {
 
 export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: (readonly [string, string])[]; valor: string; cambiar: (v: string) => void; etiqueta: string }) {
   return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap casillas text-xs">
+    <div role="group" aria-label={etiqueta} className="pestanas">
       {opciones.map(([v, t]) => (
         <button key={v} onClick={() => cambiar(v)} aria-pressed={valor === v}
-          className={`px-3 py-0.5 ${valor === v ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</button>
+          className="pestana px-2.5! py-0.5! text-xs!">{t}</button>
       ))}
     </div>
   )

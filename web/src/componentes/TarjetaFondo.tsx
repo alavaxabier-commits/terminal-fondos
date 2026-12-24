@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { cifra, hoy, pct } from '../calculo/formato'
+import { cifra, hoy, millones, pct } from '../calculo/formato'
 import { anosDeMeses, rendMeses } from '../calculo/metricas'
 import { BLOQUES, grupoPesos, pesosEfectivos, queMide, type Bloque, type Pesos, type Plazo } from '../calculo/nota'
 import { alternativas, cifraDe, cubierta, unaPorFondo, type Puntuado } from '../calculo/screener'
@@ -10,7 +10,7 @@ import * as q from '../datos/consultas'
 import { serieEur } from '../datos/series'
 import CajaNota from './CajaNota'
 import { Columnas } from './EstadisticasCartera'
-import NubeFondos from './NubeFondos'
+import NubeFondos, { LeyendaNube } from './NubeFondos'
 import { MAPA_MONETARIOS, mapaRiesgo } from '../calculo/mapa'
 import Evolucion from './Evolucion'
 import { SIN_CARTERA } from '../calculo/jornada'
@@ -46,11 +46,10 @@ export async function cargar(f: { isin: string; divisa: string | null }, cats: C
  *  pasar de un fondo a otro. */
 export type VistaFicha = { rango: (typeof RANGOS)[number]; alts: 'mi' | 'todo'; mapa?: boolean }
 const titulo = 'text-base font-semibold'
-const segmento = (on: boolean) => `px-2.5 py-0.5 ${on ? 'bg-acento text-sobre-acento' : 'text-suave hover:text-texto'}`
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
-/** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas s, bajo su fila): lo que la fila
- *  no dice. Arriba, su panel de color con el relieve frente a su referencia; debajo, en dos columnas si caben (según el ancho de la ficha,
+/** Ficha del fondo elegido en el Screener (a la derecha de la tabla o, en pantallas estrechas, bajo su fila): lo que la fila
+ *  no dice. Arriba, sus datos, las acciones y su línea frente a la referencia; debajo, en dos columnas si caben (según el ancho de la ficha,
  *  no de la pantalla), por qué la nota (cada bloque, al pulsarlo, dice qué mide) y año a año; y
  *  las alternativas de su categoría, de MyInvestor o de todo el universo. En los monetarios, lo que rinde ahora frente al
  *  €STR en lugar de la nota. */
@@ -75,8 +74,6 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
     return () => { vigente = false }
   }, [f.isin, cats]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tam = 'min-h-8 px-2.5 text-sm'
-  const columna = 'min-w-0 border-t border-borde pt-3 @2xl:border-t-0 @2xl:border-l @2xl:pl-6 @2xl:pt-0' // la de la derecha, junto a la nota
   const nombreRef = extra?.nombreRef || 'su referencia'
   const d = useMemo(() => (extra ? distancia(extra.serie, extra.ref, vista.rango) : null), [extra, vista.rango])
   const conRef = !!d && d.ref.length > 0
@@ -105,74 +102,69 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
   const maxR = Math.max(...rinde.flatMap((x) => [x.r ?? 0, x.estr ?? 0]), r12 ?? 0) * 1.08 || 1
 
   return (
-    <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="bg-panel text-left text-sm whitespace-normal">
-      {/* El panel del fondo, del color de su cartera, con su relieve; debajo, sus datos, las acciones y sus señales. */}
-      <div>
-        <div className="px-4 pt-3.5 pb-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-lg leading-tight"><a href={`#/fondo/${f.isin}`}>{f.nombre}</a></h2>
-              <p className="mt-1">{f.isin}{f.categoria && ` · ${f.categoria}`}</p>
-              <p>
-                {extra == null ? '…' : extra.carteras.length
-                  ? extra.carteras.map((c, i) => <Fragment key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="font-semibold underline">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)
-                  : 'En ninguna cartera'}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-start gap-2">
-              {!monetario && f.nota != null && <span className="text-texto" title="Nota"><CajaNota nota={f.nota} className="h-10 w-11 text-xl" /></span>}
-              {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-2 -mt-1 min-h-7 min-w-7">✕</button>}
-            </div>
+    <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="grid grid-cols-[minmax(0,1fr)] gap-x-9 gap-y-4 text-left text-sm whitespace-normal @2xl:grid-cols-2">
+      <div className="min-w-0 space-y-2.5 @2xl:col-span-2">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl leading-tight"><a href={`#/fondo/${f.isin}`}>{f.nombre}</a></h2>
+            <p className="mt-0.5 text-suave">{f.isin}{f.categoria && ` · ${f.categoria}`}</p>
+            <p className="text-suave">{extra == null ? '…' : extra.carteras.length
+              ? extra.carteras.map((c, i) => <Fragment key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="enlace">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)
+              : 'En ninguna cartera'}</p>
           </div>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-            <p className="w-full">
-              <span className="cifra mr-2 whitespace-nowrap text-2xl leading-none">{d ? pct(d.fondo.at(-1)! / 100 - 1) : extra ? '—' : '…'}</span>{d && <b className="font-semibold">{periodo}</b>}
-              {conRef && <span className="mt-1 block">{textoDif(dif!)}</span>}
-            </p>
-            <div role="group" aria-label="Qué se dibuja" className="pestanas">
-              {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana px-2.5! py-0.5!">{t}</button>)}
-            </div>
-            <div role="group" aria-label="Plazo del gráfico" className="pestanas">
-              {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana px-2.5! py-0.5!">{n}A</button>)}
-            </div>
+          <div className="flex shrink-0 items-start gap-1">
+            {!monetario && f.nota != null && <span title="Nota"><CajaNota nota={f.nota} className="h-8.5 w-11 text-xl" /></span>}
+            {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="min-h-8 min-w-8 text-suave hover:text-texto">✕</button>}
           </div>
         </div>
+        <div className="flex flex-wrap gap-1.5">
+          <a href={`#/fondo/${f.isin}`} className="boton-pri">Abrir ficha</a>
+          <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
+            title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
+            className="boton">{enBandeja ? '− Comparar' : '+ Comparar'}</button>
+          {seguir && <button onClick={seguir} disabled={seguido} className="boton">{seguido ? '★ Siguiendo' : 'Seguir'}</button>}
+        </div>
+        <p>{[f.gestion === 'indexada' ? 'Indexado' : f.gestion === 'activa' ? 'Gestión activa' : 'Gestión sin dato', `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`,
+          f.ter != null && `TER ${cifra(f.ter)} %`, f.patrimonio_meur != null && millones(f.patrimonio_meur), f.myinvestor && 'en MyInvestor'].filter(Boolean).join(' · ')}</p>
+        {senales.map((s) => <p key={s.tipo} className="text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
+        <div className="flex flex-wrap justify-between gap-x-3 gap-y-2">
+          <div role="group" aria-label="Qué se dibuja" className="pestanas">
+            {([[false, 'Evolución'], [true, 'Su categoría']] as const).map(([v, t]) => <button key={t} onClick={() => setVista({ ...vista, mapa: v })} aria-pressed={!!vista.mapa === v} className="pestana px-2.5! py-1!">{t}</button>)}
+          </div>
+          <div role="group" aria-label="Plazo del gráfico" className="pestanas">
+            {RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana px-2.5! py-1!">{n === 1 ? '1 año' : `${n} años`}</button>)}
+          </div>
+        </div>
+        <div>
+          <p className="flex flex-wrap items-baseline gap-x-4">
+            {[{ n: 'Fondo', v: d?.fondo, c: tinta }, ...(conRef ? [{ n: nombreRef, v: d!.ref, c: 'var(--color-gris)' }] : [])].map((x) => (
+              <span key={x.n}>{!vista.mapa && <i aria-hidden="true" className="mr-1.5 inline-block h-[3px] w-3.5 align-middle" style={{ background: x.c }} />}{x.n} <b className="cifra whitespace-nowrap">{x.v ? pct(x.v.at(-1)! / 100 - 1) : extra ? '—' : '…'}</b></span>
+            ))}
+          </p>
+          {d && <p className="text-xs text-suave">{periodo}{conRef && `, ${textoDif(dif!).toLowerCase()}`}</p>}
+        </div>
         {vista.mapa ? (
-          <div className="px-2 pb-1">
-            <p className="px-2 text-xs">{mapa.y.texto} y {mapa.x.texto} · {vista.alts === 'mi' ? 'MyInvestor' : 'todo el universo'}</p>
-            <NubeFondos sobre filas={iguales} mapa={mapa} sel={f.isin} tuyos={tuyos} elegir={elegir} className="h-44" />
+          <div>
+            <p className="text-xs text-suave">{mapa.y.texto} y {mapa.x.texto} · {vista.alts === 'mi' ? 'MyInvestor' : 'todo el universo'}</p>
+            <NubeFondos mini filas={iguales} mapa={mapa} notas={!monetario} sel={f.isin} tuyos={tuyos} elegir={elegir} className="h-44" />
+            <div className="text-xs text-suave"><LeyendaNube notas={!monetario} /></div>
           </div>
         ) : d ? <Evolucion grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="min-h-44" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
-          : <p className="grid h-44 place-items-center">{extra == null ? 'Cargando…' : 'Sin valores descargados.'}</p>}
-      </div>
-      <div className="grid gap-x-6 gap-y-4 p-4 @2xl:grid-cols-2">
-      <div className="min-w-0 space-y-3 @2xl:col-span-2">
-          <div className="flex flex-wrap gap-1 text-xs">
-            {[f.gestion === 'indexada' ? 'Indexado' : f.gestion === 'activa' ? 'Gestión activa' : 'Gestión sin dato', `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`,
-              f.ter != null && `TER ${cifra(f.ter)} %`, f.patrimonio_meur != null && `${cifra(f.patrimonio_meur, 0)} M€`, f.myinvestor && 'En MyInvestor'].filter(Boolean).map((t) => <span key={t as string} className="bg-fondo px-2.5 py-0.5">{t}</span>)}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <a href={`#/fondo/${f.isin}`} className={`boton-pri flex-1 whitespace-nowrap ${tam}`}>Abrir ficha</a>
-            <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
-              title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
-              className={`boton flex-1 whitespace-nowrap ${tam}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-            {seguir && <button onClick={seguir} disabled={seguido} className={`boton flex-1 whitespace-nowrap ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>}
-          </div>
-          {senales.map((s) => <p key={s.tipo} className="text-sm text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
-          {children}
+          : <p className="grid h-44 place-items-center text-suave">{extra == null ? 'Cargando…' : 'Sin valores descargados.'}</p>}
+        {children}
       </div>
 
       {monetario ? (
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2"><h3 className={titulo}>Lo que rinde ahora, en % anual</h3><span className="text-xs text-suave">┆ €STR del periodo</span></div>
           {[...rinde.map(({ k, r, estr }) => [k === '1m' ? 'Último mes' : k === '2m' ? '2 meses' : '3 meses', r, estr] as const), ['12 meses', r12, null] as const].map(([et, r, estr]) => (
-            <div key={et} className="grid grid-cols-[4.5rem_1fr_3.5rem] items-center gap-2">
+            <div key={et} className="grid grid-cols-[4.5rem_1fr_4rem] items-center gap-2">
               <span className="text-suave">{et}</span>
               <span className="relative h-3.5">
                 {r != null && <span className={`mueve absolute inset-y-[3px] left-0 ${et === '12 meses' ? 'bg-suave/60' : 'bg-acento'}`} style={{ width: `${Math.max(0, r / maxR) * 100}%` }} />}
                 {estr != null && <span className="mueve absolute -inset-y-0.5 border-l-[1.5px] border-dashed border-aviso" style={{ left: `${(estr / maxR) * 100}%` }} />}
               </span>
-              <span className="text-right tabular">{r == null ? '—' : pct(r, 2, false)}</span>
+              <span className="text-right whitespace-nowrap tabular">{r == null ? '—' : pct(r, 2, false)}</span>
             </div>
           ))}
           <p className="text-xs text-suave">
@@ -182,14 +174,12 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
         </div>
       ) : (
         <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className={titulo} title={notaPropia ? TU_NOTA : undefined}>Por qué {notaPropia ? 'tu nota' : 'la nota'}{plazo ? ` · a ${anos(plazo)}` : ''}</h3>
-          </div>
+          <h3 className={titulo} title={notaPropia ? TU_NOTA : undefined}>Por qué {notaPropia ? 'tu nota' : 'la nota'}{plazo ? ` · a ${anos(plazo)}` : ''}{f.nota != null && <span className="ml-2 text-xs font-normal text-suave">puntos (0–100), y lo que suma</span>}</h3>
           {f.nota == null ? <p className="text-suave">{plazo ? `Menos de ${anos(plazo)} de historial: no tiene nota a ese plazo.` : 'Menos de 3 años de historial: no tiene nota.'}</p> : (
             <>
               {BLOQUES.filter((k) => f.bloques[k] != null).map((k) => (
                 <Fragment key={k}>
-                <div className={`grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)_1.75rem_2rem] items-center gap-2 ${f.bloques[k]! < 40 ? 'text-aviso' : ''}`}>
+                <div className={`grid grid-cols-[minmax(0,1fr)_28%_1.75rem_2rem] @sm:grid-cols-[minmax(0,1fr)_38%_1.75rem_2rem] items-center gap-2 ${f.bloques[k]! < 40 ? 'text-aviso' : ''}`}>
                   <NombreBloque k={k} texto={texto[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} className="truncate" />
                   <span className="relative h-2 bg-segmento"><span className="mueve absolute inset-y-0 left-0" style={{ width: `${f.bloques[k]}%`, background: tinta }} /></span>
                   <span className="text-right tabular">{Math.round(f.bloques[k]!)}</span>
@@ -198,36 +188,34 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
                 {abierto === k && <p className="pb-1 text-xs text-suave">{texto[k]}</p>}
                 </Fragment>
               ))}
-              <p className="text-xs text-suave">Puntuación de cada bloque (0–100) y lo que suma a la nota. En ámbar, los flojos (menos de 40). Pulsa un bloque para ver qué mide.{f.solo3a && ' Menos de 5 años: métricas a 3.'}{notaPropia && ` ${TU_NOTA}.`}</p>
+              <p className="text-xs text-suave">En ocre, los flojos (menos de 40). Pulsa un bloque para ver qué mide.{f.solo3a && ' Menos de 5 años: métricas a 3.'}{notaPropia && ` ${TU_NOTA}.`}</p>
             </>
           )}
           {pocos > 0 && <p className="text-xs text-aviso">Su categoría solo tiene {pocos} fondos en el universo: la nota dice poco.</p>}
         </div>
       )}
 
-      <div className={columna}>
-        <div className="mb-2">
-          <h3 className={titulo}>Año a año{conRef && <span className="text-xs font-normal text-suave"> la raya, {nombreRef}</span>}</h3>
-        </div>
+      <div className="min-w-0">
+        <h3 className={`mb-2 ${titulo}`}>Año a año{conRef && <span className="ml-2 text-xs font-normal text-suave">la raya, {nombreRef}</span>}</h3>
         {anosFondo == null ? <Cargando /> : anosVistos.length ? <Columnas tinta={tinta} alto={96} datos={anosVistos.map((a) => ({ k: a, etiqueta: a === 'ytd' ? hoy().slice(0, 4) : a, v: anosFondo[a], ref: (conRef && refAnos?.[a]?.rentabilidad) || null, aMedias: a === 'ytd' }))} />
           : <p className="text-suave">Sin años naturales completos.</p>}
       </div>
 
-      <div className="min-w-0 border-t border-borde pt-3 @2xl:col-span-2">
+      <div className="min-w-0 @2xl:col-span-2">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className={titulo}>Alternativas en su categoría</h3>
-          <div role="group" aria-label="De dónde salen las alternativas" className="flex casillas text-xs">
+          <h3 className={titulo}>Alternativas <span className="ml-1 text-xs font-normal text-suave">en su categoría</span></h3>
+          <div role="group" aria-label="De dónde salen las alternativas" className="pestanas">
             {([['mi', 'MyInvestor'], ['todo', 'Todo el universo']] as const).map(([k, t]) => (
-              <button key={k} onClick={() => setVista({ ...vista, alts: k })} aria-pressed={vista.alts === k} className={segmento(vista.alts === k)}>{t}</button>
+              <button key={k} onClick={() => setVista({ ...vista, alts: k })} aria-pressed={vista.alts === k} className="pestana px-2.5! py-0.5! text-xs!">{t}</button>
             ))}
           </div>
         </div>
         {todos == null ? <Cargando /> : alts.length ? (
-          <ul className="divide-y divide-borde/60">
+          <ul className="divide-y divide-borde">
             {alts.map(({ f: a, motivo }) => (
-              <li key={a.isin} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-baseline gap-x-3 py-1.5 @2xl:grid-cols-[minmax(0,1fr)_auto_4rem_minmax(0,15rem)]">
+              <li key={a.isin} className="grid grid-cols-[minmax(0,1fr)_auto_4rem] items-center gap-x-3 py-1.5 @2xl:grid-cols-[minmax(0,1fr)_auto_4rem_minmax(0,15rem)]">
                 <button onClick={() => elegir(a.isin)} className="truncate text-left hover:text-acento">{a.nombre}</button>
-                <span className="min-w-10 text-right tabular">{monetario ? pct(cifraDe(a, '3m|rentabilidad'), 2, false) : <span className="cifra text-lg leading-none">{Math.round(a.nota!)}</span>}</span>
+                <span className="min-w-10 text-right tabular">{monetario ? pct(cifraDe(a, '3m|rentabilidad'), 2, false) : <CajaNota nota={a.nota!} className="h-6 w-8.5 text-base" />}</span>
                 <span className="text-right tabular text-suave">{a.ter == null ? '—' : `${cifra(a.ter)} %`}</span>
                 <span className="col-span-3 text-xs text-suave @2xl:col-span-1 @2xl:text-right">{motivo} · {a.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</span>
               </li>
@@ -236,13 +224,12 @@ export default function TarjetaFondo({ f, todos, plazo, tinta = SIN_CARTERA, mon
         ) : (
           <p className="py-1.5 text-suave">
             Ninguno {vista.alts === 'mi' ? 'en MyInvestor ' : ''}{monetario ? 'rinde más' : 'tiene más nota'} o es más barato en su categoría.
-            {vista.alts === 'mi' && <> <button onClick={() => setVista({ ...vista, alts: 'todo' })} className="text-acento underline">Ver todo el universo</button></>}
+            {vista.alts === 'mi' && <> <button onClick={() => setVista({ ...vista, alts: 'todo' })} className="enlace">Ver todo el universo</button></>}
           </p>
         )}
         <p className="mt-1 text-xs text-suave">{monetario ? '3 meses' : 'Nota'} · TER. {vista.alts === 'mi' ? 'Solo los que se pueden comprar en MyInvestor.' : 'También los que no vende MyInvestor: sirven de comparación.'}</p>
         <p className="mt-3 text-xs text-suave">j/k mover · Intro ficha completa{seguido ? '' : ' · s seguir'} · b comparar{cerrar ? ' · Esc cerrar' : ''}</p>
       </div>
-    </div>
     </section></div>
   )
 }

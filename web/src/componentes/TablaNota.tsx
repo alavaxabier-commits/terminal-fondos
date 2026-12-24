@@ -7,7 +7,7 @@ export function NombreBloque({ k, texto, abierto, alternar, className = '' }: { 
   if (!texto) return <span className={className}>{NOMBRE_BLOQUE[k]}</span>
   return (
     <button type="button" onClick={alternar} aria-expanded={abierto} title="Qué mide"
-      className={`text-left underline decoration-dotted underline-offset-2 hover:text-acento ${className}`}>{NOMBRE_BLOQUE[k]}</button>
+      className={`text-left underline decoration-gris decoration-dotted underline-offset-3 hover:text-acento ${className}`}>{NOMBRE_BLOQUE[k]}</button>
   )
 }
 
@@ -20,12 +20,12 @@ export default function TablaNota({ bloques, pesos, nota, grupo }: { bloques: Pa
   return (
     <table className="w-full text-right tabular [&_tr>*+*]:pl-2">
       <thead className="rotulo">
-        <tr><th className="py-0.5 text-left font-normal">Bloque</th><th className="font-normal">Punt.</th><th className="font-normal">Peso</th><th className="font-normal">Pone</th></tr>
+        <tr className="border-b border-regla"><th className="py-0.5 text-left font-normal">Bloque</th><th className="font-normal">Punt.</th><th className="font-normal">Peso</th><th className="font-normal">Pone</th></tr>
       </thead>
       <tbody>
         {BLOQUES.map((k) => (
           <Fragment key={k}>
-            <tr className={`border-t border-borde/50 ${w[k] == null ? 'text-suave' : bloques[k]! < 40 ? 'text-aviso' : ''}`}>
+            <tr className={`border-t border-borde ${w[k] == null ? 'text-suave' : bloques[k]! < 40 ? 'text-aviso' : ''}`}>
               <td className="py-0.5 text-left"><NombreBloque k={k} texto={texto[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} /></td>
               <td>{bloques[k] == null ? '—' : Math.round(bloques[k]!)}</td>
               <td>{w[k] == null ? '0 %' : `${cifra(w[k]! * 100, 1)} %`}</td>
