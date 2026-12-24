@@ -224,6 +224,14 @@ export function puntuar(filas: FilaScreener[], pesos: PesosTipo, diversificacion
 /** Plazo de las cifras de la tarjeta: el elegido o, en automático, el de la nota del fondo (5 años si los tiene, si no 3). */
 export const plazoDe = (f: FilaScreener, plazo?: Plazo): Plazo => plazo ?? (f.pct && '5a|rentabilidad' in f.pct ? '5a' : '3a')
 
+/** El TER de una alternativa frente al del fondo: «0,41 más barato». */
+export function comparaTer(suyo: number | null, otro: number | null): string {
+  if (otro == null) return 'sin TER'
+  if (suyo == null) return `TER ${cifra(otro)} %`
+  const d = cifra(Math.abs(suyo - otro))
+  return d === '0,00' ? 'mismo TER' : `${d} más ${otro < suyo ? 'barato' : 'caro'}`
+}
+
 /** Hasta tres fondos de la misma categoría que el elegido que merecen una mirada, con el porqué: más nota y más
  * barato; nota parecida (±3) y al menos 0,05 puntos de TER menos; o claramente más nota (+5). En los monetarios
  * cuenta lo que rinden a 3 meses en lugar de la nota (parecido = ±0,05 puntos). */

@@ -3,11 +3,11 @@ import { cifra } from '../calculo/formato'
 import { BLOQUES, NOMBRE_BLOQUE, pesosEfectivos, queMide, type Bloque, type GrupoPesos, type Pesos } from '../calculo/nota'
 
 /** Nombre de un bloque que, al pulsarlo, abre o cierra lo que mide (`queMide`); sin explicación, solo el nombre. */
-export function NombreBloque({ k, texto, abierto, alternar, className = '' }: { k: Bloque; texto: string; abierto: boolean; alternar: () => void; className?: string }) {
-  if (!texto) return <span className={className}>{NOMBRE_BLOQUE[k]}</span>
+export function NombreBloque({ k, texto, abierto, alternar, nombre = NOMBRE_BLOQUE[k], className = '' }: { k: Bloque; nombre?: string; texto: string; abierto: boolean; alternar: () => void; className?: string }) {
+  if (!texto) return <span className={className}>{nombre}</span>
   return (
     <button type="button" onClick={alternar} aria-expanded={abierto} title="Qué mide"
-      className={`text-left underline decoration-dotted underline-offset-2 hover:text-acento ${className}`}>{NOMBRE_BLOQUE[k]}</button>
+      className={`text-left underline decoration-dotted underline-offset-2 hover:text-acento ${className}`}>{nombre}</button>
   )
 }
 
