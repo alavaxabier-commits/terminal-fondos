@@ -192,7 +192,7 @@ export async function puestos(): Promise<Map<string, import('../calculo/jornada'
   return new Map(Object.entries((data ?? {}) as Record<string, import('../calculo/jornada').Puestos>))
 }
 
-/** En qué carteras (no archivadas) está cada fondo, primero donde más pesa: para la tinta de cartera y el «once» del Screener. */
+/** En qué carteras (no archivadas) está cada fondo, primero donde más pesa: para el color de cartera y las filas tuyas del Screener. */
 export async function fondosEnCarteras(): Promise<Map<string, { id: number; nombre: string }[]>> {
   const { data, error: e } = await supabase.from('cartera_fondo').select('isin,cartera!inner(id,nombre,archivada)').eq('cartera.archivada', false).order('peso', { ascending: false })
   error(e)

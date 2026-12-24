@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Papel blanco y reglas finas: la información manda. Los bloques no llevan caja: un título con su línea debajo y aire entre ellos; solo
-   se tiñen el lateral, las barras de la cabecera y del pie y las filas que agrupan. Un único color de acción, el petróleo (acento):
+   se tiñen el lateral, las barras de la cabecera y del pie y las filas que agrupan. Un único color de acción (acento):
    enlaces, lo elegido (sobre elegido) y el botón principal. Verde y rojo solo dicen mejor o peor, y siempre con signo o símbolo.
    Cada cartera tiene su color en todas las pantallas: el de su línea y el del cuadradito delante de su nombre.
    Public Sans para todo, con cifras tabulares; el peso máximo es 700 y lo normal en títulos y cifras, 600.
@@ -62,7 +62,7 @@
 @layer base {
   /* Un solo juego oscuro: data-tema lo pone index.html antes de pintar (lo guardado o, si no, el del sistema). */
   :root[data-tema="oscuro"] {
-    --color-fondo: #111819; --color-panel: #111819; --color-cabecera: #19211f; --color-borde: #2a3534; --color-regla: #4a5856; --color-gris: #74827f; --color-texto: #e6ebea; --color-suave: #a5b1af;
+    --color-fondo: #111819; --color-panel: #111819; --color-cabecera: #182123; --color-borde: #2a3534; --color-regla: #4a5856; --color-gris: #74827f; --color-texto: #e6ebea; --color-suave: #a5b1af;
     --color-acento: #7cc3cf; --color-sobre-acento: #08252b; --color-elegido: #1c3a3f; --color-sube: #84cf66; --color-baja: #f28b82; --color-aviso: #ecc94b; --color-tuyo: #172725; --color-segmento: #2a3534; --color-foco: #7cc3cf;
     --color-tinte-sube: #183a25; --color-tinte-baja: #45211f; --color-tinte-aviso: #33290f;
     --color-nota1: #1f5a62; --color-nota2: #1c444a; --color-nota3: #253130; --color-nota4: #45211f;

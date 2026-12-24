@@ -247,7 +247,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, comparando 
   const mal = descargas?.some((t) => t.alarmas.length || t.atrasada)
   const ultima = descargas?.reduce((m, t) => (t.ts > m ? t.ts : m), '')
   const uso = base ? mb(base.total) / LIMITE_MB : 0
-  const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, teja desde el 90 %
+  const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // aviso desde el 80 %, rojo desde el 90 %
   const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
     <footer className="sticky bottom-0 z-10 print:hidden border-t border-borde bg-cabecera text-xs text-suave">
