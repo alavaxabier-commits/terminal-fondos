@@ -44,7 +44,7 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
     <section aria-labelledby="t-conjunto">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
-        {antes && <span className="text-xs text-suave">con los pesos nuevos, frente a la cartera guardada</span>}
+        {antes && <span className="text-xs text-suave">con el rebalanceo nuevo, frente al guardado</span>}
       </div>
       <div aria-live="polite" className="grid grid-cols-2 border-y border-borde lg:grid-cols-5">
         {celdas.map(([et, v, pie], i) => (

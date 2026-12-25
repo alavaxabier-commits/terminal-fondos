@@ -95,8 +95,17 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
   ]
   return (
     <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
-      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span></div>
-      <div className="overflow-x-auto">
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave max-md:hidden">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span><span className="text-xs text-suave md:hidden">Toca uno para ver sus cifras y alternativas</span></div>
+      <div className="md:hidden">
+        {datos.carteras.map((c) => (
+          <div key={c.cartera.id} className="mt-3 first:mt-1">
+            <h3 className="flex flex-wrap items-center gap-x-1.5 pb-1 text-sm"><MiniTarjeta tinta={tinta.get(c.cartera.id)} /><a href={`#/cartera/${c.cartera.id}`} className="font-bold hover:underline">{c.cartera.nombre}</a>
+              <span className="text-xs font-normal text-suave">· {textoRebalanceo(c.cartera, hoy())}</span></h3>
+            <ul>{c.fondos.map((f) => <EnMovil key={f.fondo.isin} c={c} f={f} cols={cols} es={f.fondo.isin === sel} elegir={elegir} />)}</ul>
+          </div>
+        ))}
+      </div>
+      <div className="overflow-x-auto max-md:hidden">
         <table className="w-full min-w-[43rem] table-fixed text-center text-sm whitespace-nowrap tabular">
           <colgroup><col className="max-sm:w-[10rem]" /><col className="w-10" /><col className="w-13" /><col className="w-11" />{cols.map(([t]) => <col key={t} className="w-[4.2rem]" />)}</colgroup>
           <thead className="text-xs text-suave [&_th]:font-normal">
@@ -145,8 +154,29 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
           })}
         </table>
       </div>
-      <p className="mt-2.5 text-xs text-suave">▲ avisa también, sin columna: copia al índice, fuera de MyInvestor, {DIAS_SIN_VALOR} días sin valores, cambio de gestor, patrimonio bajo y entradas o salidas fuertes{!datos.conFlujos && ' (aún sin datos: hacen falta 3 meses de patrimonio)'}.</p>
+      <p className="mt-2.5 text-xs text-suave max-md:hidden">▲ avisa también, sin columna: copia al índice, fuera de MyInvestor, {DIAS_SIN_VALOR} días sin valores, cambio de gestor, patrimonio bajo y entradas o salidas fuertes{!datos.conFlujos && ' (aún sin datos: hacen falta 3 meses de patrimonio)'}.</p>
     </section>
+  )
+}
+
+/** Un fondo en el móvil, donde la tabla no cabe: por qué avisa o, si no avisa, de qué está cerca. */
+function EnMovil({ c, f, cols, es, elegir }: { c: Datos['carteras'][number]; f: FondoRevisado; cols: [string, string, string][]; es: boolean; elegir: (isin: string) => void }) {
+  const isin = f.fondo.isin, m = f.medidas, avisos = pendientes(c).filter((p) => p.isin === isin)
+  const textos: [{ v: number | null; parte: number | null } | null, (v: number) => string][] = [ // en el orden de `cols`
+    [m.puesto, (v) => `p${Math.round(v)}`], [m.cambio, (v) => delta(v, 0)], [m.mejor, (v) => delta(v, 0)], [m.ter, (v) => delta(v, 2)], [m.correlacion, (v) => cifra(v)], [desvio(c, isin), (v) => delta(v, 1)]]
+  const cerca = textos.flatMap(([x, texto], i) => (x?.v != null && (x.parte ?? 0) >= CERCA ? [`${cols[i][0]} ${texto(x.v)} (avisa en ${cols[i][1]})`] : []))
+  return (
+    <li className="border-t border-borde/60">
+      <button onClick={() => elegir(isin)} aria-pressed={es} className={`flex min-h-11 w-full items-center gap-2.5 px-2 py-1.5 text-left ${es ? 'bg-segmento shadow-[inset_4px_0_0_var(--color-acento)]' : ''}`}>
+        <span className="min-w-0 flex-1 text-sm leading-snug">
+          <span className={`block truncate ${avisos.length ? 'font-bold' : ''}`}>{f.fondo.nombre}</span>
+          {avisos.map((p) => <span key={p.titulo + p.texto} className="block"><b className="font-semibold text-baja">▲ {p.titulo}</b>: {p.corto}</span>)}
+          {!avisos.length && cerca.length > 0 && <span className="block text-xs text-suave">Cerca: {cerca.join(' · ')}</span>}
+        </span>
+        <span className="text-sm tabular text-suave">{cifra(f.peso, 0)} %</span>
+        {f.nota ? <CajaNota nota={f.nota.nota} className="h-7 w-9 text-sm" /> : <span className="w-9 text-center text-suave">—</span>}
+      </button>
+    </li>
   )
 }
 

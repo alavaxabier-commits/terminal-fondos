@@ -74,7 +74,7 @@ export default function Cartera({ id }: { id: number }) {
     setHistorial(h)
     const pendiente = c && leerBorrador<Borrador>(`cartera-${id}`, baseCartera(c))
     setGuardada(c)
-    if (pendiente) { setBorrador(pendiente); setPestana('fondos') }
+    if (pendiente) { setBorrador(c.fondos.length ? { ...pendiente, fondos: c.fondos } : pendiente); setPestana('fondos') }
     setRefFija(c ? await q.refCartera(c.cartera) : null)
     if (c?.fondos.length) q.baseDiversificacion(id).then((b) => setAvisoDiv(q.avisoDiversificacion(b, c.fondos.map((f) => f.fondo.isin)))).catch(noLee('la diversificación'))
     // lo pendiente de sus fondos: la ▲ junto a cada uno; el detalle, en Revisión
@@ -174,7 +174,10 @@ export default function Cartera({ id }: { id: number }) {
   const limita = [...fondosCalc].filter((f) => f.serie.length).sort((a, b) => b.serie[0].fecha.localeCompare(a.serie[0].fecha))[0]
   const nombreDe = (isin: string) => lineas.find((l) => l.fondo.isin === isin)?.fondo.nombre ?? guardada.fondos.find((l) => l.fondo.isin === isin)?.fondo.nombre ?? isin
   const editar = (cambio: Partial<Borrador>) => setBorrador((b) => (b ? { ...b, ...cambio } : b))
-  const puedeGuardar = borrador && borrador.nombre.trim() && borrador.banda > 0 && borrador.banda <= 100 && lineas.length > 0 && Math.abs(suma - 100) < 0.01 && lineas.every((l) => l.peso > 0)
+  // aquí solo se ponen fondos y pesos al crear la cartera; después se cambian en Simular
+  const nueva = !guardada.fondos.length
+  const puedeGuardar = borrador && borrador.nombre.trim() && borrador.banda > 0 && borrador.banda <= 100 && (!nueva || (lineas.length > 0 && Math.abs(suma - 100) < 0.01 && lineas.every((l) => l.peso > 0)))
+  const otroRebalanceo = !!borrador && !nueva && (['rebalanceo', 'banda', 'banda_tipo', 'revision'] as const).some((k) => borrador[k] !== guardada.cartera[k])
 
   async function hacer(que: string, accion: () => Promise<void>) {
     setOcupado(true)
@@ -224,7 +227,7 @@ export default function Cartera({ id }: { id: number }) {
   }
 
   const ter = (f: q.Fondo) => (f.ter == null ? null : Number(f.ter))
-  const editarPesos = borrador ? {
+  const editarPesos = borrador && nueva ? {
     peso: (k: number, v: number) => editar({ fondos: lineas.map((l, j) => (j === k ? { ...l, peso: v } : l)) }),
     quitar: (k: number) => editar({ fondos: lineas.filter((_, j) => j !== k) }),
   } : undefined
@@ -281,7 +284,7 @@ export default function Cartera({ id }: { id: number }) {
   // Lo que dice la cartera en conjunto (Resumen y Fondos) y, al editar, la guardada para comparar
   const ahora = conjunto(hayCalculo ? calc : null, coste, fondosE)
   const fondosGuardadosE = guardada.fondos.filter((l) => l.peso > 0).map((l) => ({ nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo) }))
-  const antes = borrador ? conjunto(calcGuardado, costeCartera(fondosGuardadosE), fondosGuardadosE) : undefined
+  const antes = otroRebalanceo ? conjunto(calcGuardado, costeCartera(fondosGuardadosE), fondosGuardadosE) : undefined
   const riesgoDe = new Map(calc?.fondos.map((f) => [f.isin, f.riesgo]))
   const nRevisar = aRevisar(porRevisar)
 
@@ -351,10 +354,10 @@ export default function Cartera({ id }: { id: number }) {
       <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar</span>
         {!borrador && (
           <div className="ml-auto flex flex-wrap gap-2">
-            <a href={`#/simular/${id}`} title="Atajo: m" className="boton">Simular cambios</a>
+            <a href={`#/simular/${id}`} title="Simular y aplicar cambios de fondos y pesos. Atajo: m" className="boton-pri">Cambiar pesos</a>
             {hayCalculo && calc && <button onClick={() => setInforme(true)} className="boton">Informe</button>}
             <button onClick={() => { setBorrador(sinTocar(guardada)); setPestana('fondos') }}
-              className="boton-pri">Editar</button>
+              title="Nombre, objetivo y rebalanceo" className="boton">Editar</button>
             <details className="relative" onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.removeAttribute('open')}>
               <summary aria-label="Más acciones" className="boton cursor-pointer list-none [&::-webkit-details-marker]:hidden">⋯</summary>
               <div className="absolute right-0 z-10 mt-1 flex w-max flex-col gap-1 flota panel p-1.5">
@@ -376,10 +379,10 @@ export default function Cartera({ id }: { id: number }) {
         <section aria-labelledby="t-editando" className="space-y-3 border-2 border-acento bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="t-editando" className="estrecha text-lg font-semibold">
-              Editando
+              {nueva ? 'Cartera nueva' : 'Nombre, objetivo y rebalanceo'}
             </h2>
             <div className="flex gap-2">
-              {guardada.fondos.length > 0
+              {!nueva
                 ? <button onClick={() => setBorrador(null)} disabled={ocupado} className="boton">Cancelar</button>
                 : <button onClick={() => hacer('descartar la cartera', descartar)} disabled={ocupado} className="boton">Cancelar</button>}
               <button onClick={() => hacer('guardar', guardar)} disabled={!puedeGuardar || ocupado} className="boton-pri">Guardar</button>
@@ -421,8 +424,9 @@ export default function Cartera({ id }: { id: number }) {
               </label>
             )}
             <input value={borrador.objetivo ?? ''} onChange={(e) => editar({ objetivo: e.target.value })} placeholder="Objetivo (opcional)"
-              aria-label="Objetivo" className={`${campo} min-w-0 flex-1`} />
+              aria-label="Objetivo" className={`${campo} min-w-56 flex-1`} />
           </div>
+          {nueva && <>
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)_14rem]">
             <span className="rotulo">Suma de pesos</span>
             <span aria-hidden="true" className="relative h-3 overflow-hidden bg-borde/55">
@@ -437,6 +441,7 @@ export default function Cartera({ id }: { id: number }) {
             <input value={borrador.motivo} onChange={(e) => editar({ motivo: e.target.value })} placeholder="Motivo del cambio (opcional, va al historial)"
               aria-label="Motivo del cambio" className={`${campo} flex-1`} />
           </div>
+          </>}
         </section>
       )}
 
@@ -542,10 +547,10 @@ export default function Cartera({ id }: { id: number }) {
 
         {pestana === 'fondos' && (
           <>
-            {/* la cartera en conjunto ya está en el Resumen: aquí solo al editar, frente a la guardada */}
-            {borrador && hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
+            {/* la cartera en conjunto ya está en el Resumen: aquí solo al crearla o al cambiar el rebalanceo, frente al guardado */}
+            {(otroRebalanceo || (borrador && nueva)) && hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
             {!hayCalculo && lineas.length > 0 && sinCalculo}
-            <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${borrador || !calc?.correlacion ? '' : 'xl:grid-cols-[minmax(0,1fr)_23rem]'}`}>
+            <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${editarPesos || !calc?.correlacion ? '' : 'xl:grid-cols-[minmax(0,1fr)_23rem]'}`}>
             <TablaFondos filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
               calc={hayCalculo ? calc : null} coste={coste} metricas={(isin) => datos.get(isin)?.metricas}
               tinta={tinta} revision={revision} porRevisar={porRevisar} idCartera={id} editar={editarPesos} />

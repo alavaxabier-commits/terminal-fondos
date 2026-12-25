@@ -261,7 +261,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                     <td className="text-suave">{pa ? cifra(pa, Number.isInteger(pa) ? 0 : 1) : '—'}</td>
                     <td>
                       <input type="number" min={0} max={100} step={0.5} value={pb} aria-label={`Peso propuesto de ${f.nombre}, %`} onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => cambia(f.isin, Number(e.target.value))} className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
+                        onChange={(e) => cambia(f.isin, Number(e.target.value))} className="h-7 w-16 max-sm:h-11 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
                     <td className="text-center">
                       {pb > 0 ? <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, 0) }} aria-label={`Quitar ${f.nombre}`} title="Quitar" className="min-h-8 w-full text-suave hover:text-baja">×</button>
                         : pa > 0 && <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, pa) }} aria-label={`Volver a poner ${f.nombre}`} title="Volver a ponerlo" className="min-h-8 w-full text-suave hover:text-texto">↺</button>}</td>

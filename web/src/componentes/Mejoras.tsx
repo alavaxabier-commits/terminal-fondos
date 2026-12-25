@@ -24,7 +24,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
 }) {
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof q.mejoras>> | null>(null)
   const [notas, setNotas] = useState<Map<string, number>>(new Map())
-  const [categoria, setCategoria] = useState(false)
+  const [categoria, setCategoria] = useState(true)
   const [vende, setVende] = useState(true)
   const [todas, setTodas] = useState(false)
   const [ocupado, setOcupado] = useState('')
@@ -38,8 +38,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
   }, [carteraId])
   useEffect(() => setTodas(false), [elegido])
 
-  const vale = (m: q.Mejora) => !usados.has(m.entra) && (!categoria || m.misma_categoria) && (!vende || m.myinvestor)
-  const de = (isin: string) => (datos?.filas ?? []).filter((m) => m.sale === isin && vale(m)).slice(0, 10)
+  const de = (isin: string, cat = categoria) => (datos?.filas ?? []).filter((m) => m.sale === isin && !usados.has(m.entra) && (!cat || m.misma_categoria) && (!vende || m.myinvestor)).slice(0, 10)
   const sale = elegido ?? (fondos.find((f) => de(f.isin).length) ?? fondos[0])?.isin
   const lista = de(sale)
   const isins = lista.map((m) => m.entra).join()
@@ -70,7 +69,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <h2 className="text-lg" title={fondos[i]?.nombre}>En lugar de {cortos[i] ?? 'uno de sus fondos'}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <Selector opciones={[['t', 'mismo tipo'], ['c', 'misma categoría']]} valor={categoria ? 'c' : 't'} cambiar={(v) => setCategoria(v === 'c')} etiqueta="Dónde buscar" />
+          <Selector opciones={[['c', 'misma categoría'], ['t', 'mismo tipo']]} valor={categoria ? 'c' : 't'} cambiar={(v) => setCategoria(v === 'c')} etiqueta="Dónde buscar" />
           <label className="flex min-h-6 items-center gap-1.5"><input type="checkbox" checked={vende} onChange={(e) => setVende(e.target.checked)} className="accent-acento" />solo MyInvestor</label>
         </div>
       </div>
@@ -80,7 +79,9 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
           {cambiada && <p className="my-1 text-xs text-aviso">La cartera ha cambiado desde el {new Date(base.calculada_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}: son para la de entonces y se rehacen en la próxima descarga diaria.</p>}
           {fondos[i]?.reparto && <p className="my-1 text-xs text-aviso">Este fondo reparte dividendos y su serie no los incluye: las mejoras salen exageradas.</p>}
           {fallo && <p role="alert" className="my-1 text-sm text-baja">No se ha podido probar: {fallo}</p>}
-          {!lista.length ? <p className="my-2 text-sm text-suave">Nada mejora claramente este hueco, o no hay historia suficiente para compararlo.</p> : (
+          {!lista.length ? <p className="my-2 text-sm text-suave">Nada{categoria && ' de su categoría'} mejora claramente este hueco, o no hay historia suficiente para compararlo.{' '}
+            {categoria && de(sale, false).length > 0 && <button onClick={() => setCategoria(false)} className="min-h-6 underline hover:text-texto">Ver {de(sale, false).length} de su mismo tipo</button>}</p> : <>
+            <p className="my-1 text-sm">Es el pasado, no una predicción: solo salen los que habrían ido mejor estos 3 años.{!categoria && ' Pueden invertir en otro mercado.'}</p>
             <table className="w-full table-fixed text-center text-sm tabular">
               <colgroup><col /><col className="w-12 max-sm:hidden" />{CIFRAS.map(([n]) => <col key={n} className="w-14 max-sm:w-11" />)}<col className="w-16 max-sm:w-14" /></colgroup>
               <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-6">
@@ -102,12 +103,12 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
                 ))}
               </tbody>
             </table>
-          )}
+          </>}
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-suave">
             {lista.length > FILAS && <button onClick={() => setTodas(!todas)} className="min-h-6 font-semibold text-texto underline">{todas ? `Ver ${FILAS}` : `Ver las ${lista.length}`}</button>}
             {otros.length > 0 && <span>También hay para {otros.map((f, k) => <span key={f.isin}>{k > 0 && ' · '}<button onClick={() => elegir(f.isin)} className="min-h-6 underline hover:text-texto">{f.corto} ({f.n})</button></span>)}</span>}
           </p>
-          <p className="mt-1 text-xs text-suave">Suben el Sharpe sin menos rentabilidad ni más volatilidad o caída. Es el pasado: sirve para elegir qué probar, no para predecir.</p>
+          {lista.length > 0 && <p className="mt-1 text-xs text-suave">Suben el Sharpe sin menos rentabilidad ni más volatilidad o caída.</p>}
         </>
       )}
     </section>
