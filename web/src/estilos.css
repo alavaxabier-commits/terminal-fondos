@@ -150,7 +150,12 @@
 .sobre .pestana[aria-pressed="true"] { background: #ffffff; color: #0f363e; }
 /* Con el dedo, los controles llegan a 44 px de alto. */
 @media (max-width: 639px) { .boton, .boton-pri { padding: 0 0.625rem; } }
-@media (pointer: coarse) { .boton, .boton-pri, .pestana { min-height: 2.75rem; } }
+@media (pointer: coarse) {
+  .boton, .boton-pri, .pestana, .dedo, textarea, select:not(.en-linea), input:not([type="checkbox"], [type="range"], .en-linea), label:has(> input[type="checkbox"]) { min-height: 2.75rem; }
+  /* un enlace pequeño junto a un título o un gráfico no crece: se amplía la zona que responde */
+  .toque::after { content: ""; position: absolute; inset: -0.75rem -0.5rem; }
+}
+@utility toque { position: relative; }
 /* Rótulo: pequeño, medio y en gris (cabeceras de bloque y de tabla), en minúscula de frase. */
 @utility rotulo { font-family: var(--font-sans); font-weight: 400; font-size: var(--text-xs); color: var(--color-suave); }
 /* Títulos de bloque y cifras de tabla (antes, la letra estrecha): tabular. */

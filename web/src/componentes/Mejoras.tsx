@@ -80,7 +80,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
           {fondos[i]?.reparto && <p className="my-1 text-xs text-aviso">Este fondo reparte dividendos y su serie no los incluye: las mejoras salen exageradas.</p>}
           {fallo && <p role="alert" className="my-1 text-sm text-baja">No se ha podido probar: {fallo}</p>}
           {!lista.length ? <p className="my-2 text-sm text-suave">Nada{categoria && ' de su categoría'} mejora claramente este hueco, o no hay historia suficiente para compararlo.{' '}
-            {categoria && de(sale, false).length > 0 && <button onClick={() => setCategoria(false)} className="min-h-6 underline hover:text-texto">Ver {de(sale, false).length} de su mismo tipo</button>}</p> : <>
+            {categoria && de(sale, false).length > 0 && <button onClick={() => setCategoria(false)} className="dedo min-h-6 underline hover:text-texto">Ver {de(sale, false).length} de su mismo tipo</button>}</p> : <>
             <p className="my-1 text-sm">Es el pasado, no una predicción: solo salen los que habrían ido mejor estos 3 años.{!categoria && ' Pueden invertir en otro mercado.'}</p>
             <table className="w-full table-fixed text-center text-sm tabular">
               <colgroup><col /><col className="w-12 max-sm:hidden" />{CIFRAS.map(([n]) => <col key={n} className="w-14 max-sm:w-11" />)}<col className="w-16 max-sm:w-14" /></colgroup>
@@ -98,15 +98,15 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
                       const v = m[k] == null ? null : m[k] * por, t = v == null ? '—' : delta(v, por === 1 ? 2 : 1)
                       return <td key={k} title={n === 'Sharpe' && m.sharpe_5a != null ? `A 5 años: ${delta(m.sharpe_5a, 2)}` : undefined} className="border-l-2 border-panel" style={v != null && /[1-9]/.test(t) ? tono(v * signo, tope) : undefined}>{t}</td>
                     })}
-                    <td className="text-right"><button onClick={() => probar(m)} disabled={!!ocupado} aria-label={`Probar ${m.fondo.nombre}`} className="min-h-8 pl-2 font-semibold underline underline-offset-2 disabled:text-suave">{ocupado === m.entra ? '…' : 'Probar'}</button></td>
+                    <td className="text-right"><button onClick={() => probar(m)} disabled={!!ocupado} aria-label={`Probar ${m.fondo.nombre}`} className="dedo min-h-8 pl-2 font-semibold underline underline-offset-2 disabled:text-suave">{ocupado === m.entra ? '…' : 'Probar'}</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </>}
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-suave">
-            {lista.length > FILAS && <button onClick={() => setTodas(!todas)} className="min-h-6 font-semibold text-texto underline">{todas ? `Ver ${FILAS}` : `Ver las ${lista.length}`}</button>}
-            {otros.length > 0 && <span>También hay para {otros.map((f, k) => <span key={f.isin}>{k > 0 && ' · '}<button onClick={() => elegir(f.isin)} className="min-h-6 underline hover:text-texto">{f.corto} ({f.n})</button></span>)}</span>}
+            {lista.length > FILAS && <button onClick={() => setTodas(!todas)} className="dedo min-h-6 font-semibold text-texto underline">{todas ? `Ver ${FILAS}` : `Ver las ${lista.length}`}</button>}
+            {otros.length > 0 && <span>También hay para {otros.map((f, k) => <span key={f.isin}>{k > 0 && ' · '}<button onClick={() => elegir(f.isin)} className="dedo min-h-6 underline hover:text-texto">{f.corto} ({f.n})</button></span>)}</span>}
           </p>
           {lista.length > 0 && <p className="mt-1 text-xs text-suave">Suben el Sharpe sin menos rentabilidad ni más volatilidad o caída.</p>}
         </>

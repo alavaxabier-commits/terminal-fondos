@@ -160,7 +160,7 @@ export default function Seguimiento() {
             <div className="min-w-0 space-y-2.5">
               {grupos.map((x) => (
                 <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''} · ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
-                  sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha} abierta={!!ficha}
+                  sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}
               <p className="text-xs text-suave">El color, según su percentil en la categoría: azul, de los mejores; teja, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>

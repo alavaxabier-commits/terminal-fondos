@@ -260,7 +260,7 @@ export default function Cartera({ id }: { id: number }) {
       new Map(indices.filter((i) => i.cubierto).map((i) => [i.id, i.cubierto!])))
     : null
   // Dentro del panel de color: se eligen al momento, sin pasar por «Editar»
-  const enPanel = 'min-w-0 cursor-pointer truncate [field-sizing:content] border-b border-current bg-transparent font-medium outline-offset-2'
+  const enPanel = 'en-linea min-w-0 pointer-coarse:py-1 cursor-pointer truncate [field-sizing:content] border-b border-current bg-transparent font-medium outline-offset-2'
   const opcion = 'bg-panel text-texto'
   const ajustes = !borrador && (
     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm">
@@ -469,7 +469,7 @@ export default function Cartera({ id }: { id: number }) {
             <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_26rem]">
               {calc && <div className="grid grid-cols-[minmax(0,1fr)] md:col-span-2 xl:col-span-1"><Parejas metricas={calc.metricas} referencia={calc.referencia} color={tinta}
                 nombreRef={refActual || plan ? textoRef.replace(/ \(.*/, '') : 'referencia'} /></div>}
-              <Tarjeta titulo="Reparto" extra={<button onClick={() => setPestana('exposición')} className="text-xs text-suave underline hover:text-texto">Exposición</button>}>
+              <Tarjeta titulo="Reparto" extra={<button onClick={() => setPestana('exposición')} className="toque text-xs text-suave underline hover:text-texto">Exposición</button>}>
                 {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
                 {expo && (
                   <p className="mt-1.5 text-xs text-suave" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
@@ -481,7 +481,7 @@ export default function Cartera({ id }: { id: number }) {
               {lineas.length > 0 && (
                 <Tarjeta titulo="Fondos" extra={<span className="text-xs text-suave">
                   {nRevisar > 0 && <><a href="#/revision" className="font-semibold text-baja hover:underline">▲ {nRevisar} a revisar</a> · </>}
-                  <button onClick={() => setPestana('fondos')} className="underline hover:text-texto">Ver todo</button></span>}>
+                  <button onClick={() => setPestana('fondos')} className="toque underline hover:text-texto">Ver todo</button></span>}>
                   <table className="w-full table-fixed text-sm tabular">
                     <thead>
                       <tr className="rotulo text-right [&>th]:pb-1 [&>th]:font-normal">

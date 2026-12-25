@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { grupo, SUB_FONDOS } from './calculo/ordenes'
+import { grupo, SUB_FONDOS, ponerTitulo, tituloRuta } from './calculo/ordenes'
 import { estadoDescargas, type Tarea } from './calculo/vigilancia'
 import Buscador from './componentes/Buscador'
 import CambiarApp from './componentes/CambiarApp'
@@ -126,6 +126,10 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // la ficha pone el nombre del fondo cuando lo lee
+  const titulo = tituloRuta(ruta, carteras)
+  useEffect(() => { ponerTitulo(sesion ? titulo : '') }, [ruta, titulo, !!sesion]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (sesion === undefined) return <p className="p-6 text-suave">Cargando…</p>
   if (!sesion) return <Entrar />
 
@@ -140,14 +144,14 @@ export default function App() {
   return (
     <div className="flex min-h-full flex-col">
       {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, con una raya ocre debajo. */}
-      {/* Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera" ref={(el) => {
+      {/* En el móvil, al bajar, la primera fila (44 px) se va con la página: quedan las de navegación. Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
+      <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera max-md:pointer-coarse:-top-11 max-md:has-focus-visible:top-0" ref={(el) => {
         if (!el) return
-        const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`))
+        const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight + (parseFloat(getComputedStyle(el).top) || 0)}px`))
         o.observe(el)
         return () => o.disconnect()
       }}>
-        <div className={`mx-auto flex min-h-14 ${ancho} flex-wrap items-center gap-x-5 gap-y-1 px-4 lg:px-8`}>
+        <div className={`mx-auto flex min-h-14 ${ancho} flex-wrap items-center gap-x-5 gap-y-1 pointer-coarse:gap-y-0 px-4 lg:px-8`}>
           {finanzas ? <CambiarApp finanzas={finanzas} /> : <a href="#/" className="shrink-0 text-xl font-extrabold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
           </a>}
@@ -212,7 +216,7 @@ export default function App() {
           <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg flota panel p-4">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="rotulo">Atajos</h2>
-              <button onClick={() => setAyuda(false)} aria-label="Cerrar la ayuda" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+              <button onClick={() => setAyuda(false)} aria-label="Cerrar la ayuda" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
               {ATAJOS.map(([k, v]) => <Fragment key={k}><dt className="estrecha font-semibold text-acento">{k}</dt><dd>{v}</dd></Fragment>)}
@@ -232,7 +236,7 @@ const cuando = (ts: string) => {
   return `${d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-/** Barra de estado al pie: descargas (o sus alarmas, que se detallan en Inicio), espacio de la base, fondos a revisar y los
+/** Barra de estado al pie (en el móvil, fija solo con alarmas o con algo que comparar): descargas (o sus alarmas, que se detallan en Inicio), espacio de la base, fondos a revisar y los
  *  fondos del comparador (fuera de su pantalla, que ya los lista). */
 function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comparando }: { estado: Estado; ancho: string; comparando: { isin: string }[] }) {
   const mal = descargas?.some((t) => t.alarmas.length || t.atrasada)
@@ -241,7 +245,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
   const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, teja desde el 90 %
   const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
-    <footer className="sticky bottom-0 z-10 print:hidden bg-cabecera text-xs text-suave">
+    <footer className={`sticky bottom-0 z-10 print:hidden bg-cabecera text-xs text-suave ${mal || comparando.length ? '' : 'max-sm:static'}`}>
       <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1.5 lg:px-8`}>
       {mal ? <a href="#/" className="text-baja hover:underline">▲ alarmas en las descargas</a>
         : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>

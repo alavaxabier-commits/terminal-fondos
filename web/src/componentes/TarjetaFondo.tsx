@@ -150,7 +150,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
             </div>
             <div className="flex shrink-0 items-start gap-2">
               {!monetario && f.nota != null && <span className="text-texto" title="Nota"><CajaNota nota={f.nota} className="h-10 w-11 text-xl" /></span>}
-              {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-2 -mt-1 min-h-7 min-w-7">✕</button>}
+              {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-2 -mt-1 dedo min-h-7 min-w-7 pointer-coarse:min-w-11">✕</button>}
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">

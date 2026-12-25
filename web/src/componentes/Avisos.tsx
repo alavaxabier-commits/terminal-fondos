@@ -115,7 +115,7 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
           return (
             <div key={s.t}>
               {fila(<button onClick={() => setAbierto(abierto === s.t ? null : s.t)} aria-expanded={abierto === s.t} disabled={!a?.puntos.length}
-                className="flex min-h-7 items-center gap-1.5 text-left enabled:hover:[&>span:last-child]:underline">
+                className="dedo flex min-h-7 items-center gap-1.5 text-left enabled:hover:[&>span:last-child]:underline">
                 <span aria-hidden="true" className={`inline-block text-xs text-suave ${abierto === s.t ? 'rotate-90' : ''}`}>▸</span><span>{s.nombre}</span></button>,
               frase(s.nombre, s.frase), a?.n, p ? `${s.cifra(p.v)}, ${p.nombre}` : a ? 'ninguno que mirar' : '')}
               {abierto === s.t && a && <Reparto a={a} t={s.t} corte={corte(s.t, u)} cifra={s.cifra} escala={s.escala} />}

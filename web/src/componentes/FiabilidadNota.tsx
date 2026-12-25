@@ -61,8 +61,8 @@ export default function FiabilidadNota() {
                       <td key={s} className="p-px">
                         <button onClick={() => elegir([g, s])} aria-pressed={on} style={{ background: color }}
                           aria-label={`${mayus(g)}, ${t}: ${delta(c.d, 0)} puntos (${cifra(c.a, 0)} % con la mejor nota, ${cifra(c.z, 0)} % con la peor)${c.pocos ? ', pocos fondos' : ''}`}
-                          className={`h-8.5 w-full whitespace-nowrap ${c.pocos ? 'text-suave' : ''} ${on ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-1 hover:-outline-offset-1 hover:outline-gris'}`}>
-                          <span className={c.pocos ? '' : 'font-bold'}>{delta(c.d, 0)}</span> <span className="text-xs opacity-80 max-sm:hidden">{cifra(c.a, 0)}/{cifra(c.z, 0)}</span>
+                          className={`dedo h-8.5 w-full whitespace-nowrap ${c.pocos ? 'text-suave' : ''} ${on ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-1 hover:-outline-offset-1 hover:outline-gris'}`}>
+                          <span className={c.pocos ? '' : 'font-bold'}>{delta(c.d, 0)}</span> <span className="text-xs max-sm:hidden">{cifra(c.a, 0)}/{cifra(c.z, 0)}</span>
                         </button>
                       </td>
                     )

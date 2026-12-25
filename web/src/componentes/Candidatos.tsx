@@ -99,7 +99,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="estrecha text-lg font-semibold">Añadir fondos</h2>
           <span className="ml-auto text-xs text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
-          <button onClick={cerrar} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+          <button onClick={cerrar} aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
         </div>
         <input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o ISIN (busca en todos los fondos)" aria-label="Buscar por nombre o ISIN"
           className={`${control} w-full py-1.5`}

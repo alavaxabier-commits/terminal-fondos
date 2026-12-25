@@ -120,7 +120,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
     : gestiones.size > 1 ? 'La nota de un indexado y la de un activo van en escalas distintas y no se comparan' : ''
   const quitar = (i: string) => ir(isins.filter((x) => x !== i).map((x) => ({ isin: x, nombre: nombre(x) })))
   const botonAnadir = isins.length < MAX_BANDEJA
-    ? <button type="button" onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a" className="min-h-9 text-suave hover:text-acento">+ Añadir fondo <span className="ml-1 text-xs">a</span></button>
+    ? <button type="button" onClick={() => setAnadiendo(true)} aria-expanded={anadiendo} title="Tecla a" className="dedo min-h-9 text-suave hover:text-acento">+ Añadir fondo <span className="ml-1 text-xs">a</span></button>
     : <span className="text-xs text-suave">Como mucho {MAX_BANDEJA}: quita uno para añadir otro.</span>
   const plazo = (
     <div role="group" aria-label="Plazo" className="casillas">
@@ -152,7 +152,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
               <Raya color={COLORES[k]} />
               {fondos.filter((d) => d.fondo.isin === i).map((d) => <Tinta key={i} d={d} />)}
               <a href={`#/fondo/${i}`} title={nombre(i)} className="truncate hover:underline max-sm:max-w-36">{nombre(i)}</a>
-              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="min-h-8 min-w-8 shrink-0 text-suave hover:text-baja">✕</button>
+              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="dedo min-h-8 min-w-8 shrink-0 text-suave hover:text-baja">✕</button>
             </li>
           ))}
           <li className="shrink-0 whitespace-nowrap">{botonAnadir}</li>

@@ -261,10 +261,10 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                     <td className="text-suave">{pa ? cifra(pa, Number.isInteger(pa) ? 0 : 1) : '—'}</td>
                     <td>
                       <input type="number" min={0} max={100} step={0.5} value={pb} aria-label={`Peso propuesto de ${f.nombre}, %`} onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => cambia(f.isin, Number(e.target.value))} className="h-7 w-16 max-sm:h-11 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
+                        onChange={(e) => cambia(f.isin, Number(e.target.value))} className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
                     <td className="text-center">
-                      {pb > 0 ? <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, 0) }} aria-label={`Quitar ${f.nombre}`} title="Quitar" className="min-h-8 w-full text-suave hover:text-baja">×</button>
-                        : pa > 0 && <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, pa) }} aria-label={`Volver a poner ${f.nombre}`} title="Volver a ponerlo" className="min-h-8 w-full text-suave hover:text-texto">↺</button>}</td>
+                      {pb > 0 ? <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, 0) }} aria-label={`Quitar ${f.nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja">×</button>
+                        : pa > 0 && <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, pa) }} aria-label={`Volver a poner ${f.nombre}`} title="Volver a ponerlo" className="dedo min-h-8 w-full text-suave hover:text-texto">↺</button>}</td>
                     <td className="max-sm:hidden"><span aria-hidden="true" className={`relative ml-2 block h-3 ${es ? 'bg-panel' : 'bg-segmento'}`}>
                       <span className="mueve absolute inset-y-0 left-0 bg-acento" style={{ width: `${Math.min(100, rb ?? 0)}%` }} />
                       {ra != null && <span className="absolute -inset-y-0.5 w-0.5 bg-aviso" style={{ left: `${Math.min(99, ra)}%` }} />}</span></td>
@@ -330,7 +330,7 @@ function Efecto({ a, b, igual, ter, nota }: { a: NonNullable<Lado>; b: NonNullab
     <div>
       <TablaCambio a={ma} b={mb} plazosDe={ma} titulos={['ahora', 'propuesta', 'cambia']} />
       {ma.ytd && mb.ytd && (
-        <div className="mt-2 overflow-x-auto">
+        <div role="group" aria-label="Año a año" tabIndex={0} className="mt-2 overflow-x-auto">
           <table className="w-full table-fixed text-center text-sm tabular" style={{ minWidth: `${9.5 + (anos.length + 1) * 2.7}rem` }}>
             <colgroup><col className="w-[9.5rem]" /></colgroup>
             <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel text-left">Año a año</th>{anos.map((y) => <th key={y}>{y}</th>)}<th title="Este año, hasta hoy">{hoy().slice(0, 4)}*</th></tr></thead>

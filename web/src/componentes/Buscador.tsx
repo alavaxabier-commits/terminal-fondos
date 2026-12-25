@@ -80,7 +80,7 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
         aria-expanded={visible}
         aria-controls={id}
         aria-activedescendant={visible ? `${id}-${i}` : undefined}
-        className="w-full min-h-9 border border-borde bg-panel px-3.5 py-1 text-texto outline-none focus:border-foco focus:ring-1 focus:ring-foco"
+        className={`${onElegir ? '' : 'en-linea '}w-full min-h-9 border border-borde bg-panel px-3.5 py-1 text-texto outline-none focus:border-foco focus:ring-1 focus:ring-foco`}
       />
       {visible && (
         <ul ref={lista} id={id} role="listbox" className="aparece flota panel absolute left-0 right-0 top-full z-20 mt-1 max-h-[70vh] overflow-auto p-1.5">

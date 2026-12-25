@@ -64,7 +64,7 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
     <div className={`relative grow ${className}`}>
       {tabla ? <div className="absolute inset-0 bg-panel px-4 pb-6 text-texto"><TablaLineas alto="h-full" decimales={1}
         lineas={[{ nombre: 'Ganado, en %', serie: enPct(serie), color: '' }, ...(ref ? [{ nombre: 'Referencia, en %', serie: enPct(referencia), color: '' }] : [])]} /></div> : dibujo}
-      <button type="button" onClick={() => setTabla(!tabla)} aria-pressed={tabla} className={`absolute right-3 bottom-1 px-1.5 text-xs hover:underline ${tabla ? 'bg-acento text-sobre-acento' : ''}`}
+      <button type="button" onClick={() => setTabla(!tabla)} aria-pressed={tabla} className={`toque absolute! right-3 bottom-1 px-1.5 text-xs hover:underline ${tabla ? 'bg-acento text-sobre-acento' : ''}`}
         style={tabla ? undefined : { color: texto }}>{tabla ? 'Gráfico' : 'Tabla'}</button>
     </div>
   )

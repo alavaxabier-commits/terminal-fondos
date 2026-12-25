@@ -20,7 +20,7 @@ export default function TablaCambio({ a, b, plazosDe, titulos }: { a: Metricas; 
   const tiene = VENTANAS.filter(([v]) => plazosDe[v] && v !== '1a')
   const cols = tiene.length ? tiene : VENTANAS.filter(([v]) => plazosDe[v])
   return (
-    <div className="overflow-x-auto">
+    <div role="group" aria-label="Cambio por plazo" tabIndex={0} className="overflow-x-auto">
       <table className="w-full table-fixed text-center text-sm tabular" style={{ minWidth: `${9.5 + cols.length * 11}rem` }}>
         <colgroup><col className="w-[9.5rem]" /></colgroup>
         <thead className="text-xs text-suave [&_th]:font-normal">

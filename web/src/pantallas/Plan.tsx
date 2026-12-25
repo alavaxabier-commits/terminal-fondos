@@ -190,14 +190,14 @@ export default function Plan({ id }: { id?: number }) {
                       <td><input type="number" min={0} max={100} step={5} value={h.peso} aria-label={`Peso de ${nombre}, %`}
                         onChange={(e) => ponHuecos(huecos.map((x, j) => (j === k ? { ...x, peso: Math.max(0, Number(e.target.value) || 0) } : x)))}
                         className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
-                      <td className="text-center"><button onClick={() => ponHuecos(huecos.filter((_, j) => j !== k))} aria-label={`Quitar ${nombre}`} title="Quitar" className="min-h-8 w-full text-suave hover:text-baja">×</button></td>
+                      <td className="text-center"><button onClick={() => ponHuecos(huecos.filter((_, j) => j !== k))} aria-label={`Quitar ${nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja">×</button></td>
                       <td className="max-sm:hidden"><span aria-hidden="true" className="relative ml-2 block h-3 bg-segmento">
                         <span className="mueve absolute inset-y-0 left-0 bg-acento" style={{ width: `${Math.min(100, Math.max(0, (parte ?? 0) * 100))}%` }} />
                         <span className="absolute -inset-y-0.5 w-0.5 bg-aviso" style={{ left: `${Math.min(99, suma ? (h.peso / suma) * 100 : 0)}%` }} /></span></td>
                       <td>{parte == null ? '—' : cifra(Math.max(0, parte * 100), 0)}</td>
                       <td className={`max-sm:hidden ${corta && h === limita ? 'font-bold text-aviso' : 'text-suave'}`}>{de ? mes(de) : '—'}</td>
                       <td><button onClick={() => buscar(h.indice_id)} disabled={!categoriasDe(h.indice_id, cats, indices).length} aria-label={`Buscar fondos de ${nombre}`}
-                        className="min-h-8 underline disabled:text-suave disabled:no-underline">fondos</button></td>
+                        className="dedo min-h-8 underline disabled:text-suave disabled:no-underline">fondos</button></td>
                     </tr>
                   )
                 })}
@@ -242,7 +242,7 @@ export default function Plan({ id }: { id?: number }) {
               <>
                 <TablaCambio a={otro?.metricas ?? {}} b={calc.metricas} plazosDe={calc.metricas} titulos={[nombreOtro, 'plan', 'diferencia']} />
                 {otro && (
-                  <div className="mt-2 overflow-x-auto">
+                  <div role="group" aria-label="Año a año" tabIndex={0} className="mt-2 overflow-x-auto">
                     <table className="w-full table-fixed text-center text-sm tabular" style={{ minWidth: `${9.5 + (anosPlan.length + 1) * 2.9}rem` }}>
                       <colgroup><col className="w-[9.5rem]" /></colgroup>
                       <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel text-left">Año a año, %</th>

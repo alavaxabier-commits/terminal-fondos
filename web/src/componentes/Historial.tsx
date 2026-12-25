@@ -82,7 +82,7 @@ export default function Historial({ historial, pesos, reb, bandas, quitar, ocupa
               ) : <p className="py-0.5 text-xs text-suave lg:text-right">{r ? 'Aún sin precios para comparar' : !error && 'Calculando…'}</p>}
               <button type="button" disabled={ocupado} aria-label={`Quitar del historial el cambio del ${fecha(d.fecha)}`} title="Quitar del historial"
                 onClick={() => confirm(`¿Quitar del historial el cambio del ${fecha(d.fecha)}? Los fondos y pesos de la cartera no cambian. No se puede deshacer.`) && quitar(d.ids)}
-                className="absolute right-0 top-1 min-h-8 min-w-8 text-suave hover:text-baja lg:static lg:-mt-1 lg:self-start">✕</button>
+                className="absolute right-0 top-1 dedo min-h-8 min-w-8 text-suave hover:text-baja lg:static lg:-mt-1 lg:self-start">✕</button>
             </li>
           )
         }).reverse()}

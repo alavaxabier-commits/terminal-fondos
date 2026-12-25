@@ -12,6 +12,17 @@ export function grupo(ruta: string): Grupo {
   return 'inicio'
 }
 
+/** Lo que dice la pestaña del navegador y el historial: la pantalla o la cartera. */
+export function tituloRuta(ruta: string, carteras: { id: number; nombre: string }[]): string {
+  const [, pantalla, id] = ruta.split('/'), cartera = carteras.find((c) => c.id === Number(id))?.nombre
+  if (pantalla === 'cartera') return cartera ?? 'Cartera'
+  if (pantalla === 'simular') return cartera ? `Simular ${cartera}` : 'Simular'
+  if (pantalla === 'fondo') return 'Fondo'
+  const nombre = PANTALLAS.find(([r]) => r === `#/${pantalla ?? ''}`)?.[1] ?? 'inicio'
+  return nombre[0].toUpperCase() + nombre.slice(1)
+}
+export const ponerTitulo = (t: string) => { document.title = t ? `${t} · Terminal de fondos` : 'Terminal de fondos' }
+
 export type Orden = { tipo: 'pantalla' | 'cartera'; nombre: string; ruta: string }
 
 const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim() // «revision» encuentra «revisión»

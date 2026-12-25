@@ -157,7 +157,7 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                   <td className={`${td} ${ancho} whitespace-nowrap`}>{uno(v?.get('3a|max_caida'))}</td>
                   {editar && (
                     <td className={td}>
-                      <button onClick={() => editar.quitar(k)} aria-label={`Quitar ${f.nombre}`} className="min-h-8 px-3 text-suave max-md:px-0 hover:bg-baja/10 hover:text-baja">Quitar</button>
+                      <button onClick={() => editar.quitar(k)} aria-label={`Quitar ${f.nombre}`} className="dedo min-h-8 px-3 text-suave max-md:px-0 hover:bg-baja/10 hover:text-baja">Quitar</button>
                     </td>
                   )}
                 </tr>

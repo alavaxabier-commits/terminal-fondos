@@ -79,7 +79,7 @@ type PropsTabla = {
   filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; conCategoria: boolean
   orden: Orden; setOrden: (o: Orden) => void; jornada: Jornada; sinMI: boolean
   abrir: (i: string) => void // al pulsar una fila
-  ficha: React.ReactNode; abierta: boolean // la ficha bajo la fila elegida (o null si va al lado); si está abierta, aquí o al lado
+  ficha: React.ReactNode // la ficha bajo la fila elegida (o null si va al lado)
   pocos: (f: Puntuado) => number; plazo: Plazo | ''; cargandoJornada: boolean; columnas: string[]; notaPropia: boolean
   titulo?: string // en la cabecera, en lugar de «Fondo»
   anchoCategoria?: number // en rem
@@ -93,7 +93,7 @@ function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: stri
   const sube = !!COLUMNAS[o]?.[1]
   return (
     <th className="pr-2 font-normal" title={titulo} aria-sort={orden === o ? (sube ? 'ascending' : 'descending') : 'none'}>
-      <button onClick={() => setOrden(o)} className={`min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o ? (sube ? '↑' : '↓') : ''}</button>
+      <button onClick={() => setOrden(o)} className={`dedo min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o ? (sube ? '↑' : '↓') : ''}</button>
     </th>
   )
 }
@@ -125,7 +125,7 @@ export function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: str
 
 /** La clasificación, una línea por fondo. La categoría, desde 1024 px; en el móvil tampoco sale el puesto y el resto de columnas se
  *  alcanza deslizando. En pantallas anchas no se desplaza de lado, para que su cabecera se quede pegada al bajar. */
-export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFicha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia, titulo, anchoCategoria = 10.5, propias, avisos, medianaDe }: PropsTabla) {
+export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia, titulo, anchoCategoria = 10.5, propias, avisos, medianaDe }: PropsTabla) {
   const cols = columnas.map((k) => ({ k, ...colDe(k, notaPropia, propias) }))
   const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
   const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
@@ -160,7 +160,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
         </thead>
         <tbody>
           {filas.map((f, i) => {
-            const elegida = sel === f.isin, abierta = elegida && hayFicha
+            const elegida = sel === f.isin
             const fondo = elegida ? 'bg-segmento/70' : jornada.carteras.has(f.isin) ? 'bg-tuyo hover:bg-borde/50' : 'hover:bg-borde/30'
             return (
               <Fragment key={f.isin}>
@@ -168,7 +168,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, abierta: hayFi
                   <tr className="border-t border-borde bg-fondo/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
                 )}
                 {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
-                <tr data-isin={f.isin} aria-current={elegida || undefined} aria-expanded={elegida ? abierta : undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
+                <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
                   className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+4.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
                   <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : i + 1}</td>
                   <td className="pl-1 text-left">

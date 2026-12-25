@@ -98,7 +98,7 @@ export function Selector({ opciones, valor, cambiar, etiqueta }: { opciones: rea
 }
 
 type Filas = { grupo: string; ayuda: string; claves: string[] }[]
-const FILA = 'grid grid-cols-4 gap-x-[3px] sm:grid-cols-[11.5rem_repeat(4,minmax(0,1fr))]'
+const FILA = 'grid grid-cols-4 gap-x-[3px] sm:grid-cols-[11rem_repeat(4,minmax(0,1fr))]'
 
 /** Métrica × plazo, sombreada por el percentil en la categoría; al pulsar una cifra, su detalle va bajo el gráfico de al lado. */
 function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean; m: Map<string, q.Metrica>; dist: q.Distribucion | null; filas: Filas; abierta: string | null; abrir: (v: string, k: string) => void }) {
@@ -113,9 +113,9 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
     return (
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
-        className={`flex min-h-10 flex-col items-end justify-center px-1.5 text-right sm:min-h-7 sm:flex-row sm:items-center sm:justify-end ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
+        className={`flex min-h-10 flex-col items-end justify-center px-1.5 text-right sm:min-h-7 sm:flex-row sm:items-center sm:justify-end sm:px-1 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
         <span className="estrecha text-sm font-semibold whitespace-nowrap">{fmt(Number(x.valor))}</span>
-        <span className="sm:w-14"><Percentil p={p} /></span>
+        <span className="sm:w-12"><Percentil p={p} /></span>
       </button>
     )
   }
@@ -130,7 +130,7 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
         <section key={g.grupo} aria-label={g.grupo} className={`flex flex-col gap-0.5 ${i ? 'mt-1.5' : ''}`}>
           {g.claves.map((k) => (
             <div key={k} className={FILA}>
-              <span className="self-center pr-2 text-sm leading-tight max-sm:col-span-full max-sm:mt-1" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
+              <span className="self-center pr-1 text-sm leading-tight max-sm:col-span-full max-sm:mt-1" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
               {k === 'consistencia' ? celda('hist', k, 'col-span-4') : PLAZOS.map(([v]) => celda(v, k))}
             </div>
           ))}

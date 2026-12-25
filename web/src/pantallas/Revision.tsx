@@ -260,7 +260,7 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
             <th key={f.isin} className="px-0.5 pb-1 leading-tight font-normal" title={f.nombre}>
               <span className="block leading-none"><Raya color={COLORES[j]} /></span>
               {j === 0 ? <b className="line-clamp-2">{columnas[0]}</b>
-                : <button type="button" aria-pressed={alt === j - 1} onClick={() => setAlt(j - 1)} title={`${f.nombre}: elegirla para los botones de abajo`} className={`line-clamp-2 min-h-6 w-full ${alt === j - 1 ? 'font-bold underline underline-offset-2' : 'text-suave hover:text-texto'}`}>{columnas[j]}</button>}
+                : <button type="button" aria-pressed={alt === j - 1} onClick={() => setAlt(j - 1)} title={`${f.nombre}: elegirla para los botones de abajo`} className={`dedo line-clamp-2 min-h-6 w-full ${alt === j - 1 ? 'font-bold underline underline-offset-2' : 'text-suave hover:text-texto'}`}>{columnas[j]}</button>}
               {fuera.has(f.isin) && <span className="block text-suave">fuera de MyInvestor</span>}
             </th>
           ))}

@@ -238,7 +238,7 @@ export default function Screener() {
       pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
       elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
-  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, abierta: !!ficha, seguidos, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
+  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, seguidos, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
 
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
@@ -372,7 +372,7 @@ export default function Screener() {
           <span className="flex gap-0.5" role="group" aria-label="SRRI máximo">
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <button key={i} onClick={() => filtrar({ srriMax: filtros.srriMax === i ? undefined : i })} aria-pressed={filtros.srriMax === i}
-                className={`grid h-5 w-5 place-items-center text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
+                className={`dedo grid h-5 w-5 pointer-coarse:w-7 place-items-center text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
             ))}
           </span>
         </Campo>
@@ -387,7 +387,7 @@ export default function Screener() {
           {METRICAS_RANGO.map(([m, nombre, u]) => (
             <Fragment key={m}>
               <span>{nombre}{u && <span className="text-suave"> ({u})</span>}</span>
-              <select value={filtros.rangos?.[m]?.plazo ?? '3a'} onChange={(e) => ponRango(m, { plazo: e.target.value as Plazo })} aria-label={`Plazo de ${nombre}`} className={control}>
+              <select value={filtros.rangos?.[m]?.plazo ?? '3a'} onChange={(e) => ponRango(m, { plazo: e.target.value as Plazo })} aria-label={`Plazo de ${nombre}`} className={`${control} max-sm:px-1.5`}>
                 {PLAZOS.map((p) => <option key={p} value={p}>{enAnos(parseInt(p))}</option>)}
               </select>
               <CampoNumero valor={filtros.rangos?.[m]?.min} cambiar={(v) => ponRango(m, { min: v })} etiqueta={`${nombre}: desde`} />
@@ -409,7 +409,7 @@ export default function Screener() {
                 <span>{d}{d === 'Duración' && <span className="text-suave"> (años)</span>}</span>
                 <CampoNumero valor={r.min} cambiar={(v) => ponExpo(d, { ...r, min: v })} etiqueta={`${d}: desde`} />
                 <CampoNumero valor={r.max} cambiar={(v) => ponExpo(d, { ...r, max: v })} etiqueta={`${d}: hasta`} />
-                <button type="button" onClick={() => ponExpo(d, undefined)} aria-label={`Quitar ${d}`} className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+                <button type="button" onClick={() => ponExpo(d, undefined)} aria-label={`Quitar ${d}`} className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
               </Fragment>
             ))}
           </div>
@@ -494,7 +494,7 @@ export default function Screener() {
     <div data-desplegable role="dialog" aria-label={titulos[k]} ref={dentro} className={`aparece flota z-20 panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="estrecha text-lg font-semibold">{titulos[k]}</h2>
-        <button onClick={() => setPanel(null)} aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+        <button onClick={() => setPanel(null)} aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
       </div>
       {contenido[k]}
     </div>
@@ -543,7 +543,7 @@ export default function Screener() {
             {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
               <div key={d.k} data-desplegable className="relative min-w-0">
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-                  className={`flex min-h-9 max-w-56 items-center gap-1.5 border px-2.5 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+                  className={`dedo flex min-h-9 max-w-56 items-center gap-1.5 border px-2.5 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
                     : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-gris bg-panel text-texto hover:border-acento'}`}>
                   <span className={`shrink-0 ${d.puesto ? 'opacity-80' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<span aria-hidden="true" className="text-xs">▾</span>
                 </button>
@@ -552,7 +552,7 @@ export default function Screener() {
             ))}
           </div>
         ))}
-        {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="shrink-0 px-1 text-xs text-suave underline hover:text-texto">Quitar filtros</button>}
+        {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="dedo shrink-0 px-1 text-xs text-suave underline hover:text-texto">Quitar filtros</button>}
       </div>
       {avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
@@ -651,11 +651,11 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
   ]
   return (
     <>
-      <button popoverTarget="leyenda-screener" className="hover:text-texto">Leyenda</button>
+      <button popoverTarget="leyenda-screener" className="toque hover:text-texto">Leyenda</button>
       <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] flota panel p-4 text-texto backdrop:bg-fondo/60">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="estrecha text-lg font-semibold">Leyenda</h2>
-          <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="min-h-7 min-w-7 text-suave hover:text-texto">✕</button>
+          <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
         </div>
         <dl className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm">
           {filas.map(([m, t]) => <Fragment key={t}><dt className="text-right">{m}</dt><dd>{t}</dd></Fragment>)}
@@ -688,5 +688,5 @@ function CampoNumero({ valor, cambiar, etiqueta }: { valor: number | undefined; 
   useEffect(() => { // cambio desde fuera (perfil, quitar filtros)
     if (numero(texto) !== valor) setTexto(valor == null ? '' : String(valor).replace('.', ','))
   }, [valor]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <input inputMode="decimal" aria-label={etiqueta} value={texto} onChange={(e) => { setTexto(e.target.value); cambiar(numero(e.target.value)) }} className={`${control} w-20 text-right`} />
+  return <input inputMode="decimal" aria-label={etiqueta} value={texto} onChange={(e) => { setTexto(e.target.value); cambiar(numero(e.target.value)) }} className={`${control} w-20 text-right max-sm:w-16 max-sm:px-2`} />
 }

@@ -91,7 +91,7 @@ export default function TablaComparar({ filas, ventana, base, medir, quitar, pie
                     </td>
                   )
                 })}
-                <td><button type="button" onClick={(e) => { e.stopPropagation(); quitar(f.isin) }} aria-label={`Quitar ${f.nombre}`} className="min-h-8 min-w-8 text-suave hover:text-baja">✕</button></td>
+                <td><button type="button" onClick={(e) => { e.stopPropagation(); quitar(f.isin) }} aria-label={`Quitar ${f.nombre}`} className="dedo min-h-8 min-w-8 text-suave hover:text-baja">✕</button></td>
               </tr>
             )
           })}

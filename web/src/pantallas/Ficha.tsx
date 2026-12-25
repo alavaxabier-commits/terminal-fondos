@@ -5,6 +5,7 @@ import { anosDeMeses, caidaEn, CRISIS, rendMeses, semanal, type Metricas } from 
 import { Parejas } from '../componentes/EstadisticasCartera'
 import type { Composicion } from '../calculo/exposicion'
 import { tipoActivo, BLOQUES, bloques, grupoPesos, PESOS_TIPO_DEFECTO, pesosEfectivos, queMide, type Bloque } from '../calculo/nota'
+import { ponerTitulo } from '../calculo/ordenes'
 import { evolucion, senalesCatalogo, type NotaSemanal, type Par, type Senal } from '../calculo/senales'
 import { cubierta } from '../calculo/screener'
 import { base100, combinar, haceAnos, inicioComun, sinGastos, type Punto } from '../calculo/series'
@@ -167,6 +168,7 @@ export default function Ficha({ isin }: { isin: string }) {
   useEffect(() => {
     cargar(isin).then((d) => { setDatos(d); setSeguido(d?.seguido ?? false) }).catch((e: Error) => setError(e.message))
   }, [isin])
+  useEffect(() => { if (datos) ponerTitulo(datos.fondo.nombre) }, [datos])
 
   useEffect(() => {
     if (!datos) return
@@ -271,7 +273,7 @@ export default function Ficha({ isin }: { isin: string }) {
       ['Calidad media', f.calidad_media ?? '—'],
     ] as [string, React.ReactNode][] : []),
     ['Riesgo (SRRI)', f.srri == null ? '—' : (
-      <span className="flex gap-0.5" aria-label={`${f.srri} de 7`}>
+      <span role="img" className="flex gap-0.5" aria-label={`${f.srri} de 7`}>
         {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
       </span>)],
     ['MyInvestor', datos.myinvestor.has(f.isin) ? 'se puede comprar' : 'no se vende'],

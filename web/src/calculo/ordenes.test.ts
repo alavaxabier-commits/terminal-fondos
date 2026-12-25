@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grupo, ordenes } from './ordenes'
+import { grupo, ordenes, tituloRuta } from './ordenes'
 
 describe('ordenes', () => {
   it('pantallas y carteras que contienen lo escrito, sin acentos ni mayúsculas', () => {
@@ -7,6 +7,12 @@ describe('ordenes', () => {
     expect(ordenes('', cs)).toEqual([])
     expect(ordenes('REVISION', cs).map((o) => `${o.tipo}:${o.ruta}`)).toEqual(['pantalla:#/revision', 'cartera:#/cartera/2'])
     expect(ordenes('70/30', cs).map((o) => o.nombre)).toEqual(['Indexada 70/30'])
+  })
+
+  it('título de la pestaña del navegador', () => {
+    const cs = [{ id: 3, nombre: 'Indexada' }]
+    expect(['', '#/', '#/cartera/3', '#/cartera/9', '#/simular/3/A/B', '#/plan/2', '#/comparar/A,B', '#/revision', '#/fondo/A'].map((r) => tituloRuta(r, cs)))
+      .toEqual(['Inicio', 'Inicio', 'Indexada', 'Cartera', 'Simular Indexada', 'Planes', 'Comparar', 'Revisión', 'Fondo'])
   })
 
   it('grupo del menú de cada ruta', () => {

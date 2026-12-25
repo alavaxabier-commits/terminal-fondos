@@ -46,7 +46,7 @@ const BONOS = new Set(RENTA_FIJA.flatMap((g) => g.filas.map((f) => f.id)))
 type Clave = keyof Cifras | 'ytd'
 /** tope: con cuánto llega el color a su máximo; en los bonos y las divisas, con un tercio. */
 type Columna = { k: Clave; texto: string; tope: number; movil?: boolean }
-const COLUMNAS = (ano: string): Columna[] => [{ k: 'm1', texto: '1 mes', tope: 0.06 }, { k: 'm3', texto: '3 meses', tope: 0.12, movil: true }, { k: 'ytd', texto: ano, tope: 0.25 },
+const COLUMNAS = (ano: string): Columna[] => [{ k: 'm1', texto: '1 m', tope: 0.06 }, { k: 'm3', texto: '3 m', tope: 0.12, movil: true }, { k: 'ytd', texto: ano, tope: 0.25 },
   { k: 'a1', texto: '1 año', tope: 0.25, movil: true }, { k: 'a3', texto: '3 años', tope: 0.2, movil: true }, { k: 'caida', texto: 'Caída', tope: 0.2, movil: true }]
 const PLAZOS = [['3 meses', 13], ['1 año', 52], ['3 años', 156]] as const
 const MUNDO = 'msci-world'
@@ -139,7 +139,7 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
       <table className="tabular mt-1 w-full table-fixed text-sm">
         <thead className="text-xs text-suave">
           <tr className="h-6"><th className="w-[33%] p-0 text-left font-normal max-sm:w-[42%]"><span className="sr-only">Índice</span></th>
-            {columnas.map((c) => <th key={c.k} className={`px-0 text-center font-normal whitespace-nowrap ${oculta(c)}`}>{c.texto}</th>)}
+            {columnas.map((c) => <th key={c.k} title={c.k === 'm1' ? '1 mes' : c.k === 'm3' ? '3 meses' : undefined} className={`px-0 text-center font-normal whitespace-nowrap ${oculta(c)}`}>{c.texto}</th>)}
             {tir && <><th className="text-center font-normal">TIR</th><th className="text-center font-normal">Durac.</th></>}</tr>
         </thead>
         {grupos.map((g, i) => (
