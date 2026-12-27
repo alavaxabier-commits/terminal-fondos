@@ -13,15 +13,45 @@ tests/               pytest, sin red ni base de datos
 .github/workflows/   ingesta diaria y tests
 ```
 
-## Puesta en marcha
+## Puesta en marcha (tu propia copia)
 
-1. **Base de datos**: aplica `db/migraciones/0001_esquema.sql` en el proyecto de Supabase (SQL Editor › Run).
-2. **Secreto en GitHub**: Settings › Secrets and variables › Actions › `DATABASE_URL` = la cadena de conexión de Supabase › Connect › **Session pooler**.
-3. **Prueba de fuentes** (sin base de datos): Actions › Ingesta diaria › Run workflow › orden `prueba-red`, argumentos un ISIN.
-4. **Universo**: Actions › Universo semanal › Run workflow. Descarga las fichas de Morningstar España y marca como universo los fondos con al menos 50 M€ de patrimonio y 3 años de historia, como mucho 100 por categoría (los de más patrimonio) y una clase por fondo (en EUR si la hay). Se repite cada domingo.
-5. **Mis fondos** (opcional): Ingesta diaria, orden `alta`, argumentos los ISIN separados por espacios. Pasan a datos diarios.
-6. **Primera carga**: Ingesta diaria, orden `diario` (o espera a la ejecución de cada mañana). Trae 10 años de precios diarios de cada fondo (en tandas de hasta 2.000 por ejecución; `precios --tanda 5000` lo hace de una vez). Después, los fondos con datos diarios se actualizan cada día y el resto del universo una vez a la semana.
-7. **Estado**: orden `estado` muestra cuántos valores tiene cada fondo, desde y hasta cuándo, el mayor hueco y los errores recientes.
+La web de este repositorio apunta a una base en la que solo entra su propietario. Una copia necesita su propia base, sus tareas de datos y su web: cuentas de GitHub, Supabase y Cloudflare.
+
+1. **Repositorio**: haz un fork y activa los workflows en la pestaña Actions (en los forks vienen desactivados). Si es privado, los minutos de Actions son limitados.
+2. **Base de datos**: crea un proyecto en Supabase, copia la cadena de Connect › **Session pooler** y aplica todas las migraciones en orden:
+
+   ```bash
+   export DATABASE_URL='postgresql://…'
+   for f in db/migraciones/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f "$f" || break; done
+   ```
+
+3. **Acceso**: en Supabase, añade `fondos` a los esquemas expuestos de la Data API, crea tu usuario con contraseña (Authentication › Users) y desactiva los registros nuevos. Autoriza ese mismo correo, en minúsculas, en el SQL Editor:
+
+   ```sql
+   insert into fondos.propietario values ('tu@correo.com');
+   ```
+
+4. **Web**: cambia `URL` y `CLAVE_PUBLICA` en `web/src/datos/supabase.ts` por las de tu proyecto (la clave *publishable*, nunca la secreta).
+5. **Secretos en GitHub** (Settings › Secrets and variables › Actions): `DATABASE_URL` y, para publicar la web, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` (o conecta el repositorio desde Cloudflare y omite estos dos).
+6. **Publicación**: sube el cambio a `main` o lanza el workflow Web. Pon la dirección `….workers.dev` en Supabase › Authentication › URL Configuration, para que funcione el enlace mágico.
+7. **Carga de datos**, en Actions y por este orden:
+   1. *Ingesta diaria*, orden `prueba-red` con un ISIN: comprueba las fuentes sin tocar la base.
+   2. *Ingesta diaria*, orden `alta` con los ISIN de los índices de referencia, separados por espacios. Quedan también en Seguimiento, de donde se pueden quitar. Salen de:
+
+      ```sql
+      select string_agg(distinct proxy_isin, ' ') from fondos.indice;
+      ```
+
+   3. *Universo semanal*, varias veces: cada ejecución da de alta como mucho 150 fondos de MyInvestor (`tope` en `altas_myinvestor`, `fondos/__main__.py`). Después se repite cada domingo.
+   4. *Ingesta diaria*, orden `diario`: 10 años de precios diarios (hasta 2.000 fondos por ejecución; `precios --tanda 5000` lo hace de una vez) y las métricas. Después se repite de martes a sábado.
+   5. Opcional: órdenes `notas` y `fiabilidad`, para reconstruir el historial de notas.
+
+A tener en cuenta:
+
+- El buscador de Morningstar está cerrado desde noviembre de 2026: en una base nueva no entran solos los fondos de comparación que MyInvestor no vende, así que los percentiles no coinciden con los de la base original.
+- Los datos salen de fuentes no oficiales de Morningstar y MyInvestor, que pueden cambiar o tener condiciones de uso propias.
+
+La orden `estado` (en local) muestra cuántos valores tiene cada fondo, desde y hasta cuándo, el mayor hueco y los errores recientes.
 
 ## En local
 
