@@ -111,7 +111,17 @@ const PAIS_POSICION: Record<string, string> = {
   'Hong Kong': 'Hong Kong', Taiwan: 'Taiwán', 'South Korea': 'Corea del Sur', India: 'India', Singapore: 'Singapur',
   Brazil: 'Brasil', Mexico: 'México', Colombia: 'Colombia', Chile: 'Chile', 'South Africa': 'Sudáfrica', Israel: 'Israel',
   Supranational: 'Supranacional', Poland: 'Polonia', Hungary: 'Hungría', 'Saudi Arabia': 'Arabia Saudí',
+  Malaysia: 'Malasia', Thailand: 'Tailandia', Indonesia: 'Indonesia', Philippines: 'Filipinas', Vietnam: 'Vietnam', Turkey: 'Turquía',
+  Greece: 'Grecia', 'Czech Republic': 'Chequia', Romania: 'Rumanía', Peru: 'Perú', Argentina: 'Argentina', Egypt: 'Egipto',
+  'United Arab Emirates': 'Emiratos Árabes', Qatar: 'Catar', Kuwait: 'Kuwait',
 }
+/** Región de cada país (código de REGIONES → países), para saber de qué región es una empresa. */
+const PAISES_REGION: Record<string, string> = {
+  '1': 'USA', '2': 'CAN', '3': 'MEX BRA CHL COL PER ARG PAN', '4': 'GBR', '5': 'IRL FRA DEU ESP ITA PRT NLD BEL LUX AUT FIN GRC', '6': 'CHE SWE NOR DNK',
+  '7': 'POL CZE HUN ROU TUR RUS', '8': 'ZAF EGY', '9': 'ISR SAU ARE QAT KWT', '10': 'JPN', '11': 'AUS NZL', '12': 'HKG TWN KOR SGP', '13': 'CHN IND IDN MYS THA PHL VNM',
+}
+const REGION_DE = new Map(Object.entries(PAISES_REGION).flatMap(([k, ps]) => ps.split(' ').map((c) => [PAISES[c], REGIONES[k]] as const)))
+export const regionDe = (pais?: string) => (pais ? REGION_DE.get(pais) : undefined)
 
 type Parte = { w: number; d?: Desglose }
 
@@ -153,7 +163,6 @@ export type Exposicion = {
   rv: number // % en acciones
   rf: number // % en bonos, liquidez y el resto
   regiones: Grupo[] // América / Europa… / Asia, con sus regiones
-  zonas: Grupo[] // como regiones, con Estados Unidos y Canadá juntos en Norteamérica
   mercados: Fila[]
   paises: Fila[]
   sectores: Grupo[] // cíclico / sensible / defensivo, con sus sectores
@@ -236,7 +245,7 @@ export function exposicion(fondos: Fondo[]): Exposicion {
       x.fondos = x.de.size
       posiciones.set(k, x)
     }
-  const todas = [...posiciones.values()].map(({ de: _, ...p }) => p).sort((a, b) => b.peso - a.peso)
+  const todas = [...posiciones.values()].sort((a, b) => b.peso - a.peso)
   const cifras = (lista: [string, string, string][], w: (f: Fondo) => number, est: (c: Composicion) => Record<string, number | string> | undefined): Cifra[] =>
     lista.map(([n, k, u]) => [n, media(con.map((f) => ({ w: w(f), v: est(f.c!)?.[k] })), ARMONICAS.has(k)), u])
 
@@ -249,12 +258,8 @@ export function exposicion(fondos: Fondo[]): Exposicion {
       const filas = regiones.filter(([n]) => cods.some((c) => REGIONES[c] === n))
       return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
     }),
-    zonas: BLOQUES_REGION.map(([nombre, cods]) => {
-      const filas = mezclar(parte(rv, (c) => c.regiones), (k) => (!cods.includes(k) ? undefined : k === '1' || k === '2' ? 'Norteamérica' : REGIONES[k]))
-      return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
-    }),
     mercados: mezclar(parte(rv, (c) => c.regiones), MERCADOS),
-    paises: mezclar(parte(rv, (c) => c.paises_rv), nombrePais).slice(0, 10),
+    paises: mezclar(parte(rv, (c) => c.paises_rv), nombrePais),
     sectores: GRUPOS_SECTOR.map(([nombre, ini]) => {
       const filas = sectores.filter(([n]) => Object.entries(SECTORES).some(([c, s]) => s === n && c.startsWith(ini)))
       return { nombre, pct: filas.reduce((s, [, v]) => s + v, 0), filas }
@@ -287,7 +292,33 @@ export function exposicion(fondos: Fondo[]): Exposicion {
   }
 }
 
-export type Vista = 'regiones' | 'sectores' | 'calidad'
+export type FilaIndice = { nombre: string; pct: number; indice: number }
+/** Un desglose junto al del índice, grupo a grupo: también lo que solo tiene el índice, porque no tenerlo dice tanto como tenerlo.
+ *  Los sectores van de más a menos dentro de su grupo; las regiones, siempre en su orden del mapa. */
+export function conIndice(x: Exposicion, indice: Exposicion | null, vista: 'regiones' | 'sectores'): (FilaIndice & { filas: FilaIndice[] })[] {
+  return x[vista].map((g, i) => {
+    const suyo = indice?.[vista][i], orden = vista === 'sectores' ? Object.values(SECTORES) : Object.values(REGIONES)
+    const filas = orden.map((nombre) => ({ nombre, pct: de(g.filas, nombre), indice: de(suyo?.filas ?? [], nombre) })).filter((f) => f.pct || f.indice)
+    return { nombre: g.nombre, pct: g.pct, indice: suyo?.pct ?? 0, filas: vista === 'sectores' ? filas.sort((a, b) => b.pct - a.pct || b.indice - a.indice) : filas }
+  }).filter((g) => g.filas.length)
+}
+
+type IndiceBase = { id: string; proxy_isin: string | null; componentes: { id: string; peso: number }[] | null }
+/** Fondos (sustitutos) que hay detrás de unos índices con pesos, con los combinados repartidos en los suyos. */
+export function sustitutos(pesos: { id: string; peso: number }[], indices: Map<string, IndiceBase>): { isin: string; peso: number }[] {
+  const suma = new Map<string, number>()
+  for (const { id, peso } of pesos)
+    for (const c of indices.get(id)?.componentes ?? [{ id, peso: 1 }]) {
+      const isin = indices.get(c.id)?.proxy_isin
+      if (isin) suma.set(isin, (suma.get(isin) ?? 0) + peso * c.peso)
+    }
+  return [...suma].map(([isin, peso]) => ({ isin, peso }))
+}
+
+/** Cuánto se parecen dos repartos, en %: la suma del menor de los dos en cada parte. 100 = iguales. */
+export const parecido = (a: Fila[], b: Fila[]) => a.reduce((s, [n, v]) => s + Math.max(0, Math.min(v, de(b, n))), 0)
+
+export type Vista = 'regiones' | 'sectores' | 'paises' | 'calidad'
 export type Aporte = {
   cols: string[]
   filas: { nombre: string; peso: number; valores: number[] | null; sin?: string }[] // null: el fondo no tiene esa parte (o no la desglosa)
@@ -296,21 +327,22 @@ export type Aporte = {
 
 /**
  * Quién aporta qué: puntos de la parte de la cartera (acciones para regiones y sectores, bonos para la calidad) que pone
- * cada fondo en cada región, sector o calidad. Cada celda es su % en esa casilla × su parte de la de la cartera.
+ * cada fondo en cada región, sector, país o calidad. Cada celda es su % en esa casilla × su parte de la de la cartera.
  */
 export function aportaciones(fondos: Fondo[], vista: Vista): Aporte {
   const rf = vista === 'calidad'
   const neto = (f: Fondo) => f.c?.activos?.neto?.[rf ? '3' : '1'] ?? 0
-  const desglosa = (c: Composicion) => !!(vista === 'regiones' ? c.regiones : vista === 'sectores' ? c.sectores_rv : calidadLegible(c))
+  const desglosa = (c: Composicion) => !!(vista === 'regiones' ? c.regiones : vista === 'sectores' ? c.sectores_rv : vista === 'paises' ? c.paises_rv : calidadLegible(c))
   const con = fondos.filter((f) => f.c && neto(f) > 0 && desglosa(f.c))
   const total = con.reduce((s, f) => s + f.peso * neto(f), 0)
-  const cols = vista === 'regiones' ? BLOQUES_REGION.map(([n]) => n)
+  const cols = vista === 'regiones' ? Object.values(REGIONES)
     : vista === 'sectores' ? GRUPOS_SECTOR.flatMap(([, ini]) => Object.entries(SECTORES).filter(([c]) => c.startsWith(ini)).map(([, n]) => n))
-      : Object.values(CALIDAD)
+      : vista === 'paises' ? exposicion(fondos).paises.map(([n]) => n)
+        : Object.values(CALIDAD)
   const filas = fondos.map((f) => {
     if (!total || !con.includes(f)) return { nombre: f.nombre, peso: f.peso, valores: null, sin: neto(f) > 0 ? 'Sin desglose' : rf ? 'Sin bonos' : 'Sin renta variable' }
     const x = exposicion([{ ...f, peso: 100 }])
-    const de: Fila[] = vista === 'regiones' ? x.regiones.map((g) => [g.nombre, g.pct]) : vista === 'sectores' ? x.sectores.flatMap((g) => g.filas) : x.calidad
+    const de: Fila[] = vista === 'regiones' || vista === 'sectores' ? x[vista].flatMap((g) => g.filas) : x[vista]
     const w = (f.peso * neto(f)) / total
     return { nombre: f.nombre, peso: f.peso, valores: cols.map((n) => (de.find(([k]) => k === n)?.[1] ?? 0) * w) }
   })

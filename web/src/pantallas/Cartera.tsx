@@ -254,6 +254,7 @@ export default function Cartera({ id }: { id: number }) {
   const plan = planes.find((p) => p.id === guardada.cartera.plan_id)
   const textoRef = refActual ? indices.find((i) => i.id === refActual)?.nombre ?? refActual
     : plan ? `el plan «${plan.nombre}»` : 'la de cada fondo combinada con sus pesos'
+  const indiceDe = (f: q.Fondo) => { const k = cats && q.claveReferencia(f, cats); return k?.startsWith('indice:') ? k.slice(7) : null }
   const nombreIndice = (i: string) => indices.find((x) => x.id === i)?.nombre ?? i
   const frente = plan && cats && conPeso.length
     ? frentePlan(plan.huecos, conPeso.map((l) => ({ isin: l.fondo.isin, peso: l.peso, indice_id: l.fondo.indice_id, categoria: l.fondo.categoria })), cats,
@@ -568,8 +569,9 @@ export default function Cartera({ id }: { id: number }) {
           <Exposicion
             fondos={conPeso.map((l) => {
               const d = datos.get(l.fondo.isin)!
-              return { peso: l.peso, nombre: l.fondo.nombre, c: d.comp, duracion: l.fondo.duracion_efectiva, ficha: l.fondo, fechaCartera: d.fechaCartera }
+              return { peso: l.peso, nombre: l.fondo.nombre, c: d.comp, duracion: l.fondo.duracion_efectiva, ficha: l.fondo, fechaCartera: d.fechaCartera, indice: indiceDe(l.fondo) }
             })}
+            referencia={refActual ? [{ id: refActual, peso: 100 }] : plan?.huecos.map((h) => ({ id: h.indice_id, peso: h.peso }))}
           />
         ) : sinCalculo)}
 

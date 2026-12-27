@@ -1,3 +1,4 @@
+import type { Fila, Solape } from './exposicion'
 import { cifra } from './formato'
 
 /** Diferencia con la referencia, en palabras; por debajo de media décima de punto son iguales. */
@@ -21,4 +22,18 @@ export function titular(cs: { nombre: string; r: number | null; ref: number | nu
   if (!comparables.length) return una
   return `${una}; ${!baten.length ? 'ninguna bate a su referencia' : baten.length === con.length ? 'todas baten a su referencia'
     : baten.length === 1 ? `solo ${baten[0].nombre} bate a su referencia` : `${n(baten.length)} baten a su referencia`}`
+}
+
+/** Lo primero que hay que saber de las acciones de una cartera (o de un fondo), en tres trozos para resaltar el del medio: dónde
+ *  están, si un sector manda y si los fondos se repiten. null sin regiones. */
+export function fraseExposicion(regiones: Fila[], sectores: Fila[], comun: Solape | undefined, propio: boolean): [string, string, string] | null {
+  const mayor = (fs: Fila[]) => fs.reduce<Fila | undefined>((m, f) => (!m || f[1] > m[1] ? f : m), undefined)
+  const r = mayor(regiones), s = mayor(sectores)
+  if (!r) return null
+  const cuanto = Math.abs(r[1] - 50) <= 2 ? 'La mitad' : `El ${cifra(r[1], 0)}\u00a0%`
+  const resto = [
+    s && (s[1] <= 20 ? 'ningún sector pasa del 20\u00a0%' : `el mayor sector es ${s[0].toLowerCase()}, con el ${cifra(s[1], 0)}\u00a0%`),
+    comun && (comun.pct < 10 ? 'tus fondos apenas se repiten' : `los dos fondos que más se repiten comparten el ${cifra(comun.pct, 0)}\u00a0%`),
+  ].filter(Boolean).join(' y ')
+  return [`${cuanto} de ${propio ? 'tus' : 'sus'} acciones ${Math.abs(r[1] - 50) <= 2 ? 'son' : 'es'} de `, r[0] === 'Zona euro' ? 'la zona euro' : r[0], resto ? `. ${may(resto)}.` : '.']
 }

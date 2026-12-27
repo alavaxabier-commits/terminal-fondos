@@ -18,6 +18,7 @@ select
   (select jsonb_agg(to_jsonb(x) order by isin, ventana, nombre) from fondos.metrica x where isin in (select isin from i)) as metrica,
   (select jsonb_agg(to_jsonb(x) order by isin, fecha) from fondos.nota_semanal x where isin in (select isin from i)) as nota_semanal,
   (select jsonb_agg(to_jsonb(x)) from fondos.composicion_completa x where isin in (select isin from cf)) as composicion_completa,
+  (select jsonb_agg(jsonb_build_object('isin', isin) || (datos - 'posiciones' - 'nombres' - 'isins' - 'pesos' - 'clases')) from fondos.composicion where isin in (select proxy_isin from fondos.indice)) as composicion, -- los índices, para su marca en Exposición
   (select jsonb_agg(jsonb_build_object('isin', isin, 'fecha', fecha, 'valor', valor) order by isin, fecha) from fondos.valor_liquidativo where fecha > current_date - 1900 and isin in (select isin from cf)) as valor_liquidativo,
   (select jsonb_agg(to_jsonb(x) order by nombre) from fondos.indice x) as indice,
   (select jsonb_agg(to_jsonb(x)) from fondos.categoria_referencia x) as categoria_referencia,

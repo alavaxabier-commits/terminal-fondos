@@ -1,6 +1,6 @@
 import type { RefSerie } from '../calculo/cartera'
 import { seriePlan } from '../calculo/plan'
-import { exposicionFondo, type Composicion, type ExpoFondo } from '../calculo/exposicion'
+import { exposicion, exposicionFondo, sustitutos, type Composicion, type ExpoFondo, type Exposicion } from '../calculo/exposicion'
 import type { Punto } from '../calculo/series'
 import { SECTOR_POSICION } from '../calculo/exposicion'
 import { unaClasePorFondo } from '../calculo/categoria'
@@ -225,6 +225,20 @@ export async function composiciones(isins: string[]): Promise<{ isin: string; fe
   const { data, error: e } = await supabase.from('composicion_completa').select('isin,fecha_cartera,datos').in('isin', isins)
   error(e)
   return (data ?? []) as { isin: string; fecha_cartera: string | null; datos: Composicion }[]
+}
+
+/** Exposición de uno o varios índices con sus pesos, sacada de los fondos que los siguen; null si ninguno tiene acciones que desglosar. */
+export async function exposicionIndices(pesos: { id: string; peso: number }[]): Promise<{ nombre: string | null; x: Exposicion } | null> {
+  const base = await indices(pesos.map((p) => p.id))
+  const partes = await indices(base.flatMap((i) => i.componentes?.map((c) => c.id) ?? []))
+  const fondos = sustitutos(pesos, new Map([...partes, ...base].map((i) => [i.id, i])))
+  const { data, error: e } = await supabase.from('composicion')
+    .select('isin,activos:datos->activos,regiones:datos->regiones,sectores_rv:datos->sectores_rv,paises_rv:datos->paises_rv,estilo_rv:datos->estilo_rv,capitalizacion:datos->capitalizacion,estadisticas_rv:datos->estadisticas_rv')
+    .in('isin', fondos.map((f) => f.isin))
+  error(e)
+  const comp = new Map(((data ?? []) as unknown as ({ isin: string } & Composicion)[]).map((c) => [c.isin, c]))
+  const x = exposicion(fondos.map((f) => ({ peso: f.peso, nombre: f.isin, c: comp.get(f.isin) ?? null })))
+  return x.rv >= 5 ? { nombre: base.length === 1 ? base[0].nombre.replace(/ \(.*/, '') : null, x } : null
 }
 
 /** Qué referencia usa cada categoría (para saber la de cada fondo de una cartera). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aportaciones, DIMENSIONES, divisas, exposicion, exposicionFondo, mezclar, SECTORES, solapamiento } from './exposicion'
+import { aportaciones, conIndice, DIMENSIONES, divisas, exposicion, exposicionFondo, mezclar, parecido, regionDe, SECTORES, solapamiento, sustitutos } from './exposicion'
 
 // 60 % en un fondo de acciones (todo EE. UU.) y 40 % en uno mixto (50 % acciones de Japón, 50 % bonos)
 const acciones = {
@@ -111,6 +111,34 @@ describe('solapamiento', () => {
   })
 })
 
+describe('la marca del índice', () => {
+  const fondo = (regiones: Record<string, number>, sectores_rv: Record<string, number>) =>
+    exposicion([{ peso: 100, nombre: 'A', c: { activos: { neto: { '1': 100 } }, regiones, sectores_rv } }])
+  const x = fondo({ '10': 70, '1': 30 }, { '311': 40, '310': 60 }), indice = fondo({ '1': 90, '2': 10 }, { '311': 80, '206': 20 })
+
+  it('regiones en su orden, no por peso, y también lo que solo tiene el índice', () => {
+    expect(conIndice(x, indice, 'regiones')).toEqual([
+      { nombre: 'América', pct: 30, indice: 100, filas: [{ nombre: 'Estados Unidos', pct: 30, indice: 90 }, { nombre: 'Canadá', pct: 0, indice: 10 }] },
+      { nombre: 'Asia y Oceanía', pct: 70, indice: 0, filas: [{ nombre: 'Japón', pct: 70, indice: 0 }] },
+    ])
+  })
+  it('sectores por grupo, de más a menos', () => {
+    expect(conIndice(x, indice, 'sectores').map((g) => [g.nombre, ...g.filas.map((f) => f.nombre)])).toEqual([['Sensible', 'Industria', 'Tecnología'], ['Defensivo', 'Salud']])
+    expect(conIndice(x, null, 'sectores')).toHaveLength(1)
+  })
+  it('un índice combinado se reparte en los suyos; el €STR no tiene fondo', () => {
+    const m = new Map([['w', { id: 'w', proxy_isin: 'W', componentes: null }], ['b', { id: 'b', proxy_isin: 'B', componentes: null }],
+      ['estr', { id: 'estr', proxy_isin: null, componentes: null }], ['mixto', { id: 'mixto', proxy_isin: null, componentes: [{ id: 'w', peso: 0.8 }, { id: 'b', peso: 0.2 }] }]])
+    expect(sustitutos([{ id: 'mixto', peso: 50 }, { id: 'w', peso: 40 }, { id: 'estr', peso: 10 }], m)).toEqual([{ isin: 'W', peso: 80 }, { isin: 'B', peso: 10 }])
+  })
+  it('parecido: el menor de cada parte', () => {
+    expect(parecido([['A', 60], ['B', 40]], [['A', 30], ['C', 70]])).toBe(30)
+  })
+  it('región de una empresa por su país', () => {
+    expect([regionDe('España'), regionDe('Taiwán'), regionDe('Suiza'), regionDe()]).toEqual(['Zona euro', 'Asia desarrollada', 'Europa fuera del euro', undefined])
+  })
+})
+
 describe('aportaciones', () => {
   const fondos = [
     { peso: 60, nombre: 'RV', c: acciones },
@@ -120,11 +148,15 @@ describe('aportaciones', () => {
 
   it('reparte cada región entre los fondos y la suma es la de la cartera', () => {
     const a = aportaciones(fondos, 'regiones')
-    expect(a.cols).toEqual(['América', 'Asia y Oceanía']) // sin la columna vacía
+    expect(a.cols).toEqual(['Estados Unidos', 'Japón']) // sin la columna vacía
     expect(a.filas[0].valores).toEqual([75, 0]) // 60 de acciones de 80 → 75 puntos de EE. UU.
     expect(a.filas[1].valores).toEqual([0, 25])
     expect(a.filas[2]).toMatchObject({ valores: null, sin: 'Sin renta variable' })
-    expect(a.total).toEqual(exposicion(fondos).regiones.filter((g) => g.pct).map((g) => g.pct))
+    expect(a.total).toEqual(exposicion(fondos).regiones.flatMap((g) => g.filas.map(([, v]) => v)))
+  })
+
+  it('países, los de la cartera', () => {
+    expect(aportaciones(fondos, 'paises')).toMatchObject({ cols: ['Estados Unidos', 'Japón'], total: [75, 25] })
   })
 
   it('sectores en el orden de sus grupos; calidad solo con los fondos que tienen bonos', () => {
@@ -215,11 +247,6 @@ describe('vencimientos y países de los bonos', () => {
 describe('lo que sale de la ficha del fondo', () => {
   const rv = (peso: number, capitalizacion_media: number | null) => ({ peso, nombre: String(peso), c: { activos: { neto: { '1': 100 } } }, ficha: { capitalizacion_media } })
   const rf = (c: object, duracion: number | null, ficha: object) => ({ peso: 50, nombre: 'B', c: { activos: { neto: { '3': 100 } }, ...c }, duracion, ficha })
-  it('junta Estados Unidos y Canadá en Norteamérica', () => {
-    const x = exposicion([{ peso: 100, nombre: 'A', c: { activos: { neto: { '1': 100 } }, regiones: { '1': 60, '2': 10, '3': 5, '5': 25, '15': 100 } } }])
-    expect(x.zonas[0]).toEqual({ nombre: 'América', pct: 75, filas: [['Norteamérica', 70], ['Latinoamérica', 5]] })
-    expect(x.zonas[1].filas).toEqual([['Zona euro', 25]])
-  })
   it('capitalización media geométrica, solo con los fondos que la tienen', () => {
     expect(exposicion([rv(50, 100), rv(50.0001, 10000), rv(20, null)]).capitalizacionMedia).toBeCloseTo(1000, 1)
     expect(exposicion([rv(50, null)]).capitalizacionMedia).toBeNull()
