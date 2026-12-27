@@ -71,7 +71,7 @@ export default function TablaComparar({ filas, ventana, base, medir, quitar, pie
                     <Raya color={color} />
                     {carteras.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={c.tinta} />)}
                     <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}${mi ? ' · en MyInvestor' : ' · no está en MyInvestor'}`} className={`truncate hover:underline ${es ? 'font-extrabold' : 'font-semibold'}`}>{f.nombre}</a>
-                    {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="shrink-0 bg-borde/60 px-1 text-xs text-suave max-sm:hidden">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
+                    {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="shrink-0 rounded-md bg-borde/60 px-1 text-xs text-suave max-sm:hidden">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
                     {!mi && <span className="shrink-0 text-xs text-suave max-sm:hidden">fuera de MyInvestor</span>}
                     {filas.length > 1 && <button type="button" aria-pressed={es} onClick={(e) => { e.stopPropagation(); medir(f.isin) }}
                       className={`shrink-0 text-xs text-suave underline ${es ? 'max-sm:sr-only' : 'sr-only sm:group-hover:not-sr-only focus-visible:not-sr-only'}`}>{es ? 'volver' : 'medir contra él'}</button>}
@@ -85,7 +85,7 @@ export default function TablaComparar({ filas, ventana, base, medir, quitar, pie
                   const suyo = vara && !es && v != null ? valorDe(k)(vara) : null
                   return (
                     <td key={k} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}
-                      className={`border-l border-panel pr-3 ${v == null ? 'text-suave' : ''} ${es || (!vara && c > 0) ? 'font-bold' : ''}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 20%, transparent)` } : undefined}>
+                      className={`pr-3 ${v == null ? 'text-suave' : ''} ${es || (!vara && c > 0) ? 'font-bold' : ''}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 20%, transparent)` } : undefined}>
                       {v == null ? '—' : suyo == null ? textoCifra(k, v) : <>{diferencia(k, v - suyo)}<span className="ml-2 inline-block w-10 text-xs text-suave">{textoCifra(k, v)}</span></>}
                       {!!c && <span className="sr-only">, {vara ? (c > 0 ? 'mejor que el elegido' : 'peor que el elegido') : c > 0 ? 'el mejor' : 'el peor'}</span>}
                     </td>
@@ -116,7 +116,7 @@ export function BloquesNota({ filas }: { filas: Comparado[] }) {
         {vistos.map((k) => (
           <tr key={k} className="h-10 border-t border-borde/60">
             <th scope="row" className="text-left leading-tight font-normal" title={queMide(grupo(filas.find(({ f }) => valor(f, k) != null)!.f))[k]}>{NOMBRE_BLOQUE[k]}</th>
-            {filas.map(({ f }) => { const v = valor(f, k); return <td key={f.isin} className={`border-l-2 border-panel ${v == null ? 'text-suave' : 'font-semibold'}`} style={tinte(v)}>{v == null ? '—' : cifra(v, 0)}</td> })}
+            {filas.map(({ f }) => { const v = valor(f, k); return <td key={f.isin} className={`${v == null ? 'text-suave' : 'font-semibold'}`} style={tinte(v)}>{v == null ? '—' : cifra(v, 0)}</td> })}
           </tr>
         ))}
         <tr className="h-11 border-t border-borde/60">

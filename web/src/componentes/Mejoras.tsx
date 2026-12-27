@@ -96,7 +96,7 @@ export default function Mejoras({ carteraId, fondos, elegido, elegir, usados, si
                     <td className="max-sm:hidden">{cifra(m.fondo.ter == null ? null : Number(m.fondo.ter))}</td>
                     {CIFRAS.map(([n, k, por, signo, tope]) => {
                       const v = m[k] == null ? null : m[k] * por, t = v == null ? '—' : delta(v, por === 1 ? 2 : 1)
-                      return <td key={k} title={n === 'Sharpe' && m.sharpe_5a != null ? `A 5 años: ${delta(m.sharpe_5a, 2)}` : undefined} className="border-l-2 border-panel" style={v != null && /[1-9]/.test(t) ? tono(v * signo, tope) : undefined}>{t}</td>
+                      return <td key={k} title={n === 'Sharpe' && m.sharpe_5a != null ? `A 5 años: ${delta(m.sharpe_5a, 2)}` : undefined} style={v != null && /[1-9]/.test(t) ? tono(v * signo, tope) : undefined}>{t}</td>
                     })}
                     <td className="text-right"><button onClick={() => probar(m)} disabled={!!ocupado} aria-label={`Probar ${m.fondo.nombre}`} className="dedo min-h-8 pl-2 font-semibold underline underline-offset-2 disabled:text-suave">{ocupado === m.entra ? '…' : 'Probar'}</button></td>
                   </tr>

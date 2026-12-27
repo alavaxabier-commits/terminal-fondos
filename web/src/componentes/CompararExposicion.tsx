@@ -94,7 +94,7 @@ function Matriz({ titulo, de, filas, bloques, sinColor, vacio = 'Morningstar no 
                     <th scope="row" className="truncate pr-1 text-left font-normal" title={l.nombre}>{l.nombre}</th>
                     {l.valores.map((v, k) => {
                       const nada = v == null || (!l.texto && Math.abs(v) < 0.05)
-                      return <td key={filas[k].f.isin} className={`border-l-2 border-panel ${nada ? 'text-suave' : !l.texto && !sinColor && v === mayor && filas.length > 1 ? 'font-bold' : ''}`}
+                      return <td key={filas[k].f.isin} className={`${nada ? 'text-suave' : !l.texto && !sinColor && v === mayor && filas.length > 1 ? 'font-bold' : ''}`}
                         style={nada || l.texto || sinColor ? undefined : { background: `color-mix(in srgb, var(--color-serie1) ${Math.round(Math.min(50, Math.max(0, v) * 0.6))}%, var(--color-panel))` }}>
                         {v == null ? '—' : l.texto ? l.texto(v) : nada ? <>·<span className="sr-only">0</span></> : cifra(v, 1)}</td>
                     })}
@@ -122,7 +122,7 @@ function Parejas({ titulo, de, filas, valor, pie }: { titulo: string; de: string
               <th scope="row" className="text-left font-normal" title={x.f.nombre}><span className="flex items-center gap-2"><Raya color={x.color} /><span className="truncate">{x.columna}</span></span></th>
               {filas.map((y, j) => {
                 const v = i === j ? null : valor(i, j)
-                return <td key={y.f.isin} title={i === j ? undefined : `${x.f.nombre} · ${y.f.nombre}`} className={`border-l-2 border-panel ${v ? 'font-semibold' : 'text-suave'}`}
+                return <td key={y.f.isin} title={i === j ? undefined : `${x.f.nombre} · ${y.f.nombre}`} className={`${v ? 'font-semibold' : 'text-suave'}`}
                   style={v ? { background: `color-mix(in srgb, var(--color-serie1) ${Math.round(v.fuerza)}%, var(--color-panel))` } : undefined}>{v ? v.texto : i === j ? '' : '—'}</td>
               })}
             </tr>

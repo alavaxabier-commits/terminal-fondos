@@ -249,7 +249,7 @@ export default function Plan({ id }: { id?: number }) {
                         {anosPlan.map((y) => <th key={y} title={y === 'ytd' ? 'Este año, hasta hoy' : undefined}>{y === 'ytd' ? `${hoy().slice(0, 4)}*` : y}</th>)}<th title={`Mayor caída · ${COVID[1]}`}>Covid</th></tr></thead>
                       <tbody>{([['plan', calc], [nombreOtro, otro]] as const).map(([t, x]) => (
                         <tr key={t} className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">{t}</th>
-                          {[...anosPlan.map((y) => x.metricas[y]?.rentabilidad), x.covid].map((v, i) => <td key={i} className={`border-l-2 border-panel ${v == null ? 'text-suave' : 'font-bold'}`} title={v == null ? 'Sin datos de entonces' : undefined} style={anual(v ?? undefined)}>{v == null ? '—' : delta(v * 100, 1)}</td>)}</tr>
+                          {[...anosPlan.map((y) => x.metricas[y]?.rentabilidad), x.covid].map((v, i) => <td key={i} className={`${v == null ? 'text-suave' : 'font-bold'}`} title={v == null ? 'Sin datos de entonces' : undefined} style={anual(v ?? undefined)}>{v == null ? '—' : delta(v * 100, 1)}</td>)}</tr>
                       ))}</tbody>
                     </table>
                   </div>

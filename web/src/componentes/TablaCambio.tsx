@@ -31,7 +31,7 @@ export default function TablaCambio({ a, b, plazosDe, titulos }: { a: Metricas; 
           <tr key={k} className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">{n}</th>
             {cols.map(([v]) => {
               const x = a[v]?.[k], y = b[v]?.[k], d = cambio(x == null ? null : x * por, y == null ? null : y * por, dec)
-              return [<td key={v + 'a'} className="border-l-2 border-panel text-suave">{cifra(x == null ? null : x * por, dec)}</td>, <td key={v + 'b'} className="font-bold">{cifra(y == null ? null : y * por, dec)}</td>,
+              return [<td key={v + 'a'} className="text-suave">{cifra(x == null ? null : x * por, dec)}</td>, <td key={v + 'b'} className="font-bold">{cifra(y == null ? null : y * por, dec)}</td>,
                 <td key={v + 'c'} className={d ? 'font-bold' : 'text-suave'} style={d ? tono(d.d * signo, tope) : undefined}>{d?.t ?? (x == null || y == null ? '—' : '=')}</td>]
             })}</tr>
         ))}</tbody>

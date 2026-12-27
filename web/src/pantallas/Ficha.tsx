@@ -122,7 +122,7 @@ const ALTO_MOVIL = ['lg:h-60', 'lg:h-68', 'lg:h-76', 'lg:h-84', 'lg:h-93']
 const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
 
 export const Pastilla = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
-  <span className={`bg-borde/50 px-2.5 py-0.5 text-xs ${className}`}>{children}</span>
+  <span className={`rounded-md bg-borde/50 px-2.5 py-0.5 text-xs ${className}`}>{children}</span>
 
 /** Métricas de la pestaña, agrupadas por lo que miden, con una línea que explica cada una (claves de FILAS). */
 export const GRUPOS: [string, string, [string, string][]][] = [
@@ -274,7 +274,7 @@ export default function Ficha({ isin }: { isin: string }) {
     ] as [string, React.ReactNode][] : []),
     ['Riesgo (SRRI)', f.srri == null ? '—' : (
       <span role="img" className="flex gap-0.5" aria-label={`${f.srri} de 7`}>
-        {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
+        {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center rounded text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
       </span>)],
     ['MyInvestor', datos.myinvestor.has(f.isin) ? 'se puede comprar' : 'no se vende'],
     ['Documentos', (
@@ -297,7 +297,7 @@ export default function Ficha({ isin }: { isin: string }) {
   // el panel del fondo, del color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
   const relieve = enRelieve(lineas)
   const tarjeta = (conCifra: boolean) => (
-    <TarjetaCartera claro tinta={datos.tinta} className="flex flex-col">
+    <TarjetaCartera claro tinta={datos.tinta} className="panel flex flex-col">
       <div className="px-5 pt-4 pb-3.5">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-72">
@@ -392,7 +392,7 @@ export default function Ficha({ isin }: { isin: string }) {
                             <li key={k}>
                               <div className="grid grid-cols-[minmax(0,1fr)_minmax(4rem,7.5rem)_2rem] items-center gap-3 py-1.5">
                                 <span className="min-w-0"><NombreBloque k={k} texto={queMideBloque[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} /> <span className="text-xs text-suave">{cifra(pesos[k]! * 100, 0)} %</span></span>
-                                <span aria-hidden="true" className="relative h-2 bg-segmento">
+                                <span aria-hidden="true" className="relative h-2 overflow-hidden rounded-full bg-segmento">
                                   <span className="mueve absolute inset-y-0 left-0" style={{ width: `${v}%`, background: datos.tinta }} />
                                 </span>
                                 <span className="cifra text-right text-lg leading-none">{Math.round(v)}</span>
@@ -436,7 +436,7 @@ export default function Ficha({ isin }: { isin: string }) {
                           <td className="cifra text-right text-lg">{x ? sinPct(x.valor) : '—'}</td>
                           {textoRef && <><td className="pl-3 text-right text-sm text-suave">{x && d != null ? sinPct(x.valor - d) : '—'}</td>
                             <td className={`pl-3 text-right text-sm font-semibold ${d == null || Math.abs(d) < IGUAL ? 'text-suave' : d > 0 ? 'text-sube' : 'text-baja'}`}>{d == null ? '—' : sinPct(d)}</td></>}
-                          <td className="w-[28%] pl-5 max-sm:hidden">{x?.percentil != null && <span aria-hidden="true" className="block h-2 bg-segmento">
+                          <td className="w-[28%] pl-5 max-sm:hidden">{x?.percentil != null && <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-segmento">
                             <span className={`mueve block h-2 ${barraPercentil(x.percentil)}`} style={{ width: `${x.percentil}%` }} /></span>}</td>
                           <td className="w-15 text-right">{x?.percentil == null ? <span className="text-xs text-suave">—</span> : <Percentil p={x.percentil} />}</td>
                         </tr>
@@ -562,7 +562,7 @@ export default function Ficha({ isin }: { isin: string }) {
                           <td>{c.distribucion == null ? '—' : c.distribucion ? 'reparte' : 'acumula'}</td>
                           <td className="text-right">{c.ter == null ? '—' : `${cifra(Number(c.ter))} %`}</td>
                           <td className="text-right">{c.inversion_minima == null ? '—' : cifra(Number(c.inversion_minima), 0)}</td>
-                          <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
+                          <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="rounded-md border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
                         </tr>
                       ))}
                     </tbody>

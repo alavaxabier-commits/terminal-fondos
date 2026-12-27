@@ -132,7 +132,7 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
   titulo: string; nota: string; grupos: Grupo[]; columnas: Columna[]; cifras: Map<string, Partial<Record<Clave, number | null>>>
   elegidos: Elegido[]; elegir: (id: string) => void; tir?: Map<string, Datos['tir'][number]>; pesos?: Datos['sectores']
 }) {
-  const celda = 'border-l-2 border-panel px-0 text-center', oculta = (c: Columna) => (c.movil ? '' : 'max-sm:hidden')
+  const celda = 'px-0 text-center', oculta = (c: Columna) => (c.movil ? '' : 'max-sm:hidden')
   return (
     <section aria-label={titulo} className="panel min-w-0 p-4">
       <h2 className="text-base font-bold">{titulo} <span className="text-xs font-normal text-suave">{nota}</span></h2>

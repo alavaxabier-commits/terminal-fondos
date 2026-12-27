@@ -37,13 +37,13 @@ export default function FrenteALoTuyo({ seguidos, tuyos, sel, elegir, jornada }:
                     <span className="flex items-center">
                       {suyo && jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
                       <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={`${f.nombre} · ${f.categoria ?? 'sin categoría'}`} className={`truncate hover:underline ${suyo ? 'font-extrabold' : 'font-semibold'}`}>{f.nombre}</a>
-                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 shrink-0 bg-borde/60 px-1 text-xs text-suave">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
+                      {(f.divisa !== 'EUR' || cubierta(f.nombre)) && <span className="ml-1.5 shrink-0 rounded-md bg-borde/60 px-1 text-xs text-suave">{f.divisa}{cubierta(f.nombre) && ' cub.'}</span>}
                     </span>
                   </td>
                   {cols.map((k, i) => {
                     const v = valorDe(k)(f), c = comp[i]
                     return (
-                      <td key={k} className={`border-l border-panel pr-2 ${v == null ? 'text-suave' : ''} ${suyo ? 'font-semibold' : ''}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 22%, transparent)` } : undefined}>
+                      <td key={k} className={`pr-2 ${v == null ? 'text-suave' : ''} ${suyo ? 'font-semibold' : ''}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 22%, transparent)` } : undefined}>
                         {v == null ? '—' : k === 'nota' ? <CajaNota nota={v} className="h-6.5 w-9 align-middle text-base" /> : textoCifra(k, v)}
                         {!!c && <span className="sr-only">, {c > 0 ? 'mejor' : 'peor'} que el tuyo</span>}
                       </td>

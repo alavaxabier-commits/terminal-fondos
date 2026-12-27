@@ -104,7 +104,7 @@ export const tinte = (p: number | null) => (p == null || Math.abs(p - 50) <= 12 
 
 /** Cifra sobre el color de su percentil en la categoría, que se lee al pasar el ratón. */
 const ConPct = ({ v, p, texto }: { v: number | null; p: number | null; texto: string }) => (
-  <td className={`border-l border-panel pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tinte(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
+  <td className={`pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tinte(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
     {v == null ? '—' : texto.replace(/\s%$/, '')}{v != null && p != null && <span className="sr-only">, percentil {Math.round(p)}</span>}
   </td>
 )
@@ -130,7 +130,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
   const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
   const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
   const nCols = cols.length + (conCategoria ? 3 : 2)
-  const marca = 'ml-1.5 shrink-0 px-1 text-xs font-normal'
+  const marca = 'ml-1.5 shrink-0 rounded-md px-1 text-xs font-normal'
   return (
     <div className="panel overflow-x-auto lg:overflow-clip">
       <table style={anchos} className="w-full min-w-(--ancho) table-fixed whitespace-nowrap text-right text-sm tabular max-sm:min-w-(--movil)">

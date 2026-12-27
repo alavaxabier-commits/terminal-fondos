@@ -73,10 +73,10 @@ export default function Grafico({ lineas, alto = 'h-72 sm:h-96', bandas, alFinal
           type: 'line',
           showSymbol: false,
           // la referencia, más fina: se distingue de la tuya sin depender del color
-          lineStyle: l.color === 'suave' ? { width: 1.75, color: token('gris') } : { width: lineas.length <= 2 ? 3 : 2, color: token(l.color) },
+          lineStyle: l.color === 'suave' ? { width: 1.5, color: token('gris') } : { width: lineas.length <= 2 ? 2.25 : 2, color: token(l.color) },
           // Solo el último valor al final: el nombre ya está en la leyenda (con él, en el móvil el gráfico se quedaba en la mitad).
           endLabel: { show: lineas.length <= 5, color: GRISES.has(l.color) ? suave : texto, fontSize: 12,
-            rich: { raya: { color: token(l.color), fontWeight: 800 }, valor: { fontWeight: 700, color: texto, fontSize: 13, width: 56 }, nombre: { color: suave, padding: [0, 0, 0, 8] } },
+            rich: { raya: { color: token(l.color), fontWeight: 700 }, valor: { fontWeight: 700, color: texto, fontSize: 13, width: 56 }, nombre: { color: suave, padding: [0, 0, 0, 8] } },
             formatter: (p: { value: [string, number] }) => alFinal ? `{raya|━} {valor|${pct(p.value[1] / 100, decimales, !sinSigno && Math.abs(p.value[1]) >= 0.05)}}${caja.current!.clientWidth < 600 ? '' : `{nombre|${recortado(l.corto ?? l.nombre)}}`}` : `${cifra(p.value[1], Math.abs(p.value[1]) >= 1000 ? 0 : decimales)}` },
           // Si dos líneas acaban cerca, sus valores se apartan en vertical en lugar de pisarse.
           labelLayout: { moveOverlap: 'shiftY' },

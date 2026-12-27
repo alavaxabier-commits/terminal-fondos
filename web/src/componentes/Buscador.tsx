@@ -86,7 +86,7 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
         <ul ref={lista} id={id} role="listbox" className="aparece flota panel absolute left-0 right-0 top-full z-20 mt-1 max-h-[70vh] overflow-auto p-1.5">
           {filas.map((f, k) => (
             <li key={f.clave} id={`${id}-${k}`} role="option" aria-selected={k === i} onMouseDown={() => abrir(f)} onMouseEnter={() => setActiva(k)}
-              className={`flex cursor-pointer items-baseline gap-2 px-3 py-1.5 ${k === i ? 'bg-borde' : ''}`}>
+              className={`flex cursor-pointer items-baseline gap-2 rounded-lg px-3 py-1.5 ${k === i ? 'bg-borde' : ''}`}>
               <span className="min-w-0 flex-1">
                 <span className={f.suave ? 'text-suave' : 'text-texto'}>{f.nombre}</span>
                 {f.detalle && <span className="block text-xs text-suave">{f.detalle}</span>}

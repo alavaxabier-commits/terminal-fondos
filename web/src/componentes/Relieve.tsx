@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { cifra, fecha, pct } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
 import { cercano, marcasFecha, marcasValor, separar } from '../calculo/ejes'
@@ -14,6 +14,7 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
   serie: Punto[]; referencia: Punto[]; tinta: string; escala?: [number, number]; cursor?: string | null; alMover?: (fecha: string | null) => void
   finRef?: number | null; grande?: boolean; claro?: boolean; etiqueta: string; className: string
 }) {
+  const degradado = useId()
   const [propio, setPropio] = useState<string | null>(null)
   const [tabla, setTabla] = useState(false)
   const cursor = alMover ? deFuera ?? null : propio, mover = alMover ?? setPropio
@@ -23,7 +24,7 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
   const t0 = t(serie[0].fecha), t1 = t(serie.at(-1)!.fecha)
   const x = (f: string) => Math.min(1, Math.max(0, (t(f) - t0) / (t1 - t0))) * 100
   const y = (v: number) => 80 - ((v - mn) / (mx - mn || 1)) * (grande ? 68 : 76) // arriba, sitio para la cifra; abajo, para los meses
-  const [fondo, relleno, texto, trazo] = claro ? ['var(--color-panel)', `color-mix(in srgb, ${tinta} 13%, var(--color-panel))`, 'var(--color-texto)', tinta]
+  const [fondo, relleno, texto, trazo] = claro ? ['var(--color-panel)', `color-mix(in srgb, ${tinta} 24%, var(--color-panel))`, 'var(--color-texto)', tinta]
     : [parte(tinta, 'a'), parte(tinta, 'b'), parte(tinta, 't'), 'currentColor']
   const linea = (s: Punto[]) => 'M' + s.map((p) => `${x(p.fecha).toFixed(2)},${y(p.valor).toFixed(2)}`).join('L')
   const punto = cursor ? cercano(serie, cursor) : serie.at(-1)!
@@ -41,10 +42,11 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
           mover(new Date(t0 + k * (t1 - t0)).toISOString().slice(0, 10))
         }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-          <path d={`${linea(serie)}L100,100L0,100Z`} fill={relleno} />
+          <linearGradient id={degradado} x2="0" y2="1"><stop stopColor={relleno} /><stop offset="1" stopColor={relleno} stopOpacity="0" /></linearGradient>
+          <path d={`${linea(serie)}L100,100L0,100Z`} fill={`url(#${degradado})`} />
           {marcas.map((v) => <line key={v} x1="0" x2="100" y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity={v ? .25 : .55} strokeDasharray={v ? undefined : '2 4'} vectorEffect="non-scaling-stroke" />)}
-          {ref && <path d={linea(referencia)} fill="none" stroke="currentColor" strokeOpacity=".6" strokeWidth={1.75} vectorEffect="non-scaling-stroke" />}
-          <path d={linea(serie)} fill="none" stroke={trazo} strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {ref && <path d={linea(referencia)} fill="none" stroke="currentColor" strokeOpacity=".6" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+          <path d={linea(serie)} fill="none" stroke={trazo} strokeWidth={2.25} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         {cursor && <span className="absolute inset-y-0 w-px bg-current" style={{ left: `${x(punto.fecha)}%` }} />}
         {cursor && <span className="absolute top-0 whitespace-nowrap px-1.5 py-0.5" style={{ background: fondo, ...(x(punto.fecha) < 50 ? { left: `${x(punto.fecha)}%` } : { right: `${100 - x(punto.fecha)}%` }) }}>{fecha(punto.fecha)}{!grande && <><b className="font-extrabold"> {pct(punto.valor)}</b>{ref && ` · ref. ${pct(vRef)}`}</>}</span>}

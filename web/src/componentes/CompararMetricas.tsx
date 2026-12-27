@@ -84,7 +84,7 @@ function Anos({ filas }: { filas: Comparado[] }) {
 /** Cifra centrada, con el color de si es la mejor o la peor de los comparados. `gris`: no dice nada en este fondo. */
 function Celda({ v, texto, e, p, gris }: { v: number | null; texto: string; e: ReturnType<typeof fondoExtremo>; p: number | null; gris?: boolean }) {
   return (
-    <td className={`border-l-2 border-panel ${v == null || gris ? 'text-suave' : ''} ${gris ? 'italic' : ''} ${e.es > 0 ? 'font-bold' : ''}`} style={e.style}
+    <td className={`${v == null || gris ? 'text-suave' : ''} ${gris ? 'italic' : ''} ${e.es > 0 ? 'font-bold' : ''}`} style={e.style}
       title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
       {v == null ? '—' : texto}{e.lector}
     </td>

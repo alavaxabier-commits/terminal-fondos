@@ -143,26 +143,26 @@ export default function App() {
   const ancho = ruta === '#/screener' || ruta === '#/seguimiento' || ruta === '#/mercado' || ruta === '#/revision' || simular || plan || comparar || fondo || cartera || g === 'inicio' ? 'max-w-[96rem]' : 'max-w-7xl'
   return (
     <div className="flex min-h-full flex-col">
-      {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, con una raya ocre debajo. */}
-      {/* En el móvil, al bajar, la primera fila (44 px) se va con la página: quedan las de navegación. Su alto (cambia en el móvil, donde las pantallas bajan a otra fila) en --alto-cabecera: lo usan las cabeceras pegadas. */}
-      <header className="sticky top-0 z-10 bg-cabecera print:hidden text-sobre-cabecera max-md:pointer-coarse:-top-11 max-md:has-focus-visible:top-0" ref={(el) => {
+      {/* Cabecera del color del fondo a todo el ancho; la pantalla actual, en una píldora de tinta. */}
+      {/* En el móvil, las pantallas van en una barra que flota abajo, al alcance del pulgar; al bajar, lo de encima (44 px, u 88 con el buscador en su fila) se va con la página y queda la fila de las subpantallas. Su alto en --alto-cabecera: lo usan las cabeceras pegadas. */}
+      <header className={`sticky top-0 z-10 max-md:z-20 bg-cabecera print:hidden text-sobre-cabecera max-md:has-focus-visible:top-0 ${finanzas ? 'max-md:pointer-coarse:-top-22' : 'max-md:pointer-coarse:-top-11'}`} ref={(el) => {
         if (!el) return
         const o = new ResizeObserver(() => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight + (parseFloat(getComputedStyle(el).top) || 0)}px`))
         o.observe(el)
         return () => o.disconnect()
       }}>
-        <div className={`mx-auto flex min-h-14 ${ancho} flex-wrap items-center gap-x-5 gap-y-1 pointer-coarse:gap-y-0 px-4 lg:px-8`}>
+        <div className={`mx-auto flex min-h-14 max-md:pointer-coarse:min-h-11 ${ancho} flex-wrap items-center gap-x-5 gap-y-1 pointer-coarse:gap-y-0 px-4 lg:px-8`}>
           {finanzas ? <CambiarApp finanzas={finanzas} /> : <a href="#/" className="shrink-0 text-xl font-extrabold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
           </a>}
-          <nav aria-label="Pantallas" className={`pantallas order-last flex min-h-11 min-w-0 self-stretch overflow-x-auto md:order-none md:w-auto ${finanzas ? 'max-md:pr-4' : 'w-full'}`}>
+          <nav aria-label="Pantallas" className="flex gap-1 max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:rounded-full max-md:bg-panel/90 max-md:p-1.5 max-md:text-texto max-md:backdrop-blur-lg max-md:flota">
             {([['inicio', '#/', 'Inicio'], ['fondos', '#/screener', 'Fondos'], ['carteras', primera, 'Carteras']] as const).map(([k, h, t]) => (
               <a key={k} href={h} aria-current={g === k && ruta !== '#/ajustes' ? 'page' : undefined}
-                className={`mx-3 flex items-center whitespace-nowrap text-base ${g === k && ruta !== '#/ajustes' ? 'font-extrabold shadow-[inset_0_-4px_0_var(--color-ambar)]' : 'text-suave hover:text-texto'}`}>{t}</a>
+                className={`flex min-h-9 items-center justify-center rounded-full px-3.5 whitespace-nowrap text-base max-md:min-h-11 max-md:flex-1 ${g === k && ruta !== '#/ajustes' ? 'bg-acento font-semibold text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</a>
             ))}
           </nav>
-          {/* en el móvil, el selector de apps ocupa el sitio del buscador, que baja a la fila de las pantallas */}
-          <div className={`ml-auto min-w-0 flex-1 md:max-w-sm ${finanzas ? 'max-md:order-last max-md:basis-16' : ''}`}><Buscador /></div>
+          {/* en el móvil, el selector de apps ocupa el sitio del buscador, que baja a su propia fila */}
+          <div className={`ml-auto min-w-0 flex-1 md:max-w-sm ${finanzas ? 'max-md:order-last max-md:basis-full' : ''}`}><Buscador /></div>
           <button onClick={() => { const t = tema === 'claro' ? 'oscuro' : 'claro'; setTema(t); ponerTema(t, true) }}
             aria-label={tema === 'claro' ? 'Pasar a tema oscuro' : 'Pasar a tema claro'} title={tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}
             className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-9 shrink-0 place-items-center opacity-75 max-md:ml-auto hover:opacity-100">
@@ -202,7 +202,7 @@ export default function App() {
           </nav>
         )}
       </header>
-      <main className={`mx-auto w-full flex-1 space-y-6 px-4 pt-2 pb-4 lg:px-8 print:max-w-none print:p-0 ${ancho}`}>
+      <main className={`mx-auto w-full flex-1 space-y-6 px-4 pt-2 pb-4 lg:px-8 print:max-w-none print:p-0 ${ancho} ${g === 'inicio' ? 'flex flex-col' : ''}`}>
         <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : plan ? <Plan key={plan[0]} id={plan[1] ? +plan[1] : undefined} />
@@ -245,7 +245,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
   const tono = uso >= 0.9 ? 'text-baja' : uso >= 0.8 ? 'text-aviso' : 'text-sube' // ámbar desde el 80 %, teja desde el 90 %
   const nRevisar = revision ? aRevisar(revision.carteras.flatMap(pendientes)) : 0
   return (
-    <footer className={`sticky bottom-0 z-10 print:hidden bg-cabecera text-xs text-suave ${mal || comparando.length ? '' : 'max-sm:static'}`}>
+    <footer className={`sticky bottom-0 z-10 print:hidden max-md:pb-19 bg-cabecera text-xs text-suave ${mal || comparando.length ? '' : 'max-sm:static'}`}>
       <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1.5 lg:px-8`}>
       {mal ? <a href="#/" className="text-baja hover:underline">▲ alarmas en las descargas</a>
         : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>

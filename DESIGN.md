@@ -2,9 +2,9 @@
 name: Terminal de fondos
 description: Herramienta personal para elegir fondos y revisar carteras modelo; estilo Relieve, el mismo de la app de Finanzas, con un panel de color por cartera y los fondos sobre blanco.
 colors:
-  fondo: "#e7eeef"
+  fondo: "#f3f6f6"
   panel: "#ffffff"
-  borde: "#dae2e3"
+  borde: "#e1e8e8"
   regla: "#a5b5b6"
   texto: "#0f363e"
   suave: "#4c6063"
@@ -14,16 +14,16 @@ colors:
   baja: "#9d4529"
   aviso: "#533d01"
   gris: "#849698"
-  cabecera: "#e7eeef"
+  cabecera: "#f3f6f6"
   sobre-cabecera: "#0f363e"
   once: "#0f363e"
   sobre-once: "#ffffff"
   tuyo: "#eef5f6"
   tinte-sube: "#d4e9fa"
   tinte-baja: "#fee3da"
-  segmento: "#dee6e6"
+  segmento: "#e4eaea"
+  pastilla: "#ffffff"
   foco: "#06717a"
-  ambar: "#bf965d"
   nota1: "#94c9cf"
   nota2: "#c3dfe3"
   nota3: "#dee6e6"
@@ -61,19 +61,19 @@ typography:
   display:
     fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "28px"
-    fontWeight: 800
+    fontWeight: 700
   headline:
     fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "22px"
-    fontWeight: 800
+    fontWeight: 700
   title:
     fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "18px"
-    fontWeight: 800
+    fontWeight: 700
   cifra:
     fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "52px"
-    fontWeight: 800
+    fontWeight: 700
   body:
     fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
@@ -83,7 +83,9 @@ typography:
     fontSize: "12.5px"
     fontWeight: 500
 rounded:
-  todo: "0"
+  panel: "16px"
+  control: "10px"
+  celda: "7px"
 spacing:
   pantalla: "16px"
   bloque: "10px"
@@ -91,17 +93,20 @@ components:
   button-primary:
     backgroundColor: "{colors.acento}"
     textColor: "{colors.sobre-acento}"
+    rounded: "{rounded.control}"
     height: "36px"
     padding: "0 14px"
   button-secondary:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.texto}"
-    border: "1px {colors.gris}"
+    border: "1px, tinta al 16 %"
+    rounded: "{rounded.control}"
     height: "36px"
     padding: "0 14px"
   tarjeta:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.texto}"
+    rounded: "{rounded.panel}"
     padding: "18px"
 ---
 
@@ -109,29 +114,31 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Terminal de fondos
-Paleta: tinta petróleo sobre suelo gris verdoso; cartera1 tinta, cartera2 petróleo, cartera3 arena, cartera4 ciruela, cartera5 azul grisáceo; sube en azul, baja en teja. El ocre (`ambar`) subraya la pantalla actual.
-North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco plano y tinta)
-Fonts: Bricolage Grotesque para todo (`web/src/fuentes/`, servida por la propia web), con números tabulares; títulos y cifras en 800
+Paleta: tinta petróleo sobre suelo gris verdoso muy claro; cartera1 tinta, cartera2 petróleo, cartera3 arena, cartera4 ciruela, cartera5 azul grisáceo; sube en azul, baja en teja. La pantalla actual va en una píldora de tinta.
+North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco y tinta, con esquinas redondas y una sombra muy suave)
+Fonts: Bricolage Grotesque para todo (`web/src/fuentes/`, servida por la propia web), con números tabulares; títulos y cifras en 700, la negrita más fuerte
 Type scale: 12,5 (notas, rótulos) · 14 (tablas) · 15 (texto) · 18 (títulos de bloque) · 22 (título de pantalla, el mismo en todas, y cifras medianas) · 28 (portada de entrada) · 52 (la cifra protagonista); son `text-xs` … `text-3xl` en `estilos.css`, nada por debajo de 12 px ni tamaños sueltos en px (lo comprueba `estilos.test.ts`; el informe A4 va en puntos).
-Radius: ninguno; todo a escuadra (solo son redondos los puntos de los gráficos). Entre paneles, 10 px.
-Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, serie1 #3c9d9a, serie2 #ba904c, serie3 #d688b4, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f, ambar #cca369, nota1 #24656c, nota2 #1c5056, nota3 #2f3c3f, nota4 #4f3328.
+Radius: `rounded-panel` (16 px) en paneles, `rounded-control` (10 px) en botones, campos y selectores, `rounded-celda` (7 px) en notas y celdas teñidas; píldora en el menú, los filtros del Screener y las barras de progreso. Las barras y columnas que miden algo desde un eje, rectas. Entre paneles, 10 px.
+Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, pastilla #4a5a5f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, serie1 #3c9d9a, serie2 #ba904c, serie3 #d688b4, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f, nota1 #24656c, nota2 #1c5056, nota3 #2f3c3f, nota4 #4f3328.
 Don't:
-- Don't usar un color de cartera para otra cosa: el color dice de qué cartera es. Lo elegido y la acción principal van en tinta (`acento`).
+- Don't usar un color de cartera para otra cosa: el color dice de qué cartera es. La acción principal y la pantalla actual van en tinta (`acento`).
 - Don't usar el azul de «sube» o el teja de «baja» como decoración, ni el color como única señal (siempre con signo, ▲ ▼ o «más / menos»).
-- Don't poner degradados, bordes en los paneles ni sombras, salvo `flota` en lo que se abre encima. Los paneles se distinguen del suelo por el color.
+- Don't poner más sombras que las dos que hay: la muy suave de `panel` y `flota` en lo que se abre encima. El único degradado es el relleno de `Relieve`, que se desvanece hacia abajo.
 - Don't meter un panel dentro de otro: dentro de un panel, los apartados se separan con una línea `borde`.
 - Don't poner rótulos encima de un título ni mayúsculas forzadas: minúscula de frase, en seminegrita.
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales.
 Do:
 - Do usar `TarjetaCartera` (`componentes/`) para el panel de color, que es solo de las carteras; un fondo, con `claro`: sobre blanco, con el color en el filo de arriba y en la línea del gráfico. Y `MiniTarjeta` (el cuadradito) delante de un nombre, con la tinta de `tintas()` (`web/src/calculo/jornada.ts`). Un fondo lleva la de la cartera donde más pesa; si no está en ninguna, `sincartera` (gris).
-- Do dibujar el gráfico de un panel de color con `Relieve` (relleno `-b`, línea `-t`, la referencia más fina y tenue, con sus cifras al final de la línea; en Inicio, junto a la cifra grande); en la de un fondo, el mismo `Relieve` con `claro`; en los demás, `Grafico`, con lo tuyo a 3 px en su tinta y la referencia fina en gris.
+- Do dibujar el gráfico de un panel de color con `Relieve` (relleno `-b` que se desvanece, línea `-t` de 2,25 px, la referencia más fina y tenue, con sus cifras al final de la línea; en Inicio, junto a la cifra grande); en la de un fondo, el mismo `Relieve` con `claro`; en los demás, `Grafico`, con lo tuyo a 2,25 px en su tinta y la referencia fina en gris.
 - Do enseñar la nota con `CajaNota`: casilla teñida, más fuerte cuanto más alta (`nota1` … `nota4`).
 - Do enseñar el percentil con un solo lenguaje (`Percentil`): «▲ pNN» sobre `tinte-sube` en el mejor cuarto (≥ 75), «▼ pNN» sobre `tinte-baja` en el peor (< 25), «pNN» sin fondo en medio. Las barras (`barraPercentil`) y las celdas del mapa de Métricas llevan en medio el mismo color en suave: azul sobre la mediana, teja bajo ella.
 - Do pintar las cantidades (exposición, tipo de activo, solapes, correlaciones) en petróleo `serie1` (no en azul, que es lo que sube) mezclado con el panel, más fuerte cuanto más pesan; otros colores solo si distinguen algo: sectores (cíclico `serie2`, sensible `serie1`, defensivo `serie3`) y calidad de los bonos (grado de inversión en petróleo, alto rendimiento en `serie2`). El gris, para la referencia y el contexto.
-- Do usar `pestanas` + `pestana` (`estilos.css`) para elegir entre opciones: casillas pegadas, la elegida en tinta; dentro de un panel de color, con la clase `sobre`; las pequeñas (plazos, desgloses), `casillas` + `pestana`. Los plazos, con todas sus letras («3 años»), salvo en cabeceras de tabla y marcas.
+- Do usar `pestanas` + `pestana` (`estilos.css`) para elegir entre opciones: un carril gris con la elegida en una pastilla blanca (`pastilla`); dentro de un panel de color, con la clase `sobre`; las pequeñas (plazos, desgloses), `casillas` + `pestana`. Los plazos, con todas sus letras («3 años»), salvo en cabeceras de tabla y marcas.
+- Do teñir las celdas de una tabla con `style={{ background }}` en el `td`: `estilos.css` las recorta en una casilla redondeada con aire alrededor. Fuera de una tabla, `rounded-celda`.
+- Do dejar el menú, en el móvil, en la barra que flota abajo (`App.tsx`); lo que se fije al pie o abra un desplegable le deja sitio.
 - Do responder al pulsar: botones y pestañas cambian de tono (`:active`), y con el dedo miden 44 px de alto.
 - Do marcar los enlaces con subrayado (siempre dentro de un texto; al pasar el ratón en nombres y menús): la tinta de la acción es la del texto.
-- Do hacer que Inicio quepa entero en una pantalla de portátil (1440 × 720 útiles, con tres carteras y sin alarmas).
+- Do hacer que Inicio quepa entero en una pantalla de portátil (1440 × 720 útiles, con tres carteras y sin alarmas); si sobra alto, los gráficos crecen.
 - Do poner a la vista, en una leyenda, lo que dice cada marca de una tabla; el `title` solo repite.
 - Do sacar puesto y movimiento de la nota guardada (`nota_semanal`), y tachar con su fecha un dato que no es de esta semana.
 - Do cambiar los colores de los controles en 80 ms lineales.

@@ -118,7 +118,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
   const escala: [number, number] = [Math.min(0, ...valores), Math.max(0, ...valores)] // la misma en todas, para compararlas
 
   return (
-    <div className="space-y-2.5">
+    <div className="flex grow flex-col gap-2.5">
       <h1 className="sr-only">Inicio</h1>
       {errorEstado && <p className="text-baja">No se ha podido leer el estado (descargas, base o revisión): {errorEstado}</p>}
       {error && <p className="text-baja">No se ha podido crear la cartera: {error}</p>}
@@ -142,7 +142,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         : carteras instanceof Error ? <LeerFallo e={carteras} />
         : !carteras.length ? <p className="py-2 text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento underline">+ nueva cartera</button></p>
         : !conTarjeta.length ? <p className="py-2 text-suave">Ninguna cartera tiene fondos todavía.</p>
-        : <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-2.5">
+        : <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-2.5 xl:max-h-[38rem] xl:grow">
           {conTarjeta.map((c) => {
             const rev = revision?.carteras.find((x) => x.cartera.id === c.id)
             return <ColumnaCartera key={c.id} c={c} r={resumenes.get(c.id)} plazo={plazo} tinta={tinta.get(c.id)!} escala={escala} baja={conTarjeta.length > 4} cursor={cursor} alMover={setCursor}
@@ -174,14 +174,14 @@ function ColumnaCartera({ c, r, plazo, tinta, referencia, porRevisar: n, escala,
   escala: [number, number]; baja: boolean; cursor: string | null; alMover: (fecha: string | null) => void
 }) {
   const ok = r && !(r instanceof Error) ? r : null
-  const alto = baja ? 'h-20' : 'h-24 sm:h-32' // con cinco carteras o más, dos filas: gráficos más bajos
+  const alto = baja ? 'h-20' : 'h-24 sm:h-32 xl:h-auto xl:min-h-32 xl:grow' // con cinco carteras o más, dos filas: gráficos más bajos; en pantalla ancha, los gráficos llenan el alto que sobra
   const { linea = [], lineaRef = [], r: ganado = null, ref: ganadoRef = null } = ok?.plazos[plazo] ?? {}
   const dif = ganado != null && ganadoRef != null ? ganado - ganadoRef : null
   const faltan = !ok?.sinPrecio ? '' : ok.sinPrecio === 1 ? 'falta 1 precio' : `faltan ${ok.sinPrecio} precios`
   const nota = plazo === 'todo' && linea.length ? `desde ${mesAno(linea[0].fecha)}` : faltan // una sola, para que quepa el nombre
   return (
-    <section className="@container flex min-w-0 flex-col">
-      <TarjetaCartera tinta={tinta}>
+    <section className="panel @container flex min-w-0 flex-col overflow-hidden">
+      <TarjetaCartera tinta={tinta} className="flex flex-col rounded-b-none xl:grow">
         <div className="px-4.5 pt-3">
           <div className="flex items-baseline gap-x-2">
             <h2 className="min-w-0 truncate text-lg leading-tight" title={c.nombre}><a href={`#/cartera/${c.id}`} className="hover:underline">{c.nombre}</a></h2>
@@ -200,7 +200,7 @@ function ColumnaCartera({ c, r, plazo, tinta, referencia, porRevisar: n, escala,
             etiqueta={`${c.nombre}, ${SUBTITULO[plazo].toLowerCase()}: ${pct(ganado)}${ganadoRef != null ? `; ${referencia}, ${pct(ganadoRef)}` : ''}`} />
           : <p className={`grid place-items-center text-sm ${alto}`}>{ok ? 'Sin historia suficiente para este plazo.' : r instanceof Error ? 'Sin calcular' : 'Calculando…'}</p>}
       </TarjetaCartera>
-      <div className="grow bg-panel px-4.5 py-2">
+      <div className="px-4.5 py-2 max-xl:grow">
         {r instanceof Error ? <LeerFallo e={r} /> : <>
           <p aria-hidden="true" className="hidden grid-cols-[1fr_4.25rem_5rem] @min-[21rem]:grid-cols-[1fr_5.5rem_5.5rem] pb-1 text-right text-xs text-suave sm:grid">
             <span className="col-start-2 flex items-center justify-end gap-1"><i className="hidden h-[3px] w-3 @min-[21rem]:block" style={{ background: tinta }} />Cartera</span>

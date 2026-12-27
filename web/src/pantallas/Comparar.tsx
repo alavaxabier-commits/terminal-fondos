@@ -148,7 +148,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
       {isins.length > 0 && !(pestana === 'resumen' && listos) && (
         <ul className="flex items-center gap-2 text-sm max-sm:overflow-x-auto">
           {isins.map((i, k) => (
-            <li key={i} className="flex items-center gap-2 bg-panel pl-2.5 max-sm:shrink-0 sm:min-w-0">
+            <li key={i} className="flex items-center gap-2 rounded-control bg-panel pl-2.5 max-sm:shrink-0 sm:min-w-0">
               <Raya color={COLORES[k]} />
               {fondos.filter((d) => d.fondo.isin === i).map((d) => <Tinta key={i} d={d} />)}
               <a href={`#/fondo/${i}`} title={nombre(i)} className="truncate hover:underline max-sm:max-w-36">{nombre(i)}</a>

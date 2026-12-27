@@ -336,7 +336,7 @@ function Efecto({ a, b, igual, ter, nota }: { a: NonNullable<Lado>; b: NonNullab
             <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel text-left">Año a año</th>{anos.map((y) => <th key={y}>{y}</th>)}<th title="Este año, hasta hoy">{hoy().slice(0, 4)}*</th></tr></thead>
             <tbody><tr className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">Puntos que cambia</th>
               {[...anos, 'ytd'].map((y) => { const x = ma[y].rentabilidad * 100, z = mb[y].rentabilidad * 100, d = cambio(x, z, 1)
-                return <td key={y} title={`Ahora ${delta(x, 1)} %, propuesta ${delta(z, 1)} %`} className={`border-l-2 border-panel ${d ? 'font-bold' : 'text-suave'}`} style={d ? tono(d.d, 3) : undefined}>{d?.t ?? '='}</td> })}</tr></tbody>
+                return <td key={y} title={`Ahora ${delta(x, 1)} %, propuesta ${delta(z, 1)} %`} className={`${d ? 'font-bold' : 'text-suave'}`} style={d ? tono(d.d, 3) : undefined}>{d?.t ?? '='}</td> })}</tr></tbody>
           </table>
         </div>
       )}

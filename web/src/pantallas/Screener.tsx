@@ -372,7 +372,7 @@ export default function Screener() {
           <span className="flex gap-0.5" role="group" aria-label="SRRI máximo">
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <button key={i} onClick={() => filtrar({ srriMax: filtros.srriMax === i ? undefined : i })} aria-pressed={filtros.srriMax === i}
-                className={`dedo grid h-5 w-5 pointer-coarse:w-7 place-items-center text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
+                className={`dedo grid h-5 w-5 pointer-coarse:w-7 place-items-center rounded text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
             ))}
           </span>
         </Campo>
@@ -543,11 +543,11 @@ export default function Screener() {
             {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
               <div key={d.k} data-desplegable className="relative min-w-0">
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-                  className={`dedo flex min-h-9 max-w-56 items-center gap-1.5 border px-2.5 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
-                    : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-gris bg-panel text-texto hover:border-acento'}`}>
+                  className={`dedo flex min-h-9 max-w-56 items-center gap-1.5 rounded-full border px-3 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
+                    : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-regla bg-panel text-texto hover:border-acento'}`}>
                   <span className={`shrink-0 ${d.puesto ? 'opacity-80' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<span aria-hidden="true" className="text-xs">▾</span>
                 </button>
-                {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-9rem)] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]')}
+                {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-11rem)] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]')}
               </div>
             ))}
           </div>
@@ -645,8 +645,8 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
     ...(monetarios ? [] : [
       [<span className={`${marca} bg-aviso/15 text-aviso`}>3A</span>, 'Nota con métricas a 3 años (no tiene 5)'],
     ] as [React.ReactNode, string][]),
-    [<span className="tabular px-1.5" style={tinte(95)}>+8,4</span>, 'De los mejores de su categoría; más color, más arriba. Al pasar el ratón, el percentil'],
-    [<span className="tabular px-1.5" style={tinte(5)}>-5,9</span>, 'De los peores de su categoría'],
+    [<span className="tabular rounded-md px-1.5" style={tinte(95)}>+8,4</span>, 'De los mejores de su categoría; más color, más arriba. Al pasar el ratón, el percentil'],
+    [<span className="tabular rounded-md px-1.5" style={tinte(5)}>-5,9</span>, 'De los peores de su categoría'],
     [<span className="text-acento">★</span>, 'En seguimiento'],
   ]
   return (
@@ -674,7 +674,7 @@ const Campo = ({ etiqueta, children }: { etiqueta: string; children: React.React
 /** Pastilla que se activa o desactiva. */
 const Opcion = ({ on, onClick, disabled, children }: { on: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} aria-pressed={on} disabled={disabled}
-    className={`px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
+    className={`rounded-md px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
 )
 
 const numero = (v: string) => {

@@ -260,7 +260,7 @@ export default function Cartera({ id }: { id: number }) {
       new Map(indices.filter((i) => i.cubierto).map((i) => [i.id, i.cubierto!])))
     : null
   // Dentro del panel de color: se eligen al momento, sin pasar por «Editar»
-  const enPanel = 'en-linea min-w-0 pointer-coarse:py-1 cursor-pointer truncate [field-sizing:content] border-b border-current bg-transparent font-medium outline-offset-2'
+  const enPanel = 'en-linea min-w-0 pointer-coarse:py-1 cursor-pointer truncate [field-sizing:content] rounded-none border-b border-current bg-transparent font-medium outline-offset-2'
   const opcion = 'bg-panel text-texto'
   const ajustes = !borrador && (
     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm">
@@ -376,7 +376,7 @@ export default function Cartera({ id }: { id: number }) {
       {!borrador && avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
 
       {borrador && (
-        <section aria-labelledby="t-editando" className="space-y-3 border-2 border-acento bg-panel p-4">
+        <section aria-labelledby="t-editando" className="space-y-3 rounded-panel border-2 border-acento bg-panel p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="t-editando" className="estrecha text-lg font-semibold">
               {nueva ? 'Cartera nueva' : 'Nombre, objetivo y rebalanceo'}
@@ -429,7 +429,7 @@ export default function Cartera({ id }: { id: number }) {
           {nueva && <>
           <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-1 sm:grid-cols-[8rem_minmax(0,1fr)_14rem]">
             <span className="rotulo">Suma de pesos</span>
-            <span aria-hidden="true" className="relative h-3 overflow-hidden bg-borde/55">
+            <span aria-hidden="true" className="relative h-3 overflow-hidden rounded-full bg-borde/55">
               <span className={`mueve absolute inset-y-0 left-0 ${Math.abs(suma - 100) < 0.01 ? 'bg-sube' : 'bg-baja'}`} style={{ width: `${Math.min(suma, 100)}%` }} />
             </span>
             <span className={`font-semibold tabular ${Math.abs(suma - 100) < 0.01 ? 'text-sube' : 'text-baja'}`}>

@@ -108,12 +108,12 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
   }
   const celda = (v: string, k: string, extra = '') => {
     const c = clave(v, k), x = m.get(c), { nombre, fmt } = info(k), t = PLAZOS.find(([w]) => w === v)?.[1] ?? 'histórica'
-    if (!x) return <span key={v} className={`rayado grid min-h-7 place-items-center text-xs text-suave ${extra}`}>{dist?.has(c) ? 'sin historia' : '—'}</span>
+    if (!x) return <span key={v} className={`rayado rounded-celda grid min-h-7 place-items-center text-xs text-suave ${extra}`}>{dist?.has(c) ? 'sin historia' : '—'}</span>
     const p = x.percentil == null || neutra(k, indexado) ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : p >= 50 ? 'bg-tinte-sube/40' : 'bg-tinte-baja/45'
     return (
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
-        className={`flex min-h-10 flex-col items-end justify-center px-1.5 text-right sm:min-h-7 sm:flex-row sm:items-center sm:justify-end sm:px-1 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
+        className={`flex min-h-10 flex-col rounded-celda items-end justify-center px-1.5 text-right sm:min-h-7 sm:flex-row sm:items-center sm:justify-end sm:px-1 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
         <span className="estrecha text-sm font-semibold whitespace-nowrap">{fmt(Number(x.valor))}</span>
         <span className="sm:w-12"><Percentil p={p} /></span>
       </button>

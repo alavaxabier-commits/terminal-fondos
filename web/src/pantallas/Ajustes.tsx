@@ -127,7 +127,7 @@ function EditorPerfil({ p, hecho, children }: { p: q.Perfil; hecho: () => void; 
                       <input key={pesos[g][b]} defaultValue={texto(pesos[g][b])} inputMode="decimal" aria-label={`${p.nombre}: peso de ${NOMBRE_BLOQUE[b]} en ${g}`}
                         onBlur={(e) => pon(g, b, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                         className="w-11 border border-gris bg-panel px-1.5 py-0.5 text-right text-sm text-suave outline-none focus:border-foco focus:text-texto" />
-                      <span className={`ml-1.5 inline-block w-12 whitespace-nowrap px-1 py-0.5 text-sm ${parte ? 'font-semibold' : 'text-suave'}`}
+                      <span className={`ml-1.5 inline-block w-12 rounded-md whitespace-nowrap px-1 py-0.5 text-sm ${parte ? 'font-semibold' : 'text-suave'}`}
                         style={{ background: parte ? `color-mix(in srgb, var(--color-serie1) ${Math.min(45, 5 + parte * 60)}%, var(--color-panel))` : undefined }}>{cifra(parte * 100, 0)} %</span>
                     </td>
                   )
@@ -170,7 +170,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
         {base && <div title={`Lo que más ocupa: ${base.tablas.map((t) => `${t.tabla} ${mb(t.bytes)} MB`).join(', ')}`}>
           <dt className="text-xs text-suave">Base de datos</dt>
           <dd className="flex items-center gap-2 whitespace-nowrap"><strong>{mb(base.total)}</strong><span className="text-suave">de {LIMITE_BASE} MB</span>
-            <span aria-hidden="true" className="h-1.5 min-w-0 flex-1 bg-borde"><span className={`block h-full ${base.total / 2 ** 20 > LIMITE_BASE * 0.8 ? 'bg-baja' : 'bg-texto'}`} style={{ width: `${Math.min(100, (base.total / 2 ** 20 / LIMITE_BASE) * 100)}%` }} /></span></dd>
+            <span aria-hidden="true" className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-borde"><span className={`block h-full ${base.total / 2 ** 20 > LIMITE_BASE * 0.8 ? 'bg-baja' : 'bg-texto'}`} style={{ width: `${Math.min(100, (base.total / 2 ** 20 / LIMITE_BASE) * 100)}%` }} /></span></dd>
         </div>}
       </dl>
       {mal.map((t) => <p key={t.tarea} className="mt-1.5 text-sm text-baja"><strong className="font-semibold">{t.tarea[0].toUpperCase() + t.tarea.slice(1)}:</strong> {[...(t.atrasada ? ['atrasada, no ha pasado cuando tocaba'] : []), ...t.alarmas].join('; ')}</p>)}

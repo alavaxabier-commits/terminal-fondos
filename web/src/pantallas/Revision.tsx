@@ -124,7 +124,7 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
                   const avisa = t.length > 0 || banda.includes(i) || novedad.has(i)
                   const cel = (x: { v: number | null; parte: number | null } | null, texto: (v: number) => string, aviso: boolean, nada = '—', titulo?: string) => {
                     const cerca = !aviso && (x?.parte ?? 0) >= CERCA
-                    return <td title={titulo} className={`border-l-2 border-panel ${aviso ? 'font-extrabold' : ''} ${x?.v == null || (x.parte == null) ? 'text-suave' : ''}`}
+                    return <td title={titulo} className={`${aviso ? 'font-extrabold' : ''} ${x?.v == null || (x.parte == null) ? 'text-suave' : ''}`}
                       style={aviso || cerca ? { background: `color-mix(in srgb, var(--color-baja) ${aviso ? 42 : 16}%, var(--color-panel))`, color: 'var(--color-texto)' } : undefined}>
                       {x?.v == null ? nada : texto(x.v)}{(aviso || cerca) && <span className="sr-only">, {aviso ? 'avisa' : 'cerca de avisar'}</span>}</td>
                   }
@@ -228,7 +228,7 @@ function Elegido({ en, tinta, setError }: { en: EnCartera[]; tinta: Map<number, 
       </div>
       {motivos.length ? (
         <ul className="space-y-1 text-sm">{motivos.map((m) => (
-          <li key={m.titulo + m.texto}><b className="text-aviso">{m.titulo}</b>{nueva.includes(m.titulo as Senal['tipo']) && <span title={AYUDA_NUEVA} className="ml-1.5 border border-aviso px-1 text-xs font-semibold text-aviso">Nueva</span>} · {m.texto}</li>
+          <li key={m.titulo + m.texto}><b className="text-aviso">{m.titulo}</b>{nueva.includes(m.titulo as Senal['tipo']) && <span title={AYUDA_NUEVA} className="ml-1.5 rounded-md border border-aviso px-1 text-xs font-semibold text-aviso">Nueva</span>} · {m.texto}</li>
         ))}</ul>
       ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en teja claro en la tabla)'}.</p>}
       {fallo ? <Fallo>No se han podido leer sus cifras: {fallo}</Fallo> : !datos ? <Cargando alto="h-[30rem]" /> : <>
@@ -271,7 +271,7 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
               <th scope="row" className="text-left leading-tight font-normal">{texto}</th>
               {datos.map(({ f }, j) => {
                 const v = valorDe(k)(f), c = j ? mejora(f, tuyo.f, k) : 0
-                return <td key={f.isin} className={`border-l-2 border-panel ${v == null ? 'text-suave' : ''} ${j ? '' : 'font-bold'}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 20%, transparent)` } : undefined}>
+                return <td key={f.isin} className={`${v == null ? 'text-suave' : ''} ${j ? '' : 'font-bold'}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 20%, transparent)` } : undefined}>
                   {v == null ? '—' : textoCifra(k, v)}{!!c && <span className="sr-only">, {c > 0 ? 'mejor' : 'peor'} que el tuyo</span>}</td>
               })}
             </tr>

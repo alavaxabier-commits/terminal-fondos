@@ -53,7 +53,7 @@ test('texto legible sobre los mapas de calor en petróleo (55 % de serie1, lo m�
 })
 
 test('percentiles y pestañas legibles sobre su tinte', () => {
-  for (const tema of [claro, oscuro]) for (const [t, f] of [['sube', 'tinte-sube'], ['baja', 'tinte-baja'], ['suave', 'segmento'], ['suave', 'tuyo']]) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
+  for (const tema of [claro, oscuro]) for (const [t, f] of [['sube', 'tinte-sube'], ['baja', 'tinte-baja'], ['suave', 'segmento'], ['texto', 'pastilla'], ['suave', 'tuyo']]) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
 })
 
 test('escala tipográfica: sin tamaños sueltos en px en los componentes (el informe A4 va aparte, en puntos)', () => {

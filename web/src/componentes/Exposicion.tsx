@@ -169,7 +169,7 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
                 {casillas.map(([zona, corto, sitio]) => {
                   const v = g.filas.find(([n]) => n === zona)?.[1] ?? 0
                   return (
-                    <div key={zona} title={zona} className={`flex min-w-0 flex-col items-center justify-center px-1 ${sitio}`}
+                    <div key={zona} title={zona} className={`flex min-w-0 flex-col items-center justify-center rounded-celda px-1 ${sitio}`}
                       style={{ background: `color-mix(in srgb, var(--color-serie1) ${Math.min(Math.max(v, 0) / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }}>
                       <dt className={`max-w-full text-xs leading-tight ${v ? '' : 'text-suave'}`}>{corto}</dt>
                       <dd className={`tabular ${v ? 'font-semibold' : 'text-suave'} ${v < 0 ? 'text-baja' : ''}`}>{v ? p1(v) : '0'}</dd>
@@ -187,7 +187,7 @@ function Regiones({ zonas, paises, emergentes }: PropsRegiones) {
           {paises.map(([n, v]) => (
             <li key={n} className="grid grid-cols-[7rem_minmax(0,1fr)_3.5rem] items-center gap-2 py-0.5">
               <span className="truncate" title={n}>{n}</span>
-              <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / (paises[0][1] || 1)) * 100}%`, background: tono(75) }} /></span>
+              <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / (paises[0][1] || 1)) * 100}%`, background: tono(75) }} /></span>
               <span className={`tabular text-right font-semibold ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
             </li>
           ))}
@@ -225,7 +225,7 @@ function Lista({ filas, colores }: { filas: Fila[]; colores?: Record<string, str
       {filas.map(([n, v]) => (
         <li key={n} className="grid grid-cols-[8rem_minmax(0,1fr)_3.5rem] items-center gap-2 border-t border-borde/60 py-1 first:border-t-0">
           <span className="truncate" title={n}>{n}</span>
-          <span aria-hidden="true" className="h-2 bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: colores?.[n] ?? tono(75) }} /></span>
+          <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-borde/50"><span className="block h-2" style={{ width: `${(Math.max(v, 0) / max) * 100}%`, background: colores?.[n] ?? tono(75) }} /></span>
           <span className={`tabular text-right font-semibold ${v < 0 ? 'text-baja' : ''}`}>{p1(v)}</span>
         </li>
       ))}
@@ -300,7 +300,7 @@ function Caja({ valores, filas, cols, fila, col }: { valores: Record<string, num
           ...cols.map((c, j) => {
             const v = valores[String(i * 3 + j + 1)] ?? 0
             return (
-              <span key={`${f}-${c}`} className="py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-serie1) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
+              <span key={`${f}-${c}`} className="m-px rounded-celda py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-serie1) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
                 {Math.round(v)}
               </span>
             )
@@ -396,7 +396,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
         <table className="w-full min-w-[44rem] text-sm">
           <thead>
             <tr className="mb-[3px] grid gap-[3px]" style={rejilla}>
-              <th className="rotulo sticky left-0 self-end bg-panel text-left font-normal">Fondo · peso</th>
+              <th className="rotulo sticky left-0 z-1 self-end bg-panel text-left font-normal">Fondo · peso</th>
               {a.cols.map((c) => <th key={c} className="hyphens-auto self-end px-1 text-center text-xs font-normal leading-tight text-suave">{c}</th>)}
             </tr>
           </thead>
@@ -405,7 +405,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
               const on = elegido === r.nombre
               return (
                 <tr key={r.nombre} className={`mb-[3px] grid min-h-9 gap-[3px] ${elegido && !on ? 'opacity-40' : ''}`} style={rejilla}>
-                  <th scope="row" className={`sticky left-0 bg-panel text-left font-normal ${on ? 'ring-1 ring-acento' : ''}`}>
+                  <th scope="row" className={`sticky left-0 z-1 bg-panel text-left font-normal ${on ? 'ring-1 ring-acento' : ''}`}>
                     <button type="button" onClick={() => elegir(r.nombre)} aria-pressed={on} className="flex h-full w-full items-center gap-2 px-1 text-left">
                       <Numero n={i + 1} />
                       <span className="min-w-0 flex-1 truncate font-medium" title={r.nombre}>{r.nombre}</span>
@@ -425,7 +425,7 @@ function Aportes({ fondos, elegido, elegir, rv }: { fondos: Fondo[]; elegido: st
               )
             })}
             <tr className="grid gap-[3px] border-t border-borde" style={rejilla}>
-              <th scope="row" className="sticky left-0 bg-panel px-1 py-1.5 text-left font-semibold">Cartera</th>
+              <th scope="row" className="sticky left-0 z-1 bg-panel px-1 py-1.5 text-left font-semibold">Cartera</th>
               {a.total.map((x, i) => <td key={a.cols[i]} className="cifra py-1 text-center text-acento">{cifra(x, 1)}</td>)}
             </tr>
           </tbody>

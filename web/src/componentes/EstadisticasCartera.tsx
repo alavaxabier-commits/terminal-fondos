@@ -83,7 +83,7 @@ export function Columnas({ datos, tinta, alto = 132 }: {
               {ref != null && <span className="mueve absolute -inset-x-0.5 h-1 border-y border-panel bg-gris" style={{ top: y(ref) - 2 }} />}
             </div>}
             <span className="mt-1.5 text-xs text-suave">{etiqueta}</span>
-            <span className="mt-0.5 w-full py-1 text-center text-xs font-extrabold whitespace-nowrap"
+            <span className="mt-0.5 w-full rounded-celda py-1 text-center text-xs font-extrabold whitespace-nowrap"
               style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(12 + (32 * Math.abs(v)) / tope)}%, var(--color-panel))` }}>
               {v == null ? '—' : pct(v).replace(/\s*%/, '')}</span>
             {d != null && <span className={`mt-0.5 text-xs whitespace-nowrap ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{pct(d).replace(/\s*%/, '')}</span>}

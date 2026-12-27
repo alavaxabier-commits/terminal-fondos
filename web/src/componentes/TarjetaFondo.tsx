@@ -60,7 +60,7 @@ function Celda({ c, texto }: { c: Cifra; texto: (v: number) => string }) {
   const [v, p] = c ?? [null, null]
   if (v == null) return <td className="px-1 py-px text-suave">—</td>
   return (
-    <td className={`px-1 py-px whitespace-nowrap ${p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : ''}`}>
+    <td className={`px-1 py-px whitespace-nowrap ${p == null ? '' : p >= 75 ? 'rounded-md bg-tinte-sube' : p < 25 ? 'rounded-md bg-tinte-baja' : ''}`}>
       {texto(v).replace(/\s%$/, '')}
       {p != null && <span className={`ml-1 text-xs ${colorPercentil(p)}`}><span aria-hidden="true" className="hidden @sm:inline">{flechaPercentil(p)}</span><span className="sr-only">percentil </span>p{Math.round(p)}</span>}
     </td>
@@ -135,7 +135,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
   const tabla = 'w-full border-separate border-spacing-0.5 text-right tabular [&_th]:font-normal [&_th:first-child]:text-left'
 
   return (
-    <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="bg-panel text-left text-sm whitespace-normal">
+    <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="text-left text-sm whitespace-normal">
       <TarjetaCartera claro tinta={tinta} className="grid gap-x-6 gap-y-2 px-4 pt-3 pb-2 @2xl:grid-cols-2">
         <div className="min-w-0 space-y-2 @2xl:col-span-2">
           <div className="flex items-start justify-between gap-3">
@@ -219,7 +219,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
                   {bloques.map((k) => (
                     <div key={k} className={`grid grid-cols-[5.75rem_minmax(0,1fr)_1.6rem] items-center gap-2 ${f.bloques[k]! < 40 ? 'text-aviso' : ''}`}>
                       <NombreBloque k={k} nombre={CORTO[k]} texto={texto[k]} abierto={abierto === k} alternar={() => setAbierto(abierto === k ? null : k)} className="truncate" />
-                      <span className="relative h-2 bg-segmento"><span className="mueve absolute inset-y-0 left-0" style={{ width: `${f.bloques[k]}%`, background: tinta }} /></span>
+                      <span className="relative h-2 overflow-hidden rounded-full bg-segmento"><span className="mueve absolute inset-y-0 left-0" style={{ width: `${f.bloques[k]}%`, background: tinta }} /></span>
                       <span className="text-right tabular">{Math.round(f.bloques[k]!)}</span>
                     </div>
                   ))}
@@ -238,9 +238,9 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
             {todos == null ? <Cargando /> : alts.length ? (
               <ul>
                 {alts.map(({ f: a, motivo }) => (
-                  <li key={a.isin}><button onClick={() => elegir(a.isin)} title={motivo} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 py-0.5 text-left hover:bg-segmento">
+                  <li key={a.isin}><button onClick={() => elegir(a.isin)} title={motivo} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 rounded-md py-0.5 text-left hover:bg-segmento">
                     <span className="truncate">{a.nombre}</span>
-                    <span className="text-xs text-suave">{comparaTer(f.ter, a.ter)}{vista.alts === 'todo' && a.myinvestor && <span title="Se puede comprar en MyInvestor" className="ml-1.5 border border-acento/60 px-1 font-medium text-acento">MI</span>}</span>
+                    <span className="text-xs text-suave">{comparaTer(f.ter, a.ter)}{vista.alts === 'todo' && a.myinvestor && <span title="Se puede comprar en MyInvestor" className="ml-1.5 rounded-md border border-acento/60 px-1 font-medium text-acento">MI</span>}</span>
                     {monetario ? <span className="tabular" title={conDivisa ? '3 meses en su moneda, en % anual' : '3 meses, en % anual'}>{pct(cifraDe(a, '3m|rentabilidad'), 2, false)}</span> : <CajaNota nota={a.nota!} className="h-6 w-8 text-sm" />}
                   </button></li>
                 ))}
