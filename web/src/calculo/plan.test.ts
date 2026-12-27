@@ -41,18 +41,26 @@ describe('calcularPlan', () => {
 
 describe('frentePlan', () => {
   const cubierto = new Map([['msci-world', 'msci-world-h']])
+  const cats = new Map([['Global Large-Cap Blend Equity', { indice_id: 'msci-world' }], ['Other Bond', { indice_id: null }]])
+  it('sin índice propio, el fondo lleva el de su categoría', () => {
+    const r = frentePlan([{ indice_id: 'msci-world', peso: 100 }],
+      [{ isin: 'A', peso: 60, indice_id: null, categoria: 'Global Large-Cap Blend Equity' }, { isin: 'B', peso: 25, indice_id: null, categoria: 'Other Bond' },
+        { isin: 'C', peso: 15, indice_id: 'sp500', categoria: 'Global Large-Cap Blend Equity' }], cats, cubierto) // el propio manda
+    expect(r.huecos[0].actual).toBe(60)
+    expect(r.fuera).toEqual(['B', 'C'])
+  })
   it('cuenta las versiones cubiertas en su hueco y separa lo que queda fuera', () => {
     const r = frentePlan(
       [{ indice_id: 'msci-world', peso: 70 }, { indice_id: 'bbg-euro-agg', peso: 30 }],
-      [{ isin: 'A', peso: 40, indice_id: 'msci-world' }, { isin: 'B', peso: 25, indice_id: 'msci-world-h' },
-        { isin: 'C', peso: 20, indice_id: 'bbg-euro-agg' }, { isin: 'D', peso: 15, indice_id: 'sp500' }],
-      cubierto,
+      [{ isin: 'A', peso: 40, indice_id: 'msci-world', categoria: null }, { isin: 'B', peso: 25, indice_id: 'msci-world-h', categoria: null },
+        { isin: 'C', peso: 20, indice_id: 'bbg-euro-agg', categoria: null }, { isin: 'D', peso: 15, indice_id: 'sp500', categoria: null }],
+      cats, cubierto,
     )
     expect(r.huecos).toEqual([{ indice_id: 'msci-world', plan: 70, actual: 65 }, { indice_id: 'bbg-euro-agg', plan: 30, actual: 20 }])
     expect(r.fuera).toEqual(['D'])
   })
   it('un fondo sin cubrir cuenta en un hueco cubierto', () => {
-    const r = frentePlan([{ indice_id: 'msci-world-h', peso: 100 }], [{ isin: 'A', peso: 100, indice_id: 'msci-world' }], cubierto)
+    const r = frentePlan([{ indice_id: 'msci-world-h', peso: 100 }], [{ isin: 'A', peso: 100, indice_id: 'msci-world', categoria: null }], cats, cubierto)
     expect(r.huecos[0].actual).toBe(100)
     expect(r.fuera).toEqual([])
   })

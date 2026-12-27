@@ -255,8 +255,8 @@ export default function Cartera({ id }: { id: number }) {
   const textoRef = refActual ? indices.find((i) => i.id === refActual)?.nombre ?? refActual
     : plan ? `el plan «${plan.nombre}»` : 'la de cada fondo combinada con sus pesos'
   const nombreIndice = (i: string) => indices.find((x) => x.id === i)?.nombre ?? i
-  const frente = plan && conPeso.length
-    ? frentePlan(plan.huecos, conPeso.map((l) => ({ isin: l.fondo.isin, peso: l.peso, indice_id: l.fondo.indice_id })),
+  const frente = plan && cats && conPeso.length
+    ? frentePlan(plan.huecos, conPeso.map((l) => ({ isin: l.fondo.isin, peso: l.peso, indice_id: l.fondo.indice_id, categoria: l.fondo.categoria })), cats,
       new Map(indices.filter((i) => i.cubierto).map((i) => [i.id, i.cubierto!])))
     : null
   // Dentro del panel de color: se eligen al momento, sin pasar por «Editar»

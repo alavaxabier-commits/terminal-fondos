@@ -30,11 +30,14 @@ export function mixtoParecido(vol: number | undefined, vols: Map<string, number 
 }
 
 /** La cartera frente a su plan: por hueco, el peso planificado y el de los fondos que lo cubren (su índice es el del hueco
- *  o su versión cubierta o sin cubrir), y los fondos que no caen en ningún hueco. `cubierto`: índice → su versión cubierta. */
-export function frentePlan(huecos: { indice_id: string; peso: number }[], fondos: { isin: string; peso: number; indice_id: string | null }[],
-  cubierto: Map<string, string>) {
-  const de = (f: { indice_id: string | null }, h: string) =>
-    !!f.indice_id && (f.indice_id === h || cubierto.get(h) === f.indice_id || cubierto.get(f.indice_id) === h)
+ *  o su versión cubierta o sin cubrir), y los fondos que no caen en ningún hueco. El índice de un fondo es el propio, que solo
+ *  se guarda si difiere del de su categoría, o el de su categoría (`cats`). `cubierto`: índice → su versión cubierta. */
+export function frentePlan(huecos: { indice_id: string; peso: number }[], fondos: { isin: string; peso: number; indice_id: string | null; categoria: string | null }[],
+  cats: Map<string, { indice_id: string | null }>, cubierto: Map<string, string>) {
+  const de = (f: (typeof fondos)[number], h: string) => {
+    const i = f.indice_id ?? cats.get(f.categoria ?? '')?.indice_id
+    return !!i && (i === h || cubierto.get(h) === i || cubierto.get(i) === h)
+  }
   return {
     huecos: huecos.map((h) => ({ indice_id: h.indice_id, plan: h.peso, actual: fondos.filter((f) => de(f, h.indice_id)).reduce((s, f) => s + f.peso, 0) })),
     fuera: fondos.filter((f) => !huecos.some((h) => de(f, h.indice_id))).map((f) => f.isin),
