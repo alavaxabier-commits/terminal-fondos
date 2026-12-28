@@ -1,5 +1,6 @@
+import Icono from '../componentes/Icono'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { cifra, enAnos, hoy, pct } from '../calculo/formato'
+import { cifra, enAnos, hoy, pct, tinte } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
 import { cifraDe, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, otraDivisa, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
@@ -14,13 +15,13 @@ import Fallo from '../componentes/Fallo'
 import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
 import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
 import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
-import Tabla, { anos, COLS, COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, tinte, useAncha, type Jornada } from '../componentes/TablaFondos'
+import Tabla, { anos, COLS, COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAncha, type Jornada } from '../componentes/TablaFondos'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 const POR_PAGINA = 100
 /** Cómo se ven los fondos que pasan los filtros. */
 type Forma = 'lista' | 'categorias' | 'mapa'
-const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['categorias', 'Por categoría'], ['mapa', 'Mapa']]
+const FORMAS: [Forma, string][] = [['lista', 'Lista'], ['categorias', 'Categorías'], ['mapa', 'Mapa']]
 type Gestion = 'todas' | 'indexada' | 'activa' | 'separados'
 const GESTIONES: [Gestion, string, string][] = [['todas', 'Todas', ''], ['indexada', 'Indexadas', 'indexadas'], ['activa', 'Activas', 'activas'], ['separados', 'Separadas', 'separadas']]
 type Panel = 'perfil' | 'liga' | 'cartera' | 'coste' | 'metricas' | 'exposicion' | 'donde' | 'columnas' | 'pesos' | null
@@ -263,7 +264,7 @@ export default function Screener() {
     ] : [sobre('nota', puntuados.map((f) => f.nota), (v) => cifra(v, 0), 'nota mediana', 'max')]),
     sobre('ter', puntuados.map((f) => f.ter), (v) => `${cifra(v)} %`, 'TER mediano', 'min'),
     ...(monetarios ? [] : [sobre('3a|rentabilidad', puntuados.map((f) => f.r3), (v) => pct(v), '3 años', null, ' mediana')]),
-  ].filter(Boolean).join(' · ') : ''
+  ].filter(Boolean).join(', ') : ''
 
   const guardarPerfil = async () => {
     const nombre = nombrePerfil.trim()
@@ -280,21 +281,21 @@ export default function Screener() {
   const gestionVista: Gestion = modo === 'separados' ? 'separados' : filtros.gestion ?? 'todas'
   const elegirGestion = (k: Gestion) => { setModo(k === 'separados' ? 'separados' : 'juntos'); filtrar({ gestion: k === 'indexada' || k === 'activa' ? k : undefined }) }
   // la barra: cada desplegable con lo que tiene puesto; con borde grueso si tiene algo distinto de lo de por defecto
-  const unir = (xs: unknown[]) => xs.filter(Boolean).join(' · ')
+  const unir = (xs: unknown[]) => xs.filter(Boolean).join(', ')
   const nombreCartera = carteras.find((c) => c.id === carteraId)?.nombre
   const mayorPeso = [...BLOQUES].sort((a, b) => pesoReal(b) - pesoReal(a))[0]
   const desplegables: { k: Panel; t: string; v: string; puesto: boolean; no?: boolean }[] = [
     { k: 'perfil', t: 'Perfil', v: perfiles.length ? `${perfiles.length} guardado${perfiles.length > 1 ? 's' : ''}` : 'ninguno', puesto: false },
     { k: 'liga', t: 'Categoría', v: unir([elegidas.length > 1 ? `${elegidas.length} categorías` : elegidas[0], GESTIONES.find(([k]) => k === gestionVista)?.[2]]) || 'todas',
       puesto: !!(elegidas.length || filtros.gestion) || modo !== 'juntos' },
-    { k: 'cartera', t: 'Cartera', v: nombreCartera ? `${nombreCartera}${excluirSuyos ? ' · sin los suyos' : ''}` : 'ninguna', puesto: carteraId !== '' },
+    { k: 'cartera', t: 'Cartera', v: nombreCartera ? `${nombreCartera}${excluirSuyos ? ', sin los suyos' : ''}` : 'ninguna', puesto: carteraId !== '' },
     { k: 'coste', t: 'Coste y riesgo', v: unir([filtros.terMax != null && `TER ≤ ${cifra(filtros.terMax)} %`, filtros.srriMax && `SRRI ≤ ${filtros.srriMax}`,
       filtros.anosMin != null && `≥ ${cifra(filtros.anosMin, 0)} años`, filtros.patrimonioMin != null && `≥ ${cifra(filtros.patrimonioMin, 0)} M€`]) || 'sin límites',
       puesto: filtros.terMax != null || !!filtros.srriMax || filtros.anosMin != null || filtros.patrimonioMin != null },
-    { k: 'metricas', t: 'Métricas', v: rangosPuestos.length ? rangosPuestos.map(([m, x]) => textoRango(m, x)).join(' · ') : 'sin rangos', puesto: rangosPuestos.length > 0 },
-    { k: 'exposicion', t: 'Exposición', v: reglasPuestas.map(([d, r]) => textoExpo(d, r)).join(' · ') || 'sin límites', puesto: reglasPuestas.length > 0 },
+    { k: 'metricas', t: 'Métricas', v: rangosPuestos.length ? rangosPuestos.map(([m, x]) => textoRango(m, x)).join(', ') : 'sin rangos', puesto: rangosPuestos.length > 0 },
+    { k: 'exposicion', t: 'Exposición', v: reglasPuestas.map(([d, r]) => textoExpo(d, r)).join(', ') || 'sin límites', puesto: reglasPuestas.length > 0 },
     { k: 'donde', t: 'Dónde', v: unir([filtros.soloMyinvestor && 'solo MyInvestor', filtros.divisa]) || 'todos', puesto: !!(filtros.soloMyinvestor || filtros.divisa) },
-    { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? enAnos(parseInt(plazo)) : 'auto'} · ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
+    { k: 'pesos', t: 'Pesos', v: monetarios ? 'no se usan en monetarios' : `${plazo ? enAnos(parseInt(plazo)) : 'auto'}, ${NOMBRE_BLOQUE[mayorPeso].toLowerCase()} ${Math.round(pesoReal(mayorPeso) * 100)} %`,
       puesto: !!plazo, no: monetarios },
   ]
   const abrir = (k: Panel) => setPanel(panel === k ? null : k)
@@ -372,7 +373,7 @@ export default function Screener() {
           <span className="flex gap-0.5" role="group" aria-label="SRRI máximo">
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <button key={i} onClick={() => filtrar({ srriMax: filtros.srriMax === i ? undefined : i })} aria-pressed={filtros.srriMax === i}
-                className={`dedo grid h-5 w-5 pointer-coarse:w-7 place-items-center rounded text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
+                className={`dedo grid h-5 w-5 pointer-coarse:w-7 place-items-center rounded-celda text-xs ${filtros.srriMax === i ? 'bg-acento text-sobre-acento' : filtros.srriMax != null && i < filtros.srriMax ? 'bg-acento/25 text-texto' : 'bg-borde/60 text-suave hover:text-texto'}`}>{i}</button>
             ))}
           </span>
         </Campo>
@@ -409,7 +410,7 @@ export default function Screener() {
                 <span>{d}{d === 'Duración' && <span className="text-suave"> (años)</span>}</span>
                 <CampoNumero valor={r.min} cambiar={(v) => ponExpo(d, { ...r, min: v })} etiqueta={`${d}: desde`} />
                 <CampoNumero valor={r.max} cambiar={(v) => ponExpo(d, { ...r, max: v })} etiqueta={`${d}: hasta`} />
-                <button type="button" onClick={() => ponExpo(d, undefined)} aria-label={`Quitar ${d}`} className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
+                <button type="button" onClick={() => ponExpo(d, undefined)} aria-label={`Quitar ${d}`} className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto"><Icono n="cerrar" /></button>
               </Fragment>
             ))}
           </div>
@@ -481,7 +482,7 @@ export default function Screener() {
     ),
   }
   const titulos: Record<Exclude<Panel, null>, string> = { perfil: 'Perfil', liga: 'Categoría', cartera: 'Frente a una cartera', coste: 'Coste y riesgo', metricas: 'Rangos de métricas', exposicion: 'Exposición', donde: 'Dónde', columnas: 'Columnas de la tabla', pesos: 'Pesos de la nota' }
-  // un desplegable no bloquea: la tabla se recalcula con él abierto; se cierra con ✕, Esc o al pulsar fuera
+  // un desplegable no bloquea: la tabla se recalcula con él abierto; se cierra con su aspa, Esc o al pulsar fuera
   // función, no componente: definido aquí dentro se volvería a montar en cada cambio y los campos perderían el foco
   // si el desplegable se sale por la derecha, se desplaza lo justo para entrar en la pantalla
   const dentro = (el: HTMLElement | null) => {
@@ -494,7 +495,7 @@ export default function Screener() {
     <div data-desplegable role="dialog" aria-label={titulos[k]} ref={dentro} className={`aparece flota z-20 panel p-4 ${clase}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="estrecha text-lg font-semibold">{titulos[k]}</h2>
-        <button onClick={() => setPanel(null)} aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
+        <button onClick={() => setPanel(null)} aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto"><Icono n="cerrar" /></button>
       </div>
       {contenido[k]}
     </div>
@@ -517,7 +518,7 @@ export default function Screener() {
         ))}
       </div>
       {filtros.tipo && grupos(filtros.tipo).length > 0 && (
-        <div role="group" aria-label={NOMBRE_GRUPO[filtros.tipo]} className="pestanas">
+        <div role="group" aria-label={NOMBRE_GRUPO[filtros.tipo]} className="casillas max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
           <button aria-pressed={!filtros.grupo} onClick={() => filtrar({ grupo: undefined, categorias: undefined })} className="pestana">todos</button>
           {grupos(filtros.tipo).filter((g) => porGrupo.get(g)).map((g) => (
             <button key={g} aria-pressed={filtros.grupo === g} title={`${porGrupo.get(g)} fondos`} onClick={() => filtrar({ grupo: filtros.grupo === g ? undefined : g, categorias: undefined })} className="pestana">
@@ -527,25 +528,31 @@ export default function Screener() {
         </div>
       )}
       {monetarios && (
-        <div role="group" aria-label="Riesgo de divisa" className="pestanas">
+        <div role="group" aria-label="Riesgo de divisa" className="casillas">
           {([[false, 'en euros', 'Sin riesgo de divisa, aunque la clase o la categoría sean de otra'], [true, 'otras divisas', 'Se mueven con otra divisa, aunque la clase esté en euros']] as const).map(([v, t, ayuda]) => (
             <button key={t} aria-pressed={enOtras === v} title={ayuda} onClick={() => filtrar({ otrasDivisas: v })} className="pestana">{t}</button>
           ))}
         </div>
       )}
+      <div className="min-w-0 text-sm sm:min-w-24 sm:flex-1 sm:text-right">
+        {!datos ? <p className="text-suave">Cargando el universo…</p>
+          : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>)
+          : <p role="status" title={resultado} className="truncate">{filtros.tipo ? `${cifra(puntuados.length, 0)} fondos` : resultado}</p>}
+      </div>
       </div>
 
       {/* Filtros y nota: un botón por desplegable, con lo que tiene puesto. En el móvil, una fila que se desliza y los desplegables,
           fijos en la pantalla (la fila los recortaría). */}
-      <div role="toolbar" aria-label="Filtros y pesos" className="flex items-center gap-1.5 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-px max-sm:[scrollbar-width:none] sm:flex-wrap">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      <div role="toolbar" aria-label="Filtros y pesos" className="flex min-w-0 items-center gap-1 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:py-px max-sm:[scrollbar-width:none] sm:flex-wrap">
         {BARRA.map(([rotulo, ks]) => (
           <div key={rotulo} role="group" aria-label={rotulo} className="flex shrink-0 items-center gap-1.5 sm:shrink sm:flex-wrap">
             {desplegables.filter((d) => ks.includes(d.k)).map((d) => (
               <div key={d.k} data-desplegable className="relative min-w-0">
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
-                  className={`dedo flex min-h-9 max-w-56 items-center gap-1.5 rounded-full border px-3 text-sm disabled:opacity-60 ${panel === d.k ? 'border-texto bg-texto text-fondo'
-                    : d.puesto ? 'border-acento bg-panel text-texto ring-1 ring-acento' : 'border-regla bg-panel text-texto hover:border-acento'}`}>
-                  <span className={`shrink-0 ${d.puesto ? 'opacity-80' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<span aria-hidden="true" className="text-xs">▾</span>
+                  className={`dedo flex min-h-8 max-w-56 items-center gap-1 rounded-control border px-2 text-sm disabled:opacity-60 ${panel === d.k ? 'border-acento bg-segmento'
+                    : d.puesto ? 'border-acento bg-panel' : 'border-transparent hover:bg-segmento'}`}>
+                  <span className={`shrink-0 ${d.puesto ? 'text-suave' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<Icono n="abajo" className="size-3.5 text-suave" />
                 </button>
                 {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-11rem)] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]')}
               </div>
@@ -553,6 +560,18 @@ export default function Screener() {
           </div>
         ))}
         {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="dedo shrink-0 px-1 text-xs text-suave underline hover:text-texto">Quitar filtros</button>}
+      </div>
+      <div className="ml-auto flex items-center gap-3 text-xs text-suave max-sm:ml-0 max-sm:gap-2">
+        <div role="group" aria-label="Cómo se ven" className="casillas shrink-0">
+          {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana">{t}</button>)}
+        </div>
+        {forma === 'lista' && <div data-desplegable className="relative">
+          <button onClick={() => abrir('columnas')} aria-expanded={panel === 'columnas'} disabled={monetarios} title={monetarios ? 'Columnas fijas en monetarios' : 'Elegir las columnas de la tabla'}
+            className={`boton min-h-7 px-2 text-xs disabled:opacity-60 ${columnas.join() !== COLS_DEFECTO.join() ? 'text-acento' : ''}`}>Columnas<Icono n="abajo" className="size-3.5" /></button>
+          {panel === 'columnas' && desplegable('columnas', 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-11rem)] max-sm:overflow-y-auto sm:absolute sm:right-0 sm:top-full sm:mt-1 sm:w-[22rem]')}
+        </div>}
+        <Leyenda monetarios={monetarios} />
+      </div>
       </div>
       {avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
@@ -562,22 +581,6 @@ export default function Screener() {
         {/* Pesos: a la derecha, encima de la tabla, para ver la nota moverse mientras se afinan; en pantallas estrechas, encima de todo. */}
         {panel === 'pesos' && desplegable('pesos', 'lg:absolute lg:right-0 lg:top-0 lg:w-[23rem] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto')}
         <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
-            {!datos ? <p className="text-suave">Cargando el universo…</p>
-              : conReglas && !expo ? (errorExpo ? <p role="status" className="text-baja">No se ha podido bajar la exposición: abre «Exposición» para volver a intentarlo.</p> : <p className="text-suave">Cargando la exposición de los fondos…</p>)
-              : <p role="status" title={resultado} className="min-w-0 max-sm:truncate">{resultado}</p>}
-            <div className="flex items-center gap-3 text-xs text-suave max-sm:gap-2">
-              <div role="group" aria-label="Cómo se ven" className="casillas">
-                {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana">{t}</button>)}
-              </div>
-              {forma === 'lista' && <div data-desplegable className="relative">
-                <button onClick={() => abrir('columnas')} aria-expanded={panel === 'columnas'} disabled={monetarios} title={monetarios ? 'Columnas fijas en monetarios' : 'Elegir las columnas de la tabla'}
-                  className={`boton min-h-7 px-2 text-xs disabled:opacity-60 ${columnas.join() !== COLS_DEFECTO.join() ? 'text-acento' : ''}`}>Columnas ▾</button>
-                {panel === 'columnas' && desplegable('columnas', 'absolute right-0 top-full mt-1 w-[22rem] max-w-[calc(100vw-2rem)]')}
-              </div>}
-              <Leyenda monetarios={monetarios} />
-            </div>
-          </div>
           {/* En pantalla ancha: la tabla, a su ancho, a la izquierda; la ficha, en el hueco que deja, fija y con su propio
               desplazamiento, para ver a la vez las filas y el fondo elegido. */}
           <div className={lado ? 'grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-2.5' : ''}>
@@ -645,9 +648,9 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
     ...(monetarios ? [] : [
       [<span className={`${marca} bg-aviso/15 text-aviso`}>3A</span>, 'Nota con métricas a 3 años (no tiene 5)'],
     ] as [React.ReactNode, string][]),
-    [<span className="tabular rounded-md px-1.5" style={tinte(95)}>+8,4</span>, 'De los mejores de su categoría; más color, más arriba. Al pasar el ratón, el percentil'],
-    [<span className="tabular rounded-md px-1.5" style={tinte(5)}>-5,9</span>, 'De los peores de su categoría'],
-    [<span className="text-acento">★</span>, 'En seguimiento'],
+    [<span className="tabular rounded-celda px-1.5" style={tinte(1)}>+8,4</span>, 'En el mejor cuarto de su categoría. Al pasar el ratón, el percentil'],
+    [<span className="tabular rounded-celda px-1.5" style={tinte(-1)}>-5,9</span>, 'En el peor cuarto de su categoría'],
+    [<Icono n="estrella" lleno className="size-3.5" />, 'En seguimiento'],
   ]
   return (
     <>
@@ -655,7 +658,7 @@ function Leyenda({ monetarios }: { monetarios: boolean }) {
       <div id="leyenda-screener" popover="auto" className="m-auto w-[22rem] max-w-[calc(100vw-2rem)] flota panel p-4 text-texto backdrop:bg-fondo/60">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="estrecha text-lg font-semibold">Leyenda</h2>
-          <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
+          <button popoverTarget="leyenda-screener" popoverTargetAction="hide" aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto"><Icono n="cerrar" /></button>
         </div>
         <dl className="grid grid-cols-[4.5rem_1fr] items-baseline gap-x-3 gap-y-2 text-sm">
           {filas.map(([m, t]) => <Fragment key={t}><dt className="text-right">{m}</dt><dd>{t}</dd></Fragment>)}
@@ -674,7 +677,7 @@ const Campo = ({ etiqueta, children }: { etiqueta: string; children: React.React
 /** Pastilla que se activa o desactiva. */
 const Opcion = ({ on, onClick, disabled, children }: { on: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} aria-pressed={on} disabled={disabled}
-    className={`rounded-md px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
+    className={`rounded-celda px-2.5 py-0.5 text-xs first-letter:uppercase disabled:opacity-50 ${on ? 'bg-acento text-sobre-acento' : 'bg-borde/50 text-texto hover:bg-borde'}`}>{children}</button>
 )
 
 const numero = (v: string) => {

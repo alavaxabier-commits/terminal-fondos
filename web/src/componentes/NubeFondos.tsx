@@ -4,8 +4,7 @@ import { cuantil, limites, marcas, puntosDe, type Eje, type Mapa } from '../calc
 import type { Puntuado } from '../calculo/screener'
 
 /** El color de cada tramo de nota. */
-const TRAMOS = [[90, 'nota 90 o más', 'var(--color-sube)'], [75, '75 a 89', 'color-mix(in srgb, var(--color-sube) 58%, var(--color-panel))'],
-  [50, '50 a 74', 'color-mix(in srgb, var(--color-sube) 26%, var(--color-panel))'], [0, 'menos de 50', 'color-mix(in srgb, var(--color-baja) 28%, var(--color-panel))']] as const
+const TRAMOS = [[75, 'nota 75 o más', 'var(--color-sube)'], [50, '50 a 74', 'var(--color-gris)'], [0, 'menos de 50', 'var(--color-baja)']] as const
 const tramo = (nota: number | null) => TRAMOS.find(([desde]) => nota != null && nota >= desde)
 
 export function LeyendaNube({ notas = true }: { notas?: boolean }) {
@@ -51,7 +50,7 @@ export default function NubeFondos({ filas, mapa, sel, tuyos, elegir, notas = tr
   }
   const num = (v: number, e: Eje) => cifra(v, Number.isInteger(v) || e.de100 ? 0 : 2)
   const halo = { stroke: 'var(--color-panel)', strokeWidth: 4, paintOrder: 'stroke' as const, strokeLinejoin: 'round' as const }
-  const relleno = (f: Puntuado) => ({ fill: notas ? tramo(f.nota)?.[2] ?? 'var(--color-gris)' : TRAMOS[1][2] })
+  const relleno = (f: Puntuado) => ({ fill: notas ? tramo(f.nota)?.[2] ?? 'var(--color-gris)' : TRAMOS[0][2] })
   const nombre = (isin: string | null) => {
     const p = vistos.find((q) => q.f.isin === isin)
     if (!p) return null

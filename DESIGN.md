@@ -24,10 +24,6 @@ colors:
   segmento: "#e4eaea"
   pastilla: "#ffffff"
   foco: "#06717a"
-  nota1: "#94c9cf"
-  nota2: "#c3dfe3"
-  nota3: "#dee6e6"
-  nota4: "#fee3da"
   cartera1: "#0f363e"
   cartera1-a: "#0f363e"
   cartera1-b: "#2f5058"
@@ -123,8 +119,8 @@ Paleta: tinta petróleo sobre suelo gris verdoso muy claro; cartera1 tinta, cart
 North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco y tinta, en una sola hoja por pantalla, dividida por líneas finas)
 Fonts: Bricolage Grotesque para todo (`web/src/fuentes/`, servida por la propia web), con números tabulares; títulos y cifras en 700, la negrita más fuerte
 Type scale: 12,5 (notas, rótulos) · 14 (tablas) · 15 (texto) · 18 (títulos de bloque) · 22 (título de pantalla, el mismo en todas, y cifras medianas) · 28 (portada de entrada y lo ganado en Cartera y Ficha) · 52 (lo ganado por cada cartera, solo en Inicio); son `text-xs` … `text-3xl` en `estilos.css`, nada por debajo de 12 px ni tamaños sueltos en px (lo comprueba `estilos.test.ts`; el informe A4 va en puntos).
-Radius: `rounded-panel` (8 px) en paneles, `rounded-control` (6 px) en botones, campos y selectores, `rounded-celda` (4 px) en notas y celdas teñidas; píldora en el menú, los filtros del Screener y las barras de progreso. Las barras y columnas que miden algo desde un eje, rectas. Los paneles de una pantalla van pegados en una `hoja`, con una línea de 1 px entre ellos; lo que queda fuera (las carteras en Inicio, la tabla y la ficha del Screener y de Seguimiento), a 10 px.
-Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, pastilla #4a5a5f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, cantidad #3c9d9a, serie1 #6aa83c, serie2 #9275e6, serie3 #dd5a9e, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f, nota1 #24656c, nota2 #1c5056, nota3 #2f3c3f, nota4 #4f3328.
+Radius: `rounded-panel` (8 px) en paneles, `rounded-control` (6 px) en botones, campos y selectores, `rounded-celda` (4 px) en notas y celdas teñidas; píldora solo en el menú, los puntos de estado y las barras de progreso (lo comprueba `estilos.test.ts`). Las barras y columnas que miden algo desde un eje, rectas. Los paneles de una pantalla van pegados en una `hoja`, con una línea de 1 px entre ellos; lo que queda fuera (las carteras en Inicio, la tabla y la ficha del Screener y de Seguimiento), a 10 px.
+Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, pastilla #4a5a5f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, cantidad #3c9d9a, serie1 #6aa83c, serie2 #9275e6, serie3 #dd5a9e, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f.
 Don't:
 - Don't usar un color de cartera para otra cosa: el color dice de qué cartera es. La acción principal y la pantalla actual van en tinta (`acento`).
 - Don't usar el azul de «sube» o el teja de «baja» como decoración, ni el color como única señal (siempre con signo, ▲ ▼ o «más / menos»).
@@ -138,17 +134,20 @@ Don't:
 Do:
 - Do usar `TarjetaCartera` (`componentes/`) para el panel de color, que es solo de las carteras; un fondo va en un `panel` blanco, con el color en su cuadradito y en la línea del gráfico. Y `MiniTarjeta` (el cuadradito) delante de un nombre, con la tinta de `tintas()` (`web/src/calculo/jornada.ts`). Un fondo lleva la de la cartera donde más pesa; si no está en ninguna, `sincartera` (gris).
 - Do dibujar el gráfico de un panel de color con `Relieve` (relleno `-b` que se desvanece, línea `-t` de 2,25 px, la referencia más fina y tenue, con sus cifras al final de la línea; en Inicio, junto a la cifra grande); en la de un fondo, el mismo `Relieve` con `claro`; en los demás, `Grafico`, con lo tuyo a 2,25 px en su tinta y la referencia fina en gris.
-- Do enseñar la nota con `CajaNota`: casilla teñida, más fuerte cuanto más alta (`nota1` … `nota4`).
-- Do enseñar el percentil con un solo lenguaje (`Percentil`): «▲ pNN» sobre `tinte-sube` en el mejor cuarto (≥ 75), «▼ pNN» sobre `tinte-baja` en el peor (< 25), «pNN» sin fondo en medio. Las barras (`barraPercentil`) y las celdas del mapa de Métricas llevan en medio el mismo color en suave: azul sobre la mediana, teja bajo ella.
+- Do enseñar la nota con `CajaNota`: casilla azul (`tinte-sube`) desde 75, gris (`segmento`) desde 50 y teja (`tinte-baja`) por debajo.
+- Do enseñar el percentil con un solo lenguaje (`Percentil`): «▲ pNN» sobre `tinte-sube` en el mejor cuarto (≥ 75), «▼ pNN» sobre `tinte-baja` en el peor (< 25), «pNN» sin fondo en medio. Las barras (`barraPercentil`), en gris en medio.
 - Do pintar las cantidades (exposición, tipo de activo, solapes, correlaciones) en petróleo `cantidad` (no en azul, que es lo que sube) mezclado con el panel, más fuerte cuanto más pesan; otros colores solo si distinguen algo: sectores (cíclico `serie2`, sensible `cantidad`, defensivo `serie3`) y calidad de los bonos (grado de inversión en petróleo, alto rendimiento en `serie2`). El gris, para la referencia y el contexto.
 - Do comparar cosas que no son carteras con `serie1` (verde), `serie2` (violeta) y `serie3` (rosa): tonos que no lleva ninguna cartera (lo comprueba `estilos.test.ts`).
-- Do usar `pestanas` + `pestana` (`estilos.css`) para elegir entre opciones: un carril gris con la elegida en una pastilla blanca (`pastilla`); dentro de un panel de color, con la clase `sobre`; las pequeñas (plazos, desgloses), `casillas` + `pestana`. Los plazos, con todas sus letras («3 años»), salvo en cabeceras de tabla y marcas.
-- Do teñir las celdas de una tabla con `style={{ background }}` en el `td`: `estilos.css` las recorta en una casilla redondeada con aire alrededor. Fuera de una tabla, `rounded-celda`.
+- Do usar `pestanas` + `pestana` (`estilos.css`) para las secciones de una pantalla: texto sobre el suelo, la elegida subrayada en tinta. Para plazos, desgloses y grupos, `casillas` + `pestana`: un carril gris con lo elegido en una pastilla blanca (`pastilla`); dentro de un panel de color, con la clase `sobre`. Los plazos, con todas sus letras («3 años»), salvo en cabeceras de tabla y marcas.
+- Do teñir solo los extremos y con una única escala, `tinte` (`calculo/formato.ts`): azul a mejor, teja a peor, sin grados. En una tabla de fondos, el mejor y el peor cuarto (`tintePercentil`); entre pocas cosas comparadas, la mejor y la peor (`extremos`). Una rentabilidad no se tiñe por ser positiva o negativa: ya lleva su signo.
+- Do poner el tinte en el `style` del `td`: `estilos.css` las recorta en una casilla redondeada con aire alrededor. Fuera de una tabla, `rounded-celda`.
 - Do dejar el menú, en el móvil, en la barra que flota abajo (`App.tsx`); lo que se fije al pie o abra un desplegable le deja sitio.
 - Do responder al pulsar: botones y pestañas cambian de tono (`:active`), y con el dedo miden 44 px de alto.
 - Do marcar los enlaces con subrayado (siempre dentro de un texto; al pasar el ratón en nombres y menús): la tinta de la acción es la del texto.
 - Do hacer que Inicio quepa entero en una pantalla de portátil (1440 × 720 útiles, con tres carteras y sin alarmas); si sobra alto, los gráficos crecen.
-- Do poner a la vista, en una leyenda, lo que dice cada marca de una tabla; el `title` solo repite.
+- Do dejar la leyenda de los colores en la barra de estado (▲ mejor, ▼ peor; «Ayuda» la explica) y no repetirla en cada tabla; las marcas propias de una, en su «Leyenda». El `title` solo repite.
+- Do usar los iconos de `Icono` (`componentes/`), todos con el mismo trazo; ningún símbolo de texto como icono, salvo ▲ y ▼, que dicen si algo sube o baja (lo comprueba `estilos.test.ts`).
+- Do separar los datos de una línea con espacio (`gap`) o comas, no con «·».
 - Do sacar puesto y movimiento de la nota guardada (`nota_semanal`), y tachar con su fecha un dato que no es de esta semana.
 - Do cambiar los colores de los controles en 80 ms lineales.
 - Do dibujar los gráficos con `estiloGrafico()` (`componentes/echarts.ts`): rejilla tenue, ejes sin línea ni marcas, textos a 12 px.

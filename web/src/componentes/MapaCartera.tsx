@@ -66,7 +66,7 @@ function Cifras({ calc, plazos }: { calc: CalculoCartera; plazos: readonly (read
     </tr>
   )
   return (
-    <Tarjeta titulo="La cartera en cifras" extra={<span className="text-xs text-suave">{hayRef && '▲ mejor que su referencia · '}simulada desde el {fecha(calc.desde)}</span>}>
+    <Tarjeta titulo="La cartera en cifras" extra={<span className="text-xs text-suave">simulada desde el {fecha(calc.desde)}</span>}>
       <table className="w-full tabular text-sm">
         <thead>
           <tr className="text-xs text-suave">

@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import Icono from '../componentes/Icono'
+import { useEffect, useMemo, useState } from 'react'
 import { barraPercentil, cifra, enAnos, fecha, hoy, millones, pct } from '../calculo/formato'
 import Percentil from '../componentes/Percentil'
 import { anosDeMeses, caidaEn, CRISIS, rendMeses, semanal, type Metricas } from '../calculo/metricas'
@@ -122,7 +123,7 @@ const ALTO_MOVIL = ['lg:h-60', 'lg:h-68', 'lg:h-76', 'lg:h-84', 'lg:h-93']
 const sinPct = (v: number) => pct(v).replace(/\s*%/, '')
 
 export const Pastilla = ({ children, className = '' }: { children: React.ReactNode; className?: string }) =>
-  <span className={`rounded-md bg-borde/50 px-2.5 py-0.5 text-xs ${className}`}>{children}</span>
+  <span className={`rounded-celda bg-borde/50 px-2.5 py-0.5 text-xs ${className}`}>{children}</span>
 
 /** Métricas de la pestaña, agrupadas por lo que miden, con una línea que explica cada una (claves de FILAS). */
 export const GRUPOS: [string, string, [string, string][]][] = [
@@ -257,15 +258,15 @@ export default function Ficha({ isin }: { isin: string }) {
   const dif = rendFondo != null && rendRef != null ? rendFondo - rendRef : null
 
   const ter = m.get('hoy|ter')
-  const clase = [f.distribucion == null ? null : f.distribucion ? 'reparte dividendos' : 'acumulación', `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`].filter(Boolean).join(' · ')
+  const clase = [f.distribucion == null ? null : f.distribucion ? 'reparte dividendos' : 'acumulación', `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`].filter(Boolean).join(', ')
   // datos fijos del fondo en la columna; duración y calidad solo si los tiene (renta fija)
   const datosFondo: [string, React.ReactNode][] = [
     ['Gestora', f.gestora ?? '—'],
     ['Referencia', textoRef ?? 'sin referencia'],
     ['Gestión', f.gestion === 'indexada' ? 'indexada' : f.gestion ? 'activa' : '—'],
     ['Clase', clase],
-    ['Historia', anosHist == null ? '—' : `${anosHist < 1 ? 'menos de 1 año' : `${anosHist} años`} · desde ${fecha(desdeHist)}`],
-    ['Valor liquidativo', ultimo ? `${cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} € · ${fecha(ultimo.fecha)}` : '—'],
+    ['Historia', anosHist == null ? '—' : `${anosHist < 1 ? 'menos de 1 año' : `${anosHist} años`}, desde ${fecha(desdeHist)}`],
+    ['Valor liquidativo', ultimo ? `${cifra(ultimo.valor, ultimo.valor < 100 ? 4 : 2)} €, ${fecha(ultimo.fecha)}` : '—'],
     ['Gastos (TER)', ter ? <>{cifra(ter.valor)} % {ter.percentil != null && <Percentil p={ter.percentil} />}</> : f.ter == null ? '—' : `${cifra(Number(f.ter))} %`],
     ['Inversión mínima', f.inversion_minima == null ? '—' : `${cifra(Number(f.inversion_minima), 0)} ${f.divisa ?? ''}`],
     ...(f.duracion_efectiva != null || f.calidad_media ? [
@@ -274,7 +275,7 @@ export default function Ficha({ isin }: { isin: string }) {
     ] as [string, React.ReactNode][] : []),
     ['Riesgo (SRRI)', f.srri == null ? '—' : (
       <span role="img" className="flex gap-0.5" aria-label={`${f.srri} de 7`}>
-        {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center rounded text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
+        {[1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} aria-hidden="true" className={`grid h-4 w-4 place-items-center rounded-celda text-xs not-italic ${i === Number(f.srri) ? 'bg-acento text-sobre-acento' : 'bg-borde/60 text-suave'}`}>{i}</i>)}
       </span>)],
     ['MyInvestor', datos.myinvestor.has(f.isin) ? 'se puede comprar' : 'no se vende'],
     ['Documentos', (
@@ -290,7 +291,7 @@ export default function Ficha({ isin }: { isin: string }) {
     ['Gestor', gestorDesde ? `desde ${gestorDesde.slice(0, 4)}` : null],
     ['Riesgo', f.srri == null ? null : `${f.srri} de 7`],
     ['Historia', anosHist == null ? null : anosHist < 1 ? 'menos de 1 año' : `${anosHist} años`],
-    ['', [f.distribucion == null ? '' : f.distribucion ? 'Reparte dividendos' : 'Acumulación', cubierta(f.nombre) ? 'cubierta' : f.divisa !== 'EUR' ? f.divisa : ''].filter(Boolean).join(' · ')],
+    ['', [f.distribucion == null ? '' : f.distribucion ? 'Reparte dividendos' : 'Acumulación', cubierta(f.nombre) ? 'cubierta' : f.divisa !== 'EUR' ? f.divisa : ''].filter(Boolean).join(', ')],
     ['', datos.myinvestor.has(f.isin) ? 'En MyInvestor' : 'No está en MyInvestor'],
   ]
 
@@ -302,12 +303,12 @@ export default function Ficha({ isin }: { isin: string }) {
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-72">
             <h1>{datos.carteras[0] && <MiniTarjeta tinta={datos.tinta} nombre={datos.carteras[0].nombre} className="mr-2" />}{f.nombre}</h1>
-            <p className="mt-0.5 text-sm">{f.isin} · {f.categoria ?? 'sin categoría'}
-              {datos.carteras.map((c) => <Fragment key={c.id}> · <a href={`#/cartera/${c.id}`} className="font-semibold underline">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)}
-              {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
+            <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm"><span>{f.isin}</span><span>{f.categoria ?? 'sin categoría'}</span>
+              {datos.carteras.map((c) => <a key={c.id} href={`#/cartera/${c.id}`} className="font-semibold underline">{cifra(c.peso, 0)} % de {c.nombre}</a>)}
+              {!datos.carteras.length && <span>en ninguna cartera</span>}{!f.en_universo && <span>▲ fuera del universo: sin nota ni percentiles</span>}</p>
           </div>
           {conCifra && (
-            <div role="group" aria-label="Periodo del gráfico" className="pestanas">
+            <div role="group" aria-label="Periodo del gráfico" className="casillas">
               {RANGOS.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{enAnos(n)}</button>)}
             </div>
           )}
@@ -348,13 +349,12 @@ export default function Ficha({ isin }: { isin: string }) {
           </button>
         ))}
       </div>
-      <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar</span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={llena} aria-pressed={enBandeja}
             title={llena ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
             className={`boton ${enBandeja ? 'text-acento' : 'text-texto'}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
           <button onClick={seguir} aria-pressed={seguido} title={seguido ? 'Dejar de seguir' : undefined}
-            className={seguido ? 'boton' : 'boton-pri'}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>
+            className={seguido ? 'boton' : 'boton-pri'}><Icono n="estrella" lleno={seguido} />{seguido ? 'Siguiendo' : 'Seguir'}</button>
         </div>
       </div>
       {pestana !== 'resumen' && tarjeta(false)}
@@ -467,7 +467,7 @@ export default function Ficha({ isin }: { isin: string }) {
               </div>
             )}
             {m.has('3m|rentabilidad') && (
-              <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-xs text-suave">{m.has('3m|cambio') ? 'con riesgo de divisa: el rendimiento, en su moneda y anualizado; el cambio, aparte y sin anualizar' : 'monetario · anualizado, con la serie diaria y neto de gastos'}</span>}>
+              <Tarjeta titulo="Rendimiento reciente" extra={<span className="text-xs text-suave">{m.has('3m|cambio') ? 'con riesgo de divisa: el rendimiento, en su moneda y anualizado; el cambio, aparte y sin anualizar' : 'anualizado, con la serie diaria y neto de gastos'}</span>}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] tabular">
                     <thead><tr className="rotulo"><th />{['Último mes', '2 meses', '3 meses'].map((t) => <th key={t} className="w-[20%] pb-1.5 pl-4 text-right font-normal">{t}</th>)}</tr></thead>
@@ -541,7 +541,7 @@ export default function Ficha({ isin }: { isin: string }) {
               </dl>
             </Tarjeta>
             {datos.clases.length > 1 && (
-              <Tarjeta titulo={`Clases del mismo fondo · ${datos.clases.length}`} extra={<span className="text-xs text-suave">de menor a mayor gasto</span>}>
+              <Tarjeta titulo={`Clases del mismo fondo, ${datos.clases.length}`} extra={<span className="text-xs text-suave">de menor a mayor gasto</span>}>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[640px] tabular">
                     <thead>
@@ -556,13 +556,13 @@ export default function Ficha({ isin }: { isin: string }) {
                           <td className="py-2 pl-2 text-left">
                             <a href={`#/fondo/${c.isin}`} className="hover:text-acento">{c.nombre}</a>
                             {c.isin === f.isin && <span className="ml-2 bg-acento/15 px-2 text-xs text-acento">esta</span>}
-                            <span className="block text-xs text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ' · fuera del universo'}</span>
+                            <span className="block text-xs text-suave"><span className="font-mono">{c.isin}</span>{c.en_universo ? '' : ', fuera del universo'}</span>
                           </td>
                           <td>{c.divisa ?? '—'}{cubierta(c.nombre) && <span className="text-suave"> cubierta</span>}</td>
                           <td>{c.distribucion == null ? '—' : c.distribucion ? 'reparte' : 'acumula'}</td>
                           <td className="text-right">{c.ter == null ? '—' : `${cifra(Number(c.ter))} %`}</td>
                           <td className="text-right">{c.inversion_minima == null ? '—' : cifra(Number(c.inversion_minima), 0)}</td>
-                          <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="rounded-md border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
+                          <td className="pr-2 text-right">{datos.myinvestor.has(c.isin) ? <span className="rounded-celda border border-acento/60 px-1 text-xs font-medium text-acento" title="Se puede comprar en MyInvestor">MI</span> : <span className="text-suave">—</span>}</td>
                         </tr>
                       ))}
                     </tbody>

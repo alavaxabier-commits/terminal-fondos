@@ -1,3 +1,4 @@
+import Icono from '../componentes/Icono'
 import { useEffect, useMemo, useState } from 'react'
 import { calcularPlan, categoriasDe, mixtoParecido, seriePlan } from '../calculo/plan'
 import type { RefSerie } from '../calculo/cartera'
@@ -5,7 +6,6 @@ import { cifra, delta, fecha, hoy } from '../calculo/formato'
 import { caidaEn, CRISIS, rendimientos, riesgo } from '../calculo/metricas'
 import { base100, inicioComun } from '../calculo/series'
 import Grafico from '../componentes/Grafico'
-import { tono } from '../componentes/Mejoras'
 import MonteCarlo, { Campo } from '../componentes/MonteCarlo'
 import TablaCambio from '../componentes/TablaCambio'
 import Cargando from '../componentes/Cargando'
@@ -18,8 +18,6 @@ const GUARDADO = 'guardado' // en «frente a», el plan como está guardado
 const COVID = CRISIS.find(([k]) => k === 'covid')!
 const mes = (f: string, month: 'short' | 'long' = 'short') => new Date(f + 'T00:00:00Z').toLocaleDateString('es-ES', { month, year: 'numeric', timeZone: 'UTC' })
 const corto = (n: string) => n.replace('EUR cubierto', 'cub.').replace('Aggregate', 'Agg.')
-/** Tinte de una rentabilidad anual: más fuerte cuanto más lejos de cero. */
-const anual = (v: number | undefined) => (v ? tono(v, 0.14) : undefined)
 
 /** El plan guardado, para saber si un borrador es suyo: con pesos iguales, el orden de los huecos puede cambiar. */
 const basePlan = (p: q.Plan) => ({ ...p, huecos: p.huecos.map((h) => `${h.indice_id} ${h.peso}`).sort() })
@@ -153,7 +151,7 @@ export default function Plan({ id }: { id?: number }) {
     <article className="space-y-2.5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1>{guardado.nombre}{' '}
-          <span className="text-sm font-normal text-suave">· plan {cambiado ? 'sin guardar' : 'sin cambios'} · {!suyas.length ? 'ninguna cartera sale de él'
+          <span className="ml-2 text-sm font-normal text-suave">{cambiado ? 'sin guardar' : 'sin cambios'}, {!suyas.length ? 'ninguna cartera sale de él'
             : <>de él {suyas.length === 1 ? 'sale' : 'salen'} {suyas.map((c, i) => <span key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="underline">{c.nombre}</a></span>)}</>}</span></h1>
         <div className="flex flex-wrap gap-2 text-sm">
           <button onClick={() => hacer('crear el plan', async () => { location.hash = `#/plan/${await q.nuevoPlan()}` })} disabled={ocupado || cambiado} title={cambiado ? 'Guarda o deshaz antes los cambios' : undefined} className="boton">Plan nuevo</button>
@@ -191,7 +189,7 @@ export default function Plan({ id }: { id?: number }) {
                       <td><input type="number" min={0} max={100} step={5} value={h.peso} aria-label={`Peso de ${nombre}, %`}
                         onChange={(e) => ponHuecos(huecos.map((x, j) => (j === k ? { ...x, peso: Math.max(0, Number(e.target.value) || 0) } : x)))}
                         className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
-                      <td className="text-center"><button onClick={() => ponHuecos(huecos.filter((_, j) => j !== k))} aria-label={`Quitar ${nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja">×</button></td>
+                      <td className="text-center"><button onClick={() => ponHuecos(huecos.filter((_, j) => j !== k))} aria-label={`Quitar ${nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja"><Icono n="cerrar" /></button></td>
                       <td className="max-sm:hidden"><span aria-hidden="true" className="relative ml-2 block h-3 bg-segmento">
                         <span className="mueve absolute inset-y-0 left-0 bg-acento" style={{ width: `${Math.min(100, Math.max(0, (parte ?? 0) * 100))}%` }} />
                         <span className="absolute -inset-y-0.5 w-0.5 bg-aviso" style={{ left: `${Math.min(99, suma ? (h.peso / suma) * 100 : 0)}%` }} /></span></td>
@@ -250,12 +248,12 @@ export default function Plan({ id }: { id?: number }) {
                         {anosPlan.map((y) => <th key={y} title={y === 'ytd' ? 'Este año, hasta hoy' : undefined}>{y === 'ytd' ? `${hoy().slice(0, 4)}*` : y}</th>)}<th title={`Mayor caída · ${COVID[1]}`}>Covid</th></tr></thead>
                       <tbody>{([['plan', calc], [nombreOtro, otro]] as const).map(([t, x]) => (
                         <tr key={t} className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">{t}</th>
-                          {[...anosPlan.map((y) => x.metricas[y]?.rentabilidad), x.covid].map((v, i) => <td key={i} className={`${v == null ? 'text-suave' : 'font-bold'}`} title={v == null ? 'Sin datos de entonces' : undefined} style={anual(v ?? undefined)}>{v == null ? '—' : delta(v * 100, 1)}</td>)}</tr>
+                          {[...anosPlan.map((y) => x.metricas[y]?.rentabilidad), x.covid].map((v, i) => <td key={i} className={`${v == null ? 'text-suave' : 'font-bold'}`} title={v == null ? 'Sin datos de entonces' : undefined}>{v == null ? '—' : delta(v * 100, 1)}</td>)}</tr>
                       ))}</tbody>
                     </table>
                   </div>
                 )}
-                <h3 className="mt-3 text-xs font-normal text-suave">Ganado desde el {fecha(lineas[0]?.serie[0]?.fecha)}, % · índices sin gastos y con pesos constantes</h3>
+                <h3 className="mt-3 text-xs font-normal text-suave">Ganado desde el {fecha(lineas[0]?.serie[0]?.fecha)}, %. Índices sin gastos y con pesos constantes</h3>
                 <Grafico lineas={lineas} alFinal alto="h-44" />
               </>
             )}

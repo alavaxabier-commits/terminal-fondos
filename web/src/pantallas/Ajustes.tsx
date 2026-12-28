@@ -77,7 +77,7 @@ function Pesos() {
           <div key={`${p.id}${JSON.stringify(p.pesos)}`} hidden={p !== actual}>
             <EditorPerfil p={p} hecho={leer}>
               {perfiles.length === 1 ? <span className="text-sm text-suave">«{p.nombre}»</span> : (
-                <div role="group" aria-label="Perfil" className="pestanas">{perfiles.map((x) => <button key={x.id} onClick={() => setElegido(x.nombre)} aria-pressed={x === actual} className="pestana">{x.nombre}</button>)}</div>)}
+                <div role="group" aria-label="Perfil" className="casillas">{perfiles.map((x) => <button key={x.id} onClick={() => setElegido(x.nombre)} aria-pressed={x === actual} className="pestana">{x.nombre}</button>)}</div>)}
             </EditorPerfil>
           </div>
         ))}
@@ -129,7 +129,7 @@ function EditorPerfil({ p, hecho, children }: { p: q.Perfil; hecho: () => void; 
                       <input key={pesos[g][b]} defaultValue={texto(pesos[g][b])} inputMode="decimal" aria-label={`${p.nombre}: peso de ${NOMBRE_BLOQUE[b]} en ${g}`}
                         onBlur={(e) => pon(g, b, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                         className="w-11 border border-gris bg-panel px-1.5 py-0.5 text-right text-sm text-suave outline-none focus:border-foco focus:text-texto" />
-                      <span className={`ml-1.5 inline-block w-12 rounded-md whitespace-nowrap px-1 py-0.5 text-sm ${parte ? 'font-semibold' : 'text-suave'}`}
+                      <span className={`ml-1.5 inline-block w-12 rounded-celda whitespace-nowrap px-1 py-0.5 text-sm ${parte ? 'font-semibold' : 'text-suave'}`}
                         style={{ background: parte ? `color-mix(in srgb, var(--color-cantidad) ${Math.min(45, 5 + parte * 60)}%, var(--color-panel))` : undefined }}>{cifra(parte * 100, 0)} %</span>
                     </td>
                   )
@@ -165,7 +165,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
         {!descargas ? <div className="text-suave">Leyendo…</div> : !descargas.length ? <div className="text-suave">Sin descargas en los últimos 15 días.</div> : descargas.map((t) => (
           <div key={t.tarea}>
             <dt className="text-xs text-suave first-letter:uppercase">{t.tarea}</dt>
-            <dd className="whitespace-nowrap">{mal.includes(t) ? <span className="text-baja" title="con alarmas">▲<span className="sr-only"> con alarmas</span></span> : <span className="text-sube" title="bien">●<span className="sr-only"> bien</span></span>} {cuando(t.ts)}</dd>
+            <dd className="whitespace-nowrap">{mal.includes(t) ? <span className="text-baja" title="con alarmas">▲<span className="sr-only"> con alarmas</span></span> : <span title="bien"><i aria-hidden="true" className="inline-block size-2 rounded-full bg-sube" /><span className="sr-only">bien</span></span>} {cuando(t.ts)}</dd>
           </div>
         ))}
         {fondos && <div><dt className="text-xs text-suave">Fondos en el universo</dt><dd className="whitespace-nowrap"><strong>{cifra(fondos.universo, 0)}</strong> <span className="text-suave">de {cifra(fondos.fichas, 0)}</span></dd></div>}

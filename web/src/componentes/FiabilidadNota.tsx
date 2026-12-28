@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { cifra, delta, pct } from '../calculo/formato'
+import { cifra, delta, pct, tinte } from '../calculo/formato'
 import * as q from '../datos/consultas'
 
 const PLAZOS: [number, string][] = [[13, '3 meses'], [26, '6 meses'], [52, '1 año'], [156, '3 años']]
@@ -56,10 +56,9 @@ export default function FiabilidadNota() {
                   {PLAZOS.map(([s, t]) => {
                     const c = casilla(g, s), on = g === grupo && s === semanas
                     if (!c) return <td key={s} className="h-9 text-suave">—</td>
-                    const color = c.pocos || Math.abs(c.d) < 3 ? undefined : `color-mix(in srgb, var(--color-${c.d > 0 ? 'sube' : 'baja'}) ${Math.min(42, 10 + Math.abs(c.d) * 1.3)}%, var(--color-panel))`
-                    return (
+                                        return (
                       <td key={s} className="p-px">
-                        <button onClick={() => elegir([g, s])} aria-pressed={on} style={{ background: color }}
+                        <button onClick={() => elegir([g, s])} aria-pressed={on} style={tinte(c.pocos || Math.abs(c.d) < 3 ? 0 : c.d)}
                           aria-label={`${mayus(g)}, ${t}: ${delta(c.d, 0)} puntos (${cifra(c.a, 0)} % con la mejor nota, ${cifra(c.z, 0)} % con la peor)${c.pocos ? ', pocos fondos' : ''}`}
                           className={`dedo h-8.5 w-full rounded-celda whitespace-nowrap ${c.pocos ? 'text-suave' : ''} ${on ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-1 hover:-outline-offset-1 hover:outline-gris'}`}>
                           <span className={c.pocos ? '' : 'font-bold'}>{delta(c.d, 0)}</span> <span className="text-xs max-sm:hidden">{cifra(c.a, 0)}/{cifra(c.z, 0)}</span>

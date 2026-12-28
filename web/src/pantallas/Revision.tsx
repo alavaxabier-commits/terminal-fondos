@@ -1,6 +1,7 @@
+import Icono from '../componentes/Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nombresColumna } from '../calculo/comparar'
-import { cifra, delta, fecha, hoy } from '../calculo/formato'
+import { cifra, delta, fecha, hoy, tinte } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
 import { PESOS_TIPO_DEFECTO } from '../calculo/nota'
 import { desvio, pendientes, porRevisar, textoBanda, textoRebalanceo } from '../calculo/pendientes'
@@ -62,10 +63,10 @@ export default function Revision() {
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1>{n ? `${n} ${n === 1 ? 'fondo' : 'fondos'} a revisar` : 'Nada que revisar'}{' '}
-          <span className="text-sm font-normal text-suave">
-            {nNuevas > 0 && <span className="text-aviso" title={AYUDA_NUEVA}>· {nNuevas} {nNuevas === 1 ? 'señal nueva' : 'señales nuevas'} </span>}
-            {resueltos.length > 0 && <span className="text-sube" title={resueltos.join('\n')}>· {resueltos.length} ya sin señal </span>}
-            · {isins.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}{semana && ` · semana del ${fecha(semana)}`}</span>
+          <span className="ml-2 inline-flex flex-wrap gap-x-3 text-sm font-normal text-suave">
+            {nNuevas > 0 && <span className="text-aviso" title={AYUDA_NUEVA}>{nNuevas} {nNuevas === 1 ? 'señal nueva' : 'señales nuevas'}</span>}
+            {resueltos.length > 0 && <span className="text-sube" title={resueltos.join('\n')}>{resueltos.length} ya sin señal</span>}
+            <span>{isins.length} fondos en {datos.carteras.length} {datos.carteras.length === 1 ? 'cartera' : 'carteras'}{semana && `, semana del ${fecha(semana)}`}</span></span>
         </h1>
         <a href="#/ajustes" className="text-sm text-suave underline hover:text-texto">Cambiar umbrales</a>
       </div>
@@ -95,12 +96,12 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
   ]
   return (
     <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
-      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave max-md:hidden">En teja, lo que avisa; en teja claro, lo que está cerca ({CERCA * 100} % del umbral o más)</span><span className="text-xs text-suave md:hidden">Toca uno para ver sus cifras y alternativas</span></div>
+      <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Tus fondos</h2><span className="text-xs text-suave max-md:hidden">Resaltado, lo que avisa; en letra teja, lo que pasa del {CERCA * 100} % del umbral</span><span className="text-xs text-suave md:hidden">Toca uno para ver sus cifras y alternativas</span></div>
       <div className="md:hidden">
         {datos.carteras.map((c) => (
           <div key={c.cartera.id} className="mt-3 first:mt-1">
             <h3 className="flex flex-wrap items-center gap-x-1.5 pb-1 text-sm"><MiniTarjeta tinta={tinta.get(c.cartera.id)} /><a href={`#/cartera/${c.cartera.id}`} className="font-bold hover:underline">{c.cartera.nombre}</a>
-              <span className="text-xs font-normal text-suave">· {textoRebalanceo(c.cartera, hoy())}</span></h3>
+              <span className="text-xs font-normal text-suave">{textoRebalanceo(c.cartera, hoy())}</span></h3>
             <ul>{c.fondos.map((f) => <EnMovil key={f.fondo.isin} c={c} f={f} cols={cols} es={f.fondo.isin === sel} elegir={elegir} />)}</ul>
           </div>
         ))}
@@ -118,14 +119,13 @@ function Matriz({ datos, sel, elegir, tinta }: { datos: Datos; sel: string | nul
               <tbody key={c.cartera.id}>
                 <tr className="h-8.5 border-t border-borde/60"><th scope="rowgroup" colSpan={10} className="align-bottom text-left font-normal">
                   <span className="sticky left-0 inline-flex items-center gap-1.5 pb-1"><MiniTarjeta tinta={tinta.get(c.cartera.id)} /><a href={`#/cartera/${c.cartera.id}`} className="font-bold hover:underline">{c.cartera.nombre}</a>
-                    <span className="text-xs text-suave">· {textoRebalanceo(c.cartera, hoy())}</span></span></th></tr>
+                    <span className="text-xs text-suave">{textoRebalanceo(c.cartera, hoy())}</span></span></th></tr>
                 {c.fondos.map((f) => {
                   const i = f.fondo.isin, m = f.medidas, d = desvio(c, i), t = tipos(f), es = i === sel, s = f.nota?.semana == null ? null : Math.round(f.nota.semana)
                   const avisa = t.length > 0 || banda.includes(i) || novedad.has(i)
                   const cel = (x: { v: number | null; parte: number | null } | null, texto: (v: number) => string, aviso: boolean, nada = '—', titulo?: string) => {
                     const cerca = !aviso && (x?.parte ?? 0) >= CERCA
-                    return <td title={titulo} className={`${aviso ? 'font-extrabold' : ''} ${x?.v == null || (x.parte == null) ? 'text-suave' : ''}`}
-                      style={aviso || cerca ? { background: `color-mix(in srgb, var(--color-baja) ${aviso ? 42 : 16}%, var(--color-panel))`, color: 'var(--color-texto)' } : undefined}>
+                    return <td title={titulo} className={aviso ? 'font-extrabold' : cerca ? 'font-semibold text-baja' : x?.v == null || x.parte == null ? 'text-suave' : ''} style={tinte(aviso ? -1 : 0)}>
                       {x?.v == null ? nada : texto(x.v)}{(aviso || cerca) && <span className="sr-only">, {aviso ? 'avisa' : 'cerca de avisar'}</span>}</td>
                   }
                   const indice = m.sigue ? 'Indexado que sigue a su índice: su nota salta por unas décimas, así que se mira la diferencia con el índice' : undefined
@@ -171,7 +171,7 @@ function EnMovil({ c, f, cols, es, elegir }: { c: Datos['carteras'][number]; f: 
         <span className="min-w-0 flex-1 text-sm leading-snug">
           <span className={`block truncate ${avisos.length ? 'font-bold' : ''}`}>{f.fondo.nombre}</span>
           {avisos.map((p) => <span key={p.titulo + p.texto} className="block"><b className="font-semibold text-baja">▲ {p.titulo}</b>: {p.corto}</span>)}
-          {!avisos.length && cerca.length > 0 && <span className="block text-xs text-suave">Cerca: {cerca.join(' · ')}</span>}
+          {!avisos.length && cerca.length > 0 && <span className="block text-xs text-suave">Cerca: {cerca.join(', ')}</span>}
         </span>
         <span className="text-sm tabular text-suave">{cifra(f.peso, 0)} %</span>
         {f.nota ? <CajaNota nota={f.nota.nota} className="h-7 w-9 text-sm" /> : <span className="w-9 text-center text-suave">—</span>}
@@ -228,16 +228,16 @@ function Elegido({ en, tinta, setError }: { en: EnCartera[]; tinta: Map<number, 
       </div>
       {motivos.length ? (
         <ul className="space-y-1 text-sm">{motivos.map((m) => (
-          <li key={m.titulo + m.texto}><b className="text-aviso">{m.titulo}</b>{nueva.includes(m.titulo as Senal['tipo']) && <span title={AYUDA_NUEVA} className="ml-1.5 rounded-md border border-aviso px-1 text-xs font-semibold text-aviso">Nueva</span>} · {m.texto}</li>
+          <li key={m.titulo + m.texto}><b className="text-aviso">{m.titulo}:</b>{nueva.includes(m.titulo as Senal['tipo']) && <span title={AYUDA_NUEVA} className="ml-1.5 rounded-celda border border-aviso px-1 text-xs font-semibold text-aviso">Nueva</span>} {m.texto}</li>
         ))}</ul>
-      ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en teja claro en la tabla)'}.</p>}
+      ) : <p className="text-sm text-suave">Sin avisos{pocas >= CERCA && ', pero cerca de uno (en letra teja en la tabla)'}.</p>}
       {fallo ? <Fallo>No se han podido leer sus cifras: {fallo}</Fallo> : !datos ? <Cargando alto="h-[30rem]" /> : <>
         <Tabla datos={datos} columnas={columnas} fuera={new Set(opciones.filter((o) => !o.myinvestor).map((o) => o.isin))} alt={alt} setAlt={setAlt} />
         {!elegida ? <p className="text-sm text-suave">Sin alternativas en su categoría con los filtros de Ajustes (MyInvestor y divisa).</p> : (
           <div className="flex flex-wrap gap-2 text-sm">
             {en.map(({ c }, k) => <a key={c.cartera.id} href={`#/simular/${c.cartera.id}/${isin}/${elegida.isin}`} className={`${k || !motivos.length ? 'boton' : 'boton-pri'} max-w-full whitespace-normal!`}>Probar {columnas[alt + 1]} en {varias ? c.cartera.nombre : 'la cartera'}</a>)}
             <a href={`#/comparar/${datos.map((d) => d.f.isin).slice(0, 5).join(',')}`} className="boton">Comparar</a>
-            {seguidos?.has(elegida.isin) ? <button disabled className="boton">★ Siguiendo</button>
+            {seguidos?.has(elegida.isin) ? <button disabled className="boton"><Icono n="estrella" lleno />Siguiendo</button>
               : <button className="boton" onClick={() => q.seguir(elegida.isin).then(() => setSeguidos((s) => new Set(s).add(elegida.isin))).catch((e: Error) => setError(e.message))}>Seguir {columnas[alt + 1]}</button>}
           </div>
         )}
@@ -271,7 +271,7 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
               <th scope="row" className="text-left leading-tight font-normal">{texto}</th>
               {datos.map(({ f }, j) => {
                 const v = valorDe(k)(f), c = j ? mejora(f, tuyo.f, k) : 0
-                return <td key={f.isin} className={`${v == null ? 'text-suave' : ''} ${j ? '' : 'font-bold'}`} style={c ? { background: `color-mix(in srgb, var(--color-${c > 0 ? 'sube' : 'baja'}) 20%, transparent)` } : undefined}>
+                return <td key={f.isin} className={`${v == null ? 'text-suave' : ''} ${j ? '' : 'font-bold'}`} style={tinte(c)}>
                   {v == null ? '—' : textoCifra(k, v)}{!!c && <span className="sr-only">, {c > 0 ? 'mejor' : 'peor'} que el tuyo</span>}</td>
               })}
             </tr>
@@ -279,7 +279,6 @@ function Tabla({ datos, columnas, fuera, alt, setAlt }: { datos: Comparado[]; co
           {otros.length > 0 && <tr className="h-7 border-t border-borde/60"><th scope="row" className="text-left font-normal" title="Con tu fondo, a 3 años">Correlación</th><td className="text-suave">—</td>{corr.map((c, j) => <td key={j}>{cifra(c)}</td>)}</tr>}
         </tbody>
       </table>
-      {otros.length > 0 && <p className="mt-1 text-xs text-suave">En azul, lo que mejora al tuyo más de un 5 %; en teja, lo que lo empeora.</p>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import Icono from '../componentes/Icono'
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, type RefSerie } from '../calculo/cartera'
 import { frentePlan } from '../calculo/plan'
@@ -270,9 +271,9 @@ export default function Cartera({ id }: { id: number }) {
         <option value="" className={opcion}>{plan ? 'el plan' : 'combinada de los fondos'}</option>
         {indices.map((i) => <option key={i.id} value={i.id} className={opcion}>{i.nombre}</option>)}
       </select>
-      <span title={`${cartera.rebalanceo === 'bandas' ? `Revisadas ${REVISION[bandas.revision]}. ` : ''}${!hayCalculo ? '' : calc?.ultimoRebalanceo ? `El último, el ${fecha(calc.ultimoRebalanceo)}` : 'Ninguno todavía'}`}>
-        · Rebalanceo {cartera.rebalanceo === 'bandas' ? `por bandas de ${textoBanda(bandas)}` : cartera.rebalanceo}</span>
-      {planes.length > 0 && <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">· Plan
+      <span className="ml-2.5" title={`${cartera.rebalanceo === 'bandas' ? `Revisadas ${REVISION[bandas.revision]}. ` : ''}${!hayCalculo ? '' : calc?.ultimoRebalanceo ? `El último, el ${fecha(calc.ultimoRebalanceo)}` : 'Ninguno todavía'}`}>
+        Rebalanceo {cartera.rebalanceo === 'bandas' ? `por bandas de ${textoBanda(bandas)}` : cartera.rebalanceo}</span>
+      {planes.length > 0 && <span className="ml-2.5 flex min-w-0 items-center gap-1.5 whitespace-nowrap">Plan
         <select value={guardada.cartera.plan_id ?? ''} disabled={ocupado} onChange={(e) => hacer('cambiar el plan', () => cambiarPlan(e.target.value ? +e.target.value : null))} aria-label="Plan" className={`${enPanel} max-w-44`}>
           <option value="" className={opcion}>ninguno</option>
           {planes.map((p) => <option key={p.id} value={p.id} className={opcion}>{p.nombre}</option>)}
@@ -300,7 +301,7 @@ export default function Cartera({ id }: { id: number }) {
     inicio && inicio === sim[0]?.fecha && limita && `desde el ${fecha(inicio)}, donde empieza ${nombreDe(limita.isin)}`,
     refTarde && `la referencia, desde el ${fecha(grafica[1].serie[0].fecha)}`,
     sinPrecio > 0 && `${sinPrecio} ${sinPrecio === 1 ? 'fondo' : 'fondos'} sin precio aún del ${fecha(sim.at(-1)!.fecha)}: con el último suyo`,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean).join('; ')
   /** Una fila de «Frente a su referencia»: la diferencia, en puntos (el Sharpe, tal cual), y si es a mejor (en la volatilidad, menos). */
   const fila = (etiqueta: string, v: string, k: 'rentabilidad' | 'sharpe' | 'volatilidad' | 'max_caida'): FilaReferencia => {
     const a = m?.[v]?.[k], b = ref[v]?.[k], tanto = k === 'sharpe'
@@ -316,7 +317,7 @@ export default function Cartera({ id }: { id: number }) {
           {!conCifra && ajustes}
         </div>
         {conCifra && (
-          <div role="group" aria-label="Periodo del gráfico" className="pestanas sobre">
+          <div role="group" aria-label="Periodo del gráfico" className="casillas sobre">
             {rangos.map(([etiqueta, n]) => <button key={etiqueta} onClick={() => setRango(n)} aria-pressed={rango === n} className="pestana">{etiqueta}</button>)}
           </div>
         )}
@@ -348,11 +349,10 @@ export default function Cartera({ id }: { id: number }) {
         {pestanas.map((p) => (
           <button key={p} id={`pestana-${p}`} role="tab" aria-selected={pestana === p} aria-controls="panel-cartera" onClick={() => setPestana(p)}
             className="pestana">
-            {p}{p === 'fondos' ? ` · ${lineas.length}` : p === 'cambios' && nCambios ? ` · ${nCambios}` : ''}
+            {p}{p === 'fondos' ? ` ${lineas.length}` : p === 'cambios' && nCambios ? ` ${nCambios}` : ''}
           </button>
         ))}
       </div>
-      <span className="text-xs max-md:hidden whitespace-nowrap text-suave">← → cambiar</span>
         {!borrador && (
           <div className="ml-auto flex flex-wrap gap-2">
             <a href={`#/simular/${id}`} title="Simular y aplicar cambios de fondos y pesos. Atajo: m" className="boton-pri">Cambiar pesos</a>
@@ -475,13 +475,13 @@ export default function Cartera({ id }: { id: number }) {
                 {expo && (
                   <p className="mt-1.5 text-xs text-suave" title="Estimada: acciones por región; bonos en euros solo si su categoría es en euros; clases cubiertas y liquidez, en euros">
                     Divisa: {divisas(conPeso.map((l) => ({ peso: l.peso, nombre: l.fondo.nombre, categoria: l.fondo.categoria, c: datos.get(l.fondo.isin)?.comp ?? null })))
-                      .sort((x, y) => y[1] - x[1]).slice(0, 3).filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false).replace(' ', '\u00a0')}`).join(' · ')}
+                      .sort((x, y) => y[1] - x[1]).slice(0, 3).filter(([, v]) => v >= 0.5).map(([n, v]) => `${n.toLowerCase()} ${pct(v / 100, 0, false).replace(' ', '\u00a0')}`).join(', ')}
                   </p>
                 )}
               </Tarjeta>
               {lineas.length > 0 && (
-                <Tarjeta titulo="Fondos" extra={<span className="text-xs text-suave">
-                  {nRevisar > 0 && <><a href="#/revision" className="font-semibold text-baja hover:underline">▲ {nRevisar} a revisar</a> · </>}
+                <Tarjeta titulo="Fondos" extra={<span className="flex gap-3 text-xs text-suave">
+                  {nRevisar > 0 && <a href="#/revision" className="font-semibold text-baja hover:underline">▲ {nRevisar} a revisar</a>}
                   <button onClick={() => setPestana('fondos')} className="toque underline hover:text-texto">Ver todo</button></span>}>
                   <table className="w-full table-fixed text-sm tabular">
                     <thead>
@@ -513,7 +513,7 @@ export default function Cartera({ id }: { id: number }) {
               )}
             </div>
             {frente && (
-              <Tarjeta titulo="Frente al plan" extra={<a href={`#/plan/${plan!.id}`} className="text-xs text-suave hover:text-acento">{plan!.nombre} →</a>}>
+              <Tarjeta titulo="Frente al plan" extra={<a href={`#/plan/${plan!.id}`} className="text-xs text-suave hover:text-acento">{plan!.nombre}<Icono n="derecha" className="size-3.5" /></a>}>
                 <table className="w-full max-w-2xl table-fixed text-sm tabular">
                   <thead><tr className="border-b border-borde text-xs text-suave">
                     <th scope="col" className="pb-1.5 text-left font-normal">Hueco</th>

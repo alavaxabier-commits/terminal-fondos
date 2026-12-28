@@ -47,8 +47,6 @@
   --color-segmento: #e4eaea;
   --color-pastilla: #ffffff; /* lo elegido en un selector, sobre segmento */
   --color-foco: #06717a;
-  /* Caja de la nota, más fuerte cuanto más alta (CajaNota): ≥ 90, ≥ 75, ≥ 50 y menos. */
-  --color-nota1: #94c9cf; --color-nota2: #c3dfe3; --color-nota3: #dee6e6; --color-nota4: #fee3da;
   /* Carteras, por orden de creación (tintas() en calculo/jornada.ts): la tinta de su línea sobre un panel (cartera1) y, en su panel de color, el fondo (a), el relleno del gráfico (b) y el texto (t). */
   --color-cartera1: #0f363e; --color-cartera1-a: #0f363e; --color-cartera1-b: #2f5058; --color-cartera1-t: #ffffff;
   --color-cartera2: #2c656b; --color-cartera2-a: #2c656b; --color-cartera2-b: #3f7176; --color-cartera2-t: #ffffff;
@@ -78,7 +76,6 @@
     --color-sincartera-a: #3b484b; --color-sincartera-b: #4b585b; --color-sincartera-t: #ffffff;
     --color-cantidad: #3c9d9a; --color-serie1: #6aa83c; --color-serie2: #9275e6; --color-serie3: #dd5a9e; --color-serie4: #bfc5c6; --color-serie5: #6a7070;
     --color-cartera1-a: #1a3f48; --color-cartera1-b: #36575f; --color-cartera1-t: #ffffff; --color-cartera2-a: #2c656b; --color-cartera2-b: #3f7176; --color-cartera2-t: #ffffff; --color-cartera3-a: #caac7a; --color-cartera3-b: #dbc49f; --color-cartera3-t: #0f363e; --color-cartera4-a: #604256; --color-cartera4-b: #785c6e; --color-cartera4-t: #ffffff; --color-cartera5-a: #4e6582; --color-cartera5-b: #5d728d; --color-cartera5-t: #ffffff;
-    --color-nota1: #24656c; --color-nota2: #1c5056; --color-nota3: #2f3c3f; --color-nota4: #4f3328;
     color-scheme: dark;
   }
 
@@ -139,17 +136,22 @@
 .hoja:has([role="listbox"]) { overflow: visible; }
 /* Lo que flota encima (desplegables, menús, diálogos): una sombra más fuerte, para que se lea por encima del contenido. */
 @utility flota { box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12); }
-/* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): un carril gris; la elegida, una
-   pastilla blanca (aria-selected en las de rol tab, aria-pressed en los botones de filtro). Dentro de un panel de color, la clase `sobre`. */
-@utility pestanas { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; gap: 2px; padding: 3px; border-radius: calc(var(--radius-control) + 2px); scrollbar-width: none;
-  /* si no caben, una sombra a la derecha dice que hay más; al llegar al final la tapa el gris del carril, que se desplaza con ellas */
-  background: linear-gradient(90deg, transparent, var(--color-segmento) 60%) right / 40px 100% no-repeat local, linear-gradient(90deg, transparent, var(--color-regla)) right / 12px 100% no-repeat scroll, var(--color-segmento); }
-/* Selector pequeño (plazos, desgloses): el mismo carril, más bajo; si no caben, pasan a otra línea. */
+/* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): texto, y la elegida, subrayada en tinta
+   (aria-selected en las de rol tab, aria-pressed en los botones de filtro). Van sobre el suelo, no dentro de un panel. */
+@utility pestanas { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; gap: 1.25rem; scrollbar-width: none;
+  /* si no caben, una sombra a la derecha dice que hay más; al llegar al final la tapa el color del suelo, que se desplaza con ellas */
+  background: linear-gradient(90deg, transparent, var(--color-fondo) 60%) right / 40px 100% no-repeat local, linear-gradient(90deg, transparent, var(--color-borde)) right / 24px 100% no-repeat scroll;
+  & > .pestana { padding-inline: 0; border-radius: 0; font-size: var(--text-base);
+    &:active { background: none; }
+    &[aria-selected="true"], &[aria-pressed="true"] { background: none; box-shadow: inset 0 -2px 0 var(--color-acento); }
+  }
+}
+/* Selector pequeño (plazos, desgloses): un carril gris; lo elegido, en una pastilla blanca. Si no caben, pasan a otra línea. Dentro de un panel de color, con la clase `sobre`. */
 @utility casillas { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; padding: 2px; border-radius: var(--radius-control); background: var(--color-segmento);
   & > .pestana { padding: 0.1875rem 0.625rem; font-size: var(--text-xs); }
 }
 @utility pestana {
-  padding: 0.3125rem 0.8125rem; border-radius: calc(var(--radius-control) - 1px); font-size: var(--text-sm); white-space: nowrap; color: var(--color-suave);
+  padding: 0.3125rem 0.8125rem; border-radius: var(--radius-celda); font-size: var(--text-sm); white-space: nowrap; color: var(--color-suave);
   &:hover { color: var(--color-texto); }
   &:active { background: color-mix(in srgb, var(--color-pastilla) 50%, transparent); }
   /* los nombres vienen en minúscula del código (también son claves): mayúscula inicial al enseñarlos */
@@ -162,7 +164,7 @@
 .sobre .pestana:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .sobre .pestana[aria-pressed="true"] { background: #ffffff; color: #0f363e; }
 /* Con el dedo, los controles llegan a 44 px de alto. */
-@media (max-width: 639px) { .boton, .boton-pri { padding: 0 0.625rem; } .casillas > .pestana { padding-inline: 0.5rem; } .pestanas > .pestana { padding-inline: 0.625rem; } }
+@media (max-width: 639px) { .boton, .boton-pri { padding: 0 0.625rem; } .casillas > .pestana { padding-inline: 0.5rem; } }
 /* Celdas teñidas de las tablas (mapas de calor): el color, en una casilla redondeada con aire alrededor. En el informe impreso, no. */
 @media screen { td[style*="background"] { clip-path: inset(1.5px round var(--radius-celda)); } }
 @media (pointer: coarse) {

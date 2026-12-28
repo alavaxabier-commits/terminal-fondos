@@ -64,13 +64,12 @@ export function Parejas({ metricas: m, referencia, nombreRef, color: tinta, nomb
   )
 }
 
-/** Una columna por periodo, con la referencia en una raya, y debajo su cifra en una casilla más fuerte cuanto más gana o pierde y la
- *  diferencia con la referencia. El periodo que va a medias, solo con el filo. Con `alto` 0, solo las casillas. */
+/** Una columna por periodo, con la referencia en una raya, y debajo su cifra y la
+ *  diferencia con la referencia. El periodo que va a medias, solo con el filo. Con `alto` 0, solo las cifras. */
 export function Columnas({ datos, tinta, alto = 132 }: {
   datos: { k: string; etiqueta: string; v: number | null; ref: number | null; aMedias: boolean }[]; tinta: string; alto?: number }) {
   const todos = datos.flatMap((d) => [d.v, d.ref]).filter((v): v is number => v != null)
   const mx = Math.max(0, ...todos), mn = Math.min(0, ...todos), y = (v: number) => ((mx - v) / (mx - mn || 1)) * alto
-  const tope = Math.max(...datos.map((d) => Math.abs(d.v ?? 0))) || 1
   return (
     <div className="@container"><ol className="grid grid-cols-6 gap-x-1.5 gap-y-4 @lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ '--n': datos.length } as React.CSSProperties}>
       {datos.map(({ k, etiqueta, v, ref, aMedias }) => {
@@ -83,15 +82,14 @@ export function Columnas({ datos, tinta, alto = 132 }: {
               {ref != null && <span className="mueve absolute -inset-x-0.5 h-1 border-y border-panel bg-gris" style={{ top: y(ref) - 2 }} />}
             </div>}
             <span className="mt-1.5 text-xs text-suave">{etiqueta}</span>
-            <span className="mt-0.5 w-full rounded-celda py-1 text-center text-xs font-extrabold whitespace-nowrap"
-              style={v == null ? undefined : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(12 + (32 * Math.abs(v)) / tope)}%, var(--color-panel))` }}>
+            <span className="mt-0.5 w-full text-center text-sm font-extrabold whitespace-nowrap">
               {v == null ? '—' : pct(v).replace(/\s*%/, '')}</span>
             {d != null && <span className={`mt-0.5 text-xs whitespace-nowrap ${Math.abs(d) < 0.0005 ? 'text-suave' : color(d)}`}><span className="sr-only">frente a la referencia, </span>{pct(d).replace(/\s*%/, '')}</span>}
           </li>
         )
       })}
     </ol>
-    {todos.length > 0 && datos.some((d) => d.v != null && d.ref != null) && <p className="mt-2 text-xs text-suave">Debajo de cada casilla, los puntos de más o de menos que la referencia.</p>}
+    {todos.length > 0 && datos.some((d) => d.v != null && d.ref != null) && <p className="mt-2 text-xs text-suave">Debajo de cada año, los puntos de más o de menos que la referencia.</p>}
     </div>
   )
 }

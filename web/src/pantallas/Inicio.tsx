@@ -130,7 +130,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
             const r = resumenes.get(c.id), ok = r && !(r instanceof Error) ? r : null
             return { nombre: c.nombre, r: ok?.plazos[plazo].r ?? null, ref: ok?.plazos[plazo].ref ?? null }
           })) || (conTarjeta.every((c) => resumenes.has(c.id)) ? 'Sin historia para este plazo' : 'Calculando las carteras…')}</p>
-          <p className="text-sm text-suave">{SUBTITULO[plazo]}, con sus pesos de hoy{ultimoDato && ` · hasta el ${diaCorto(ultimoDato)}`}<span className="sm:hidden"> · en gris, la referencia</span></p>
+          <p className="text-sm text-suave">{SUBTITULO[plazo]}, con sus pesos de hoy{ultimoDato && `, hasta el ${diaCorto(ultimoDato)}`}<span className="sm:hidden">. En gris, la referencia</span></p>
           {vacias.map((c) => <p key={c.id} className="text-suave">{c.nombre}: sin fondos o sin datos suficientes. <a href={`#/cartera/${c.id}`} className="font-medium text-texto underline">Añadir fondos</a></p>)}
           <div role="group" aria-label="Plazo" className="casillas sm:ml-auto">
             {PLAZOS_INICIO.map(([t, p]) => <button key={p} type="button" onClick={() => { setPlazo(p); setCursor(null) }} aria-pressed={plazo === p} className="pestana">{t}</button>)}

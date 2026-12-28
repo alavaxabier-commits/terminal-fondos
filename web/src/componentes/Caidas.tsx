@@ -22,7 +22,7 @@ export default function Caidas({ lineas, crisis, nombre, debajo = false }: {
     <td className={`py-1.5 pl-3 text-right whitespace-nowrap ${clase}`}>{x ? pct(x[0]) : '—'}{x && <span className={`text-xs font-normal text-suave ${debajo ? 'max-sm:block sm:inline-block sm:w-22' : 'block'}`}>{meses(x[1])}</span>}</td>
   )
   return (
-    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-xs text-suave">en %{filas.length > 0 && ' · sombreadas, las crisis'}</span>}>
+    <Tarjeta titulo="Caída desde máximo" extra={<span className="text-xs text-suave">en %{filas.length > 0 && ', con las crisis sombreadas'}</span>}>
       <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 ${debajo ? '' : 'lg:grid-cols-[minmax(0,1fr)_21rem]'}`}>
         <Grafico lineas={series} alto={debajo ? 'h-48' : 'h-56'} bandas={BANDAS} />
         <div>

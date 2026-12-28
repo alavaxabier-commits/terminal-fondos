@@ -46,8 +46,13 @@ export function colorPercentil(p: number | null | undefined): string {
   if (p < 25) return 'text-baja'
   return 'text-suave'
 }
-/** Barra del percentil: el color de su zona y, en medio, el mismo en suave según esté sobre o bajo la mediana. */
-export const barraPercentil = (p: number) => (p >= 75 ? 'bg-sube' : p >= 50 ? 'bg-sube/50' : p >= 25 ? 'bg-baja/50' : 'bg-baja')
+/** Barra del percentil: el color de su zona; en medio, gris. */
+export const barraPercentil = (p: number) => (p >= 75 ? 'bg-sube' : p < 25 ? 'bg-baja' : 'bg-gris')
+
+/** El único tinte de las celdas: azul a mejor (positivo), teja a peor (negativo), nada en medio. Sin grados: la cifra ya dice cuánto. */
+export const tinte = (d: number | null | undefined) => (d ? { background: `var(--color-tinte-${d > 0 ? 'sube' : 'baja'})` } : undefined)
+/** El tinte de un percentil, o de un bloque de la nota: solo en el mejor y en el peor cuarto. */
+export const tintePercentil = (p: number | null | undefined) => tinte(p == null ? 0 : p >= 75 ? 1 : p < 25 ? -1 : 0)
 
 /** Flecha de la zona del percentil: ▲ el mejor cuarto, ▼ el peor, nada en medio (va con colorPercentil). */
 export const flechaPercentil = (p: number) => (p >= 75 ? '▲ ' : p < 25 ? '▼ ' : '')

@@ -1,3 +1,4 @@
+import { extremos } from '../calculo/comparar'
 import { useEffect, useMemo, useState } from 'react'
 import { cifra, fecha, pct } from '../calculo/formato'
 import { tintas } from '../calculo/jornada'
@@ -7,6 +8,7 @@ import { carteras, mercado, type Mercado as Datos } from '../datos/consultas'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import Grafico from '../componentes/Grafico'
+import { fondoExtremo } from '../componentes/TablaComparar'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 /** id del índice; nombre en la tabla; corto, en el gráfico si el de la tabla no se entiende solo; sector, su código en Morningstar;
@@ -41,13 +43,11 @@ const RENTA_FIJA: Grupo[] = [
 ]
 const DIVISAS: Grupo = { titulo: 'Divisas frente al euro', filas: [{ id: 'USD', nombre: 'Dólar' }, { id: 'GBP', nombre: 'Libra' }, { id: 'JPY', nombre: 'Yen' }, { id: 'CHF', nombre: 'Franco suizo' }] }
 const NOMBRES = new Map([...ZONAS, ...RENTA_FIJA, DIVISAS, { filas: SECTORES }, { filas: MATERIAS }].flatMap((g) => g.filas).map((f) => [f.id, f.corto ?? f.nombre]))
-const BONOS = new Set(RENTA_FIJA.flatMap((g) => g.filas.map((f) => f.id)))
 
 type Clave = keyof Cifras | 'ytd'
-/** tope: con cuánto llega el color a su máximo; en los bonos y las divisas, con un tercio. */
-type Columna = { k: Clave; texto: string; tope: number; movil?: boolean }
-const COLUMNAS = (ano: string): Columna[] => [{ k: 'm1', texto: '1 m', tope: 0.06 }, { k: 'm3', texto: '3 m', tope: 0.12, movil: true }, { k: 'ytd', texto: ano, tope: 0.25 },
-  { k: 'a1', texto: '1 año', tope: 0.25, movil: true }, { k: 'a3', texto: '3 años', tope: 0.2, movil: true }, { k: 'caida', texto: 'Caída', tope: 0.2, movil: true }]
+type Columna = { k: Clave; texto: string; titulo?: string; movil?: boolean }
+const COLUMNAS = (ano: string): Columna[] => [{ k: 'm1', texto: '1 m', titulo: '1 mes' }, { k: 'm3', texto: '3 m', titulo: '3 meses', movil: true }, { k: 'ytd', texto: ano },
+  { k: 'a1', texto: '1 año', movil: true }, { k: 'a3', texto: '3 años', titulo: 'Al año', movil: true }, { k: 'caida', texto: 'Caída', titulo: 'Desde el máximo de 3 años', movil: true }]
 const PLAZOS = [['3 meses', 13], ['1 año', 52], ['3 años', 156]] as const
 const MUNDO = 'msci-world'
 
@@ -56,9 +56,6 @@ const cifraSola = (v: number | null | undefined, signo = true) => {
   const x = Math.round(v * 1000) / 1000 || 0 // sin «-0,0» ni «+0,0»
   return pct(x, 1, signo && x !== 0).replace(/\s*%/, '')
 }
-const tinte = (v: number | null | undefined, tope: number) => (v == null ? undefined
-  : { background: `color-mix(in srgb, var(--color-${v >= 0 ? 'sube' : 'baja'}) ${Math.round(Math.min(1, Math.abs(v) / tope) * 34)}%, var(--color-panel))` })
-
 /** Mercado: cada zona, sector, bono y divisa en varios plazos; al pulsar uno, entra en el gráfico. Todo de `fondos.mercado()`. */
 export default function Mercado() {
   const [d, setD] = useState<Datos | Error | null>(null)
@@ -96,21 +93,21 @@ export default function Mercado() {
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h1>Mercado</h1>
-        <p className="text-xs text-suave">En euros, a {fecha(datos.fecha)} · índices sin gastos · 3 años, al año · caída, desde el máximo de 3 años</p>
+        <p className="text-xs text-suave">En euros y sin gastos, a {fecha(datos.fecha)}. Los 3 años, por año</p>
       </div>
 
       <div className="hoja">
       <div className="hoja lg:grid-cols-3">
         <Matriz titulo="Zonas" nota="%" grupos={ZONAS} {...matriz} />
-        <Matriz titulo="Sectores" nota="% · al lado, lo que pesan en la bolsa mundial" pesos={datos.sectores}
+        <Matriz titulo="Sectores" nota="% y su peso en la bolsa mundial" pesos={datos.sectores}
           grupos={[{ filas: SECTORES }, { titulo: 'Estilo: mediana de los fondos de grandes compañías', filas: ESTILO }, { titulo: 'Materias primas', filas: MATERIAS }]} {...matriz} />
-        <Matriz titulo="Renta fija y divisas" nota="% · duración en años" grupos={[...RENTA_FIJA, DIVISAS]} tir={tir} {...matriz} columnas={matriz.columnas.filter((c) => c.k !== 'm3' && c.k !== 'caida')} />
+        <Matriz titulo="Renta fija y divisas" nota="%; duración en años" grupos={[...RENTA_FIJA, DIVISAS]} tir={tir} {...matriz} columnas={matriz.columnas.filter((c) => c.k !== 'm3' && c.k !== 'caida')} />
       </div>
 
       <div className="hoja lg:grid-cols-[minmax(0,1fr)_33.75rem]">
         <section aria-labelledby="t-grafico" className="panel flex min-w-0 flex-col p-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
+            <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '%, de los índices que pulses arriba'}</span></h2>
             <div className="ml-auto flex flex-wrap gap-2">
               <div className="casillas"><button type="button" onClick={() => setFrente((x) => !x)} aria-pressed={frente}
                 className="pestana">Frente a la bolsa mundial</button></div>
@@ -135,13 +132,16 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
   elegidos: Elegido[]; elegir: (id: string) => void; tir?: Map<string, Datos['tir'][number]>; pesos?: Datos['sectores']
 }) {
   const celda = 'px-0 text-center', oculta = (c: Columna) => (c.movil ? '' : 'max-sm:hidden')
+  // solo se tiñen la mejor y la peor de cada columna; en la caída, la peor (varios están en su máximo)
+  const deCol = new Map(columnas.map(({ k }) => [k, extremos(grupos.flatMap((g) => g.filas).map((f) => cifras.get(f.id)?.[k]))]))
+  const extremo = (k: Clave, v: number | null | undefined) => fondoExtremo(v ?? null, { ...deCol.get(k)!, ...(k === 'caida' && { mejor: null }) })
   return (
     <section aria-label={titulo} className="panel min-w-0 p-4">
       <h2 className="text-base font-bold">{titulo} <span className="text-xs font-normal text-suave">{nota}</span></h2>
       <table className="tabular mt-1 w-full table-fixed text-sm">
         <thead className="text-xs text-suave">
           <tr className="h-6"><th className="w-[33%] p-0 text-left font-normal max-sm:w-[42%]"><span className="sr-only">Índice</span></th>
-            {columnas.map((c) => <th key={c.k} title={c.k === 'm1' ? '1 mes' : c.k === 'm3' ? '3 meses' : undefined} className={`px-0 text-center font-normal whitespace-nowrap ${oculta(c)}`}>{c.texto}</th>)}
+            {columnas.map((c) => <th key={c.k} title={c.titulo} className={`px-0 text-center font-normal whitespace-nowrap ${oculta(c)}`}>{c.texto}</th>)}
             {tir && <><th className="text-center font-normal">TIR</th><th className="text-center font-normal">Durac.</th></>}</tr>
         </thead>
         {grupos.map((g, i) => (
@@ -156,7 +156,7 @@ function Matriz({ titulo, nota, grupos, columnas, cifras, elegidos, elegir, tir,
                     {NOMBRES.has(f.id) && c ? <button type="button" onClick={() => elegir(f.id)} aria-pressed={!!e} title={e ? 'Quitar del gráfico' : 'Ver en el gráfico'} className={`flex min-h-6 w-full items-center gap-1.5 text-left hover:text-acento hover:underline ${e ? 'font-bold' : ''}`}>
                       {e && <i aria-hidden className="h-1 w-3 shrink-0" style={{ background: `var(--color-${e.color})` }} />}{nombre}</button> : <span className="flex items-center">{nombre}</span>}
                   </th>
-                  {columnas.map((x) => <td key={x.k} className={`${celda} ${oculta(x)} ${c?.[x.k] == null ? 'text-suave' : ''}`} style={tinte(c?.[x.k], x.tope * (BONOS.has(f.id) ? 0.35 : 1))}>{cifraSola(c?.[x.k], x.k !== 'caida')}</td>)}
+                  {columnas.map((x) => <td key={x.k} className={`${celda} ${oculta(x)} ${c?.[x.k] == null ? 'text-suave' : ''}`} style={extremo(x.k, c?.[x.k]).style}>{cifraSola(c?.[x.k], x.k !== 'caida')}{extremo(x.k, c?.[x.k]).lector}</td>)}
                   {tir && <><td className={`${celda} font-bold`}>{t && cifra(t.tir, 1)}</td><td className={celda}>{t?.duracion != null && cifra(t.duracion, 1)}</td></>}
                 </tr>
               )
@@ -181,7 +181,7 @@ const verEnScreener = (categoria: string) => {
 function TusCategorias({ filas, tinta, ano }: { filas: Datos['liga']; tinta: Map<number, string>; ano: string }) {
   return (
     <section aria-labelledby="t-tuyas" className="panel min-w-0 p-4">
-      <h2 id="t-tuyas" className="text-base font-bold">Tus categorías <span className="text-xs font-normal text-suave">%, mediana de sus fondos · de más a menos a 1 año</span></h2>
+      <h2 id="t-tuyas" className="text-base font-bold">Tus categorías <span className="text-xs font-normal text-suave">%, mediana de sus fondos</span></h2>
       {!filas.length ? <p className="mt-2 text-sm text-suave">Cuando tengas fondos en una cartera, aquí verás cómo van sus categorías.</p> : (
         <table className="tabular mt-1 w-full table-fixed text-sm">
           <thead className="text-xs text-suave"><tr className="h-6"><th className="text-left font-normal">Categoría</th><th className="w-[7.5rem] text-left font-normal max-sm:w-20">En tus carteras</th>
@@ -190,7 +190,7 @@ function TusCategorias({ filas, tinta, ano }: { filas: Datos['liga']; tinta: Map
             <tr key={l.categoria} className="h-7 border-t border-borde">
               <th scope="row" className="truncate pr-2 text-left font-normal"><a href="#/screener" onClick={() => verEnScreener(l.categoria)} title={`${l.categoria}: ver sus ${l.n} fondos en el Screener`} className="hover:text-acento">{l.categoria}</a></th>
               <td><span className="flex flex-wrap gap-x-2 text-xs">{l.carteras.map((c) => <span key={c.id} className="flex items-center gap-1"><MiniTarjeta tinta={tinta.get(c.id)} nombre={c.nombre} />{cifra(c.peso, 0)}</span>)}</span></td>
-              <td className="pr-1.5 text-right max-sm:hidden">{cifraSola(l.ytd)}</td><td className="pr-1 text-right" style={tinte(l.r1a, 0.25)}>{cifraSola(l.r1a)}</td><td className="text-right">{cifraSola(l.r3a)}</td>
+              <td className="pr-1.5 text-right max-sm:hidden">{cifraSola(l.ytd)}</td><td className="pr-1 text-right">{cifraSola(l.r1a)}</td><td className="text-right">{cifraSola(l.r3a)}</td>
             </tr>
           ))}</tbody>
         </table>

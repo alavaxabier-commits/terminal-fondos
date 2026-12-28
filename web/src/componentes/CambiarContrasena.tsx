@@ -1,3 +1,4 @@
+import { enEspanol } from '../calculo/errores'
 import { useState } from 'react'
 import { supabase } from '../datos/supabase'
 
@@ -19,7 +20,7 @@ export default function CambiarContrasena({ cerrar }: { cerrar: () => void }) {
     setMensaje('')
     const { error } = await supabase.auth.updateUser({ password: clave })
     setOcupado(false)
-    if (error) setMensaje(/same|different/i.test(error.message) ? 'Es la misma contraseña que ya tienes.' : `No se ha guardado: ${error.message}`)
+    if (error) setMensaje(/same|different/i.test(error.message) ? 'Es la misma contraseña que ya tienes.' : `No se ha guardado: ${enEspanol(error.message)}`)
     else setHecho(true)
   }
 

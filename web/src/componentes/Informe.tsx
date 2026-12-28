@@ -1,3 +1,4 @@
+import Icono from './Icono'
 import { useEffect } from 'react'
 import { periodos, rendMensuales, repartoMeses, type CalculoCartera } from '../calculo/cartera'
 import type { Exposicion, Fila } from '../calculo/exposicion'
@@ -37,7 +38,7 @@ export default function Informe({ nombre, objetivo, textoRef, rebalanceo, calc, 
   return (
     <div className="space-y-4 [print-color-adjust:exact] print:space-y-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <button onClick={volver} className="boton">← Volver a la cartera</button>
+        <button onClick={volver} className="boton"><Icono n="izquierda" />Volver a la cartera</button>
         <p className="text-[12px] text-suave">Para guardarlo en PDF, elige «Guardar como PDF» en el diálogo de impresión.</p>
         <button onClick={() => print()} className="boton-pri">Descargar PDF</button>
       </div>

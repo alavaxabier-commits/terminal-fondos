@@ -150,7 +150,7 @@ export default function Seguimiento() {
       {suyos.length === 0 ? <p className="text-suave">No sigues ningún fondo. Se añaden desde el Screener o desde una ficha («s»).</p> : (<>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
           <h1>{suyos.length} {suyos.length === 1 ? 'fondo' : 'fondos'} en seguimiento{' '}
-            <span className="text-sm font-normal text-suave">{[cuenta(suyos.filter((f) => (f.nota ?? 0) >= 90).length, 'con nota 90 o más'), cuenta(suyos.filter((f) => avisos.has(f.isin)).length, 'con aviso ▲', 'con avisos ▲'), cuenta(suyos.filter((f) => enCarteras.has(f.isin)).length, 'en tus carteras')].filter(Boolean).map((x) => `· ${x} `)}</span></h1>
+            <span className="ml-2 inline-flex flex-wrap gap-x-3 text-sm font-normal text-suave">{[cuenta(suyos.filter((f) => (f.nota ?? 0) >= 90).length, 'con nota 90 o más'), cuenta(suyos.filter((f) => avisos.has(f.isin)).length, 'con aviso ▲', 'con avisos ▲'), cuenta(suyos.filter((f) => enCarteras.has(f.isin)).length, 'en tus carteras')].filter(Boolean).map((x) => <span key={x as string}>{x}</span>)}</span></h1>
           <div role="group" aria-label="Cómo se ven" className="casillas">
             {FORMAS.map(([k, t]) => <button key={k} onClick={() => setForma(k)} aria-pressed={forma === k} className="pestana">{t}</button>)}
           </div>
@@ -159,11 +159,11 @@ export default function Seguimiento() {
           {forma === 'tuyo' ? <FrenteALoTuyo seguidos={suyos} tuyos={tuyos} sel={lado ? sel : null} elegir={lado ? setSel : abrirFicha} jornada={jornada} /> : (
             <div className="min-w-0 space-y-2.5">
               {grupos.map((x) => (
-                <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''} · ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
+                <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''}, ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
                   sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}
-              <p className="text-xs text-suave">El color, según su percentil en la categoría: azul, de los mejores; teja, de los peores. Puesto y nota, los de esta semana, con los pesos por defecto.</p>
+              <p className="text-xs text-suave">Puesto y nota, los de esta semana, con los pesos por defecto.</p>
             </div>
           )}
           {lado && <aside className="panel sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain">{ficha}</aside>}

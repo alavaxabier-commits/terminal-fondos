@@ -19,11 +19,11 @@ export default function EquipoGestor({ fondo: f, cambios, serie, serieRef, nombr
   const fila = (g: (typeof equipo)[number]) => (
     <li key={g.nombre} className="flex justify-between gap-4 border-t border-borde/60 py-1.5">
       <span className="min-w-0 truncate font-medium" title={g.nombre}>{g.nombre}</span>
-      {g.desde && <span className="tabular shrink-0 text-suave">desde {fecha(g.desde)} · <span className="font-semibold text-texto">{cifra(anos(g.desde), 1)} años</span></span>}
+      {g.desde && <span className="tabular shrink-0 text-suave">desde {fecha(g.desde)}, <span className="font-semibold text-texto">{cifra(anos(g.desde), 1)} años</span></span>}
     </li>
   )
   return (
-    <Tarjeta titulo="Equipo gestor" extra={x && <span className="text-xs text-suave">{x.desde > llegada && anos(llegada) - anos(x.desde) > 0.1 ? 'desde el primer dato' : 'desde que llegó el más antiguo'}, {fecha(x.desde)}{f.distribucion && ' · sin dividendos'}</span>}>
+    <Tarjeta titulo="Equipo gestor" extra={x && <span className="text-xs text-suave">{x.desde > llegada && anos(llegada) - anos(x.desde) > 0.1 ? 'desde el primer dato' : 'desde que llegó el más antiguo'}, {fecha(x.desde)}{f.distribucion && ', sin dividendos'}</span>}>
       {x && (
         <dl className="mb-3 grid grid-cols-3 gap-x-4 sm:flex sm:gap-x-8">
           {cifras.filter(([, v]) => v != null).map(([t, v, color]) => (
@@ -40,7 +40,7 @@ export default function EquipoGestor({ fondo: f, cambios, serie, serieRef, nombr
       {cambios.length ? (
         <ul className="mt-2 text-xs">
           {cambios.map((c) => (
-            <li key={c.fecha}><span className="text-suave">{fecha(c.fecha)}</span> {[c.entran.length && `entra ${c.entran.join(', ')}`, c.salen.length && `sale ${salientes(c)}`].filter(Boolean).join(' · ')}</li>
+            <li key={c.fecha}><span className="text-suave">{fecha(c.fecha)}</span> {[c.entran.length && `entra ${c.entran.join(', ')}`, c.salen.length && `sale ${salientes(c)}`].filter(Boolean).join('; ')}</li>
           ))}
         </ul>
       ) : <p className="mt-2 text-xs text-suave">Sin cambios desde noviembre de 2026, cuando se empezó a registrar.</p>}

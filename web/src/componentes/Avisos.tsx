@@ -1,3 +1,4 @@
+import Icono from './Icono'
 import { useEffect, useState } from 'react'
 import { avisosNovedades, avisosSenales, corte, porDebajo, type Aviso, type TipoSenal } from '../calculo/avisos'
 import { cifra, delta, hoy, millones, pct } from '../calculo/formato'
@@ -116,7 +117,7 @@ export default function Avisos({ revision, releer }: { revision: Revision | null
             <div key={s.t}>
               {fila(<button onClick={() => setAbierto(abierto === s.t ? null : s.t)} aria-expanded={abierto === s.t} disabled={!a?.puntos.length}
                 className="dedo flex min-h-7 items-center gap-1.5 text-left enabled:hover:[&>span:last-child]:underline">
-                <span aria-hidden="true" className={`inline-block text-xs text-suave ${abierto === s.t ? 'rotate-90' : ''}`}>▸</span><span>{s.nombre}</span></button>,
+                <Icono n={abierto === s.t ? 'abajo' : 'derecha'} className="size-3.5 text-suave" /><span>{s.nombre}</span></button>,
               frase(s.nombre, s.frase), a?.n, p ? `${s.cifra(p.v)}, ${p.nombre}` : a ? 'ninguno que mirar' : '')}
               {abierto === s.t && a && <Reparto a={a} t={s.t} corte={corte(s.t, u)} cifra={s.cifra} escala={s.escala} />}
             </div>

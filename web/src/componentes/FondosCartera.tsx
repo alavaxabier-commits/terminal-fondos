@@ -43,7 +43,7 @@ export function FranjaConjunto({ a, antes }: { a: Conjunto; antes?: Conjunto }) 
   return (
     <section aria-labelledby="t-conjunto">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id="t-conjunto" className="rotulo">La cartera en conjunto · 3 años</h2>
+        <h2 id="t-conjunto" className="rotulo">La cartera en conjunto, 3 años</h2>
         {antes && <span className="text-xs text-suave">con el rebalanceo nuevo, frente al guardado</span>}
       </div>
       <div aria-live="polite" className="grid grid-cols-2 border-y border-borde lg:grid-cols-5">
@@ -164,8 +164,8 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                 {avisado && (
                   <tr>
                     <td colSpan={9} className="pb-1.5 pl-7 text-left text-xs">
-                      <span className="font-semibold text-baja" title={motivos.map((p) => p.texto).join(' ')}>▲ {motivos.length ? motivos.map((p) => `${p.titulo}: ${p.corto}`).join(' · ') : 'Hay algo claramente mejor'}</span>
-                      {alt && nota && <> · <a href={`#/simular/${idCartera}/${f.isin}/${alt.isin}`} className="underline">Probar {alt.nombre}</a> <span className="text-suave">({cifra(nota.nota, 0)} → {cifra(alt.nota, 0)} de nota)</span></>}
+                      <span className="font-semibold text-baja" title={motivos.map((p) => p.texto).join(' ')}>▲ {motivos.length ? motivos.map((p) => `${p.titulo}: ${p.corto}`).join('; ') : 'Hay algo claramente mejor'}</span>
+                      {alt && nota && <> <a href={`#/simular/${idCartera}/${f.isin}/${alt.isin}`} className="underline">Probar {alt.nombre}</a> <span className="text-suave">({cifra(nota.nota, 0)} → {cifra(alt.nota, 0)} de nota)</span></>}
                     </td>
                   </tr>
                 )}

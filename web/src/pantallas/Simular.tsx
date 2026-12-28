@@ -1,7 +1,8 @@
+import Icono from '../componentes/Icono'
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCartera, type CalculoCartera, type RefSerie } from '../calculo/cartera'
 import { probar as conCambio, textoCambios } from '../calculo/cambios'
-import { cifra, delta, fecha, hoy } from '../calculo/formato'
+import { cifra, delta, fecha, hoy, tinte } from '../calculo/formato'
 import { covarianzas, CRISIS, rendimientos, semanal, simularCartera, type Bandas } from '../calculo/metricas'
 import { papel } from '../calculo/nota'
 import { proponer, type Metodo } from '../calculo/pesos'
@@ -10,7 +11,7 @@ import { evolucion, type NotaSemanal } from '../calculo/senales'
 import Buscador from '../componentes/Buscador'
 import CajaNota from '../componentes/CajaNota'
 import { Selector } from '../componentes/EnCategoria'
-import Mejoras, { tono } from '../componentes/Mejoras'
+import Mejoras from '../componentes/Mejoras'
 import Grafico from '../componentes/Grafico'
 import TablaCambio, { cambio } from '../componentes/TablaCambio'
 import { useTeclasLista } from '../componentes/teclas'
@@ -230,7 +231,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
     <div className="space-y-2.5">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1>Simular <a href={`#/cartera/${id}`} className="hover:underline">{c.nombre}</a>{' '}
-          <span className="text-sm font-normal text-suave">· {igual ? 'sin cambios todavía' : 'propuesta sin guardar'} · rebalanceo {reb === 'bandas' ? 'por bandas' : reb}</span></h1>
+          <span className="ml-2 text-sm font-normal text-suave">{igual ? 'sin cambios todavía' : 'propuesta sin guardar'}, rebalanceo {reb === 'bandas' ? 'por bandas' : reb}</span></h1>
         <div className="flex min-w-0 grow gap-2 text-sm sm:max-w-[36rem]">
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="motivo (va al historial)" title={motivo || undefined}
             aria-label="Motivo del cambio" className="min-w-0 flex-1 border border-gris bg-panel px-3 py-1 text-ellipsis outline-none focus:border-foco" />
@@ -263,8 +264,8 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                       <input type="number" min={0} max={100} step={0.5} value={pb} aria-label={`Peso propuesto de ${f.nombre}, %`} onClick={(e) => e.stopPropagation()}
                         onChange={(e) => cambia(f.isin, Number(e.target.value))} className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
                     <td className="text-center">
-                      {pb > 0 ? <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, 0) }} aria-label={`Quitar ${f.nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja">×</button>
-                        : pa > 0 && <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, pa) }} aria-label={`Volver a poner ${f.nombre}`} title="Volver a ponerlo" className="dedo min-h-8 w-full text-suave hover:text-texto">↺</button>}</td>
+                      {pb > 0 ? <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, 0) }} aria-label={`Quitar ${f.nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja"><Icono n="cerrar" /></button>
+                        : pa > 0 && <button onClick={(e) => { e.stopPropagation(); cambia(f.isin, pa) }} aria-label={`Volver a poner ${f.nombre}`} title="Volver a ponerlo" className="dedo min-h-8 w-full text-suave hover:text-texto"><Icono n="deshacer" /></button>}</td>
                     <td className="max-sm:hidden"><span aria-hidden="true" className={`relative ml-2 block h-3 ${es ? 'bg-panel' : 'bg-segmento'}`}>
                       <span className="mueve absolute inset-y-0 left-0 bg-acento" style={{ width: `${Math.min(100, rb ?? 0)}%` }} />
                       {ra != null && <span className="absolute -inset-y-0.5 w-0.5 bg-aviso" style={{ left: `${Math.min(99, ra)}%` }} />}</span></td>
@@ -296,7 +297,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         </section>
 
         <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En azul, lo que mejora; en teja, lo que empeora</span></div>
+          <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2></div>
           {!listos ? <Cargando alto="h-[30rem]" /> : !a || !b ? <p className="text-sm text-suave">{suma(propuesta) > 0 ? 'Algún fondo no tiene precios todavía.' : 'Pon algún peso en la propuesta.'}</p>
             : <Efecto a={a} b={b} igual={igual} ter={[ter(actual), ter(propuesta)]} nota={[media(actual), media(propuesta)]} />}
         </section>
@@ -336,7 +337,7 @@ function Efecto({ a, b, igual, ter, nota }: { a: NonNullable<Lado>; b: NonNullab
             <thead className="text-xs text-suave [&_th]:font-normal"><tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel text-left">Año a año</th>{anos.map((y) => <th key={y}>{y}</th>)}<th title="Este año, hasta hoy">{hoy().slice(0, 4)}*</th></tr></thead>
             <tbody><tr className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">Puntos que cambia</th>
               {[...anos, 'ytd'].map((y) => { const x = ma[y].rentabilidad * 100, z = mb[y].rentabilidad * 100, d = cambio(x, z, 1)
-                return <td key={y} title={`Ahora ${delta(x, 1)} %, propuesta ${delta(z, 1)} %`} className={`${d ? 'font-bold' : 'text-suave'}`} style={d ? tono(d.d, 3) : undefined}>{d?.t ?? '='}</td> })}</tr></tbody>
+                return <td key={y} title={`Ahora ${delta(x, 1)} %, propuesta ${delta(z, 1)} %`} className={`${d ? 'font-bold' : 'text-suave'}`} style={tinte(d?.d)}>{d?.t ?? '='}</td> })}</tr></tbody>
           </table>
         </div>
       )}

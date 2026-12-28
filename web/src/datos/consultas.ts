@@ -1,3 +1,4 @@
+import { enEspanol } from '../calculo/errores'
 import type { RefSerie } from '../calculo/cartera'
 import { seriePlan } from '../calculo/plan'
 import { exposicion, exposicionFondo, sustitutos, type Composicion, type ExpoFondo, type Exposicion } from '../calculo/exposicion'
@@ -36,7 +37,7 @@ export type Referencia = { metodo: 'indice' | 'media_categoria' | 'ninguna'; ind
 export type Metrica = { ventana: string; nombre: string; valor: number; percentil: number | null }
 
 function error(e: { message: string } | null) {
-  if (e) throw new Error(e.message)
+  if (e) throw new Error(enEspanol(e.message))
 }
 
 /** Búsqueda por nombre o ISIN: primero los del universo y los de más patrimonio. */

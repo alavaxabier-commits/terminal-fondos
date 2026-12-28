@@ -1,3 +1,4 @@
+import Icono from '../componentes/Icono'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { nombresColumna } from '../calculo/comparar'
 import type { Composicion } from '../calculo/exposicion'
@@ -152,7 +153,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
               <Raya color={COLORES[k]} />
               {fondos.filter((d) => d.fondo.isin === i).map((d) => <Tinta key={i} d={d} />)}
               <a href={`#/fondo/${i}`} title={nombre(i)} className="truncate hover:underline max-sm:max-w-36">{nombre(i)}</a>
-              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="dedo min-h-8 min-w-8 shrink-0 text-suave hover:text-baja">✕</button>
+              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar ${nombre(i)}`} className="dedo min-h-8 min-w-8 shrink-0 text-suave hover:text-baja"><Icono n="cerrar" /></button>
             </li>
           ))}
           <li className="shrink-0 whitespace-nowrap">{botonAnadir}</li>
@@ -193,10 +194,10 @@ function Resumen({ filas, lineas, rango, base, medir, quitar, anadir }: {
   return (
     <>
       <TablaComparar filas={filas} ventana={`${rango}a`} base={base} medir={medir} quitar={quitar}
-        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && <span className="text-xs text-suave max-sm:pb-2">{base ? 'En azul, lo que mejora al elegido más de un 5 %; en teja, lo que lo empeora.' : 'En azul, el mejor; en teja, el peor. Pulsa un fondo para medir los demás contra él.'}</span>}</div>} />
+        pie={<div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 px-3">{anadir}{filas.length > 1 && !base && <span className="text-xs text-suave max-sm:pb-2">Pulsa un fondo para medir los demás contra él</span>}</div>} />
       <div className="hoja lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <Tarjeta titulo={vara ? `Ventaja sobre ${vara.corto}` : lineas.length > 1 ? 'Lo que ha ganado cada uno' : 'Lo que ha ganado'} extra={desde && <span className={`text-xs ${corta ? 'text-aviso' : 'text-suave'}`}>
-          {vara ? 'cuánto más o menos tendrías, %' : 'en euros'} · desde el {fecha(desde)}{corta && ', cuando empieza el más nuevo'}</span>}>
+          {vara ? 'cuánto más o menos tendrías, %' : 'en euros'}, desde el {fecha(desde)}{corta && ', cuando empieza el más nuevo'}</span>}>
           {lineas.length ? <Grafico lineas={dibujo} alFinal alto="h-64 sm:h-80" /> : <p className="text-suave">Aún no hay valores descargados.</p>}
         </Tarjeta>
         <Tarjeta titulo="De qué está hecha la nota"><BloquesNota filas={filas} /></Tarjeta>

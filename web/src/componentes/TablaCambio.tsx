@@ -1,12 +1,11 @@
-import { cifra, delta } from '../calculo/formato'
+import { cifra, delta, tinte } from '../calculo/formato'
 import type { Metricas } from '../calculo/metricas'
-import { tono } from './Mejoras'
 
 const VENTANAS = [['1a', '1 año'], ['3a', '3 años'], ['5a', '5 años'], ['10a', '10 años']] as const
-// [nombre, clave, escala, decimales, 1 si más es mejor / -1 si menos es mejor, cambio con el color más fuerte]
-const CIFRAS: [string, string, number, number, 1 | -1, number][] = [
-  ['Rentabilidad, % anual', 'rentabilidad', 100, 1, 1, 2], ['Volatilidad, %', 'volatilidad', 100, 1, -1, 2],
-  ['Mayor caída, %', 'max_caida', 100, 1, 1, 3], ['Sharpe', 'sharpe', 1, 2, 1, 0.15],
+// [nombre, clave, escala, decimales, 1 si más es mejor / -1 si menos es mejor]
+const CIFRAS: [string, string, number, number, 1 | -1][] = [
+  ['Rentabilidad, % anual', 'rentabilidad', 100, 1, 1], ['Volatilidad, %', 'volatilidad', 100, 1, -1],
+  ['Mayor caída, %', 'max_caida', 100, 1, 1], ['Sharpe', 'sharpe', 1, 2, 1],
 ]
 
 /** De x a y, con signo; null si falta uno o no se nota con esos decimales. */
@@ -27,12 +26,12 @@ export default function TablaCambio({ a, b, plazosDe, titulos }: { a: Metricas; 
           <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel" />{cols.map(([v, t]) => <th key={v} colSpan={3} scope="colgroup"><b className="text-texto">{t}</b></th>)}</tr>
           <tr className="h-5.5"><th className="sticky left-0 z-1 bg-panel" />{cols.map(([v]) => titulos.map((t) => <th key={v + t}>{t}</th>))}</tr>
         </thead>
-        <tbody>{CIFRAS.map(([n, k, por, dec, signo, tope]) => (
+        <tbody>{CIFRAS.map(([n, k, por, dec, signo]) => (
           <tr key={k} className="h-8 border-t border-borde/60"><th scope="row" className="sticky left-0 z-1 bg-panel text-left font-normal">{n}</th>
             {cols.map(([v]) => {
               const x = a[v]?.[k], y = b[v]?.[k], d = cambio(x == null ? null : x * por, y == null ? null : y * por, dec)
               return [<td key={v + 'a'} className="text-suave">{cifra(x == null ? null : x * por, dec)}</td>, <td key={v + 'b'} className="font-bold">{cifra(y == null ? null : y * por, dec)}</td>,
-                <td key={v + 'c'} className={d ? 'font-bold' : 'text-suave'} style={d ? tono(d.d * signo, tope) : undefined}>{d?.t ?? (x == null || y == null ? '—' : '=')}</td>]
+                <td key={v + 'c'} className={d ? 'font-bold' : 'text-suave'} style={tinte(d && d.d * signo)}>{d?.t ?? (x == null || y == null ? '—' : '=')}</td>]
             })}</tr>
         ))}</tbody>
       </table>

@@ -1,3 +1,4 @@
+import Icono from './Icono'
 import { useEffect, useMemo, useState } from 'react'
 import { fecha, hoy, pct, cifra } from '../calculo/formato'
 import { movimientos, porDias, resultados, type PesosDe } from '../calculo/historial'
@@ -82,14 +83,14 @@ export default function Historial({ historial, pesos, reb, bandas, quitar, ocupa
               ) : <p className="py-0.5 text-xs text-suave lg:text-right">{r ? 'Aún sin precios para comparar' : !error && 'Calculando…'}</p>}
               <button type="button" disabled={ocupado} aria-label={`Quitar del historial el cambio del ${fecha(d.fecha)}`} title="Quitar del historial"
                 onClick={() => confirm(`¿Quitar del historial el cambio del ${fecha(d.fecha)}? Los fondos y pesos de la cartera no cambian. No se puede deshacer.`) && quitar(d.ids)}
-                className="absolute right-0 top-1 dedo min-h-8 min-w-8 text-suave hover:text-baja lg:static lg:-mt-1 lg:self-start">✕</button>
+                className="absolute right-0 top-1 dedo min-h-8 min-w-8 text-suave hover:text-baja lg:static lg:-mt-1 lg:self-start"><Icono n="cerrar" /></button>
             </li>
           )
         }).reverse()}
         <li className={`border-t border-borde py-2 ${REJILLA}`}>
           <b className="block tabular">{fecha(creada)}</b>
           <p className="lg:col-span-3"><span className="text-suave">{dias.length ? 'Reparto inicial' : 'Creada'}, {Object.keys(primero).length} fondos: </span>
-            {Object.entries(primero).sort((a, b) => b[1] - a[1]).map(([i, p], k) => <span key={i}>{k > 0 && ' · '}{nombre(i)} <b className="whitespace-nowrap">{cifra(p, p % 1 ? 1 : 0)} %</b></span>)}</p>
+            {Object.entries(primero).sort((a, b) => b[1] - a[1]).map(([i, p], k) => <span key={i}>{k > 0 && ', '}{nombre(i)} <b className="whitespace-nowrap">{cifra(p, p % 1 ? 1 : 0)} %</b></span>)}</p>
         </li>
       </ol>
       <p className="mt-1 text-xs text-suave">

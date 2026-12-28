@@ -1,5 +1,6 @@
+import Icono from './Icono'
 import { Fragment, useEffect, useState } from 'react'
-import { cifra, pct } from '../calculo/formato'
+import { cifra, pct, tintePercentil } from '../calculo/formato'
 import { PLAZOS, type Plazo } from '../calculo/nota'
 import { cifraDe, COLUMNAS, cubierta, mediana, otraDivisa, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, valorDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
@@ -88,23 +89,19 @@ type PropsTabla = {
   avisos?: Map<string, string> // ▲ tras el nombre, con su motivo al pasar el ratón
 }
 
-/** Cabecera ordenable: la flecha dice hacia dónde (↑ de menor a mayor, para las cifras donde menos es mejor). */
+/** Cabecera ordenable: la flecha dice hacia dónde (arriba, de menor a mayor, para las cifras donde menos es mejor). */
 function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: string; titulo?: string; orden: Orden; setOrden: (o: Orden) => void }) {
   const sube = !!COLUMNAS[o]?.[1]
   return (
     <th className="pr-2 font-normal" title={titulo} aria-sort={orden === o ? (sube ? 'ascending' : 'descending') : 'none'}>
-      <button onClick={() => setOrden(o)} className={`dedo min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o ? (sube ? '↑' : '↓') : ''}</button>
+      <button onClick={() => setOrden(o)} className={`dedo min-h-6 first-letter:uppercase ${orden === o ? 'font-semibold text-texto' : 'hover:text-texto'}`}>{texto}{orden === o && <Icono n={sube ? 'arriba' : 'abajo'} className="size-3.5" />}</button>
     </th>
   )
 }
 
-/** Fondo de una celda según su percentil: azul hacia arriba, teja hacia abajo, nada en el medio. */
-export const tinte = (p: number | null) => (p == null || Math.abs(p - 50) <= 12 ? undefined
-  : { background: `color-mix(in srgb, var(--color-${p > 50 ? 'sube' : 'baja'}) ${Math.round((Math.abs(p - 50) - 12) * 0.75)}%, transparent)` })
-
 /** Cifra sobre el color de su percentil en la categoría, que se lee al pasar el ratón. */
 const ConPct = ({ v, p, texto }: { v: number | null; p: number | null; texto: string }) => (
-  <td className={`pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tinte(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
+  <td className={`pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tintePercentil(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
     {v == null ? '—' : texto.replace(/\s%$/, '')}{v != null && p != null && <span className="sr-only">, percentil {Math.round(p)}</span>}
   </td>
 )
@@ -130,7 +127,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
   const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
   const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
   const nCols = cols.length + (conCategoria ? 3 : 2)
-  const marca = 'ml-1.5 shrink-0 rounded-md px-1 text-xs font-normal'
+  const marca = 'ml-1.5 shrink-0 rounded-celda px-1 text-xs font-normal'
   return (
     <div className="panel overflow-x-auto lg:overflow-clip">
       <table style={anchos} className="w-full min-w-(--ancho) table-fixed whitespace-nowrap text-right text-sm tabular max-sm:min-w-(--movil)">
@@ -176,7 +173,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
                       {jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
                       <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={f.nombre} className="truncate font-semibold hover:underline">{f.nombre}</a>
                       {avisos?.has(f.isin) && <span className="ml-1 shrink-0 text-xs text-aviso" role="img" aria-label={avisos.get(f.isin)} title={avisos.get(f.isin)}>▲</span>}
-                      {seguidos.has(f.isin) && <span className="ml-1 shrink-0 text-acento" role="img" aria-label="En seguimiento" title="En seguimiento">★</span>}
+                      {seguidos.has(f.isin) && <span className="ml-1 shrink-0 text-acento" role="img" aria-label="En seguimiento" title="En seguimiento"><Icono n="estrella" lleno className="size-3.5" /></span>}
                       {f.myinvestor && !sinMI && <span className={`${marca} border border-acento/60 font-medium text-acento`} title="Se puede comprar en MyInvestor">MI</span>}
                       {(f.divisa !== 'EUR' || cubierta(f.nombre) || otraDivisa(f)) && <span className={`${marca} bg-borde/60 text-suave`} title={cubierta(f.nombre) ? 'Divisa cubierta' : f.divisa === 'EUR' ? 'La clase está en euros, pero se mueve con otra divisa' : undefined}>{f.divisa === 'EUR' && otraDivisa(f) ? 'EUR sin cubrir' : cubierta(f.nombre) ? (f.divisa === 'EUR' ? 'cub.' : `${f.divisa} cub.`) : f.divisa}</span>}
                       {f.solo3a && <span className={`${marca} bg-aviso/15 text-aviso`} title="Menos de 5 años: métricas a 3 años">3A</span>}

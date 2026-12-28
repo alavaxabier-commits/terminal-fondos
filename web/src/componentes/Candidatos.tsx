@@ -1,3 +1,4 @@
+import Icono from './Icono'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cifra, hoy, pct } from '../calculo/formato'
 import { aPesosTipo } from '../calculo/nota'
@@ -88,7 +89,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
   const cabecera = (c: Col, texto: string) => (
     <th className="pb-1 pl-3 font-normal" aria-sort={!encontrados && orden === c ? (c === 'ter' || c === 'vol' ? 'ascending' : 'descending') : undefined}>
       {encontrados ? texto // la búsqueda por nombre llega ya ordenada (universo primero, por patrimonio)
-        : <button onClick={() => { setOrden(c); setMostrar(POR_PAGINA) }} className={orden === c ? 'text-texto' : 'hover:text-texto'}>{texto}{orden === c ? ' ↓' : ''}</button>}
+        : <button onClick={() => { setOrden(c); setMostrar(POR_PAGINA) }} className={orden === c ? 'text-texto' : 'hover:text-texto'}>{texto}{orden === c && <Icono n="abajo" className="size-3.5" />}</button>}
     </th>
   )
 
@@ -99,7 +100,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="estrecha text-lg font-semibold">Añadir fondos</h2>
           <span className="ml-auto text-xs text-suave tabular">{isins.length} de {MAX_BANDEJA}</span>
-          <button onClick={cerrar} aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
+          <button onClick={cerrar} aria-label="Cerrar" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto"><Icono n="cerrar" /></button>
         </div>
         <input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre o ISIN (busca en todos los fondos)" aria-label="Buscar por nombre o ISIN"
           className={`${control} w-full py-1.5`}
@@ -131,7 +132,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
         </div>
         <p className="text-xs text-suave">
           {encontrados ? 'Buscando por nombre: los filtros no cuentan. En gris, fuera del universo (sin cifras).'
-            : `Nota con los pesos del screener · cifras a ${rango} ${rango === 1 ? 'año' : 'años'}, el plazo del comparador · ↑↓ e Intro para añadir, Esc cierra`}
+            : 'Nota con los pesos del Screener. Con las flechas e Intro se añade; Esc cierra.'}
         </p>
       </div>
 
@@ -157,7 +158,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                       className={`border-t border-borde/60 ${k === i ? 'bg-fondo' : ''} ${p ? '' : 'text-suave'}`}>
                       <td className={`sticky left-0 w-full max-w-0 min-w-44 py-1.5 pr-2 text-left ${k === i ? 'bg-fondo' : 'bg-panel'}`}>
                         <a href={`#/fondo/${f.isin}`} className="block truncate hover:text-acento" title={f.nombre}>{f.nombre}</a>
-                        <span className="block truncate text-xs text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ' · fuera del universo'}</span>
+                        <span className="block truncate text-xs text-suave">{f.categoria ?? 'sin categoría'}{p ? '' : ', fuera del universo'}</span>
                       </td>
                       <td className="pl-3">{p?.nota == null ? <span className="text-suave">—</span> : <span className="cifra text-xl font-extrabold leading-none">{Math.round(p.nota)}</span>}</td>
                       {c(p?.ter ?? null, `${cifra(p?.ter)} %`)}
@@ -165,7 +166,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
                       {c(p ? valor.vol(p) : null, pct(p ? valor.vol(p) : null, 1, false))}
                       {c(p ? valor.caida(p) : null, pct(p ? valor.caida(p) : null))}
                       <td className="pl-3">
-                        {dentro ? <span className="text-xs text-suave"><span style={{ color: `var(--color-serie${isins.indexOf(f.isin) + 1})` }} aria-hidden="true">● </span>comparando</span> : (
+                        {dentro ? <span className="text-xs text-suave"><i aria-hidden="true" className="mr-1 inline-block size-2 rounded-full" style={{ background: `var(--color-serie${isins.indexOf(f.isin) + 1})` }} />comparando</span> : (
                           <button onClick={() => poner(f)} disabled={lleno} title={lleno ? `Como mucho ${MAX_BANDEJA}: quita uno para añadir otro` : undefined}
                             aria-label={`Añadir ${f.nombre}`} className="px-1 py-0.5 font-medium underline disabled:text-suave disabled:no-underline">+ añadir</button>
                         )}

@@ -66,3 +66,16 @@ test('escala tipográfica: sin tamaños sueltos en px en los componentes (el inf
     .flatMap((f) => [...(readFileSync(new URL(f, dir), 'utf8') as string).matchAll(/text-\[\d+(?:\.\d+)?px\]/g)].map((m) => `${f}: ${m[0]}`))
   expect(sueltos).toEqual([])
 })
+
+const pantallas = (() => {
+  const dir = new URL('./', import.meta.url)
+  return (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !f.endsWith('Informe.tsx')).map((f) => [f, readFileSync(new URL(f, dir), 'utf8') as string] as const)
+})()
+const hallados = (r: RegExp) => pantallas.flatMap(([f, s]) => [...s.matchAll(r)].map((m) => `${f}: ${m[0]}`))
+
+test('radios: solo panel, control, celda y la píldora', () => {
+  expect(hallados(/\brounded(?:-(?!panel\b|control\b|celda\b|full\b|none\b|[tblr]-none\b)[\w[\]-]+|(?=[\s"'`]))/g)).toEqual([])
+})
+test('iconos: los de Icono.tsx, no símbolos de texto (▲ y ▼ sí, que dicen algo)', () => {
+  expect(hallados(/[★☆✕✖↺▾▸●‹›]|>×</g)).toEqual([])
+})

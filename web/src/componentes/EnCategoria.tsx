@@ -74,7 +74,7 @@ export default function EnCategoria({ fondo, m, dist, color }: Props) {
   return (
     <div className={`hoja ${conCategoria ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]' : ''}`}>
       <Tarjeta titulo={conCategoria ? 'Cada cifra en su categoría' : 'Cifras por plazo'} extra={<span className="text-xs text-suave" title={conCategoria ? `${fondo.categoria}: una clase por fondo` : undefined}>
-        {conCategoria ? `${nTotal ? `${nTotal} fondos · ` : ''}▲ mejor 25 % · ▼ peor 25 % · suave, el resto` : 'fuera del universo o sin categoría: sin comparar'}</span>}>
+        {conCategoria ? nTotal ? `entre ${nTotal} fondos` : '' : 'fuera del universo o sin categoría: sin comparar'}</span>}>
         <Mapa indexado={indexado} m={m} dist={dist} filas={filas} abierta={conCategoria ? abierta : null} abrir={abrir} />
       </Tarjeta>
       {conCategoria && (
@@ -109,13 +109,13 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
   const celda = (v: string, k: string, extra = '') => {
     const c = clave(v, k), x = m.get(c), { nombre, fmt } = info(k), t = PLAZOS.find(([w]) => w === v)?.[1] ?? 'histórica'
     if (!x) return <span key={v} className={`rayado rounded-celda grid min-h-7 place-items-center text-xs text-suave ${extra}`}>{dist?.has(c) ? 'sin historia' : '—'}</span>
-    const p = x.percentil == null || neutra(k, indexado) ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : p >= 50 ? 'bg-tinte-sube/40' : 'bg-tinte-baja/45'
+    const p = x.percentil == null || neutra(k, indexado) ? null : Number(x.percentil), tinte = p == null ? '' : p >= 75 ? 'bg-tinte-sube' : p < 25 ? 'bg-tinte-baja' : ''
     return (
       <button key={v} onClick={() => elegir(v, k)} aria-pressed={abierta === c} aria-controls="detalle-metrica"
         aria-label={`${nombre}, ${t}: ${fmt(Number(x.valor))}${p == null ? '' : `, percentil ${Math.round(p)}`}`}
         className={`flex min-h-10 flex-col rounded-celda items-end justify-center px-1.5 text-right sm:min-h-7 sm:flex-row sm:items-center sm:justify-end sm:px-1 ${tinte || 'bg-panel'} ${abierta === c ? 'outline-2 -outline-offset-2 outline-texto' : 'hover:outline-2 hover:-outline-offset-2 hover:outline-gris'} ${extra}`}>
         <span className="estrecha text-sm font-semibold whitespace-nowrap">{fmt(Number(x.valor))}</span>
-        <span className="sm:w-12"><Percentil p={p} /></span>
+        <span className="sm:w-14"><Percentil p={p} /></span>
       </button>
     )
   }
@@ -130,7 +130,7 @@ function Mapa({ indexado, m, dist, filas, abierta, abrir }: { indexado: boolean;
         <section key={g.grupo} aria-label={g.grupo} className={`flex flex-col gap-0.5 ${i ? 'mt-1.5' : ''}`}>
           {g.claves.map((k) => (
             <div key={k} className={FILA}>
-              <span className="self-center pr-1 text-sm leading-tight max-sm:col-span-full max-sm:mt-1" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave"> · histórica</span>}</span>
+              <span className="self-center pr-1 text-sm leading-tight max-sm:col-span-full max-sm:mt-1" title={info(k).ayuda}>{info(k).nombre}{k === 'consistencia' && <span className="text-suave">, histórica</span>}</span>
               {k === 'consistencia' ? celda('hist', k, 'col-span-4') : PLAZOS.map(([v]) => celda(v, k))}
             </div>
           ))}

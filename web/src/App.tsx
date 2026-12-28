@@ -1,3 +1,4 @@
+import Icono from './componentes/Icono'
 import type { Session } from '@supabase/supabase-js'
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { grupo, SUB_FONDOS, ponerTitulo, tituloRuta } from './calculo/ordenes'
@@ -58,13 +59,13 @@ function useAtajos(ruta: string, primera: string) {
 // Lo que se ve con «?»: los atajos de toda la app.
 const ATAJOS: [string, string][] = [
   ['/', 'barra de órdenes: fondo, cartera o pantalla (↑↓ mover, Intro abrir, Esc cerrar)'],
-  ['1 · 2 · 3 · 4 · r', 'inicio · carteras · screener · seguimiento · revisión'],
+  ['1, 2, 3, 4, r', 'inicio, carteras, screener, seguimiento, revisión'],
   ['c', 'comparador (con la ficha de un fondo abierta, lo añade)'],
   ['m', 'simulador (con una cartera abierta)'],
   ['a', 'añadir fondos en el comparador (filtros y nota del screener)'],
-  ['j / ↓ · k / ↑', 'mover la selección en screener y seguimiento'],
-  ['Intro · s · b', 'abrir la ficha · seguir · poner o quitar del comparador'],
-  ['← / →', 'pestañas de la ficha y del comparador'],
+  ['j, k o ↓ ↑', 'mover la selección en screener y seguimiento'],
+  ['Intro, s, b', 'abrir la ficha, seguir, poner o quitar del comparador'],
+  ['← →', 'pestañas de la ficha y del comparador'],
   ['?', 'esta ayuda (Esc la cierra)'],
 ]
 
@@ -167,21 +168,17 @@ export default function App() {
             aria-label={tema === 'claro' ? 'Pasar a tema oscuro' : 'Pasar a tema claro'} title={tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}
             className="grid h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-9 shrink-0 place-items-center opacity-75 max-md:ml-auto hover:opacity-100">
             {/* En claro, la luna (lleva al oscuro); en oscuro, el sol. */}
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-              {tema === 'claro'
-                ? <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-                : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
-            </svg>
+            <Icono n={tema === 'claro' ? 'luna' : 'sol'} />
           </button>
           <a href="#/ajustes" aria-label="Ajustes" aria-current={ruta === '#/ajustes' ? 'page' : undefined} title="Pesos del screener, umbrales y cuenta"
             className={`grid min-h-8 min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-9 shrink-0 place-items-center text-sm hover:opacity-100 ${ruta === '#/ajustes' ? 'font-semibold' : 'opacity-75'}`}>
-            {/* en el móvil, iconos: el buscador necesita el sitio; deslizadores y no engranaje, que a 16 px se confunde con el sol del tema */}
+            {/* en el móvil, iconos: el buscador necesita el sitio */}
             <span className="hidden sm:inline">Ajustes</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h9M18 8h3M3 16h3M12 16h9" /><circle cx="15" cy="8" r="3" /><circle cx="9" cy="16" r="3" /></svg>
+            <Icono n="ajustes" className="size-4 sm:hidden" />
           </a>
           <button onClick={() => supabase.auth.signOut()} aria-label="Salir" className="grid min-h-8 min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-9 shrink-0 place-items-center text-sm opacity-75 hover:opacity-100" title="Cerrar sesión">
             <span className="hidden sm:inline">Salir</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></svg>
+            <Icono n="salir" className="size-4 sm:hidden" />
           </button>
         </div>
         {g !== 'inicio' && (
@@ -210,14 +207,19 @@ export default function App() {
           : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} finanzas={finanzas} releerRevision={releerRevision} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
-      <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} inicio={g === 'inicio' && ruta !== '#/ajustes'} comparando={comparar ? [] : bandeja} /></Barrera>
+      <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} inicio={g === 'inicio' && ruta !== '#/ajustes'} comparando={comparar ? [] : bandeja} abrirAyuda={() => setAyuda(true)} /></Barrera>
       {ayuda && (
-        <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
+        <div role="dialog" aria-modal="true" aria-label="Ayuda" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
           <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg flota panel p-4">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="rotulo">Atajos</h2>
-              <button onClick={() => setAyuda(false)} aria-label="Cerrar la ayuda" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto">✕</button>
+              <h2 className="text-lg">Colores</h2>
+              <button onClick={() => setAyuda(false)} aria-label="Cerrar la ayuda" className="dedo min-h-7 min-w-7 pointer-coarse:min-w-11 text-suave hover:text-texto"><Icono n="cerrar" /></button>
             </div>
+            <dl className="mb-4 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
+              <dt><span className="rounded-celda bg-tinte-sube px-1.5 text-sube">▲ azul</span></dt><dd>El mejor cuarto de su categoría (pNN es el percentil: 100, el mejor). Entre varios, el mejor, o lo que mejora al de referencia más de un 5 %.</dd>
+              <dt><span className="rounded-celda bg-tinte-baja px-1.5 text-baja">▼ teja</span></dt><dd>Lo mismo, a peor.</dd>
+            </dl>
+            <h2 className="mb-2 text-lg">Atajos</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
               {ATAJOS.map(([k, v]) => <Fragment key={k}><dt className="estrecha font-semibold text-acento">{k}</dt><dd>{v}</dd></Fragment>)}
             </dl>
@@ -238,7 +240,7 @@ const cuando = (ts: string) => {
 
 /** Barra de estado al pie (en el móvil, fija solo con alarmas o con algo que comparar): descargas (o sus alarmas, que se detallan en Inicio), espacio de la base, fondos a revisar (salvo en Inicio, que los lista) y los
  *  fondos del comparador (fuera de su pantalla, que ya los lista). */
-function BarraEstado({ estado: { descargas, base, revision, error }, ancho, inicio, comparando }: { estado: Estado; ancho: string; inicio: boolean; comparando: { isin: string }[] }) {
+function BarraEstado({ estado: { descargas, base, revision, error }, ancho, inicio, comparando, abrirAyuda }: { estado: Estado; ancho: string; inicio: boolean; comparando: { isin: string }[]; abrirAyuda: () => void }) {
   const mal = descargas?.some((t) => t.alarmas.length || t.atrasada)
   const ultima = descargas?.reduce((m, t) => (t.ts > m ? t.ts : m), '')
   const uso = base ? mb(base.total) / LIMITE_MB : 0
@@ -248,7 +250,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, inic
     <footer className={`sticky bottom-0 z-10 print:hidden max-md:pb-19 bg-cabecera text-xs text-suave ${mal || comparando.length ? '' : 'max-sm:static'}`}>
       <div className={`mx-auto flex ${ancho} flex-wrap items-center gap-x-4 px-4 py-1.5 lg:px-8`}>
       {mal ? <a href="#/" className="text-baja hover:underline">▲ alarmas en las descargas</a>
-        : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><span className="text-sube" aria-hidden="true">● </span>descargas {cuando(ultima)}</span>
+        : ultima ? <span title={descargas!.map((t) => `${t.tarea} ${cuando(t.ts)}`).join(' · ')}><i aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-sube" />descargas {cuando(ultima)}</span>
         : <span>{descargas ? 'sin registro de descargas' : 'descargas …'}</span>}
       {base && (
         <span className={uso < 0.8 ? 'max-sm:hidden' : ''} title={`${base.tablas.map((t) => `${t.tabla} ${mb(t.bytes)}`).join(', ')} MB`}>
@@ -258,12 +260,15 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, inic
       {!inicio && nRevisar > 0 && <a href="#/revision" className="text-aviso hover:underline">▲ {nRevisar} a revisar</a>}
       {comparando.length > 0 && (
         <span className="flex items-center gap-2">
-          <a href={`#/comparar/${comparando.map((f) => f.isin).join(',')}`} className="font-medium underline">Comparando {comparando.length} ›</a>
+          <a href={`#/comparar/${comparando.map((f) => f.isin).join(',')}`} className="font-medium underline">Comparando {comparando.length}<Icono n="derecha" className="size-3.5" /></a>
           <button onClick={vaciarBandeja} aria-label="Vaciar el comparador" className="hover:text-baja">vaciar</button>
         </span>
       )}
       {error && <span className="text-baja" title={error}>▲ estado sin leer</span>}
-      <span className="ml-auto hidden sm:inline">/ órdenes · j/k mover · ? ayuda</span>
+      {/* la única leyenda de los colores: vale para todas las tablas */}
+      <button onClick={abrirAyuda} title="Qué dicen los colores y atajos (?)" className="toque ml-auto flex items-center gap-1.5 hover:text-texto">
+        <span className="rounded-celda bg-tinte-sube px-1.5 text-sube">▲ mejor</span><span className="rounded-celda bg-tinte-baja px-1.5 text-baja">▼ peor</span><span className="ml-1.5">Ayuda</span>
+      </button>
       </div>
     </footer>
   )

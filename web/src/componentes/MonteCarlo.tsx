@@ -62,7 +62,7 @@ export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { 
   )
   const cuerpo = !r || !r2 ? <p className="text-suave">Hacen falta al menos {MIN_MESES} meses de historia para simular (hay {rends.length}).</p> : (() => {
     const m = anos * 12, puesto = r.aportado[m]
-    const cifras = [['Normal', r.bandas[m][2]], ['Malo · 1 de cada 20', r.bandas[m][0]], [`Normal, si rinde el ${anual(bajo)} %`, r2.bandas[m][2]], [`Malo, si rinde el ${anual(bajo)} %`, r2.bandas[m][0]]] as const
+    const cifras = [['Normal', r.bandas[m][2]], ['Malo (1 de cada 20)', r.bandas[m][0]], [`Normal, si rinde el ${anual(bajo)} %`, r2.bandas[m][2]], [`Malo, si rinde el ${anual(bajo)} %`, r2.bandas[m][0]]] as const
     let v = 1, techo = 1, caida = 0
     for (const x of rends) { v *= 1 + x; techo = Math.max(techo, v); caida = Math.min(caida, v / techo - 1) }
     return (

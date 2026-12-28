@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { enEspanol } from '../calculo/errores'
 
 /** Error de lectura con su salida: «Reintentar» vuelve a cargar la página (todo se lee de nuevo). */
 export default function Fallo({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,6 @@ export class Barrera extends Component<{ children: React.ReactNode; sin?: React.
   render() {
     const { error } = this.state
     if (!error) return this.props.children
-    return this.props.sin !== undefined ? this.props.sin : <Fallo>No se ha podido pintar esta pantalla: {error.message}</Fallo>
+    return this.props.sin !== undefined ? this.props.sin : <Fallo>No se ha podido pintar esta pantalla: {enEspanol(error.message)}</Fallo>
   }
 }

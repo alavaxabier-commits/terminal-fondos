@@ -12,5 +12,5 @@ export default function TarjetaCartera({ tinta = SIN_CARTERA, className = '', ch
  *  filo, de la tinta de su línea, lo separa del panel en los dos temas. */
 export function MiniTarjeta({ tinta = SIN_CARTERA, nombre, className = '' }: { tinta?: string; nombre?: string; className?: string }) {
   return <i {...(nombre ? { role: 'img', title: `En la cartera ${nombre}`, 'aria-label': `En la cartera ${nombre}` } : { 'aria-hidden': true })}
-    className={`inline-block h-3 w-3 shrink-0 rounded-[4px] ${className}`} style={{ background: parte(tinta, 'a'), boxShadow: `inset 0 0 0 1.5px ${tinta}` }} />
+    className={`inline-block h-3 w-3 shrink-0 rounded-celda ${className}`} style={{ background: parte(tinta, 'a'), boxShadow: `inset 0 0 0 1.5px ${tinta}` }} />
 }

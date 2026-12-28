@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { escenarios, GOLPES, type FondoGolpe, type Golpes } from '../calculo/escenarios'
-import { cifra, pct } from '../calculo/formato'
+import { cifra, pct, tinte } from '../calculo/formato'
 import type { Semanal } from '../calculo/metricas'
 import * as q from '../datos/consultas'
 import { Numero } from './EstadisticasCartera'
@@ -56,8 +56,8 @@ export default function Escenarios({ fondos }: { fondos: FondoGolpe[] }) {
                   </th>
                   {COLUMNAS.map(([k]) => {
                     const e = r[k].fondos[i].efecto
-                    return e == null ? <td key={k} className="py-1.5 text-aviso">sin dato</td> : Math.abs(e) < 0.05 ? <td key={k} className="py-1.5 text-suave">·</td>
-                      : <td key={k} className="py-1.5" style={{ background: `color-mix(in srgb, var(--color-${e > 0 ? 'sube' : 'baja'}) ${Math.round(4 + (Math.abs(e) / max) * 30)}%, var(--color-panel))` }}>{conSigno(e)}</td>
+                    return e == null ? <td key={k} className="py-1.5 text-aviso">sin dato</td> : Math.abs(e) < 0.05 ? <td key={k} className="py-1.5 text-suave">0</td>
+                      : <td key={k} className="py-1.5" style={tinte(Math.abs(e) >= max / 2 ? e : 0)}>{conSigno(e)}</td>
                   })}
                 </tr>
               ))}

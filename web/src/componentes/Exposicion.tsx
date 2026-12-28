@@ -48,7 +48,7 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
   const antiguas = vistos.filter((f) => f.fechaCartera && f.fechaCartera < haceMeses(6))
   const ultimaCartera = vistos.map((f) => f.fechaCartera).filter(Boolean).sort().at(-1)
   const n = vistos.length === 1 ? vistos[0].c?.n_posiciones : undefined // un número de posiciones no se suma entre fondos
-  const desglose = [[n?.Stock, 'acciones'], [n?.Bond, 'bonos']].filter(([v]) => v).map(([v, t]) => `${cifra(v as number, 0)} ${t}`).join(' · ')
+  const desglose = [[n?.Stock, 'acciones'], [n?.Bond, 'bonos']].filter(([v]) => v).map(([v, t]) => `${cifra(v as number, 0)} ${t}`).join(', ')
   const frase = tab === 'rv' && fraseExposicion(x.regiones.flatMap((g) => g.filas), x.sectores.flatMap((g) => g.filas), elegido ? undefined : comun[0], fondos.length > 1 && !elegido)
   const repiten = comun.some((s) => s.pct >= COMPARTEN)
   const numero = (nombre: string) => fondos.findIndex((f) => f.nombre === nombre) + 1
@@ -59,9 +59,9 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
     ['Sectores', <Lista filas={x.sectoresRf} />, '% de los bonos y la liquidez'],
     ['Calidad crediticia', <>
       <Lista filas={ordenCalidad(x.calidadNeta)} colores={COLOR_CALIDAD} />
-      {x.calidadNeta.length > 0 && <p className="mt-2 text-xs text-suave">En petróleo, grado de inversión; en ocre, alto rendimiento.</p>}
+      {x.calidadNeta.length > 0 && <p className="mt-2 text-xs text-suave">En violeta, alto rendimiento.</p>}
       {x.calidadNeta.some(([, v]) => v < 0) && <p className="mt-2 text-xs text-suave">En negativo, posiciones cortas con derivados.</p>}
-    </>, `${calidadMedia ? `media ${calidadMedia} · ` : ''}${x.calidadNeta.length ? `% ${parcial(x.calidadNetaDe)}` : ''}`.replace(/ · $/, '')],
+    </>, [calidadMedia && `media ${calidadMedia}`, x.calidadNeta.length && `% ${parcial(x.calidadNetaDe)}`].filter(Boolean).join(', ')],
     ['Vencimientos', <Lista filas={x.vencimientos} />, '% de los bonos y futuros'],
     ['Países', <Lista filas={x.paisesRf} />, '% de los bonos y futuros'],
     ['Estilo de los bonos', Object.keys(x.estiloRf).length ? <>
@@ -81,7 +81,7 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
               {partes.map(([k, t, v]) => (
                 <button key={k} type="button" aria-pressed={k === tab} onClick={() => setParte(k)}
                   className="pestana">
-                  {t} · <span className="tabular">{p1(v, 0)}</span>
+                  {t} <span className="tabular">{p1(v, 0)}</span>
                 </button>
               ))}
             </div>
@@ -93,13 +93,13 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
               {conDatos.map((f) => <option key={f.nombre} value={f.nombre}>{f.nombre}</option>)}
             </select>
           )}
-          <p className="text-xs text-suave">
-            Morningstar{ultimaCartera && <>, a {fecha(ultimaCartera)}</>}
-            {n?.total && <> · {cifra(n.total, 0)} posiciones{desglose && ` (${desglose})`}</>}
-            {x.cobertura < 99.5 && <span className="text-aviso"> · solo el {p1(x.cobertura, 0)} de la cartera tiene datos</span>}
-            {x.cortos.length > 0 && <> · cifras netas: {x.cortos.join(', ')} {x.cortos.length > 1 ? 'tienen' : 'tiene'} posiciones cortas</>}
-            {antiguas.length > 0 && <span className="text-aviso"> · cartera antigua: {antiguas.map((f) => `${f.nombre} (${fecha(f.fechaCartera)})`).join(', ')}</span>}
-            {posicionesDe.length > 0 && <span className="text-aviso"> · posiciones de una cartera anterior: {posicionesDe.map((f) => `${f.nombre} (${fecha(f.c!.fecha_posiciones!)})`).join(', ')}</span>}
+          <p className="flex flex-wrap gap-x-4 text-xs text-suave">
+            <span>Morningstar{ultimaCartera && <>, a {fecha(ultimaCartera)}</>}</span>
+            {n?.total && <span>{cifra(n.total, 0)} posiciones{desglose && ` (${desglose})`}</span>}
+            {x.cobertura < 99.5 && <span className="text-aviso">solo el {p1(x.cobertura, 0)} de la cartera tiene datos</span>}
+            {x.cortos.length > 0 && <span>cifras netas: {x.cortos.join(', ')} {x.cortos.length > 1 ? 'tienen' : 'tiene'} posiciones cortas</span>}
+            {antiguas.length > 0 && <span className="text-aviso">cartera antigua: {antiguas.map((f) => `${f.nombre} (${fecha(f.fechaCartera)})`).join(', ')}</span>}
+            {posicionesDe.length > 0 && <span className="text-aviso">posiciones de una cartera anterior: {posicionesDe.map((f) => `${f.nombre} (${fecha(f.c!.fecha_posiciones!)})`).join(', ')}</span>}
           </p>
         </div>
       </Tarjeta>
@@ -203,7 +203,7 @@ function Acciones({ x, acciones, fondos, marca, fallo, numero }: { x: Expo; acci
   const detalle = fila && (
     <>
       <div className="flex items-baseline justify-between gap-3"><h3 className="text-lg font-bold">{fila.nombre}</h3><span className="cifra text-xl">{p1(fila.pct)}</span></div>
-      {marca && <p className="text-sm text-suave">{marca.nombre}: {p1(fila.indice)} · {Math.abs(fila.pct - fila.indice) < 0.05 ? 'lo mismo' : `${cifra(Math.abs(fila.pct - fila.indice), 1)} puntos ${fila.pct > fila.indice ? 'más' : 'menos'}`}</p>}
+      {marca && <p className="text-sm text-suave">{marca.nombre}: {p1(fila.indice)}, {Math.abs(fila.pct - fila.indice) < 0.05 ? 'lo mismo' : `${cifra(Math.abs(fila.pct - fila.indice), 1)} puntos ${fila.pct > fila.indice ? 'más' : 'menos'}`}</p>}
       {ponen.length > 0 && <>
         <Titulo>Qué pone cada fondo, en puntos</Titulo>
         <ul className="text-sm">
@@ -235,12 +235,12 @@ function Acciones({ x, acciones, fondos, marca, fallo, numero }: { x: Expo; acci
     <Tarjeta>
       <h2 className="sr-only">En qué están las acciones</h2>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div role="group" aria-label="Desglose de las acciones" className="pestanas">
+        <div role="group" aria-label="Desglose de las acciones" className="casillas">
           {VISTAS.map(([k, t]) => <button key={k} type="button" aria-pressed={k === vista} onClick={() => setVista(k)} className="pestana">{t}</button>)}
         </div>
         <p className="flex items-center gap-1.5 text-xs text-suave">
-          {marca && <><i aria-hidden="true" className="inline-block h-3.5 w-0.5 bg-texto" />{marca.nombre} · </>}
-          {fallo && <span className="text-aviso">No se ha podido leer el índice · </span>}% de las acciones
+          {fallo && <span className="text-aviso">No se ha podido leer el índice</span>}<span>% de las acciones</span>
+          {marca && <><i aria-hidden="true" className="ml-2.5 inline-block h-3.5 w-0.5 bg-texto" />{marca.nombre}</>}
         </p>
       </div>
       {vista === 'estilo' ? <EstiloYValoracion x={x} marca={marca} quien={fondos.length > 1 ? 'Cartera' : 'Fondo'} /> : !filas.length ? <SinDato /> : (
@@ -251,7 +251,7 @@ function Acciones({ x, acciones, fondos, marca, fallo, numero }: { x: Expo; acci
                 {g.nombre && (
                   <h3 className="flex items-baseline justify-between gap-3 border-b-2 pb-0.5 text-sm" style={{ borderColor: vista === 'sectores' ? COLOR_GRUPO[g.nombre] : 'var(--color-borde)' }}>
                     <span className="font-semibold" title={g.nombre}>{CORTO[g.nombre] ?? g.nombre}</span>
-                    <span>{marca && <span className="text-xs text-suave">índice {p1(g.indice, 0)} · </span>}<span className="cifra text-base">{p1(g.pct)}</span></span>
+                    <span className="flex items-baseline gap-2">{marca && <span className="text-xs text-suave">índice {p1(g.indice, 0)}</span>}<span className="cifra text-base">{p1(g.pct)}</span></span>
                   </h3>
                 )}
                 <ul className="text-sm">
@@ -275,7 +275,7 @@ function Acciones({ x, acciones, fondos, marca, fallo, numero }: { x: Expo; acci
                 </ul>
               </section>
             ))}
-            {vista === 'regiones' && x.mercados.length > 0 && <p className="text-sm text-suave">De todo ello, en mercados emergentes: <b className="tabular font-semibold text-texto">{emergentes(x)}</b>{marca && ` · índice ${emergentes(marca.x)}`}</p>}
+            {vista === 'regiones' && x.mercados.length > 0 && <p className="text-sm text-suave">De todo ello, en mercados emergentes: <b className="tabular font-semibold text-texto">{emergentes(x)}</b>{marca && `, índice ${emergentes(marca.x)}`}</p>}
           </div>
           <div className="min-w-0 border-l border-borde pl-7 max-md:hidden">{detalle}</div>
         </div>
@@ -297,7 +297,7 @@ function EstiloYValoracion({ x, marca, quien }: { x: Expo; marca: Marca | null; 
   const max = Math.max(1, ...tamanos.flatMap((n) => [v(x.capitalizacion, n), v(marca?.x.capitalizacion, n)]))
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-3">
-      <section><Titulo>Estilo{marca && Object.keys(marca.x.estiloRv).length > 0 && ' · en pequeño, el índice'}</Titulo><Caja valores={x.estiloRv} indice={marca?.x.estiloRv} {...CAJA_RV} /></section>
+      <section><Titulo>Estilo{marca && Object.keys(marca.x.estiloRv).length > 0 && ', en pequeño el índice'}</Titulo><Caja valores={x.estiloRv} indice={marca?.x.estiloRv} {...CAJA_RV} /></section>
       <section>
         <Titulo>Tamaño de las empresas</Titulo>
         {!tamanos.length && <SinDato />}
@@ -442,12 +442,12 @@ function Aportes({ fondos, elegido, elegir }: { fondos: Fondo[]; elegido: string
   const rejilla = { gridTemplateColumns: `minmax(8rem,16rem) repeat(${a.cols.length}, minmax(3.25rem,1fr))` }
   return (
     <Tarjeta titulo="Qué calidad pone cada fondo">
-      <p className="-mt-1 mb-3 text-sm text-suave">Puntos de los bonos de la cartera · la fila «Cartera» es la suma · pulsa un fondo para verlo solo</p>
+      <p className="-mt-1 mb-3 text-sm text-suave">Puntos de los bonos de la cartera. Pulsa un fondo para verlo solo</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[44rem] text-sm">
           <thead>
             <tr className="mb-[3px] grid gap-[3px]" style={rejilla}>
-              <th className="rotulo sticky left-0 z-1 self-end bg-panel text-left font-normal">Fondo · peso</th>
+              <th className="rotulo sticky left-0 z-1 self-end bg-panel text-left font-normal">Fondo y peso</th>
               {a.cols.map((c) => <th key={c} className="hyphens-auto self-end px-1 text-center text-xs font-normal leading-tight text-suave">{c}</th>)}
             </tr>
           </thead>

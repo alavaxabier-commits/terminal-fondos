@@ -1,3 +1,4 @@
+import Icono from './Icono'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, colorPercentil, delta, enAnos, flechaPercentil, hoy, millones, pct } from '../calculo/formato'
 import { SIN_CARTERA, viejo } from '../calculo/jornada'
@@ -60,7 +61,7 @@ function Celda({ c, texto }: { c: Cifra; texto: (v: number) => string }) {
   const [v, p] = c ?? [null, null]
   if (v == null) return <td className="px-1 py-px text-suave">—</td>
   return (
-    <td className={`px-1 py-px whitespace-nowrap ${p == null ? '' : p >= 75 ? 'rounded-md bg-tinte-sube' : p < 25 ? 'rounded-md bg-tinte-baja' : ''}`}>
+    <td className={`px-1 py-px whitespace-nowrap ${p == null ? '' : p >= 75 ? 'rounded-celda bg-tinte-sube' : p < 25 ? 'rounded-celda bg-tinte-baja' : ''}`}>
       {texto(v).replace(/\s%$/, '')}
       {p != null && <span className={`ml-1 text-xs ${colorPercentil(p)}`}><span aria-hidden="true" className="hidden @sm:inline">{flechaPercentil(p)}</span><span className="sr-only">percentil </span>p{Math.round(p)}</span>}
     </td>
@@ -141,16 +142,16 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 text-xs text-suave">
               <h2 className="text-lg leading-tight text-texto">{tinta !== SIN_CARTERA && <MiniTarjeta tinta={tinta} nombre={jornada.carteras.get(f.isin)![0].nombre} className="mr-1.5" />}<a href={`#/fondo/${f.isin}`}>{f.nombre}</a></h2>
-              <p>{f.categoria}{puesto && !monetario && <> · {viejo(puesto, jornada.ultima) ? <s>{puesto.puestos.at(-1)}.º de {puesto.de}</s> : `${puesto.puestos.at(-1)}.º de ${puesto.de}`}</>}</p>
+              <p>{f.categoria}{puesto && !monetario && <>, {viejo(puesto, jornada.ultima) ? <s>{puesto.puestos.at(-1)}.º de {puesto.de}</s> : `${puesto.puestos.at(-1)}.º de ${puesto.de}`}</>}</p>
               <p>{[indexada(f) && 'Indexado', (f.divisa !== 'EUR' || cubierta(f.nombre)) && `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`, f.ter != null && `TER ${cifra(f.ter)} %`, f.patrimonio_meur != null && millones(f.patrimonio_meur),
-                ultimo && `valor del ${+ultimo.slice(8)} ${MESES[+ultimo.slice(5, 7) - 1]}${ultimo.slice(0, 4) === hoy().slice(0, 4) ? '' : ` ${ultimo.slice(0, 4)}`}`, !f.myinvestor && 'no está en MyInvestor'].filter(Boolean).join(' · ')}</p>
-              <p>{f.isin} · {extra == null ? '…' : extra.carteras.length
+                ultimo && `valor del ${+ultimo.slice(8)} ${MESES[+ultimo.slice(5, 7) - 1]}${ultimo.slice(0, 4) === hoy().slice(0, 4) ? '' : ` ${ultimo.slice(0, 4)}`}`, !f.myinvestor && 'no está en MyInvestor'].filter(Boolean).join(', ')}</p>
+              <p>{f.isin}, {extra == null ? '…' : extra.carteras.length
                 ? extra.carteras.map((c, i) => <Fragment key={c.id}>{i > 0 && ', '}<a href={`#/cartera/${c.id}`} className="font-semibold text-texto underline">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)
                 : 'en ninguna cartera'}</p>
             </div>
             <div className="flex shrink-0 items-start gap-2">
               {!monetario && f.nota != null && <span className="text-texto" title="Nota"><CajaNota nota={f.nota} className="h-10 w-11 text-xl" /></span>}
-              {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-2 -mt-1 dedo min-h-7 min-w-7 pointer-coarse:min-w-11">✕</button>}
+              {cerrar && <button onClick={cerrar} aria-label="Cerrar la ficha" title="Cerrar (Esc)" className="-mr-2 -mt-1 dedo min-h-7 min-w-7 pointer-coarse:min-w-11"><Icono n="cerrar" /></button>}
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -158,7 +159,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
             <button onClick={() => alternar({ isin: f.isin, nombre: f.nombre })} disabled={!enBandeja && bandeja.length >= MAX_BANDEJA} aria-pressed={enBandeja}
               title={!enBandeja && bandeja.length >= MAX_BANDEJA ? `Como mucho ${MAX_BANDEJA} fondos en el comparador` : undefined}
               className={`boton flex-1 whitespace-nowrap ${tam}`}>{enBandeja ? '− Comparar' : '+ Comparar'}</button>
-            {seguir && <button onClick={seguir} aria-pressed={seguido} title={seguido ? 'Dejar de seguir' : undefined} className={`boton flex-1 whitespace-nowrap ${tam}`}>{seguido ? '★ Siguiendo' : '★ Seguir'}</button>}
+            {seguir && <button onClick={seguir} aria-pressed={seguido} title={seguido ? 'Dejar de seguir' : undefined} className={`boton flex-1 whitespace-nowrap ${tam}`}><Icono n="estrella" lleno={seguido} />{seguido ? 'Siguiendo' : 'Seguir'}</button>}
           </div>
           {senales.map((s) => <p key={s.tipo} className="text-sm text-aviso">▲ {s.tipo}: {s.motivo}</p>)}
           {children}
@@ -193,7 +194,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
           {d ? <Relieve claro grande serie={enSerie(d.fondo)} referencia={conRef ? enSerie(d.ref) : []} tinta={tinta} className="-mx-4 min-h-33 @2xl:mr-0" etiqueta={`${f.nombre} ${periodo}: ${pct(d.fondo.at(-1)! / 100 - 1)}${conRef ? `; ${nombreRef}, ${pct(d.ref.at(-1)! / 100 - 1)}` : ''}`} />
             : <p className="grid min-h-33 grow place-items-center">{extra == null ? 'Cargando…' : 'Sin valores descargados.'}</p>}
           <div className="flex items-center justify-between gap-2 text-xs text-suave">
-            <p>{conRef ? `Línea fina: ${nombreRef}` : 'Sin referencia'}{corto && ` · ${periodo}`}</p>
+            <p>{conRef ? `Línea fina: ${nombreRef}` : 'Sin referencia'}{corto && `, ${periodo}`}</p>
             {monetario && <div role="group" aria-label="Plazo del gráfico" className="casillas shrink-0">{RANGOS.map((n) => <button key={n} onClick={() => setVista({ ...vista, rango: n })} aria-pressed={vista.rango === n} className="pestana">{enAnos(n)}</button>)}</div>}
           </div>
         </div>
@@ -211,8 +212,8 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
           ) : (
             <div className="border-t border-borde pt-2 @2xl:border-t-0 @2xl:pt-0">
               <div className="mb-1 flex items-baseline justify-between gap-2">
-                <h3 className={titulo} title={notaPropia ? TU_NOTA : undefined}>Por qué {notaPropia ? 'tu nota' : 'la nota'}{plazo ? ` · a ${anos(plazo)}` : ''}</h3>
-                <span className="text-xs text-suave">{[f.solo3a && f.nota != null && 'a 3 años: no tiene 5', flojos && <span key="f" className="text-aviso">en ámbar, menos de 40</span>].filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && ' · '}{x}</Fragment>)}</span>
+                <h3 className={titulo} title={notaPropia ? TU_NOTA : undefined}>Por qué {notaPropia ? 'tu nota' : 'la nota'}{plazo ? `, a ${anos(plazo)}` : ''}</h3>
+                <span className="text-xs text-suave">{[f.solo3a && f.nota != null && 'a 3 años: no tiene 5', flojos && <span key="f" className="text-aviso">en ámbar, menos de 40</span>].filter(Boolean).map((x, i) => <Fragment key={i}>{i > 0 && '; '}{x}</Fragment>)}</span>
               </div>
               {f.nota == null ? <p className="text-suave">{plazo ? `Menos de ${anos(plazo)} de historial: no tiene nota a ese plazo.` : 'Menos de 3 años de historial: no tiene nota.'}</p> : (<>
                 <div className="grid grid-flow-col gap-x-5 gap-y-1" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: `repeat(${Math.ceil(bloques.length / 2)}, auto)` }}>
@@ -238,9 +239,9 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
             {todos == null ? <Cargando /> : alts.length ? (
               <ul>
                 {alts.map(({ f: a, motivo }) => (
-                  <li key={a.isin}><button onClick={() => elegir(a.isin)} title={motivo} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 rounded-md py-0.5 text-left hover:bg-segmento">
+                  <li key={a.isin}><button onClick={() => elegir(a.isin)} title={motivo} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 rounded-celda py-0.5 text-left hover:bg-segmento">
                     <span className="truncate">{a.nombre}</span>
-                    <span className="text-xs text-suave">{comparaTer(f.ter, a.ter)}{vista.alts === 'todo' && a.myinvestor && <span title="Se puede comprar en MyInvestor" className="ml-1.5 rounded-md border border-acento/60 px-1 font-medium text-acento">MI</span>}</span>
+                    <span className="text-xs text-suave">{comparaTer(f.ter, a.ter)}{vista.alts === 'todo' && a.myinvestor && <span title="Se puede comprar en MyInvestor" className="ml-1.5 rounded-celda border border-acento/60 px-1 font-medium text-acento">MI</span>}</span>
                     {monetario ? <span className="tabular" title={conDivisa ? '3 meses en su moneda, en % anual' : '3 meses, en % anual'}>{pct(cifraDe(a, '3m|rentabilidad'), 2, false)}</span> : <CajaNota nota={a.nota!} className="h-6 w-8 text-sm" />}
                   </button></li>
                 ))}
