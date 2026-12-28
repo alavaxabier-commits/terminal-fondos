@@ -1,3 +1,4 @@
+import { tinteMetrica } from './calculo/formato'
 import { expect, test } from 'vitest'
 // @ts-expect-error el proyecto no trae @types/node; Vitest corre en Node y ?raw lo procesaría Tailwind
 import { readdirSync, readFileSync } from 'node:fs'
@@ -55,6 +56,13 @@ test('texto legible sobre los mapas de calor en petróleo (55 % de cantidad, lo 
   for (const tema of [claro, oscuro]) expect(contraste(tema.texto, mezcla(tema.cantidad, tema.panel, 0.55))).toBeGreaterThanOrEqual(4.5)
 })
 
+test('tinte fuerte: cifra legible', () => {
+  for (const tema of [claro, oscuro]) for (const f of ['tinte-sube-fuerte', 'tinte-baja-fuerte']) expect(contraste(tema.texto, tema[f])).toBeGreaterThanOrEqual(4.5)
+})
+test('tinteMetrica: más intenso solo en el 10 % de cada extremo', () => {
+  const t = (p: number | null) => tinteMetrica(p)?.background.replace('var(--color-tinte-', '').replace(')', '')
+  expect([100, 90, 89, 75, 74, 25, 24, 10, 9, 0, null].map(t)).toEqual(['sube-fuerte', 'sube-fuerte', 'sube', 'sube', undefined, undefined, 'baja', 'baja', 'baja-fuerte', 'baja-fuerte', undefined])
+})
 test('percentiles y pestañas legibles sobre su tinte', () => {
   for (const tema of [claro, oscuro]) for (const [t, f] of [['sube', 'tinte-sube'], ['baja', 'tinte-baja'], ['suave', 'segmento'], ['texto', 'pastilla'], ['suave', 'tuyo']]) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
 })

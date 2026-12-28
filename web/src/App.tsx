@@ -218,6 +218,7 @@ export default function App() {
             <dl className="mb-4 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
               <dt><span className="rounded-celda bg-tinte-sube px-1.5 text-sube">▲ azul</span></dt><dd>El mejor cuarto de su categoría (pNN es el percentil: 100, el mejor). Entre varios, el mejor, o lo que mejora al de referencia más de un 5 %.</dd>
               <dt><span className="rounded-celda bg-tinte-baja px-1.5 text-baja">▼ teja</span></dt><dd>Lo mismo, a peor.</dd>
+              <dt className="flex gap-1">{['sube', 'baja'].map((c) => <i key={c} className="inline-block h-4 w-6 rounded-celda" style={{ background: `var(--color-tinte-${c}-fuerte)` }} />)}</dt><dd>Más intenso, en las tablas de fondos: el mejor o el peor 10 %.</dd>
             </dl>
             <h2 className="mb-2 text-lg">Atajos</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

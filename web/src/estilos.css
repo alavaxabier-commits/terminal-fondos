@@ -44,6 +44,8 @@
   /* Tintes de las celdas de métricas: sube y baja suaves sobre el panel; encima, texto normal (las flechas dicen la zona). */
   --color-tinte-sube: #d4e9fa;
   --color-tinte-baja: #fee3da;
+  --color-tinte-sube-fuerte: #9ccbf0;
+  --color-tinte-baja-fuerte: #fab8a2;
   --color-segmento: #e4eaea;
   --color-pastilla: #ffffff; /* lo elegido en un selector, sobre segmento */
   --color-foco: #06717a;
@@ -69,7 +71,7 @@
   :root[data-tema="oscuro"] {
     --color-fondo: #0d181b; --color-panel: #192528; --color-borde: #303d40; --color-regla: #505e61; --color-texto: #e8eef0; --color-suave: #a8b7bb;
     --color-acento: #e8eef0; --color-sobre-acento: #0f363e; --color-sube: #80bde4; --color-baja: #ea906d; --color-aviso: #f2c94c; --color-gris: #6c7a7e;
-    --color-cabecera: #0d181b; --color-sobre-cabecera: #e8eef0; --color-once: #e8eef0; --color-sobre-once: #0f363e; --color-tuyo: #243033; --color-tinte-sube: #233e4f; --color-tinte-baja: #4f3328;
+    --color-cabecera: #0d181b; --color-sobre-cabecera: #e8eef0; --color-once: #e8eef0; --color-sobre-once: #0f363e; --color-tuyo: #243033; --color-tinte-sube: #233e4f; --color-tinte-baja: #4f3328; --color-tinte-sube-fuerte: #2f658a; --color-tinte-baja-fuerte: #87472f;
     --color-segmento: #2f3c3f; --color-pastilla: #4a5a5f; --color-foco: #59bcc7;
     /* de noche cambian las líneas; los paneles de color son casi los mismos, salvo la tinta y el gris, que se fundirían con el suelo */
     --color-cartera1: #cee2e7; --color-cartera2: #5c9fa6; --color-cartera3: #daac5b; --color-cartera4: #9e7991; --color-cartera5: #90add3; --color-sincartera: #93a1a5;

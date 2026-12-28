@@ -54,5 +54,9 @@ export const tinte = (d: number | null | undefined) => (d ? { background: `var(-
 /** El tinte de un percentil, o de un bloque de la nota: solo en el mejor y en el peor cuarto. */
 export const tintePercentil = (p: number | null | undefined) => tinte(p == null ? 0 : p >= 75 ? 1 : p < 25 ? -1 : 0)
 
+/** Las métricas de las tablas de fondos: como `tintePercentil`, con un tono más intenso en el mejor y el peor 10 %, porque la celda no dice el percentil. */
+export const tinteMetrica = (p: number | null | undefined) =>
+  (p != null && (p >= 90 || p < 10) ? { background: `var(--color-tinte-${p >= 90 ? 'sube' : 'baja'}-fuerte)` } : tintePercentil(p))
+
 /** Flecha de la zona del percentil: ▲ el mejor cuarto, ▼ el peor, nada en medio (va con colorPercentil). */
 export const flechaPercentil = (p: number) => (p >= 75 ? '▲ ' : p < 25 ? '▼ ' : '')

@@ -1,6 +1,6 @@
 import Icono from './Icono'
 import { Fragment, useEffect, useState } from 'react'
-import { cifra, pct, tintePercentil } from '../calculo/formato'
+import { cifra, pct, tinteMetrica } from '../calculo/formato'
 import { PLAZOS, type Plazo } from '../calculo/nota'
 import { cifraDe, COLUMNAS, cubierta, mediana, otraDivisa, METRICAS_RANGO, MIN_CATEGORIA, percentilDe, valorDe, type MetricaRango, type Orden, type Puntuado } from '../calculo/screener'
 import { movimiento, viejo, type Puestos } from '../calculo/jornada'
@@ -101,7 +101,7 @@ function Cabecera({ o, texto, titulo, orden, setOrden }: { o: Orden; texto: stri
 
 /** Cifra sobre el color de su percentil en la categoría, que se lee al pasar el ratón. */
 const ConPct = ({ v, p, texto }: { v: number | null; p: number | null; texto: string }) => (
-  <td className={`pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tintePercentil(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
+  <td className={`pr-2 ${v == null ? 'text-suave' : ''}`} style={v == null ? undefined : tinteMetrica(p)} title={v != null && p != null ? `Percentil ${Math.round(p)} de su categoría (100 = mejor)` : undefined}>
     {v == null ? '—' : texto.replace(/\s%$/, '')}{v != null && p != null && <span className="sr-only">, percentil {Math.round(p)}</span>}
   </td>
 )
