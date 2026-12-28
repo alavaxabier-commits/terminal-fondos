@@ -255,7 +255,7 @@ function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[
                 </div>
                 {alt && <div className="min-w-0">
                   <a href={`#/simular/${f.carteras[0].id}/${f.isin}/${alt.isin}`} title={`Probar ${alt.nombre} en ${f.carteras[0].nombre}`} className="block truncate leading-snug font-medium underline">Probar {alt.nombre}</a>
-                  <p className="truncate text-sm leading-snug text-suave">{alt.ventaja != null ? `${delta(alt.ventaja, 2)} puntos al año · ` : mas != null && `${mas > 0 ? '+' : ''}${mas} de nota · `}{alt.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</p>
+                  <p className="truncate text-sm leading-snug text-suave">{alt.ventaja != null ? `${delta(alt.ventaja, 2)} puntos al año, ` : mas != null && `${mas > 0 ? '+' : ''}${mas} de nota, `}{alt.myinvestor ? 'en MyInvestor' : 'no está en MyInvestor'}</p>
                 </div>}
               </li>
               )
