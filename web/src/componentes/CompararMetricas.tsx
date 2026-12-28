@@ -24,8 +24,8 @@ type Linea = { nombre: string; corto: string; color: string; serie: Punto[] }
 /** Pestaña Métricas del comparador. `lineas`: el tramo del plazo elegido, en base 100; `series`: cada fondo con toda su historia. */
 export default function CompararMetricas({ filas, lineas, series, rango }: { filas: Comparado[]; lineas: Linea[]; series: Linea[]; rango: number }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-      <div className="flex min-w-0 flex-col gap-2.5">
+    <div className="hoja lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+      <div className="hoja min-w-0 grid-rows-[1fr_auto]">
         <Moviles lineas={lineas} series={series} rango={rango} />
         <Anos filas={filas} />
       </div>
@@ -41,7 +41,7 @@ function Moviles({ lineas, series, rango }: { lineas: Linea[]; series: Linea[]; 
     : series.map((l) => ({ ...l, serie: vista === 'movil' ? movil(l.serie, anos) : volatilidadMovil(l.serie, anos) }))).filter((l) => l.serie.length), [vista, anos, lineas, series])
   const cuanto = anos === 1 ? 'el año anterior' : `los ${anos} años anteriores`
   return (
-    <section className="panel flex flex-1 flex-col px-4.5 py-4">
+    <section className="panel flex flex-col px-4.5 py-4">
       <h2 className="sr-only">{VISTAS.find(([v]) => v === vista)![1]}</h2>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Selector opciones={VISTAS} valor={vista} cambiar={setVista} etiqueta="Qué enseña el gráfico" />

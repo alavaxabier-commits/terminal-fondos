@@ -57,7 +57,7 @@ async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera 
 const tono = (v: number) => (v >= 0 ? 'text-sube' : 'text-baja')
 /** Bloque: título y, a la derecha, su enlace. */
 const Bloque = ({ titulo, extra, children }: { titulo: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) => (
-  <section className="min-w-0 bloque px-4.5 py-3">
+  <section className="min-w-0 panel px-4.5 py-3">
     <div className="mb-1 flex items-baseline justify-between gap-3">
       <h2 className="text-lg">{titulo}</h2><span className="shrink-0">{extra}</span>
     </div>
@@ -149,7 +149,7 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
               porRevisar={rev ? aRevisar(pendientes(rev)) : null} referencia={c.referencia ? indices.get(c.referencia) ?? c.referencia : 'Ref. de sus fondos'} />
           })}
         </div>}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+      <div className="hoja lg:grid-cols-2">
         <PorRevisar lista={revisar} revision={revision} fallo={!!errorEstado} tinta={tinta} />
         <ListaSeguimiento seg={seg} />
       </div>

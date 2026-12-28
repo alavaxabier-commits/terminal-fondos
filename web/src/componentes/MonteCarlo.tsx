@@ -95,11 +95,11 @@ export default function MonteCarlo({ sim, de, lateral }: { sim: Punto[]; de?: { 
   })()
 
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${lateral || de ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
+    <div className={`hoja ${lateral || de ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
       <Tarjeta titulo="Cuánto puede valer" className="flex flex-col" extra={r && (de ? supuestos : <Selector etiqueta="Horizonte de la simulación" opciones={horizontes.map((n) => [String(n), `${n} años`])} valor={String(anos)} cambiar={(v) => pon({ anos: +v })} />)}>
         {cuerpo}
       </Tarjeta>
-      <div className={`grid min-w-0 gap-2.5 ${de ? '' : 'content-start'}`}>
+      <div className={`hoja min-w-0 ${de ? '' : 'content-start'}`}>
         {lateral}
         {r && r2 && (
           <Tarjeta titulo="Riesgo de ir perdiendo" extra={<span className="text-xs text-suave">tener menos de lo aportado</span>}>

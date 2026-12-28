@@ -72,7 +72,7 @@ export default function EnCategoria({ fondo, m, dist, color }: Props) {
   const nTotal = dist?.get(clave(plazo, 'rentabilidad'))?.n
 
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${conCategoria ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]' : ''}`}>
+    <div className={`hoja ${conCategoria ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]' : ''}`}>
       <Tarjeta titulo={conCategoria ? 'Cada cifra en su categoría' : 'Cifras por plazo'} extra={<span className="text-xs text-suave" title={conCategoria ? `${fondo.categoria}: una clase por fondo` : undefined}>
         {conCategoria ? `${nTotal ? `${nTotal} fondos · ` : ''}▲ mejor 25 % · ▼ peor 25 % · suave, el resto` : 'fuera del universo o sin categoría: sin comparar'}</span>}>
         <Mapa indexado={indexado} m={m} dist={dist} filas={filas} abierta={conCategoria ? abierta : null} abrir={abrir} />

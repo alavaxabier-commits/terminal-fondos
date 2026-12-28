@@ -70,7 +70,7 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
     </> : <SinDato />, x.estiloRfDe ? `% ${parcial(x.estiloRfDe)}` : ''],
   ]
   return (
-    <div className="space-y-2.5">
+    <div className="hoja">
       <Tarjeta>
         <h2 className="sr-only">Tipo de activo</h2>
         {frase && <p className="mb-3 text-xl leading-snug text-pretty max-sm:text-lg">{frase[0]}<strong>{frase[1]}</strong>{frase[2]}</p>}
@@ -109,7 +109,7 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
       {tab === 'rf' && (
         <>
           <Tarjeta><h2 className="sr-only">Cifras medias de los bonos</h2><Cifras cifras={x.estadisticasRf.filter(([, v]) => v != null)} /></Tarjeta>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 lg:grid-cols-6">
+          <div className="hoja md:grid-cols-2 lg:grid-cols-6">
             {listasRf.map(([t, lista, pie], i) => (
               <Tarjeta key={t} titulo={t} className={`md:max-lg:last:col-span-2 ${i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}`} extra={<span className="text-xs text-suave">{pie}</span>}>{lista}</Tarjeta>
             ))}
@@ -119,7 +119,7 @@ export default function Exposicion({ fondos, referencia }: { fondos: FondoX[]; r
 
       {tab === 'rf' && conDatos.length > 1 && <Aportes fondos={fondos} elegido={elegido} elegir={(n) => setElegido(n === elegido ? '' : n)} />}
 
-      <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${repiten ? 'md:grid-cols-2' : ''}`}>
+      <div className={`hoja ${repiten ? 'md:grid-cols-2' : ''}`}>
         <Posiciones titulo={tab === 'rf' ? 'Mayores bonos y otras posiciones' : 'Mayores acciones'} filas={tab === 'rf' ? x.otras : acciones}
           columnas={repiten ? 1 : 2} incompletas={x.incompletas} numero={conDatos.length > 1 ? numero : undefined} />
         {conDatos.length > 1 && <Repetidos fondos={fondos} comun={comun} numero={numero} />}

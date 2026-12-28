@@ -240,7 +240,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
       </header>
       {falloGuardar && <p role="alert" className="text-sm text-baja">No se ha podido guardar: {falloGuardar}. La propuesta sigue aquí: vuelve a pulsar «Aplicar a la cartera».</p>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-2 xl:grid-rows-[auto_1fr]">
+      <div className="hoja xl:grid-cols-2 xl:grid-rows-[auto_1fr]">
         <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
           <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Propuesta</h2><span className="text-xs text-suave">Pulsa un fondo para buscarle sustituto<span className="max-sm:hidden">. La raya ámbar, el riesgo que pone ahora</span></span></div>
           <table className="w-full table-fixed text-right text-sm tabular">
@@ -295,7 +295,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
           {calculada && calculada.pesos === clave(propuesta) && <p role="status" className="mt-1.5 text-xs text-suave">{calculada.aviso} Mantiene lo que hay en cada tipo de activo.</p>}
         </section>
 
-        <section className="bloque min-w-0 px-4.5 py-4 max-sm:px-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <div className="mb-1 flex flex-wrap items-baseline gap-x-3"><h2 className="text-lg">Qué cambia</h2><span className="text-xs text-suave">En azul, lo que mejora; en teja, lo que empeora</span></div>
           {!listos ? <Cargando alto="h-[30rem]" /> : !a || !b ? <p className="text-sm text-suave">{suma(propuesta) > 0 ? 'Algún fondo no tiene precios todavía.' : 'Pon algún peso en la propuesta.'}</p>
             : <Efecto a={a} b={b} igual={igual} ter={[ter(actual), ter(propuesta)]} nota={[media(actual), media(propuesta)]} />}

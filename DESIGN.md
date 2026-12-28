@@ -109,11 +109,10 @@ components:
     textColor: "{colors.texto}"
     rounded: "{rounded.panel}"
     padding: "18px"
-  bloque:
-    backgroundColor: "{colors.fondo}"
-    textColor: "{colors.texto}"
-    border: "arriba, 1px, regla"
-    padding: "18px"
+  hoja:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.panel}"
+    border: "1px, borde, también entre sus paneles"
 ---
 
 # Design System: Terminal de fondos
@@ -121,16 +120,16 @@ components:
 <!-- impeccable:design-map -->
 Name: Terminal de fondos
 Paleta: tinta petróleo sobre suelo gris verdoso muy claro; cartera1 tinta, cartera2 petróleo, cartera3 arena, cartera4 ciruela, cartera5 azul grisáceo; sube en azul, baja en teja. La pantalla actual va en una píldora de tinta.
-North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco y tinta: lo principal, en un panel; lo secundario, sobre el suelo con una línea encima)
+North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco y tinta, en una sola hoja por pantalla, dividida por líneas finas)
 Fonts: Bricolage Grotesque para todo (`web/src/fuentes/`, servida por la propia web), con números tabulares; títulos y cifras en 700, la negrita más fuerte
 Type scale: 12,5 (notas, rótulos) · 14 (tablas) · 15 (texto) · 18 (títulos de bloque) · 22 (título de pantalla, el mismo en todas, y cifras medianas) · 28 (portada de entrada y lo ganado en Cartera y Ficha) · 52 (lo ganado por cada cartera, solo en Inicio); son `text-xs` … `text-3xl` en `estilos.css`, nada por debajo de 12 px ni tamaños sueltos en px (lo comprueba `estilos.test.ts`; el informe A4 va en puntos).
-Radius: `rounded-panel` (8 px) en paneles, `rounded-control` (6 px) en botones, campos y selectores, `rounded-celda` (4 px) en notas y celdas teñidas; píldora en el menú, los filtros del Screener y las barras de progreso. Las barras y columnas que miden algo desde un eje, rectas. Entre paneles, 10 px.
+Radius: `rounded-panel` (8 px) en paneles, `rounded-control` (6 px) en botones, campos y selectores, `rounded-celda` (4 px) en notas y celdas teñidas; píldora en el menú, los filtros del Screener y las barras de progreso. Las barras y columnas que miden algo desde un eje, rectas. Los paneles de una pantalla van pegados en una `hoja`, con una línea de 1 px entre ellos; lo que queda fuera (las carteras en Inicio, la tabla y la ficha del Screener y de Seguimiento), a 10 px.
 Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, pastilla #4a5a5f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, cantidad #3c9d9a, serie1 #6aa83c, serie2 #9275e6, serie3 #dd5a9e, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f, nota1 #24656c, nota2 #1c5056, nota3 #2f3c3f, nota4 #4f3328.
 Don't:
 - Don't usar un color de cartera para otra cosa: el color dice de qué cartera es. La acción principal y la pantalla actual van en tinta (`acento`).
 - Don't usar el azul de «sube» o el teja de «baja» como decoración, ni el color como única señal (siempre con signo, ▲ ▼ o «más / menos»).
 - Don't poner más sombra que `flota`, en lo que se abre encima; un `panel` solo lleva un filo tenue. Nada de cristal difuminado. El único degradado es el relleno de `Relieve`, que se desvanece hacia abajo.
-- Don't poner en `panel` lo secundario: va en `bloque` (`Tarjeta`), sobre el suelo. En cada pantalla, el panel es la cartera, el fondo o la tabla con la que se trabaja (y la ficha de al lado).
+- Don't dejar tarjetas sueltas: los paneles (`Tarjeta`) de una pantalla o pestaña van dentro de una `hoja` (`estilos.css`), que es la rejilla que los coloca y admite otra dentro. Excepción: las carteras de Inicio, separadas, porque se comparan entre sí.
 - Don't repetir una cifra: si el titular la da, el gráfico no la escribe otra vez al final de la línea (`finAparte` en `Relieve`).
 - Don't poner filos de color en un panel: de qué cartera es lo dicen `MiniTarjeta` y la línea del gráfico.
 - Don't meter un panel dentro de otro: dentro de un panel, los apartados se separan con una línea `borde`.

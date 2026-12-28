@@ -361,7 +361,7 @@ export default function Ficha({ isin }: { isin: string }) {
 
       <div id="panel-ficha" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+          <div className="hoja">
             {nov.length ? (
               <section aria-label="Novedades" className="panel border border-aviso/45 px-5 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-lg font-semibold">Novedades, 12 meses</h2>
@@ -369,9 +369,9 @@ export default function Ficha({ isin }: { isin: string }) {
                 <ListaNovedades lista={nov} enlace={(n) => <button onClick={() => setPestana('fondo')} className="text-acento underline">{n.tipo === 'gestor' ? 'ver gestión' : 'ver patrimonio'}</button>} />
               </section>
             ) : null}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+            <div className="hoja lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
               {tarjeta(true)}
-              <section className="bloque flex flex-col px-4.5 py-4">
+              <section className="panel flex flex-col px-4.5 py-4">
                 {e ? (
                   <>
                     <div className="flex items-center gap-3.5" title={`Nota de la semana del ${fecha(e.fecha)}. El % de cada bloque es lo que pesa en ella; pulsa uno para ver qué mide`}>
@@ -418,7 +418,7 @@ export default function Ficha({ isin }: { isin: string }) {
                 )}
               </section>
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-2">
+            <div className="hoja xl:grid-cols-2">
               <Tarjeta titulo="Rentabilidad y riesgo" extra={<span className="text-xs text-suave">p73: mejor que el 73 % de su categoría</span>}>
                 <table className="w-full tabular">
                   <thead><tr className="text-xs text-suave">
@@ -458,10 +458,10 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
 
         {pestana === 'métricas' && (
-          <div className="flex flex-col gap-2.5">
+          <div className="hoja">
             <EnCategoria fondo={f} m={m} dist={datos.dist} color={tokenDe(datos.tinta)} />
             {movilesFicha.length > 0 && (
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+              <div className="hoja lg:grid-cols-2">
                 <Caidas lineas={movilesFicha} crisis={crisis} nombre="Fondo" debajo />
                 <Moviles lineas={movilesFicha} cuenta alto={`h-56 ${ALTO_MOVIL[Object.values(crisis).filter((c) => c.propia).length]}`} />
               </div>
@@ -501,15 +501,15 @@ export default function Ficha({ isin }: { isin: string }) {
           </div>
         )}
 
-        {pestana === 'exposición' && (<>
+        {pestana === 'exposición' && (<div className="hoja">
           <Exposicion fondos={[{ peso: 100, nombre: f.nombre, c: datos.comp?.datos ?? null, duracion: f.duracion_efectiva, ficha: f, fechaCartera: datos.comp?.fecha_cartera ?? null, indice: ref.metodo === 'indice' ? ref.indice?.id : null }]} />
           {/* en bolsa, unos pocos bonos sueltos también traen TIR: no dicen nada del fondo */}
           {tipoActivo(f.categoria) !== 'renta variable' && <EvolucionRF historial={datos.historialRf} color={tokenDe(datos.tinta)} />}
-        </>)}
+        </div>)}
 
         {pestana === 'fondo' && (
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-2">
+          <div className="hoja">
+            <div className="hoja lg:grid-cols-2">
               <EquipoGestor fondo={f} cambios={datos.cambios} serie={datos.serie} serieRef={datos.serieRef} nombreRef={nombreRef} />
               <Tarjeta titulo="Patrimonio y flujos" extra={<span className="text-xs text-suave">todas las clases del fondo</span>}>
                 <dl className="grid grid-cols-3 gap-x-4 sm:flex sm:gap-x-8">

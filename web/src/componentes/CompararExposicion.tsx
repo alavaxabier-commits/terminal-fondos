@@ -41,7 +41,7 @@ export default function CompararExposicion({ fondos, corr, rango }: { fondos: Fo
   const varios = fondos.length > 1
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="hoja md:grid-cols-2 xl:grid-cols-3">
         {rv && <>
           <Matriz titulo="Regiones" de="% de las acciones" filas={fondos} bloques={[{ filas: lineas((x) => x.regiones.flatMap((g) => g.filas), 'Acciones') }]} />
           <Matriz titulo="Sectores" de="% de las acciones" filas={fondos} bloques={[{ filas: lineas((x) => x.sectores.flatMap((g) => g.filas), 'Acciones') }]} />
@@ -68,7 +68,7 @@ export default function CompararExposicion({ fondos, corr, rango }: { fondos: Fo
             bloques={[{ filas: rep.map((r) => ({ nombre: r.nombre, valores: r.pesos.map((p, i) => (fondos[i].c?.posiciones?.length ? p : null)) })) }]} vacio="No comparten ninguna posición." />
         </>}
       </div>
-      <p className="text-xs text-suave">Según la última cartera de Morningstar. «·»: nada; «—»: el fondo no tiene esa parte (menos de un {MINIMO} %) o Morningstar no la desglosa.</p>
+      <p className="px-4.5 py-2.5 text-xs text-suave">Según la última cartera de Morningstar. «·»: nada; «—»: el fondo no tiene esa parte (menos de un {MINIMO} %) o Morningstar no la desglosa.</p>
     </>
   )
 }

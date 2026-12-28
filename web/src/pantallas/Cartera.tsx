@@ -449,8 +449,8 @@ export default function Cartera({ id }: { id: number }) {
       <div id="panel-cartera" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="space-y-5">
         {pestana === 'resumen' && (
           // El panel de color con cómo ha ido y, a su lado, las cifras; debajo, los años, el reparto y los fondos en corto; al final, el plan.
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="hoja">
+            <div className="hoja lg:grid-cols-[minmax(0,1fr)_26rem]">
               {hayCalculo && sim.length > 1 ? panelCartera(true) : <Tarjeta>{sinCalculo}</Tarjeta>}
               {calc && (
                 <Tarjeta titulo="Frente a su referencia">
@@ -467,8 +467,8 @@ export default function Cartera({ id }: { id: number }) {
                 </Tarjeta>
               )}
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_26rem]">
-              {calc && <div className="grid grid-cols-[minmax(0,1fr)] md:col-span-2 xl:col-span-1"><Parejas metricas={calc.metricas} referencia={calc.referencia} color={tinta}
+            <div className="hoja md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_26rem]">
+              {calc && <div className="hoja md:col-span-2 xl:col-span-1"><Parejas metricas={calc.metricas} referencia={calc.referencia} color={tinta}
                 nombreRef={refActual || plan ? textoRef.replace(/ \(.*/, '') : 'referencia'} /></div>}
               <Tarjeta titulo="Reparto" extra={<button onClick={() => setPestana('exposición')} className="toque text-xs text-suave underline hover:text-texto">Exposición</button>}>
                 {expo ? <Reparto activos={expo.activos} cobertura={expo.cobertura} /> : <Cargando alto="h-14" />}
@@ -551,7 +551,7 @@ export default function Cartera({ id }: { id: number }) {
             {/* la cartera en conjunto ya está en el Resumen: aquí solo al crearla o al cambiar el rebalanceo, frente al guardado */}
             {(otroRebalanceo || (borrador && nueva)) && hayCalculo && calc && <FranjaConjunto a={ahora} antes={antes} />}
             {!hayCalculo && lineas.length > 0 && sinCalculo}
-            <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${editarPesos || !calc?.correlacion ? '' : 'xl:grid-cols-[minmax(0,1fr)_23rem]'}`}>
+            <div className={`hoja ${editarPesos || !calc?.correlacion ? '' : 'xl:grid-cols-[minmax(0,1fr)_23rem]'}`}>
             <TablaFondos filas={lineas.map((l) => ({ isin: l.fondo.isin, nombre: l.fondo.nombre, peso: l.peso, ter: ter(l.fondo), categoria: l.fondo.categoria }))}
               calc={hayCalculo ? calc : null} coste={coste} metricas={(isin) => datos.get(isin)?.metricas}
               tinta={tinta} revision={revision} porRevisar={porRevisar} idCartera={id} editar={editarPesos} />

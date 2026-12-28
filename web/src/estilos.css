@@ -127,13 +127,16 @@
   &:active:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 76%, var(--color-panel)); }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
-/* Panel: lo principal de cada pantalla (y los desplegables). Lo demás, `bloque`. */
+/* Panel: todo bloque de contenido (y los desplegables). Varios juntos, dentro de una `hoja`. */
 @utility panel {
   background-color: var(--color-panel); border-radius: var(--radius-panel);
-  &:not(.flota) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-texto) 9%, transparent); }
+  &:not(.flota) { box-shadow: 0 0 0 1px var(--color-borde); }
 }
-/* Bloque: lo secundario, sobre el suelo y con una línea encima. Dentro, «panel» es el suelo: así las celdas fijas, los campos y los mapas de calor no dejan parches blancos, y las líneas finas se ven. */
-@utility bloque { --color-panel: var(--color-fondo); --color-borde: color-mix(in srgb, var(--color-regla) 50%, var(--color-fondo)); border-top: 1px solid var(--color-regla); }
+/* Hoja: los paneles de una pantalla, pegados en uno solo y separados por líneas finas. Es la rejilla que los coloca (las columnas, con `lg:grid-cols-…`) y admite otra dentro. */
+@utility hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; overflow: clip; border-radius: var(--radius-panel); background: var(--color-panel); box-shadow: 0 0 0 1px var(--color-borde); }
+.hoja > :not(.flota) { border-radius: 0; box-shadow: 0 0 0 1px var(--color-borde); }
+/* con la lista del buscador abierta no se recorta */
+.hoja:has([role="listbox"]) { overflow: visible; }
 /* Lo que flota encima (desplegables, menús, diálogos): una sombra más fuerte, para que se lea por encima del contenido. */
 @utility flota { box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12); }
 /* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): un carril gris; la elegida, una

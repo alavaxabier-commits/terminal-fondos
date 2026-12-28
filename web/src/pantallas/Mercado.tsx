@@ -99,15 +99,16 @@ export default function Mercado() {
         <p className="text-xs text-suave">En euros, a {fecha(datos.fecha)} · índices sin gastos · 3 años, al año · caída, desde el máximo de 3 años</p>
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-3">
+      <div className="hoja">
+      <div className="hoja lg:grid-cols-3">
         <Matriz titulo="Zonas" nota="%" grupos={ZONAS} {...matriz} />
         <Matriz titulo="Sectores" nota="% · al lado, lo que pesan en la bolsa mundial" pesos={datos.sectores}
           grupos={[{ filas: SECTORES }, { titulo: 'Estilo: mediana de los fondos de grandes compañías', filas: ESTILO }, { titulo: 'Materias primas', filas: MATERIAS }]} {...matriz} />
         <Matriz titulo="Renta fija y divisas" nota="% · duración en años" grupos={[...RENTA_FIJA, DIVISAS]} tir={tir} {...matriz} columnas={matriz.columnas.filter((c) => c.k !== 'm3' && c.k !== 'caida')} />
       </div>
 
-      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_33.75rem]">
-        <section aria-labelledby="t-grafico" className="bloque flex min-w-0 flex-col p-4">
+      <div className="hoja lg:grid-cols-[minmax(0,1fr)_33.75rem]">
+        <section aria-labelledby="t-grafico" className="panel flex min-w-0 flex-col p-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h2 id="t-grafico" className="min-w-0 text-base font-bold">Evolución <span className="text-xs font-normal text-suave">{frente ? '% de más o de menos que la bolsa mundial' : '% acumulado · pulsa un índice para ponerlo o quitarlo'}</span></h2>
             <div className="ml-auto flex flex-wrap gap-2">
@@ -123,6 +124,7 @@ export default function Mercado() {
             : <p className="flex min-h-72 items-center justify-center text-sm text-suave">Pulsa un índice en las tablas de arriba para verlo aquí.</p>}
         </section>
         <TusCategorias filas={tuyas} tinta={tinta} ano={datos.fecha.slice(0, 4)} />
+      </div>
       </div>
     </div>
   )
@@ -178,7 +180,7 @@ const verEnScreener = (categoria: string) => {
 
 function TusCategorias({ filas, tinta, ano }: { filas: Datos['liga']; tinta: Map<number, string>; ano: string }) {
   return (
-    <section aria-labelledby="t-tuyas" className="bloque min-w-0 p-4">
+    <section aria-labelledby="t-tuyas" className="panel min-w-0 p-4">
       <h2 id="t-tuyas" className="text-base font-bold">Tus categorías <span className="text-xs font-normal text-suave">%, mediana de sus fondos · de más a menos a 1 año</span></h2>
       {!filas.length ? <p className="mt-2 text-sm text-suave">Cuando tengas fondos en una cartera, aquí verás cómo van sus categorías.</p> : (
         <table className="tabular mt-1 w-full table-fixed text-sm">

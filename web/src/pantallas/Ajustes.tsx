@@ -23,12 +23,14 @@ export default function Ajustes({ estado, finanzas, releerRevision }: { estado: 
         <button onClick={() => setDireccion(!direccion)} aria-expanded={direccion} className="boton text-sm"><span className="max-sm:hidden">Dirección de</span>Finanzas</button>
       </div>
       {direccion && <DireccionFinanzas key={finanzas} actual={finanzas ?? ''} />}
+      <div className="hoja">
       <EstadoDatos estado={estado} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 xl:grid-cols-[minmax(0,1fr)_33rem] 2xl:grid-cols-[minmax(0,1fr)_36rem]">
+      <div className="hoja xl:grid-cols-[minmax(0,1fr)_33rem] 2xl:grid-cols-[minmax(0,1fr)_36rem]">
         <Avisos revision={estado.revision} releer={releerRevision} />
         <FiabilidadNota />
       </div>
       <Pesos />
+      </div>
       {contrasena && <CambiarContrasena cerrar={() => setContrasena(false)} />}
     </div>
   )
@@ -67,7 +69,7 @@ function Pesos() {
   useEffect(() => { leer() }, [])
   const actual = perfiles?.find((p) => p.nombre === elegido) ?? perfiles?.find((p) => p.nombre === 'Por defecto') ?? perfiles?.[0]
   return (
-    <section className="bloque min-w-0 px-4.5 py-3 max-sm:px-3">
+    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
       {error ? <Fallo>No se han podido leer los pesos: {error}</Fallo>
         : !perfiles ? <p className="text-suave">Cargando los pesos…</p>
         : !actual ? <p className="text-suave">No hay pesos guardados: guárdalos desde el Screener.</p>
@@ -157,7 +159,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
   useEffect(() => { q.cuentaFondos().then(setFondos).catch((e: Error) => setFallo(e.message)) }, [])
   const mal = (descargas ?? []).filter((t) => t.atrasada || t.alarmas.length)
   return (
-    <section aria-label="Estado de los datos" className="bloque px-4.5 py-2.5 max-sm:px-3">
+    <section aria-label="Estado de los datos" className="panel px-4.5 py-2.5 max-sm:px-3">
       {(error || fallo) && <Fallo>No se ha podido leer el estado: {error || fallo}</Fallo>}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 tabular sm:grid-cols-4 xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.3fr)_minmax(0,1.3fr)]">
         {!descargas ? <div className="text-suave">Leyendo…</div> : !descargas.length ? <div className="text-suave">Sin descargas en los últimos 15 días.</div> : descargas.map((t) => (
