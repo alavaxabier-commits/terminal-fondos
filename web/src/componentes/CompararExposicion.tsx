@@ -95,7 +95,7 @@ function Matriz({ titulo, de, filas, bloques, sinColor, vacio = 'Morningstar no 
                     {l.valores.map((v, k) => {
                       const nada = v == null || (!l.texto && Math.abs(v) < 0.05)
                       return <td key={filas[k].f.isin} className={`${nada ? 'text-suave' : !l.texto && !sinColor && v === mayor && filas.length > 1 ? 'font-bold' : ''}`}
-                        style={nada || l.texto || sinColor ? undefined : { background: `color-mix(in srgb, var(--color-serie1) ${Math.round(Math.min(50, Math.max(0, v) * 0.6))}%, var(--color-panel))` }}>
+                        style={nada || l.texto || sinColor ? undefined : { background: `color-mix(in srgb, var(--color-cantidad) ${Math.round(Math.min(50, Math.max(0, v) * 0.6))}%, var(--color-panel))` }}>
                         {v == null ? '—' : l.texto ? l.texto(v) : nada ? <>·<span className="sr-only">0</span></> : cifra(v, 1)}</td>
                     })}
                   </tr>
@@ -123,7 +123,7 @@ function Parejas({ titulo, de, filas, valor, pie }: { titulo: string; de: string
               {filas.map((y, j) => {
                 const v = i === j ? null : valor(i, j)
                 return <td key={y.f.isin} title={i === j ? undefined : `${x.f.nombre} · ${y.f.nombre}`} className={`${v ? 'font-semibold' : 'text-suave'}`}
-                  style={v ? { background: `color-mix(in srgb, var(--color-serie1) ${Math.round(v.fuerza)}%, var(--color-panel))` } : undefined}>{v ? v.texto : i === j ? '' : '—'}</td>
+                  style={v ? { background: `color-mix(in srgb, var(--color-cantidad) ${Math.round(v.fuerza)}%, var(--color-panel))` } : undefined}>{v ? v.texto : i === j ? '' : '—'}</td>
               })}
             </tr>
           ))}

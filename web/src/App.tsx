@@ -155,7 +155,7 @@ export default function App() {
           {finanzas ? <CambiarApp finanzas={finanzas} /> : <a href="#/" className="shrink-0 text-xl font-extrabold leading-none">
             <span className="hidden sm:inline">Terminal de fondos</span><span className="sm:hidden">Fondos</span>
           </a>}
-          <nav aria-label="Pantallas" className="flex gap-1 max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:rounded-full max-md:bg-panel/90 max-md:p-1.5 max-md:text-texto max-md:backdrop-blur-lg max-md:flota">
+          <nav aria-label="Pantallas" className="flex gap-1 max-md:fixed max-md:inset-x-3 max-md:bottom-3 max-md:rounded-full max-md:bg-panel max-md:p-1.5 max-md:text-texto max-md:flota">
             {([['inicio', '#/', 'Inicio'], ['fondos', '#/screener', 'Fondos'], ['carteras', primera, 'Carteras']] as const).map(([k, h, t]) => (
               <a key={k} href={h} aria-current={g === k && ruta !== '#/ajustes' ? 'page' : undefined}
                 className={`flex min-h-9 items-center justify-center rounded-full px-3.5 whitespace-nowrap text-base max-md:min-h-11 max-md:flex-1 ${g === k && ruta !== '#/ajustes' ? 'bg-acento font-semibold text-sobre-acento' : 'text-suave hover:text-texto'}`}>{t}</a>
@@ -210,7 +210,7 @@ export default function App() {
           : comparar ? <Comparar isins={comparar[1] ? [...new Set(comparar[1].split(',').filter((i) => /^[A-Z0-9]{12}$/.test(i)))].slice(0, 5) : bandeja.map((x) => x.isin)} /> : ruta === '#/screener' ? <Screener /> : ruta === '#/seguimiento' ? <Seguimiento /> : ruta === '#/mercado' ? <Mercado /> : ruta === '#/revision' ? <Revision /> : ruta === '#/ajustes' ? <Ajustes estado={estado} finanzas={finanzas} releerRevision={releerRevision} /> : <Inicio estado={estado} />}
         </Suspense></Barrera>
       </main>
-      <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} comparando={comparar ? [] : bandeja} /></Barrera>
+      <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} inicio={g === 'inicio' && ruta !== '#/ajustes'} comparando={comparar ? [] : bandeja} /></Barrera>
       {ayuda && (
         <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
           <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg flota panel p-4">
@@ -236,9 +236,9 @@ const cuando = (ts: string) => {
   return `${d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
 }
 
-/** Barra de estado al pie (en el móvil, fija solo con alarmas o con algo que comparar): descargas (o sus alarmas, que se detallan en Inicio), espacio de la base, fondos a revisar y los
+/** Barra de estado al pie (en el móvil, fija solo con alarmas o con algo que comparar): descargas (o sus alarmas, que se detallan en Inicio), espacio de la base, fondos a revisar (salvo en Inicio, que los lista) y los
  *  fondos del comparador (fuera de su pantalla, que ya los lista). */
-function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comparando }: { estado: Estado; ancho: string; comparando: { isin: string }[] }) {
+function BarraEstado({ estado: { descargas, base, revision, error }, ancho, inicio, comparando }: { estado: Estado; ancho: string; inicio: boolean; comparando: { isin: string }[] }) {
   const mal = descargas?.some((t) => t.alarmas.length || t.atrasada)
   const ultima = descargas?.reduce((m, t) => (t.ts > m ? t.ts : m), '')
   const uso = base ? mb(base.total) / LIMITE_MB : 0
@@ -255,7 +255,7 @@ function BarraEstado({ estado: { descargas, base, revision, error }, ancho, comp
           base <span className={tono}>{mb(base.total)}</span>/{LIMITE_MB} MB
         </span>
       )}
-      {nRevisar > 0 && <a href="#/revision" className="text-aviso hover:underline">▲ {nRevisar} a revisar</a>}
+      {!inicio && nRevisar > 0 && <a href="#/revision" className="text-aviso hover:underline">▲ {nRevisar} a revisar</a>}
       {comparando.length > 0 && (
         <span className="flex items-center gap-2">
           <a href={`#/comparar/${comparando.map((f) => f.isin).join(',')}`} className="font-medium underline">Comparando {comparando.length} ›</a>

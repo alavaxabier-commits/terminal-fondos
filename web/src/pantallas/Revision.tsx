@@ -73,7 +73,7 @@ export default function Revision() {
       {!isins.length ? <p className="text-suave">No hay fondos que revisar. <a href="#/" className="font-medium underline">Crea una cartera en Inicio</a>.</p> : (
         <div className={ancha ? 'grid grid-cols-[minmax(0,1fr)_33rem] gap-2.5' : 'flex flex-col gap-2.5'}>
           <Matriz datos={datos} sel={sel} elegir={elegir} tinta={tinta} />
-          <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
+          <section ref={panel} className="bloque min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
             {sel && <Elegido key={sel} en={enCarteras(datos, sel)} tinta={tinta} setError={setError} />}
           </section>
         </div>

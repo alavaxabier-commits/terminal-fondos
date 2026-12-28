@@ -14,10 +14,10 @@ type FondoX = Fondo & { fechaCartera: string | null; indice?: string | null } //
 type Marca = { nombre: string; x: Expo } // el índice con el que se compara cada barra
 
 const p1 = (v: number, dec = 1) => pct(v / 100, dec, false)
-/** Escala de un solo tono (dataviz: lo ordenado, de más a menos, en un color): petróleo (serie1) mezclado con el panel. */
-const tono = (fuerza: number, serie = 'serie1') => `color-mix(in srgb, var(--color-${serie}) ${Math.round(fuerza)}%, var(--color-panel))`
-const COLOR_GRUPO: Record<string, string> = { Cíclico: 'var(--color-serie2)', Sensible: 'var(--color-serie1)', Defensivo: 'var(--color-serie3)' }
-/** Grado de inversión en petróleo y alto rendimiento en ocre, más fuerte cuanto más lejos de la frontera. */
+/** Escala de un solo tono (dataviz: lo ordenado, de más a menos, en un color): petróleo (cantidad) mezclado con el panel. */
+const tono = (fuerza: number, color = 'cantidad') => `color-mix(in srgb, var(--color-${color}) ${Math.round(fuerza)}%, var(--color-panel))`
+const COLOR_GRUPO: Record<string, string> = { Cíclico: 'var(--color-serie2)', Sensible: 'var(--color-cantidad)', Defensivo: 'var(--color-serie3)' }
+/** Grado de inversión en petróleo y alto rendimiento en violeta, más fuerte cuanto más lejos de la frontera. */
 const COLOR_CALIDAD: Record<string, string> = {
   AAA: tono(100), AA: tono(85), A: tono(70), BBB: tono(50), BB: tono(60, 'serie2'), B: tono(80, 'serie2'), 'Inferior a B': tono(100, 'serie2'), 'Sin calificación': 'var(--color-gris)',
 }
@@ -386,7 +386,7 @@ function Caja({ valores, indice, filas, cols, fila, col }: { valores: Record<str
           ...cols.map((c, j) => {
             const v = valores[String(i * 3 + j + 1)] ?? 0
             return (
-              <span key={`${f}-${c}`} className="m-px rounded-celda py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-serie1) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
+              <span key={`${f}-${c}`} className="m-px rounded-celda py-2 tabular" style={{ background: `color-mix(in srgb, var(--color-cantidad) ${Math.min(v / 50, 1) * 42}%, color-mix(in srgb, var(--color-borde) 40%, transparent))` }} title={`${f} · ${c}: ${p1(v)}`}>
                 {Math.round(v)}{indice && Object.keys(indice).length > 0 && <span className="block text-xs leading-tight text-suave">{Math.round(indice[String(i * 3 + j + 1)] ?? 0)}</span>}
               </span>
             )

@@ -29,7 +29,7 @@ import CajaNota from '../componentes/CajaNota'
 import Relieve from '../componentes/Relieve'
 import { IGUAL, textoDif } from '../calculo/frase'
 import { enRelieve } from '../calculo/ejes'
-import TarjetaCartera from '../componentes/TarjetaCartera'
+import { MiniTarjeta } from '../componentes/TarjetaCartera'
 import { SIN_CARTERA, tintas, tokenDe } from '../calculo/jornada'
 import { novedades, umbralesNovedades } from '../calculo/novedades'
 import Fallo from '../componentes/Fallo'
@@ -294,14 +294,14 @@ export default function Ficha({ isin }: { isin: string }) {
     ['', datos.myinvestor.has(f.isin) ? 'En MyInvestor' : 'No está en MyInvestor'],
   ]
 
-  // el panel del fondo, del color de su cartera: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
+  // el panel del fondo, con el color de su cartera en el cuadrito y la línea: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo quién es
   const relieve = enRelieve(lineas)
   const tarjeta = (conCifra: boolean) => (
-    <TarjetaCartera claro tinta={datos.tinta} className="panel flex flex-col">
+    <div className="panel flex flex-col overflow-hidden">
       <div className="px-5 pt-4 pb-3.5">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-72">
-            <h1>{f.nombre}</h1>
+            <h1>{datos.carteras[0] && <MiniTarjeta tinta={datos.tinta} nombre={datos.carteras[0].nombre} className="mr-2" />}{f.nombre}</h1>
             <p className="mt-0.5 text-sm">{f.isin} · {f.categoria ?? 'sin categoría'}
               {datos.carteras.map((c) => <Fragment key={c.id}> · <a href={`#/cartera/${c.id}`} className="font-semibold underline">{cifra(c.peso, 0)} % de {c.nombre}</a></Fragment>)}
               {!datos.carteras.length && ' · en ninguna cartera'}{!f.en_universo && ' · ▲ fuera del universo: sin nota ni percentiles'}</p>
@@ -315,7 +315,7 @@ export default function Ficha({ isin }: { isin: string }) {
         {conCifra && <p className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">{clave.filter(([, v]) => v).map(([k, v]) => <span key={v} className="whitespace-nowrap">{k} <b className="font-semibold">{v}</b></span>)}</p>}
         {conCifra && lineas.length > 0 && (
           <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-1">
-            <span className="cifra whitespace-nowrap text-3xl leading-none">{pct(rendFondo)}</span>
+            <span className="cifra whitespace-nowrap text-2xl leading-none">{pct(rendFondo)}</span>
             <p className="text-sm">
               <b className="font-semibold">{plazo}{ultimo && `, hasta el ${fecha(ultimo.fecha)}`}</b><br />
               {dif != null ? `${textoDif(dif)}, ${lineas[1].nombre} (${pct(rendRef)})` : ref.metodo === 'media_categoria' ? 'Su referencia, la media de la categoría, no se dibuja' : 'Sin referencia'}
@@ -324,9 +324,9 @@ export default function Ficha({ isin }: { isin: string }) {
         )}
       </div>
       {conCifra && (relieve[0]?.length > 1
-        ? <Relieve grande claro serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
+        ? <Relieve grande claro finAparte serie={relieve[0]} referencia={relieve[1] ?? []} finRef={rendRef} tinta={datos.tinta} className="min-h-60 sm:min-h-54" etiqueta={`${f.nombre} ${plazo}: ${pct(rendFondo)}${rendRef != null ? `; ${lineas[1].nombre}, ${pct(rendRef)}` : ''}`} />
         : <p className="px-5 pb-5">Aún no hay valores descargados de este fondo.</p>)}
-    </TarjetaCartera>
+    </div>
   )
 
   return (
@@ -371,7 +371,7 @@ export default function Ficha({ isin }: { isin: string }) {
             ) : null}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
               {tarjeta(true)}
-              <section className="panel flex flex-col px-4.5 py-4">
+              <section className="bloque flex flex-col px-4.5 py-4">
                 {e ? (
                   <>
                     <div className="flex items-center gap-3.5" title={`Nota de la semana del ${fecha(e.fecha)}. El % de cada bloque es lo que pesa en ella; pulsa uno para ver qué mide`}>

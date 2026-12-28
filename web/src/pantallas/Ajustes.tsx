@@ -67,7 +67,7 @@ function Pesos() {
   useEffect(() => { leer() }, [])
   const actual = perfiles?.find((p) => p.nombre === elegido) ?? perfiles?.find((p) => p.nombre === 'Por defecto') ?? perfiles?.[0]
   return (
-    <section className="panel min-w-0 px-4.5 py-3 max-sm:px-3">
+    <section className="bloque min-w-0 px-4.5 py-3 max-sm:px-3">
       {error ? <Fallo>No se han podido leer los pesos: {error}</Fallo>
         : !perfiles ? <p className="text-suave">Cargando los pesos…</p>
         : !actual ? <p className="text-suave">No hay pesos guardados: guárdalos desde el Screener.</p>
@@ -128,7 +128,7 @@ function EditorPerfil({ p, hecho, children }: { p: q.Perfil; hecho: () => void; 
                         onBlur={(e) => pon(g, b, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                         className="w-11 border border-gris bg-panel px-1.5 py-0.5 text-right text-sm text-suave outline-none focus:border-foco focus:text-texto" />
                       <span className={`ml-1.5 inline-block w-12 rounded-md whitespace-nowrap px-1 py-0.5 text-sm ${parte ? 'font-semibold' : 'text-suave'}`}
-                        style={{ background: parte ? `color-mix(in srgb, var(--color-serie1) ${Math.min(45, 5 + parte * 60)}%, var(--color-panel))` : undefined }}>{cifra(parte * 100, 0)} %</span>
+                        style={{ background: parte ? `color-mix(in srgb, var(--color-cantidad) ${Math.min(45, 5 + parte * 60)}%, var(--color-panel))` : undefined }}>{cifra(parte * 100, 0)} %</span>
                     </td>
                   )
                 })}
@@ -157,7 +157,7 @@ function EstadoDatos({ estado: { descargas, base, error } }: { estado: Estado })
   useEffect(() => { q.cuentaFondos().then(setFondos).catch((e: Error) => setFallo(e.message)) }, [])
   const mal = (descargas ?? []).filter((t) => t.atrasada || t.alarmas.length)
   return (
-    <section aria-label="Estado de los datos" className="panel px-4.5 py-2.5 max-sm:px-3">
+    <section aria-label="Estado de los datos" className="bloque px-4.5 py-2.5 max-sm:px-3">
       {(error || fallo) && <Fallo>No se ha podido leer el estado: {error || fallo}</Fallo>}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 tabular sm:grid-cols-4 xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.3fr)_minmax(0,1.3fr)]">
         {!descargas ? <div className="text-suave">Leyendo…</div> : !descargas.length ? <div className="text-suave">Sin descargas en los últimos 15 días.</div> : descargas.map((t) => (

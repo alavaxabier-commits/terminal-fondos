@@ -292,7 +292,7 @@ export default function Cartera({ id }: { id: number }) {
   // El panel de la cartera, de su color: en el resumen, con lo ganado en el periodo y su relieve; en las demás pestañas, solo su nombre
   const relieve = enRelieve(grafica), inicio = grafica[0]?.serie[0]?.fecha
   const refTarde = grafica[1] && Date.parse(grafica[1].serie[0].fecha) - Date.parse(inicio!) > 10 * 864e5 // no se comparan desde fechas distintas
-  // este año, los dos con cierres de mes exactos, como en «Frente a su referencia»
+  // este año, los dos con cierres de mes exactos, como en «Año a año»
   const [ganado, ganadoRef] = rango === ESTE_ANO ? [m?.ytd?.rentabilidad ?? acum(0), ref.ytd?.rentabilidad ?? acum(1)] : [acum(0), acum(1)]
   const sinPrecio = sim.length ? atrasados(fondosCalc, sim.at(-1)!.fecha).length : 0
   // lo que matiza la cifra: solo si hace falta decirlo
@@ -324,11 +324,11 @@ export default function Cartera({ id }: { id: number }) {
       {conCifra && <>
         <div className="-mt-1 mb-2.5 px-5">{ajustes}</div>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5">
-          <p className="cifra whitespace-nowrap text-3xl leading-none">{pct(ganado)}</p>
+          <p className="cifra whitespace-nowrap text-2xl leading-none">{pct(ganado)}</p>
           <p className="text-sm font-semibold">{ganado != null && ganadoRef != null && !refTarde ? textoDif(ganado - ganadoRef) : `Desde el ${fecha(inicio)}`}</p>
           {matices && <p className="text-xs">{matices[0].toUpperCase() + matices.slice(1)}</p>}
         </div>
-        <Relieve grande serie={relieve[0]} referencia={relieve[1] ?? []} finRef={refTarde ? null : ganadoRef} tinta={tinta} className="min-h-48" etiqueta={`${cartera.nombre}, desde el ${fecha(inicio)}: ${pct(ganado)}${ganadoRef != null ? `; referencia, ${pct(ganadoRef)}` : ''}`} />
+        <Relieve grande finAparte serie={relieve[0]} referencia={relieve[1] ?? []} finRef={refTarde ? null : ganadoRef} tinta={tinta} className="min-h-48" etiqueta={`${cartera.nombre}, desde el ${fecha(inicio)}: ${pct(ganado)}${ganadoRef != null ? `; referencia, ${pct(ganadoRef)}` : ''}`} />
       </>}
     </TarjetaCartera>
   )
@@ -455,7 +455,7 @@ export default function Cartera({ id }: { id: number }) {
               {calc && (
                 <Tarjeta titulo="Frente a su referencia">
                   <FrenteReferencia filas={[
-                    ...([['Este año', 'ytd'], ['1 año', '1a'], ['3 años, anual', '3a'], ['5 años, anual', '5a'], ['10 años, anual', '10a']] as const).filter(([, v]) => m?.[v])
+                    ...([['1 año', '1a'], ['3 años, anual', '3a'], ['5 años, anual', '5a'], ['10 años, anual', '10a']] as const).filter(([, v]) => m?.[v])
                       .map(([et, v]) => fila(et, v, 'rentabilidad')),
                     fila('Sharpe, 3 años', '3a', 'sharpe'), fila('Volatilidad, 3 años', '3a', 'volatilidad'), fila('Caída máx., 3 años', '3a', 'max_caida'),
                   ]} />

@@ -55,9 +55,9 @@ async function resumen(c: Cartera, { cats, rf }: Comun): Promise<ResumenCartera 
 }
 
 const tono = (v: number) => (v >= 0 ? 'text-sube' : 'text-baja')
-/** Bloque en panel: título y, a la derecha, su enlace. */
+/** Bloque: título y, a la derecha, su enlace. */
 const Bloque = ({ titulo, extra, children }: { titulo: React.ReactNode; extra?: React.ReactNode; children: React.ReactNode }) => (
-  <section className="min-w-0 panel px-4.5 py-3">
+  <section className="min-w-0 bloque px-4.5 py-3">
     <div className="mb-1 flex items-baseline justify-between gap-3">
       <h2 className="text-lg">{titulo}</h2><span className="shrink-0">{extra}</span>
     </div>
@@ -230,7 +230,7 @@ function ColumnaCartera({ c, r, plazo, tinta, referencia, porRevisar: n, escala,
 function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[] | null; revision: Revision | null; fallo: boolean; tinta: Map<number, string> }) {
   const n = lista?.length ?? 0
   return (
-    <Bloque titulo={<>Por revisar{n > 0 && <span className="font-normal text-suave"> {n}</span>}</>}
+    <Bloque titulo="Por revisar"
       extra={<a href="#/revision" className="text-sm font-medium underline">{n > MAX_REVISAR ? `Ver los ${n}` : 'Abrir revisión'}</a>}>
       {!lista ? fallo ? <p className="py-2 text-suave">Sin leer.</p> : <Cargando />
         : !n ? <p className="py-1 text-suave">Nada: ni señales, ni fondos fuera de banda, ni novedades.</p>

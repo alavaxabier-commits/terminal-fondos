@@ -226,7 +226,7 @@ export default function Plan({ id }: { id?: number }) {
           {corta && <p className="mt-3 text-xs text-suave"><b className="text-aviso">▲ Poca historia, y sin la caída de la covid:</b> {corto(nombreDe(limita.indice_id))} empieza en {mes(calc.serie[0].fecha, 'long')}. El riesgo real puede ser mayor.</p>}
         </section>
 
-        <section className="panel min-w-0 px-4.5 py-4 max-sm:px-3">
+        <section className="bloque min-w-0 px-4.5 py-4 max-sm:px-3">
           <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><h2 className="text-lg">Cómo habría ido</h2>
             <label className="flex items-center gap-2 text-xs text-suave">frente a
               <select value={contra} onChange={(e) => setFrente(e.target.value)} className="max-w-52 border border-gris bg-panel px-2 py-1 text-sm text-texto outline-none focus:border-foco">

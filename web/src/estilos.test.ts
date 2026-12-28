@@ -42,14 +42,17 @@ test('las tarjetas de cartera: texto legible sobre el panel y sobre el relleno d
     expect(contraste(tema[c], tema.panel)).toBeGreaterThanOrEqual(3)
   }
 })
+test('una línea que compara no se confunde con el color de una cartera', () => {
+  for (const tema of [claro, oscuro]) for (const s of ['serie1', 'serie2', 'serie3']) for (const c of ['cartera1', 'cartera2', 'cartera3', 'cartera4', 'cartera5']) expect(deltaE(tema[s], tema[c])).toBeGreaterThanOrEqual(12)
+})
 test('la tinta y lo que sube se distinguen', () => { for (const tema of [claro, oscuro]) expect(deltaE(tema.acento, tema.sube)).toBeGreaterThanOrEqual(15) })
 test('texto legible sobre los tintes de las métricas', () => {
   for (const tema of [claro, oscuro]) for (const f of ['tinte-sube', 'tinte-baja']) for (const t of ['texto', 'suave']) expect(contraste(tema[t], tema[f])).toBeGreaterThanOrEqual(4.5)
 })
 
-test('texto legible sobre los mapas de calor en petróleo (55 % de serie1, lo más fuerte que llegan)', () => {
+test('texto legible sobre los mapas de calor en petróleo (55 % de cantidad, lo más fuerte que llegan)', () => {
   const mezcla = (a: string, b: string, p: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('')
-  for (const tema of [claro, oscuro]) expect(contraste(tema.texto, mezcla(tema.serie1, tema.panel, 0.55))).toBeGreaterThanOrEqual(4.5)
+  for (const tema of [claro, oscuro]) expect(contraste(tema.texto, mezcla(tema.cantidad, tema.panel, 0.55))).toBeGreaterThanOrEqual(4.5)
 })
 
 test('percentiles y pestañas legibles sobre su tinte', () => {

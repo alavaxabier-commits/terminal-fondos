@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
-/* Estética «Relieve», la misma línea que la app de Finanzas: suelo gris verdoso muy claro, paneles blancos de esquinas
-   redondas con una sombra muy suave y, por cartera, un panel de color liso con su cifra y su gráfico en relieve. Cada cartera tiene su color en
-   todas las pantallas; un fondo va sobre blanco, con el de la cartera en la que está en el filo y la línea (gris si no está en
+/* Estética «Relieve», la misma línea que la app de Finanzas: suelo gris verdoso muy claro, lo principal en un panel blanco
+   sin sombra, lo demás sobre el suelo con una línea y, por cartera, un panel de color liso con su cifra y su gráfico en relieve. Cada cartera tiene su color en
+   todas las pantallas; un fondo va sobre blanco, con el de la cartera en la que está en su cuadrito y en la línea (gris si no está en
    ninguna). La acción principal y la pantalla actual van en tinta; en los selectores, lo elegido es una pastilla
    blanca sobre gris. Bricolage Grotesque para todo, con cifras tabulares; títulos y cifras en negrita.
    Sube en azul y baja en teja (nunca solo con color: siempre con signo o símbolo); ámbar oscuro para avisos.
    Texto ≥ 4,5:1 sobre fondo, panel, tintes y paneles de color en los dos temas (lo comprueba estilos.test.ts).
-   Series (serie1…5): para comparar cosas que no son carteras y, serie1, en petróleo, para las cantidades (exposición, solapes): no en azul, que es lo que sube; tres colores y dos grises, validadas con dataviz. */
+   Series (serie1…5): para comparar cosas que no son carteras, con tonos que no lleva ninguna (lo comprueba estilos.test.ts); tres colores y dos grises, validadas con dataviz. Las cantidades (exposición, solapes), en petróleo (cantidad): no en azul, que es lo que sube. */
 @font-face { font-family: "Bricolage Grotesque"; src: url("./fuentes/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @theme static {  /* static: todas las variables, también las que solo se leen desde JS (token(), var(--color-${…})) */
   --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
@@ -23,7 +23,7 @@
   --text-3xl: 52px; --text-3xl--line-height: 1;
   --font-weight-extrabold: 700; /* títulos y cifras: la negrita más fuerte de la web */
   /* Esquinas: paneles, controles (botones, campos, selectores) y celdas con color. */
-  --radius-panel: 16px; --radius-control: 10px; --radius-celda: 7px;
+  --radius-panel: 8px; --radius-control: 6px; --radius-celda: 4px;
   --color-fondo: #f3f6f6;
   --color-panel: #ffffff;
   --color-borde: #e1e8e8;
@@ -56,9 +56,10 @@
   --color-cartera4: #604256; --color-cartera4-a: #604256; --color-cartera4-b: #6b5061; --color-cartera4-t: #ffffff;
   --color-cartera5: #4e6582; --color-cartera5-a: #4e6582; --color-cartera5-b: #5d728d; --color-cartera5-t: #ffffff;
   --color-sincartera: #5e7072; --color-sincartera-a: #d1d7d8; --color-sincartera-b: #dee4e5; --color-sincartera-t: #0f363e;
-  --color-serie1: #0e7f7c;
-  --color-serie2: #a47b36;
-  --color-serie3: #7b3660;
+  --color-cantidad: #0e7f7c;
+  --color-serie1: #4a8a22;
+  --color-serie2: #7650c9;
+  --color-serie3: #c23a86;
   --color-serie4: #34393a;
   --color-serie5: #919697;
 }
@@ -75,7 +76,7 @@
     /* de noche cambian las líneas; los paneles de color son casi los mismos, salvo la tinta y el gris, que se fundirían con el suelo */
     --color-cartera1: #cee2e7; --color-cartera2: #5c9fa6; --color-cartera3: #daac5b; --color-cartera4: #9e7991; --color-cartera5: #90add3; --color-sincartera: #93a1a5;
     --color-sincartera-a: #3b484b; --color-sincartera-b: #4b585b; --color-sincartera-t: #ffffff;
-    --color-serie1: #3c9d9a; --color-serie2: #ba904c; --color-serie3: #d688b4; --color-serie4: #bfc5c6; --color-serie5: #6a7070;
+    --color-cantidad: #3c9d9a; --color-serie1: #6aa83c; --color-serie2: #9275e6; --color-serie3: #dd5a9e; --color-serie4: #bfc5c6; --color-serie5: #6a7070;
     --color-cartera1-a: #1a3f48; --color-cartera1-b: #36575f; --color-cartera1-t: #ffffff; --color-cartera2-a: #2c656b; --color-cartera2-b: #3f7176; --color-cartera2-t: #ffffff; --color-cartera3-a: #caac7a; --color-cartera3-b: #dbc49f; --color-cartera3-t: #0f363e; --color-cartera4-a: #604256; --color-cartera4-b: #785c6e; --color-cartera4-t: #ffffff; --color-cartera5-a: #4e6582; --color-cartera5-b: #5d728d; --color-cartera5-t: #ffffff;
     --color-nota1: #24656c; --color-nota2: #1c5056; --color-nota3: #2f3c3f; --color-nota4: #4f3328;
     color-scheme: dark;
@@ -126,11 +127,13 @@
   &:active:not(:disabled) { background: color-mix(in srgb, var(--color-acento) 76%, var(--color-panel)); }
   &:disabled { background: transparent; border-color: var(--color-borde); color: var(--color-suave); cursor: default; }
 }
-/* Panel: la superficie de los bloques (Tarjeta, tablas sueltas, desplegables). */
+/* Panel: lo principal de cada pantalla (y los desplegables). Lo demás, `bloque`. */
 @utility panel {
   background-color: var(--color-panel); border-radius: var(--radius-panel);
-  &:not(.flota) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-texto) 6%, transparent), 0 8px 24px -16px rgb(0 0 0 / 0.16); }
+  &:not(.flota) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-texto) 9%, transparent); }
 }
+/* Bloque: lo secundario, sobre el suelo y con una línea encima. Dentro, «panel» es el suelo: así las celdas fijas, los campos y los mapas de calor no dejan parches blancos, y las líneas finas se ven. */
+@utility bloque { --color-panel: var(--color-fondo); --color-borde: color-mix(in srgb, var(--color-regla) 50%, var(--color-fondo)); border-top: 1px solid var(--color-regla); }
 /* Lo que flota encima (desplegables, menús, diálogos): una sombra más fuerte, para que se lea por encima del contenido. */
 @utility flota { box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.28), 0 2px 6px -2px rgb(0 0 0 / 0.12); }
 /* Pestañas (secciones de ficha, cartera y comparador; tipo de activo del Screener): un carril gris; la elegida, una
@@ -143,7 +146,7 @@
   & > .pestana { padding: 0.1875rem 0.625rem; font-size: var(--text-xs); }
 }
 @utility pestana {
-  padding: 0.3125rem 0.8125rem; border-radius: 8px; font-size: var(--text-sm); white-space: nowrap; color: var(--color-suave);
+  padding: 0.3125rem 0.8125rem; border-radius: calc(var(--radius-control) - 1px); font-size: var(--text-sm); white-space: nowrap; color: var(--color-suave);
   &:hover { color: var(--color-texto); }
   &:active { background: color-mix(in srgb, var(--color-pastilla) 50%, transparent); }
   /* los nombres vienen en minúscula del código (también son claves): mayúscula inicial al enseñarlos */

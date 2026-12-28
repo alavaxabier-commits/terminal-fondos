@@ -9,10 +9,11 @@ import { parte } from './TarjetaCartera'
  *  del periodo. A la derecha, las cifras del último día o del que señala el cursor. `escala` y `cursor` los pone quien enseña varios a la
  *  vez, para que compartan los dos. `finRef`: la cifra de la referencia al final, si se calcula de otra forma (cierres de mes).
  *  `grande`: con rejilla y el botón «Tabla», para no depender del ratón; sin él, sin cifras a la derecha (las da quien lo pone) y con las del cursor junto a su día. `claro`: sobre blanco,
- *  con la línea en su tinta (los fondos). `className` pone el alto (el mínimo, si es `grande`: llena su panel). */
-export default function Relieve({ serie, referencia, tinta, escala, cursor: deFuera, alMover, finRef, grande = false, claro = false, etiqueta, className }: {
+ *  con la línea en su tinta (los fondos). `finAparte`: la cifra final ya la da
+ *  quien lo pone, así que a la derecha solo salen las del día que señala el cursor. `className` pone el alto (el mínimo, si es `grande`: llena su panel). */
+export default function Relieve({ serie, referencia, tinta, escala, cursor: deFuera, alMover, finRef, grande = false, claro = false, finAparte = false, etiqueta, className }: {
   serie: Punto[]; referencia: Punto[]; tinta: string; escala?: [number, number]; cursor?: string | null; alMover?: (fecha: string | null) => void
-  finRef?: number | null; grande?: boolean; claro?: boolean; etiqueta: string; className: string
+  finRef?: number | null; grande?: boolean; claro?: boolean; finAparte?: boolean; etiqueta: string; className: string
 }) {
   const degradado = useId()
   const [propio, setPropio] = useState<string | null>(null)
@@ -32,7 +33,8 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
   const vRef = ref && (cursor == null && finRef != null ? finRef : ref.valor)
   const hueco = grande ? 11 : 9 // en % del alto: el más bajo (`grande`, 132 px) lleva la letra mayor
   const [yp, yr] = separar(y(punto.valor), ref && y(ref.valor), hueco)
-  const libre = (v: number) => Math.min(Math.abs(y(v) - yp), yr == null ? 99 : Math.abs(y(v) - yr)) > hueco
+  const conFin = !finAparte || cursor != null
+  const libre = (v: number) => !conFin || Math.min(Math.abs(y(v) - yp), yr == null ? 99 : Math.abs(y(v) - yr)) > hueco
   const marcas = grande ? marcasValor(mn, mx) : [0]
   const dibujo = (
     <div className={`flex text-xs ${grande ? 'absolute inset-0' : `pr-3 ${className}`}`} aria-label={etiqueta} role="img" style={{ color: texto }}>
@@ -54,8 +56,8 @@ export default function Relieve({ serie, referencia, tinta, escala, cursor: deFu
         {marcasFecha(serie[0].fecha, serie.at(-1)!.fecha).map(([f, texto], i, xs) => x(f) < 96 && <span key={f} className={`absolute bottom-1 pl-1 ${xs.length > 6 && i % 2 ? 'hidden' : ''}`} style={{ left: `${x(f)}%` }}>{texto}</span>)}
       </div>
       {grande && <div className="relative w-19 shrink-0 whitespace-nowrap">
-        <b className="absolute left-2.5 -translate-y-1/2 text-sm font-extrabold" style={{ top: `${yp}%` }}>{pct(punto.valor)}</b>
-        {ref && <span className="absolute left-2.5 -translate-y-1/2" style={{ top: `${yr}%` }}><span className="sr-only">referencia </span>{pct(vRef)}</span>}
+        {conFin && <b className="absolute left-2.5 -translate-y-1/2 text-sm font-extrabold" style={{ top: `${yp}%` }}>{pct(punto.valor)}</b>}
+        {conFin && ref && <span className="absolute left-2.5 -translate-y-1/2" style={{ top: `${yr}%` }}><span className="sr-only">referencia </span>{pct(vRef)}</span>}
         {marcas.filter(libre).map((v) => <span key={v} className="absolute left-2.5 -translate-y-1/2 opacity-85" style={{ top: `${y(v)}%` }}>{v > 0 && '+'}{cifra(v * 100, 0)} %</span>)}
       </div>}
     </div>

@@ -52,9 +52,10 @@ colors:
   sincartera-a: "#d1d7d8"
   sincartera-b: "#dee4e5"
   sincartera-t: "#0f363e"
-  serie1: "#0e7f7c"
-  serie2: "#a47b36"
-  serie3: "#7b3660"
+  cantidad: "#0e7f7c"
+  serie1: "#4a8a22"
+  serie2: "#7650c9"
+  serie3: "#c23a86"
   serie4: "#34393a"
   serie5: "#919697"
 typography:
@@ -83,9 +84,9 @@ typography:
     fontSize: "12.5px"
     fontWeight: 500
 rounded:
-  panel: "16px"
-  control: "10px"
-  celda: "7px"
+  panel: "8px"
+  control: "6px"
+  celda: "4px"
 spacing:
   pantalla: "16px"
   bloque: "10px"
@@ -108,6 +109,11 @@ components:
     textColor: "{colors.texto}"
     rounded: "{rounded.panel}"
     padding: "18px"
+  bloque:
+    backgroundColor: "{colors.fondo}"
+    textColor: "{colors.texto}"
+    border: "arriba, 1px, regla"
+    padding: "18px"
 ---
 
 # Design System: Terminal de fondos
@@ -115,24 +121,28 @@ components:
 <!-- impeccable:design-map -->
 Name: Terminal de fondos
 Paleta: tinta petróleo sobre suelo gris verdoso muy claro; cartera1 tinta, cartera2 petróleo, cartera3 arena, cartera4 ciruela, cartera5 azul grisáceo; sube en azul, baja en teja. La pantalla actual va en una píldora de tinta.
-North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco y tinta, con esquinas redondas y una sombra muy suave)
+North Star: "Relieve" (la misma línea que la app de Finanzas: cada cartera es un panel de color liso con su cifra y su gráfico en relieve; lo demás, fondos incluidos, blanco y tinta: lo principal, en un panel; lo secundario, sobre el suelo con una línea encima)
 Fonts: Bricolage Grotesque para todo (`web/src/fuentes/`, servida por la propia web), con números tabulares; títulos y cifras en 700, la negrita más fuerte
-Type scale: 12,5 (notas, rótulos) · 14 (tablas) · 15 (texto) · 18 (títulos de bloque) · 22 (título de pantalla, el mismo en todas, y cifras medianas) · 28 (portada de entrada) · 52 (la cifra protagonista); son `text-xs` … `text-3xl` en `estilos.css`, nada por debajo de 12 px ni tamaños sueltos en px (lo comprueba `estilos.test.ts`; el informe A4 va en puntos).
-Radius: `rounded-panel` (16 px) en paneles, `rounded-control` (10 px) en botones, campos y selectores, `rounded-celda` (7 px) en notas y celdas teñidas; píldora en el menú, los filtros del Screener y las barras de progreso. Las barras y columnas que miden algo desde un eje, rectas. Entre paneles, 10 px.
-Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, pastilla #4a5a5f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, serie1 #3c9d9a, serie2 #ba904c, serie3 #d688b4, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f, nota1 #24656c, nota2 #1c5056, nota3 #2f3c3f, nota4 #4f3328.
+Type scale: 12,5 (notas, rótulos) · 14 (tablas) · 15 (texto) · 18 (títulos de bloque) · 22 (título de pantalla, el mismo en todas, y cifras medianas) · 28 (portada de entrada y lo ganado en Cartera y Ficha) · 52 (lo ganado por cada cartera, solo en Inicio); son `text-xs` … `text-3xl` en `estilos.css`, nada por debajo de 12 px ni tamaños sueltos en px (lo comprueba `estilos.test.ts`; el informe A4 va en puntos).
+Radius: `rounded-panel` (8 px) en paneles, `rounded-control` (6 px) en botones, campos y selectores, `rounded-celda` (4 px) en notas y celdas teñidas; píldora en el menú, los filtros del Screener y las barras de progreso. Las barras y columnas que miden algo desde un eje, rectas. Entre paneles, 10 px.
+Tema oscuro (`data-tema="oscuro"`): fondo #0d181b, panel #192528, borde #303d40, regla #505e61, texto #e8eef0, suave #a8b7bb, acento #e8eef0, sobre-acento #0f363e, sube #80bde4, baja #ea906d, aviso #f2c94c, gris #6c7a7e, cabecera #0d181b, sobre-cabecera #e8eef0, once #e8eef0, sobre-once #0f363e, tuyo #243033, tinte-sube #233e4f, tinte-baja #4f3328, segmento #2f3c3f, pastilla #4a5a5f, foco #59bcc7, cartera1 #cee2e7, cartera2 #5c9fa6, cartera3 #daac5b, cartera4 #9e7991, cartera5 #90add3, sincartera #93a1a5, sincartera-a #3b484b, sincartera-b #4b585b, sincartera-t #ffffff, cantidad #3c9d9a, serie1 #6aa83c, serie2 #9275e6, serie3 #dd5a9e, serie4 #bfc5c6, serie5 #6a7070, cartera1-a #1a3f48, cartera1-b #36575f, cartera3-a #caac7a, cartera3-b #dbc49f, nota1 #24656c, nota2 #1c5056, nota3 #2f3c3f, nota4 #4f3328.
 Don't:
 - Don't usar un color de cartera para otra cosa: el color dice de qué cartera es. La acción principal y la pantalla actual van en tinta (`acento`).
 - Don't usar el azul de «sube» o el teja de «baja» como decoración, ni el color como única señal (siempre con signo, ▲ ▼ o «más / menos»).
-- Don't poner más sombras que las dos que hay: la muy suave de `panel` y `flota` en lo que se abre encima. El único degradado es el relleno de `Relieve`, que se desvanece hacia abajo.
+- Don't poner más sombra que `flota`, en lo que se abre encima; un `panel` solo lleva un filo tenue. Nada de cristal difuminado. El único degradado es el relleno de `Relieve`, que se desvanece hacia abajo.
+- Don't poner en `panel` lo secundario: va en `bloque` (`Tarjeta`), sobre el suelo. En cada pantalla, el panel es la cartera, el fondo o la tabla con la que se trabaja (y la ficha de al lado).
+- Don't repetir una cifra: si el titular la da, el gráfico no la escribe otra vez al final de la línea (`finAparte` en `Relieve`).
+- Don't poner filos de color en un panel: de qué cartera es lo dicen `MiniTarjeta` y la línea del gráfico.
 - Don't meter un panel dentro de otro: dentro de un panel, los apartados se separan con una línea `borde`.
 - Don't poner rótulos encima de un título ni mayúsculas forzadas: minúscula de frase, en seminegrita.
 - Don't convertir la pantalla en un artefacto: navegación, filtros y tablas siguen siendo controles web normales.
 Do:
-- Do usar `TarjetaCartera` (`componentes/`) para el panel de color, que es solo de las carteras; un fondo, con `claro`: sobre blanco, con el color en el filo de arriba y en la línea del gráfico. Y `MiniTarjeta` (el cuadradito) delante de un nombre, con la tinta de `tintas()` (`web/src/calculo/jornada.ts`). Un fondo lleva la de la cartera donde más pesa; si no está en ninguna, `sincartera` (gris).
+- Do usar `TarjetaCartera` (`componentes/`) para el panel de color, que es solo de las carteras; un fondo va en un `panel` blanco, con el color en su cuadradito y en la línea del gráfico. Y `MiniTarjeta` (el cuadradito) delante de un nombre, con la tinta de `tintas()` (`web/src/calculo/jornada.ts`). Un fondo lleva la de la cartera donde más pesa; si no está en ninguna, `sincartera` (gris).
 - Do dibujar el gráfico de un panel de color con `Relieve` (relleno `-b` que se desvanece, línea `-t` de 2,25 px, la referencia más fina y tenue, con sus cifras al final de la línea; en Inicio, junto a la cifra grande); en la de un fondo, el mismo `Relieve` con `claro`; en los demás, `Grafico`, con lo tuyo a 2,25 px en su tinta y la referencia fina en gris.
 - Do enseñar la nota con `CajaNota`: casilla teñida, más fuerte cuanto más alta (`nota1` … `nota4`).
 - Do enseñar el percentil con un solo lenguaje (`Percentil`): «▲ pNN» sobre `tinte-sube` en el mejor cuarto (≥ 75), «▼ pNN» sobre `tinte-baja` en el peor (< 25), «pNN» sin fondo en medio. Las barras (`barraPercentil`) y las celdas del mapa de Métricas llevan en medio el mismo color en suave: azul sobre la mediana, teja bajo ella.
-- Do pintar las cantidades (exposición, tipo de activo, solapes, correlaciones) en petróleo `serie1` (no en azul, que es lo que sube) mezclado con el panel, más fuerte cuanto más pesan; otros colores solo si distinguen algo: sectores (cíclico `serie2`, sensible `serie1`, defensivo `serie3`) y calidad de los bonos (grado de inversión en petróleo, alto rendimiento en `serie2`). El gris, para la referencia y el contexto.
+- Do pintar las cantidades (exposición, tipo de activo, solapes, correlaciones) en petróleo `cantidad` (no en azul, que es lo que sube) mezclado con el panel, más fuerte cuanto más pesan; otros colores solo si distinguen algo: sectores (cíclico `serie2`, sensible `cantidad`, defensivo `serie3`) y calidad de los bonos (grado de inversión en petróleo, alto rendimiento en `serie2`). El gris, para la referencia y el contexto.
+- Do comparar cosas que no son carteras con `serie1` (verde), `serie2` (violeta) y `serie3` (rosa): tonos que no lleva ninguna cartera (lo comprueba `estilos.test.ts`).
 - Do usar `pestanas` + `pestana` (`estilos.css`) para elegir entre opciones: un carril gris con la elegida en una pastilla blanca (`pastilla`); dentro de un panel de color, con la clase `sobre`; las pequeñas (plazos, desgloses), `casillas` + `pestana`. Los plazos, con todas sus letras («3 años»), salvo en cabeceras de tabla y marcas.
 - Do teñir las celdas de una tabla con `style={{ background }}` en el `td`: `estilos.css` las recorta en una casilla redondeada con aire alrededor. Fuera de una tabla, `rounded-celda`.
 - Do dejar el menú, en el móvil, en la barra que flota abajo (`App.tsx`); lo que se fije al pie o abra un desplegable le deja sitio.

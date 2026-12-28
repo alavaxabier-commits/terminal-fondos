@@ -15,7 +15,7 @@ import { Columnas } from './EstadisticasCartera'
 import Relieve from './Relieve'
 import type { Jornada } from './TablaFondos'
 import { NombreBloque } from './TablaNota'
-import TarjetaCartera from './TarjetaCartera'
+import { MiniTarjeta } from './TarjetaCartera'
 
 export type Cats = Awaited<ReturnType<typeof q.categoriasReferencia>>
 const RANGOS = [1, 3, 5] as const
@@ -136,11 +136,11 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
 
   return (
     <div className="@container"><section aria-label={`Ficha de ${f.nombre}`} className="text-left text-sm whitespace-normal">
-      <TarjetaCartera claro tinta={tinta} className="grid gap-x-6 gap-y-2 px-4 pt-3 pb-2 @2xl:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-2 px-4 pt-3 pb-2 @2xl:grid-cols-2">
         <div className="min-w-0 space-y-2 @2xl:col-span-2">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 text-xs text-suave">
-              <h2 className="text-lg leading-tight text-texto"><a href={`#/fondo/${f.isin}`}>{f.nombre}</a></h2>
+              <h2 className="text-lg leading-tight text-texto">{tinta !== SIN_CARTERA && <MiniTarjeta tinta={tinta} nombre={jornada.carteras.get(f.isin)![0].nombre} className="mr-1.5" />}<a href={`#/fondo/${f.isin}`}>{f.nombre}</a></h2>
               <p>{f.categoria}{puesto && !monetario && <> · {viejo(puesto, jornada.ultima) ? <s>{puesto.puestos.at(-1)}.º de {puesto.de}</s> : `${puesto.puestos.at(-1)}.º de ${puesto.de}`}</>}</p>
               <p>{[indexada(f) && 'Indexado', (f.divisa !== 'EUR' || cubierta(f.nombre)) && `${f.divisa ?? ''}${cubierta(f.nombre) ? ' cubierta' : ''}`, f.ter != null && `TER ${cifra(f.ter)} %`, f.patrimonio_meur != null && millones(f.patrimonio_meur),
                 ultimo && `valor del ${+ultimo.slice(8)} ${MESES[+ultimo.slice(5, 7) - 1]}${ultimo.slice(0, 4) === hoy().slice(0, 4) ? '' : ` ${ultimo.slice(0, 4)}`}`, !f.myinvestor && 'no está en MyInvestor'].filter(Boolean).join(' · ')}</p>
@@ -248,7 +248,7 @@ export default function TarjetaFondo({ f, todos, plazo, jornada, monetario, cats
             ) : <p className="py-0.5 text-suave">Ninguna {vista.alts === 'mi' ? 'en MyInvestor ' : ''}{monetario ? 'rinde más' : 'tiene más nota'} o es más barata.</p>}
           </div>
         </div>
-      </TarjetaCartera>
+      </div>
     </section></div>
   )
 }
