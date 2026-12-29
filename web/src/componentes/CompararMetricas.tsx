@@ -7,7 +7,7 @@ import { caidas, movil, type Punto } from '../calculo/series'
 import { FILAS, GRUPOS } from '../pantallas/Ficha'
 import { Selector } from './EnCategoria'
 import Grafico from './Grafico'
-import { CabeceraFondos, fondoExtremo, Raya, type Comparado } from './TablaComparar'
+import { CabeceraFondos, fondoExtremo, Raya, type EnColumna } from './TablaComparar'
 import Tarjeta from './Tarjeta'
 
 const MENOS = new Set(['volatilidad', 'volatilidad_mensual', 'tracking_error', 'captura_bajista']) // menos es mejor
@@ -22,7 +22,7 @@ const PLAZOS = [1, 3, 5]
 type Linea = { nombre: string; corto: string; color: string; serie: Punto[] }
 
 /** Pestaña Métricas del comparador. `lineas`: el tramo del plazo elegido, en base 100; `series`: cada fondo con toda su historia. */
-export default function CompararMetricas({ filas, lineas, series, rango }: { filas: Comparado[]; lineas: Linea[]; series: Linea[]; rango: number }) {
+export default function CompararMetricas({ filas, lineas, series, rango }: { filas: EnColumna[]; lineas: Linea[]; series: Linea[]; rango: number }) {
   return (
     <div className="hoja lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
       <div className="hoja min-w-0 grid-rows-[1fr_auto]">
@@ -55,7 +55,7 @@ function Moviles({ lineas, series, rango }: { lineas: Linea[]; series: Linea[]; 
   )
 }
 
-function Anos({ filas }: { filas: Comparado[] }) {
+function Anos({ filas }: { filas: EnColumna[] }) {
   const anos = [...new Set(filas.flatMap(({ f }) => Object.keys(f.cifras ?? {}).filter((k) => /^\d{4}\|rentabilidad$/.test(k)).map((k) => k.slice(0, 4))))].sort().slice(-8)
   const cols = [...anos.map((a) => [a, `${a}|rentabilidad`]), ['Este año', 'ytd|rentabilidad']]
   return (
@@ -91,18 +91,19 @@ function Celda({ v, texto, e, p, gris }: { v: number | null; texto: string; e: R
   )
 }
 
-function Cifras({ filas, rango }: { filas: Comparado[]; rango: number }) {
-  const r2 = (x: Comparado) => cifraDe(x.f, `${rango}a|r2`)
+function Cifras({ filas, rango }: { filas: EnColumna[]; rango: number }) {
+  const r2 = (x: EnColumna) => cifraDe(x.f, `${rango}a|r2`)
   const lejos = filas.filter((x) => (r2(x) ?? 100) < R2_MINIMO)
+  const grupos = GRUPOS.map(([g, ayuda, ms]) => [g, ayuda, ms.filter(([n]) => filas.some((x) => cifraDe(x.f, `${rango}a|${n}`) != null))] as const).filter(([, , ms]) => ms.length)
   return (
     <Tarjeta titulo={`Cifras a ${rango === 1 ? '1 año' : `${rango} años`}`}>
       <table className="w-full table-fixed text-center text-sm tabular max-sm:text-xs">
         <CabeceraFondos filas={filas} />
-        {GRUPOS.map(([grupo, ayuda, ms]) => (
+        {grupos.map(([grupo, ayuda, ms]) => (
           <tbody key={grupo}>
             <tr><th scope="rowgroup" colSpan={filas.length + 1} title={ayuda} className="pt-2.5 pb-1 text-left text-xs font-normal text-suave">{grupo}</th></tr>
             {ms.map(([n, explica]) => {
-              const k = `${rango}a|${n}`, gris = (x: Comparado) => DEL_INDICE.has(n) && lejos.includes(x)
+              const k = `${rango}a|${n}`, gris = (x: EnColumna) => DEL_INDICE.has(n) && lejos.includes(x)
               const es = SIN_MEJOR.has(n) ? { mejor: null, peor: null } : extremos(filas.map((x) => (gris(x) ? null : cifraDe(x.f, k))), MENOS.has(n))
               return (
                 <tr key={n} className="h-7 border-t border-borde/60">
@@ -114,6 +115,7 @@ function Cifras({ filas, rango }: { filas: Comparado[]; rango: number }) {
           </tbody>
         ))}
       </table>
+      {!grupos.length && <p className="mt-2 text-suave">Ninguno tiene historia para este plazo.</p>}
       {lejos.length > 0 && <p className="mt-2 text-xs text-suave">En cursiva y gris: {lejos.map((x) => x.corto).join(', ')} se {lejos.length > 1 ? 'mueven' : 'mueve'} tan poco con su índice (R² menor de {R2_MINIMO}) que esas cifras no dicen nada.</p>}
     </Tarjeta>
   )

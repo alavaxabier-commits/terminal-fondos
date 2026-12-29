@@ -156,8 +156,8 @@ export function pasa(f: FilaScreener, x: Filtros, hoy: string, excluir: Set<stri
 export const MIN_CATEGORIA = 5
 
 /** Cifra guardada en la vista (valor y percentil en su categoría), p. ej. '3a|volatilidad' o '3m|rentabilidad'. */
-export const cifraDe = (f: FilaScreener, clave: string): number | null => f.cifras?.[clave]?.[0] ?? null
-export const percentilDe = (f: FilaScreener, clave: string): number | null => f.cifras?.[clave]?.[1] ?? null
+export const cifraDe = (f: Pick<FilaScreener, 'cifras'>, clave: string): number | null => f.cifras?.[clave]?.[0] ?? null
+export const percentilDe = (f: Pick<FilaScreener, 'cifras'>, clave: string): number | null => f.cifras?.[clave]?.[1] ?? null
 
 /** Monetario (o renta fija a corto) que se mueve con otra divisa, aunque la clase esté en euros: lo decide Python con su serie
  *  (`divisa_de_riesgo`) y entonces guarda aparte el cambio. Lo que rinde va en su moneda. */

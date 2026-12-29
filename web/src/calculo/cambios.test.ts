@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { probar, textoCambios } from './cambios'
+import { cuadrar, probar, textoCambios } from './cambios'
 
 const actual = new Map([['A', 60], ['B', 40]])
 const m = (o: Record<string, number>) => new Map(Object.entries(o))
@@ -25,5 +25,22 @@ describe('probar un cambio en el simulador', () => {
     const n = (i: string) => `«${i}»`
     expect(textoCambios(m({ A: 0, B: 0, X: 60, Z: 40 }), probados, n)).toBe('Cambio de «A» por «X»; Cambio de «B» por «Z»')
     expect(textoCambios(m({ A: 0, B: 40, X: 60, Z: 0 }), probados, n)).toBe('Cambio de «A» por «X»')
+  })
+})
+
+describe('cuadrar a 100', () => {
+  const cuadra = (o: Record<string, number>, a = m({ A: 50, B: 30, C: 20 })) => Object.fromEntries(cuadrar(m(o), a))
+  it('mueve en proporción solo los que no se han tocado', () => {
+    expect(cuadra({ A: 60, B: 30, C: 20 })).toEqual({ A: 60, B: 24, C: 16 })
+    expect(cuadra({ A: 50, B: 0, C: 20 })).toEqual({ A: 71.4, B: 0, C: 28.6 })
+  })
+  it('si no llega con ellos o no queda ninguno, mueve todos', () => {
+    expect(cuadra({ A: 110, B: 90, C: 0 })).toEqual({ A: 55, B: 45, C: 0 })
+    expect(cuadra({ A: 90, B: 30, C: 40 })).toEqual({ A: 56.2, B: 18.8, C: 25 })
+  })
+  it('siempre suma 100 y sin pesos no hace nada', () => {
+    const r = cuadrar(m({ A: 33, B: 33, C: 33 }), new Map())
+    expect([...r.values()].reduce((s, x) => s + x, 0)).toBeCloseTo(100, 9)
+    expect(cuadra({ A: 0 })).toEqual({ A: 0 })
   })
 })

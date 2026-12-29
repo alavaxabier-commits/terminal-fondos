@@ -376,7 +376,7 @@ export function solapamiento(fondos: { nombre: string; c: Composicion | null }[]
   const out: Solape[] = []
   pesos.forEach((x, i) =>
     pesos.slice(i + 1).forEach((y) => {
-      const comunes = [...x.m].filter(([k]) => y.m.has(k)).map(([k, p]) => ({ nombre: p.nombre, peso: Math.min(p.peso, y.m.get(k)!.peso) }))
+      const comunes = [...x.m].filter(([k]) => y.m.has(k)).map(([k, p]) => ({ nombre: p.nombre, peso: Math.min(p.peso, y.m.get(k)!.peso) })).filter((p) => p.peso > 0) // una posición corta (derivados) no se comparte
       comunes.sort((a, b) => b.peso - a.peso)
       out.push({ a: x.nombre, b: y.nombre, pct: comunes.reduce((s, p) => s + p.peso, 0), comunes: comunes.slice(0, 3).map((p) => p.nombre), completo: x.todas && y.todas })
     }),

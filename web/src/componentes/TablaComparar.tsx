@@ -10,6 +10,9 @@ import { MiniTarjeta } from './TarjetaCartera'
 
 export type Comparado = { f: Puntuado; corto: string; columna: string; color: string; mi: boolean; carteras: { id: number; nombre: string; tinta?: string }[] }
 
+/** Lo que hace falta para poner algo en columna: un fondo o, en Carteras, una cartera (con su clave en `isin`). */
+export type EnColumna = { f: Pick<Puntuado, 'isin' | 'nombre' | 'cifras'>; corto: string; columna: string; color: string }
+
 export const Raya = ({ color }: { color: string }) => <span aria-hidden="true" className="inline-block h-1 w-3.5 shrink-0" style={{ background: `var(--color-${color})` }} />
 /** Si un valor es el mejor (1) o el peor (−1) de los comparados, con su fondo y su texto para el lector de pantalla. */
 export function fondoExtremo(v: number | null, { mejor, peor }: ReturnType<typeof extremos>): { es: 1 | 0 | -1; style?: React.CSSProperties; lector?: React.ReactNode } {
@@ -18,7 +21,7 @@ export function fondoExtremo(v: number | null, { mejor, peor }: ReturnType<typeo
 }
 
 /** Cabecera de las tablas con una columna por fondo: su color y su nombre corto. */
-export const CabeceraFondos = ({ filas }: { filas: Comparado[] }) => (
+export const CabeceraFondos = ({ filas }: { filas: EnColumna[] }) => (
   <>
     <colgroup><col className="w-[36%]" /></colgroup>
     <thead>
