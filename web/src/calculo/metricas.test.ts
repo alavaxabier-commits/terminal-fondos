@@ -96,3 +96,14 @@ it('un fondo que publica tarde se queda con su último precio; uno parado, no', 
   const lejos = [...a, p('2026-12-28', 130)]
   expect(simularCartera([{ serie: lejos, peso: 50 }, { serie: tarde, peso: 50 }], 'ninguno').valor.at(-1)!.fecha).toBe('2026-12-17')
 })
+
+it('un fondo semanal no quita días a los demás: entre valor y valor se queda con su último precio', () => {
+  const p = (fecha: string, valor: number) => ({ fecha, valor })
+  // el diario fecha el viernes (día 11) en domingo; el semanal solo publica en viernes: no coinciden ni un día
+  const diario = [p('2026-12-07', 100), p('2026-12-10', 100), p('2026-12-13', 110), p('2026-12-14', 120), p('2026-12-17', 120)]
+  const semanal = [p('2026-12-04', 100), p('2026-12-11', 110), p('2026-12-18', 120)]
+  const v = (s: typeof semanal) => simularCartera([{ serie: diario, peso: 50 }, { serie: s, peso: 50 }], 'ninguno').valor.map((x) => [x.fecha, Math.round(x.valor)])
+  expect(v(semanal)).toEqual([['2026-12-07', 100], ['2026-12-10', 100], ['2026-12-11', 105], ['2026-12-13', 110], ['2026-12-14', 115], ['2026-12-17', 115], ['2026-12-18', 120]])
+  // sin publicar 10 días o más está parado: esos días no cuentan
+  expect(v([p('2026-12-07', 100), p('2026-12-17', 110)]).map(([f]) => f)).toEqual(['2026-12-07', '2026-12-17'])
+})

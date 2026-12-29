@@ -249,14 +249,31 @@ export function anosDeMeses(r: Map<string, number>, hoy: string): Metricas {
 
 export type Simulacion = { valor: Punto[]; ganancias: number[][]; pesosHoy: number[]; ultimoRebalanceo: string | null; rebalanceos: number }
 
-/** Días que se mantiene el último precio de un fondo que publica más tarde que los demás; pasados, está parado (senales.ts). */
+/** Días que se mantiene el último precio de un fondo mientras no publica otro; pasados, está parado (senales.ts). */
 const DIAS_ESPERA = 10
+/** Las series en los mismos días: los de cualquiera de ellas en que todas tienen precio, suyo o el último que publicaron. Así un
+ *  fondo con un valor por semana, o que fecha el del viernes en domingo, no deja a los demás sin sus días. */
+export function mismosDias(series: Punto[][]): Punto[][] {
+  const fechas = [...new Set(series.flatMap((s) => s.map((p) => p.fecha)))].sort(), fin = fechas.at(-1)!
+  const pos = new Map(fechas.map((d, i) => [d, i]))
+  const mapas = series.map((s) => {
+    const m = new Map(s.map((p) => [p.fecha, p.valor]))
+    s.forEach((p, i) => {
+      const sig = s[i + 1]?.fecha
+      if (diasEntre(p.fecha, sig ?? fin) < DIAS_ESPERA)
+        for (let j = pos.get(p.fecha)! + 1; j < fechas.length && (!sig || fechas[j] < sig); j++) m.set(fechas[j], p.valor)
+    })
+    return m
+  })
+  const comunes = fechas.filter((d) => mapas.every((m) => m.has(d)))
+  return mapas.map((m) => comunes.map((fecha) => ({ fecha, valor: m.get(fecha)! })))
+}
 /** Los fondos sin precio del último día de la cartera, que se quedan con el suyo. */
 export const atrasados = <F extends { serie: Punto[] }>(fondos: F[], hasta: string) => fondos.filter((f) => f.serie.length && f.serie.at(-1)!.fecha < hasta)
 
 /**
- * Cartera en base 100 sobre las fechas comunes a todos sus fondos; al final, los que aún no han publicado se quedan con su último
- * precio, para que llegue al mismo día que su referencia: parte de los pesos y vuelve a ellos el último día
+ * Cartera en base 100 sobre los días de sus fondos (`mismosDias`: el que no publica se queda con su último precio, también al
+ * final, para que llegue al mismo día que su referencia): parte de los pesos y vuelve a ellos el último día
  * con dato de cada mes, trimestre, semestre o año; 'bandas': cuando, al revisarla (cada día o al final de cada periodo),
  * algún fondo se ha alejado de su peso más de la banda; 'ninguno': derivan. Da también lo que gana cada fondo cada día y su peso al final
  * (antes de rebalancear, si toca el último día).
@@ -272,13 +289,8 @@ export const fueraDeBanda = (peso: number, objetivo: number, b: Bandas) =>
 
 export function simularCartera(fondos: { serie: Punto[]; peso: number }[], rebalanceo: Rebalanceo, bandas: Bandas = BANDAS): Simulacion {
   if (!fondos.length || fondos.some((f) => !f.serie.length)) return { valor: [], ganancias: [], pesosHoy: [], ultimoRebalanceo: null, rebalanceos: 0 }
-  const mapas = fondos.map((f) => new Map(f.serie.map((p) => [p.fecha, p.valor])))
-  const fechas = [...new Set(mapas.flatMap((m) => [...m.keys()]))].sort(), fin = fechas.at(-1)!
-  fondos.forEach((f, k) => {
-    const ultimo = f.serie.at(-1)!
-    if (diasEntre(ultimo.fecha, fin) < DIAS_ESPERA) for (const d of fechas) if (d > ultimo.fecha) mapas[k].set(d, ultimo.valor)
-  })
-  const comunes = [...mapas[0].keys()].filter((d) => mapas.every((m) => m.has(d))).sort()
+  const mapas = mismosDias(fondos.map((f) => f.serie)).map((s) => new Map(s.map((p) => [p.fecha, p.valor])))
+  const comunes = [...mapas[0].keys()]
   if (!comunes.length) return { valor: [], ganancias: [], pesosHoy: [], ultimoRebalanceo: null, rebalanceos: 0 }
   const total = fondos.reduce((s, f) => s + f.peso, 0)
   const periodo = (d: string, cada: string) => `${d.slice(0, 4)}-${Math.floor((+d.slice(5, 7) - 1) / (MESES[cada] ?? 12))}`

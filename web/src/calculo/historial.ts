@@ -1,4 +1,4 @@
-import { simularCartera, type Bandas, type Rebalanceo } from './metricas'
+import { mismosDias, simularCartera, type Bandas, type Rebalanceo } from './metricas'
 import type { Punto } from './series'
 
 export type PesosDe = Record<string, number> // isin → %
@@ -37,11 +37,12 @@ export type Resultado = { con: number; sin: number; hasta: string }
 /** Rentabilidad (tanto por uno) desde cada cambio con el reparto nuevo y con el que había, y la de todos los cambios
  *  encadenados frente a no haber tocado la cartera desde el primero. null si aún no hay precios comunes posteriores. */
 export function resultados(dias: Dia[], series: Map<string, Punto[]>, reb: Rebalanceo, bandas: Bandas): { dias: (Resultado | null)[]; total: Resultado | null } {
-  // Los dos repartos se miden en los mismos días: los que tienen precio de todos los fondos de ambos (el que no está pesa 0).
+  // Los dos repartos se miden en los mismos días: los de `mismosDias` con los fondos de ambos (el que no está pesa 0).
   const mide = (repartos: PesosDe[], desde: string) => {
     const isins = [...new Set(repartos.flatMap((r) => Object.keys(r)))]
+    const alineadas = mismosDias(isins.map((i) => (series.get(i) ?? []).filter((p) => p.fecha >= desde))) // antes de cortar por tramos
     const valor = (r: PesosDe, a: string, b = '9999') =>
-      simularCartera(isins.map((i) => ({ peso: r[i] ?? 0, serie: (series.get(i) ?? []).filter((p) => p.fecha >= a && p.fecha <= b) })), reb, bandas).valor
+      simularCartera(isins.map((i, k) => ({ peso: r[i] ?? 0, serie: alineadas[k].filter((p) => p.fecha >= a && p.fecha <= b) })), reb, bandas).valor
     return { valor, dias: valor(repartos[0], desde).map((p) => p.fecha) }
   }
   const gana = (v: Punto[]) => (v.length > 1 ? v.at(-1)!.valor / v[0].valor : 1)
