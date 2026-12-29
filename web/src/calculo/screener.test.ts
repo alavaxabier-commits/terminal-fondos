@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { comparaTer, filaDe, frenteALoTuyo, mejora, mismaDivisa, otraDivisa, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, type Puntuado, grupo, grupos, subgrupo, subgrupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { comparaTer, filaDe, frenteALoTuyo, mejora, mismaDivisa, otraDivisa, textoExpo, filtrosPuestos, alternativas, cubierta, deModo, vistaMonetarios, type Puntuado, grupo, grupos, subgrupo, subgrupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -243,5 +243,21 @@ describe('monetarios con riesgo de divisa', () => {
   it('lo que rinden en monedas distintas no se compara; lo ganado en euros, sí', () => {
     expect([mejora(dolar, euro, 'm3'), mejora(dolar, euro, 'm12'), mejora(dolar2, dolar, 'm3')]).toEqual([null, 1, 1])
     expect(frenteALoTuyo([dolar, euro2], [euro]).sueltos.map((f) => f.isin)).toEqual(['DOLAR'])
+  })
+})
+
+describe('filtrosPuestos', () => {
+  const f: Filtros = { tipo: 'mixto', categorias: ['A', 'B'], terMax: 1, soloMyinvestor: true, rangos: { sharpe: { plazo: '3a', min: 0.5 }, volatilidad: { plazo: '3a' } }, exposicion: { Emergentes: { min: 10 }, Duración: {} } }
+  it('uno por filtro que de verdad filtra, sin el tipo', () => {
+    expect(filtrosPuestos(f).map((x) => x.texto)).toEqual(['A', 'B', 'TER ≤ 1,00 %', 'Sharpe a 3 años ≥ 0,50', 'Emergentes ≥ 10 % del fondo', 'solo MyInvestor'])
+    expect(filtrosPuestos({})).toEqual([])
+    expect(filtrosPuestos({ categorias: ['A', 'B', 'C', 'D'] }).map((x) => x.texto)).toEqual(['4 categorías'])
+  })
+  it('quitar uno deja los demás, y quitándolos todos no queda nada', () => {
+    expect(filtrosPuestos({ ...f, ...filtrosPuestos(f)[0].sin }).map((x) => x.texto)[0]).toBe('B')
+    let g = f
+    for (let n = 6; n > 0; n--) { expect(filtrosPuestos(g)).toHaveLength(n); g = { ...g, ...filtrosPuestos(g)[0].sin } }
+    expect(filtrosPuestos(g)).toEqual([])
+    expect(g.tipo).toBe('mixto')
   })
 })

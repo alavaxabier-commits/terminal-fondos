@@ -145,6 +145,11 @@ Do:
 - Do poner el tinte en el `style` del `td`: `estilos.css` las recorta en una casilla redondeada con aire alrededor. Fuera de una tabla, `rounded-celda`.
 - Do dejar el menú, en el móvil, en la barra que flota abajo (`App.tsx`); lo que se fije al pie o abra un desplegable le deja sitio.
 - Do responder al pulsar: botones y pestañas cambian de tono (`:active`), y con el dedo miden 44 px de alto.
+- Do abrir en el móvil el detalle de lo que se toca en una lista con `PanelInferior` (sube desde abajo, como mucho el 85 % del alto), sin mover la lista; en pantallas mayores, al lado o bajo la fila.
+- Do dejar fija la columna del nombre en una tabla que se desliza de lado, con el fondo opaco de su fila; en la de fondos, además, `desliza` la desvanece a la derecha mientras quedan columnas.
+- Do confirmar con `avisar()` (`datos/aviso.ts`, lo pinta `Toast`) y su «Deshacer» lo que se puede devolver tal como estaba (dejar de seguir, archivar); `confirm()`, solo antes de borrar para siempre o de cambiar la composición de una cartera.
+- Do enseñar cada filtro puesto en su pastilla con aspa (`filtrosPuestos` en `calculo/screener.ts`), no en el botón que lo abre.
+- Do usar `Combobox` para elegir de una lista larga (los índices); con pocas opciones, un `select`.
 - Do marcar los enlaces con subrayado (siempre dentro de un texto; al pasar el ratón en nombres y menús): la tinta de la acción es la del texto.
 - Do hacer que Inicio quepa entero en una pantalla de portátil (1440 × 720 útiles, con tres carteras y sin alarmas); si sobra alto, los gráficos crecen.
 - Do dejar la leyenda de los colores en la barra de estado (▲ mejor, ▼ peor; «Ayuda» la explica) y no repetirla en cada tabla; las marcas propias de una, en su «Leyenda». El `title` solo repite.

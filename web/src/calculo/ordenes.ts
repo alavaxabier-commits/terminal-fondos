@@ -25,7 +25,7 @@ export const ponerTitulo = (t: string) => { document.title = t ? `${t} · Termin
 
 export type Orden = { tipo: 'pantalla' | 'cartera'; nombre: string; ruta: string }
 
-const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim() // «revision» encuentra «revisión»
+export const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim() // «revision» encuentra «revisión»
 
 /** Primero las pantallas y luego las carteras cuyo nombre contiene lo escrito. */
 export function ordenes(texto: string, carteras: { id: number; nombre: string }[]): Orden[] {

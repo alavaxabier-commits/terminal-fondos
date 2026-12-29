@@ -10,6 +10,7 @@ import { evolucion, type NotaSemanal } from '../calculo/senales'
 import { aRevisar, pendientes, porRevisar, type PorRevisar as PorRevisarFondo } from '../calculo/pendientes'
 import type { Metricas } from '../calculo/metricas'
 import type { Estado } from '../App'
+import Cargando from '../componentes/Cargando'
 import CajaNota from '../componentes/CajaNota'
 import Relieve from '../componentes/Relieve'
 import TarjetaCartera, { MiniTarjeta } from '../componentes/TarjetaCartera'
@@ -65,7 +66,6 @@ const Bloque = ({ titulo, extra, children }: { titulo: React.ReactNode; extra?: 
   </section>
 )
 const LeerFallo = ({ e }: { e: Error }) => <Fallo>No se ha podido leer: {e.message}</Fallo>
-const Cargando = () => <p className="py-2 text-suave">Cargando…</p>
 
 /** Lo que sale como mucho en cada lista de abajo, para que todo quepa en una pantalla de portátil. */
 const MAX_REVISAR = 3, MAX_SEGUIDOS = 6
@@ -138,7 +138,13 @@ export default function Inicio({ estado: { descargas, revision, error: errorEsta
         </div>
       )}
 
-      {!carteras ? <Cargando />
+      {/* mientras se leen, el hueco de la barra y de tres carteras, a su altura: al llegar no salta nada */}
+      {!carteras ? <>
+        <div className="h-9 max-sm:h-36"><Cargando texto="Cargando las carteras…" alto="h-7 max-w-xl" /></div>
+        <div aria-hidden="true" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.5rem),1fr))] gap-2.5 xl:max-h-[38rem] xl:grow">
+          {[0, 1, 2].map((i) => <div key={i} className="h-78 rounded-panel bg-borde/50 motion-safe:animate-pulse sm:h-112 xl:h-auto" />)}
+        </div>
+      </>
         : carteras instanceof Error ? <LeerFallo e={carteras} />
         : !carteras.length ? <p className="py-2 text-suave">Aún no hay ninguna cartera modelo. <button onClick={nueva} className="text-acento underline">+ nueva cartera</button></p>
         : !conTarjeta.length ? <p className="py-2 text-suave">Ninguna cartera tiene fondos todavía.</p>
@@ -232,7 +238,7 @@ function PorRevisar({ lista, revision, fallo, tinta }: { lista: PorRevisarFondo[
   return (
     <Bloque titulo="Por revisar"
       extra={<a href="#/revision" className="text-sm font-medium underline">{n > MAX_REVISAR ? `Ver los ${n}` : 'Abrir revisión'}</a>}>
-      {!lista ? fallo ? <p className="py-2 text-suave">Sin leer.</p> : <Cargando />
+      {!lista ? fallo ? <p className="py-2 text-suave">Sin leer.</p> : <Cargando alto="h-32" />
         : !n ? <p className="py-1 text-suave">Nada: ni señales, ni fondos fuera de banda, ni novedades.</p>
         : (
           <ul className="divide-y divide-borde">
@@ -271,7 +277,7 @@ function ListaSeguimiento({ seg }: { seg: Seguido[] | Error | null }) {
   const mueven = Array.isArray(seg) ? seg.filter((f) => f.novedades.length || Math.abs(f.mes) >= 2) : []
   return (
     <Bloque titulo={<>Seguimiento{mueven.length > 0 && <span className="font-normal text-suave"> {mueven.length}</span>} <span className="text-xs font-normal text-suave">novedades y cambios de 2 puntos o más en un mes</span></>} extra={<a href="#/seguimiento" className="text-sm font-medium underline">{Array.isArray(seg) && seg.length ? `Ver los ${seg.length}` : 'Ver lista'}</a>}>
-      {seg instanceof Error ? <LeerFallo e={seg} /> : !seg ? <Cargando /> : !seg.length ? <p className="py-2 text-suave">No sigues ningún fondo. Desde el screener o una ficha, «s» lo añade.</p>
+      {seg instanceof Error ? <LeerFallo e={seg} /> : !seg ? <Cargando alto="h-32" /> : !seg.length ? <p className="py-2 text-suave">No sigues ningún fondo. Desde el screener o una ficha, «s» lo añade.</p>
         : !mueven.length ? <p className="py-1 text-suave">Nada: ni novedades ni cambios de nota.</p>
         : (
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fecha, pct } from '../calculo/formato'
 import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
 import { grupoPesos, PESOS_TIPO_DEFECTO } from '../calculo/nota'
@@ -12,7 +12,8 @@ import { serieEur } from '../datos/series'
 import Cargando from '../componentes/Cargando'
 import Fallo from '../componentes/Fallo'
 import FrenteALoTuyo from '../componentes/FrenteALoTuyo'
-import Tabla, { COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAncha, type Col, type Jornada } from '../componentes/TablaFondos'
+import Tabla, { COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAncha, useMovil, type Col, type Jornada } from '../componentes/TablaFondos'
+import PanelInferior from '../componentes/PanelInferior'
 import TarjetaFondo, { type Cats, type VistaFicha } from '../componentes/TarjetaFondo'
 import { useTeclasLista } from '../componentes/teclas'
 
@@ -47,7 +48,6 @@ export default function Seguimiento() {
   const [enCarteras, setEnCarteras] = useState<Jornada['carteras']>(new Map())
   const [tinta, setTinta] = useState<Map<number, string>>(new Map())
   const [orden, setOrden] = useState<Orden>('nota')
-  const [quitando, setQuitando] = useState<string | null>(null)
   const [error, setError] = useState('')
   const falla = (e: Error) => setError(e.message)
 
@@ -72,14 +72,16 @@ export default function Seguimiento() {
     }).catch(falla)
   }, [])
 
+  const guardando = useRef<Promise<void>>(Promise.resolve()) // la nota recién escrita se guarda antes de quitarlo, para poder devolverla
   const cambiarNota = (isin: string, nota: string | null) => {
     setSeguidos((ss) => ss!.map((s) => (s.isin === isin ? { ...s, nota } : s)))
-    q.cambiarNotaSeguimiento(isin, nota).catch(falla)
+    guardando.current = q.cambiarNotaSeguimiento(isin, nota).catch(falla)
   }
   const quitar = (isin: string) => {
+    const era = seguidos!.find((s) => s.isin === isin)!, vuelve = (s: q.Seguido) => setSeguidos((ss) => [s, ...ss!.filter((x) => x.isin !== isin)])
     setSeguidos((ss) => ss!.filter((s) => s.isin !== isin))
-    setQuitando(null)
-    q.dejarDeSeguir(isin).catch(falla)
+    setAbierta(false)
+    guardando.current.then(() => q.dejarDeSeguir(isin, vuelve)).catch((e: Error) => { vuelve(era); falla(e) })
   }
 
   const jornada = useMemo<Jornada>(() => ({ puestos: puestos ?? new Map(), ultima: ultimaSemana((puestos ?? new Map()).values()), carteras: enCarteras, tinta }), [puestos, enCarteras, tinta])
@@ -112,13 +114,13 @@ export default function Seguimiento() {
   }, [forma, grupos, suyos, tuyos])
   const primera = visibles[0]?.isin, sigue = visibles.some((f) => f.isin === sel)
   useEffect(() => { if (primera && !sigue) setSel(primera) }, [primera, sigue])
-  const ancha = useAncha()
+  const ancha = useAncha(), movil = useMovil()
   const abrirFicha = (i: string) => { location.hash = `#/fondo/${i}` }
   useTeclasLista(visibles.map((f) => f.isin), sel, setSel, {
     Enter: abrirFicha,
     Escape: () => setAbierta(false),
     b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
-    x: (i) => { if (seguidos?.some((s) => s.isin === i)) { setQuitando(i); setAbierta(true) } },
+    x: (i) => { if (seguidos?.some((s) => s.isin === i)) quitar(i) },
   })
 
   if (!seguidos) return error ? <Fallo>No se ha podido leer: {error}</Fallo> : <Cargando pagina />
@@ -129,15 +131,13 @@ export default function Seguimiento() {
   const ficha = elegido && (lado || abierta) ? (
     <TarjetaFondo f={elegido} todos={universo} plazo="" jornada={jornada} monetario={tipoActivo(elegido.categoria) === 'monetario'} cats={cats} pocos={pocos(elegido)}
       seguido={!!seguido} senales={senales.get(elegido.isin) ?? []} pesos={PESOS_TIPO_DEFECTO[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista}
-      cerrar={lado ? undefined : () => setAbierta(false)} elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else abrirFicha(i) }}>
+      cerrar={lado || movil ? undefined : () => setAbierta(false)} elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else abrirFicha(i) }}>
       {seguido && (
         <div className="space-y-1.5">
           <textarea key={seguido.isin} defaultValue={seguido.nota ?? ''} rows={2} placeholder="Por qué lo sigo" aria-label="Por qué lo sigo" title="Se guarda al salir del campo"
             onBlur={(x) => x.target.value !== (seguido.nota ?? '') && cambiarNota(seguido.isin, x.target.value || null)} className="block w-full border border-gris bg-panel px-3 py-1.5 outline-none focus:border-foco" />
           <p className="flex flex-wrap justify-between gap-x-3 text-xs text-suave">
-            {quitando === seguido.isin
-              ? <><span>¿Dejar de seguirlo? Se borra también tu nota.</span><span><button onClick={() => quitar(seguido.isin)} className="font-semibold text-baja underline">Dejar de seguir</button> <button onClick={() => setQuitando(null)} className="ml-2 underline">Cancelar</button></span></>
-              : <><span>Lo sigues desde el {fecha(seguido.alta)}</span><button onClick={() => setQuitando(seguido.isin)} className="underline hover:text-baja">Dejar de seguir</button></>}
+            <span>Lo sigues desde el {fecha(seguido.alta)}</span><button onClick={() => quitar(seguido.isin)} className="underline hover:text-baja">Dejar de seguir</button>
           </p>
         </div>
       )}
@@ -162,7 +162,7 @@ export default function Seguimiento() {
             <div className="min-w-0 space-y-2.5">
               {grupos.map((x) => (
                 <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''}, ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} subgrupo={(f) => subgrupo(f.categoria)} orden={x.orden} setOrden={setOrden}
-                  sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha}
+                  sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado || movil ? null : ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}
               <p className="text-xs text-suave">Puesto y nota, los de esta semana, con los pesos por defecto.</p>
@@ -170,6 +170,7 @@ export default function Seguimiento() {
           )}
           {lado && <aside className="panel sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain">{ficha}</aside>}
         </div>
+        {movil && forma === 'lista' && ficha && <PanelInferior rotulo="Ficha" etiqueta={elegido!.nombre} cerrar={() => setAbierta(false)}>{ficha}</PanelInferior>}
       </>)}
     </div>
   )

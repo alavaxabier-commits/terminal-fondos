@@ -209,6 +209,19 @@ h1 > span { letter-spacing: normal; }
 .cajon { animation: entra-cajon 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 @media (prefers-reduced-motion: reduce) { .cajon { animation: none; } }
 
+/* Panel inferior del móvil: sube desde abajo, ya casi en su sitio. Con él abierto, la lista de detrás no se mueve. */
+@keyframes sube-panel { from { transform: translateY(48px); opacity: 0.6; } }
+.sube-panel[open] { animation: sube-panel 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) { .sube-panel[open] { animation: none; } }
+html:has(.sube-panel[open]) { overflow: hidden; }
+
+/* Tabla que se desliza de lado: se desvanece a la derecha mientras quedan columnas (donde el navegador sabe seguir el desplazamiento; si no, sin desvanecido). */
+@property --queda { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes queda { from, 85% { --queda: 24px; } to { --queda: 0px; } }
+@supports (animation-timeline: scroll(self inline)) {
+  @media (max-width: 1023px) { .desliza { mask-image: linear-gradient(90deg, #000 calc(100% - var(--queda)), transparent); animation: queda linear both; animation-timeline: scroll(self inline); } }
+}
+
 /* Informe de la cartera: hojas A4 sin márgenes del navegador (los pone la hoja), sin el fondo de la página. */
 @media print {
   @page { size: A4; margin: 0; }

@@ -228,8 +228,7 @@ export default function Ficha({ isin }: { isin: string }) {
   const queMideBloque = queMide(grupo)
   const e = evolucion(datos.notas)
   const seguir = () => {
-    if (seguido && !confirm(q.DEJAR_DE_SEGUIR)) return
-    void (seguido ? q.dejarDeSeguir : q.seguir)(f.isin).then(() => setSeguido(!seguido)).catch((x: Error) => setError(x.message))
+    void (seguido ? q.dejarDeSeguir(f.isin, () => setSeguido(true)) : q.seguir(f.isin)).then(() => setSeguido(!seguido)).catch((x: Error) => setError(x.message))
   }
   const anos = [...new Set((datos.metricas ?? []).filter((x) => /^\d{4}$/.test(x.ventana)).map((x) => x.ventana))]
   const doce = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10)

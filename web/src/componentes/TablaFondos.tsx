@@ -64,17 +64,18 @@ export const COLS_MONETARIOS = ['m1', 'm2', 'm3', 'dif', 'm12', 'mneg', 'ter']
 /** Y las de «Otras divisas»: lo que rinden en su moneda y, aparte, el cambio. */
 export const COLS_OTRAS_DIVISAS = ['m1', 'm3', 'c3', 'm12', 'c12', 'mneg', 'ter']
 
-// En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las estrechas, se abre bajo su fila.
+// En una pantalla ancha, la ficha del fondo elegido está siempre a la derecha de la tabla; en las estrechas, se abre bajo su fila y, en el móvil, en un `PanelInferior`.
 const ANCHA = '(min-width: 88rem)' // la tabla entera (unos 65rem) y al menos 20rem de ficha
-export function useAncha() {
-  const [ancha, setAncha] = useState(() => matchMedia(ANCHA).matches)
+export function useAncha(medio = ANCHA) {
+  const [ancha, setAncha] = useState(() => matchMedia(medio).matches)
   useEffect(() => {
-    const m = matchMedia(ANCHA), cambia = () => setAncha(m.matches)
+    const m = matchMedia(medio), cambia = () => setAncha(m.matches)
     m.addEventListener('change', cambia)
     return () => m.removeEventListener('change', cambia)
-  }, [])
+  }, [medio])
   return ancha
 }
+export const useMovil = () => useAncha('(max-width: 767px)') // donde el menú va abajo
 
 type PropsTabla = {
   filas: Puntuado[]; sel: string | null; setSel: (i: string) => void; seguidos: Set<string>; conCategoria: boolean
@@ -129,25 +130,27 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
   const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
   const nCols = cols.length + (conCategoria ? 3 : 2)
   const marca = 'ml-1.5 shrink-0 rounded-celda px-1 text-xs font-normal'
+  // al deslizar de lado, el nombre se queda: tapa lo que pasa por debajo, así que lleva el fondo opaco de su fila
+  const fijo = 'bg-inherit max-lg:sticky max-lg:left-0 max-lg:z-1 max-lg:shadow-[1px_0_0_var(--color-borde)]'
   return (
-    <div className="panel overflow-x-auto lg:overflow-clip">
+    <div className="panel overflow-clip"><div className="desliza relative max-lg:overflow-x-auto">
       <table style={anchos} className="w-full min-w-(--ancho) table-fixed whitespace-nowrap text-right text-sm tabular max-sm:min-w-(--movil)">
         <colgroup>
           <col className="w-9" /><col className="max-sm:w-[11.75rem]" />{conCategoria && <col className="max-lg:hidden" style={{ width: `${anchoCategoria}rem` }} />}
           {cols.map((c, i) => <col key={i} className={c.k === 'puesto' ? 'max-sm:hidden' : ''} style={{ width: `${c.ancho ?? ANCHO_COL}rem` }} />)}
         </colgroup>
         <thead className="rotulo z-[1] bg-panel shadow-[0_1px_0_var(--color-borde)] lg:sticky lg:top-(--alto-cabecera,48px) [&_th]:py-1.5">
-          <tr>
+          <tr className="bg-panel">
             <th title="Lugar en esta lista, con el orden y los filtros de la pantalla (no es el puesto en la categoría)"><span className="sr-only">Orden</span></th>
-            <th className={`pl-1 text-left ${titulo ? 'font-semibold text-texto' : 'font-normal'}`}>{titulo ?? 'Fondo'}</th>
+            <th className={`pl-1 text-left ${fijo} ${titulo ? 'font-semibold text-texto' : 'font-normal'}`}>{titulo ?? 'Fondo'}</th>
             {conCategoria && <th className="pl-2 text-left font-normal max-lg:hidden">Categoría</th>}
             {cols.map((c, i) => c.orden
               ? <Cabecera key={i} o={c.orden} texto={c.texto} titulo={c.titulo} orden={orden} setOrden={setOrden} />
               : <th key={i} className="pl-2 text-left font-normal max-sm:hidden" title={c.titulo}>{cargandoJornada ? `${c.texto} …` : c.texto}</th>)}
           </tr>
           {medianaDe && medianaDe.length > 1 && (
-            <tr className="h-8 border-t border-borde bg-tuyo text-sm text-texto">
-              <th scope="row" colSpan={2} className="pl-3 text-left font-semibold" title="La mitad de los fondos de la lista está por encima y la otra mitad, por debajo">Mediana</th>
+            <tr className="h-8 bg-tuyo text-sm text-texto shadow-[inset_0_1px_0_var(--color-borde)]">
+              <th scope="row" colSpan={2} className={`pl-3 max-lg:pl-10 max-lg:-left-9! text-left font-semibold ${fijo}`} title="La mitad de los fondos de la lista está por encima y la otra mitad, por debajo">Mediana</th>
               {conCategoria && <td className="max-lg:hidden" />}
               {cols.map((c, i) => {
                 const v = c.orden ? mediana(medianaDe.map(valorDe(c.orden))) : null
@@ -160,11 +163,11 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
           {filas.map((f, i) => {
             const elegida = sel === f.isin
             const sub = subgrupo?.(f) ?? null, tramo = sub == null ? filas : filas.filter((x) => subgrupo!(x) === sub), lugar = tramo.indexOf(f)
-            const fondo = elegida ? 'bg-segmento/70' : jornada.carteras.has(f.isin) ? 'bg-tuyo hover:bg-borde/50' : 'hover:bg-borde/30'
+            const fondo = elegida ? 'bg-[color-mix(in_srgb,var(--color-segmento)_70%,var(--color-panel))]' : jornada.carteras.has(f.isin) ? 'bg-tuyo hover:bg-[color-mix(in_srgb,var(--color-borde)_50%,var(--color-panel))]' : 'bg-panel hover:bg-[color-mix(in_srgb,var(--color-borde)_30%,var(--color-panel))]'
             return (
               <Fragment key={f.isin}>
                 {sub != null && lugar === 0 && (
-                  <tr className="border-t border-borde"><th scope="colgroup" colSpan={nCols} className="pt-3 pb-1 pl-3 text-left text-xs font-semibold"><span className="inline-block first-letter:uppercase">{sub}</span><span className="font-normal text-suave"> · {tramo.length}</span></th></tr>
+                  <tr className="border-t border-borde"><th scope="colgroup" colSpan={nCols} className="pt-3 pb-1 pl-3 text-left text-xs font-semibold"><span className="sticky left-3"><span className="inline-block first-letter:uppercase">{sub}</span><span className="font-normal text-suave"> · {tramo.length}</span></span></th></tr>
                 )}
                 {orden === 'nota' && pocos(f) > 0 && !(lugar > 0 && pocos(tramo[lugar - 1])) && (
                   <tr className="border-t border-borde bg-fondo/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
@@ -173,7 +176,7 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
                 <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
                   className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+4.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
                   <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : lugar + 1}</td>
-                  <td className="pl-1 text-left">
+                  <td className={`pl-1 text-left ${fijo}`}>
                     <span className="flex items-center">
                       {jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
                       <a href={`#/fondo/${f.isin}`} onClick={(e) => e.stopPropagation()} title={f.nombre} className="truncate font-semibold hover:underline">{f.nombre}</a>
@@ -195,6 +198,6 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
           })}
         </tbody>
       </table>
-    </div>
+    </div></div>
   )
 }

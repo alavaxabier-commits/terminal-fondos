@@ -2,7 +2,7 @@ import Icono from '../componentes/Icono'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { cifra, enAnos, hoy, pct, tinte } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
-import { cifraDe, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, otraDivisa, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
+import { cifraDe, filtrosPuestos, textoRango, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, otraDivisa, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
 import { DIMENSIONES, type ExpoFondo } from '../calculo/exposicion'
 import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
 import TarjetaFondo, { type VistaFicha } from '../componentes/TarjetaFondo'
@@ -15,7 +15,8 @@ import Fallo from '../componentes/Fallo'
 import Ligas, { LIGAS_VISTAS } from '../componentes/Ligas'
 import NubeFondos, { LeyendaNube } from '../componentes/NubeFondos'
 import { MAPA_MONETARIOS, mapas, puntosDe, type ClaveMapa } from '../calculo/mapa'
-import Tabla, { anos, COLS, COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAncha, type Jornada } from '../componentes/TablaFondos'
+import Tabla, { anos, COLS, COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAncha, useMovil, type Jornada } from '../componentes/TablaFondos'
+import PanelInferior from '../componentes/PanelInferior'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
 const POR_PAGINA = 100
@@ -32,12 +33,6 @@ const control = 'border border-gris bg-panel px-3 py-1.5 text-texto outline-none
 // Lo elegido se guarda en la pestaña (sessionStorage) para encontrarlo igual al volver de una ficha.
 const CLAVE = 'screener'
 type Guardado = { pesos: PesosTipo; tipoPesos: GrupoPesos; filtros: Filtros; modo: Modo; carteraId: number | ''; excluirSuyos: boolean; sel: string | null; abierta: boolean; vista: VistaFicha; forma: Forma; mapa: ClaveMapa; plazoMapa: '1a' | '3a' | '5a'; mostrar: number; orden: Orden; plazo: Plazo | ''; y: number }
-const textoRango = (m: MetricaRango, x: Rango) => {
-  const [, nombre, u] = METRICAS_RANGO.find(([k]) => k === m)!
-  const n = (v: number) => cifra(v, m === 'sharpe' ? 2 : 1)
-  const que = x.min != null && x.max != null ? `${n(x.min)}–${n(x.max)}` : x.min != null ? `≥ ${n(x.min)}` : `≤ ${n(x.max!)}`
-  return `${nombre} a ${enAnos(parseInt(x.plazo))} ${que}${u && ` ${u}`}`
-}
 const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.getItem(CLAVE) ?? '{}') } catch { return {} } }
 const escribir = (g: Partial<Guardado>) => { try { sessionStorage.setItem(CLAVE, JSON.stringify({ ...leer(), ...g })) } catch { /* sin almacenamiento: se pierde al salir */ } }
 
@@ -208,7 +203,7 @@ export default function Screener() {
     return () => { removeEventListener('mousedown', fuera); removeEventListener('keydown', esc) }
   }, [panel])
   const dejarFondo = (isin: string) => {
-    if (confirm(q.DEJAR_DE_SEGUIR)) q.dejarDeSeguir(isin).then(() => setSeguidos((s) => new Set([...s].filter((i) => i !== isin)))).catch(falla)
+    q.dejarDeSeguir(isin, () => setSeguidos((s) => new Set(s).add(isin))).then(() => setSeguidos((s) => new Set([...s].filter((i) => i !== isin)))).catch(falla)
   }
   const seguirFondo = (isin: string) => q.seguir(isin).then(() => setSeguidos((s) => new Set(s).add(isin))).catch(falla)
 
@@ -231,15 +226,15 @@ export default function Screener() {
     b: (i) => { const f = visibles.find((x) => x.isin === i); if (f) alternar(f) },
   })
 
-  const ancha = useAncha()
+  const ancha = useAncha(), movil = useMovil()
   const lado = ancha && !!elegido
   const ficha = elegido && (abierta || lado) ? (
     <TarjetaFondo f={elegido} todos={todos} plazo={plazo} jornada={jornada} monetario={monetarios} cats={cats} pocos={pocos(elegido)}
       seguido={seguidos.has(elegido.isin)} seguir={() => (seguidos.has(elegido.isin) ? dejarFondo : seguirFondo)(elegido.isin)} senales={senales.get(elegido.isin) ?? []} notaPropia={notaPropia}
-      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado ? undefined : () => setAbierta(false)}
+      pesos={pesos[grupoPesos(elegido.categoria, indexada(elegido))]} vista={vista} setVista={setVista} cerrar={lado || movil ? undefined : () => setAbierta(false)}
       elegir={(i) => { if (visibles.some((x) => x.isin === i)) setSel(i); else location.hash = `#/fondo/${i}` }} />
   ) : null
-  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado ? null : ficha, seguidos, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
+  const deTabla = { sel, setSel, abrir: pulsar, ficha: lado || movil ? null : ficha, seguidos, conCategoria: elegidas.length !== 1, orden: ordenEf, setOrden, jornada, sinMI: !!filtros.soloMyinvestor }
 
   const rangosPuestos = (Object.entries(filtros.rangos ?? {}) as [MetricaRango, Rango | undefined][])
     .filter((e): e is [MetricaRango, Rango] => !!e[1] && (e[1].min != null || e[1].max != null))
@@ -283,6 +278,12 @@ export default function Screener() {
   // la barra: cada desplegable con lo que tiene puesto; con borde grueso si tiene algo distinto de lo de por defecto
   const unir = (xs: unknown[]) => xs.filter(Boolean).join(', ')
   const nombreCartera = carteras.find((c) => c.id === carteraId)?.nombre
+  const enChips = [
+    ...filtrosPuestos(filtros).map((x) => ({ texto: x.texto, quitar: () => filtrar(x.sin) })),
+    ...(modo === 'separados' ? [{ texto: 'indexados y activos, separados', quitar: () => elegirGestion('todas') }] : []),
+    ...(nombreCartera ? [{ texto: `frente a ${nombreCartera}`, quitar: () => { setCarteraId(''); setExcluirSuyos(false) } }] : []),
+    ...(nombreCartera && excluirSuyos ? [{ texto: 'sin los que ya tiene', quitar: () => setExcluirSuyos(false) }] : []),
+  ]
   const mayorPeso = [...BLOQUES].sort((a, b) => pesoReal(b) - pesoReal(a))[0]
   const desplegables: { k: Panel; t: string; v: string; puesto: boolean; no?: boolean }[] = [
     { k: 'perfil', t: 'Perfil', v: perfiles.length ? `${perfiles.length} guardado${perfiles.length > 1 ? 's' : ''}` : 'ninguno', puesto: false },
@@ -552,14 +553,13 @@ export default function Screener() {
                 <button onClick={() => abrir(d.k)} aria-expanded={panel === d.k} disabled={d.no} title={`${d.t}: ${d.v}`}
                   className={`dedo flex min-h-8 max-w-56 items-center gap-1 rounded-control border px-2 text-sm disabled:opacity-60 ${panel === d.k ? 'border-acento bg-segmento'
                     : d.puesto ? 'border-acento bg-panel' : 'border-transparent hover:bg-segmento'}`}>
-                  <span className={`shrink-0 ${d.puesto ? 'text-suave' : ''}`}>{d.t}</span>{d.puesto && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<Icono n="abajo" className="size-3.5 text-suave" />
+                  <span className={`shrink-0 ${!d.puesto ? '' : d.k === 'pesos' ? 'text-suave' : 'font-semibold'}`}>{d.t}</span>{d.puesto && d.k === 'pesos' && <span className="min-w-0 truncate text-left font-semibold">{d.v}</span>}<Icono n="abajo" className="size-3.5 text-suave" />
                 </button>
                 {panel === d.k && d.k !== 'pesos' && desplegable(d.k as Exclude<Panel, null>, 'max-sm:fixed max-sm:inset-x-3 max-sm:top-24 max-sm:max-h-[calc(100dvh-11rem)] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)]')}
               </div>
             ))}
           </div>
         ))}
-        {(filtros.tipo || desplegables.some((d) => d.puesto && d.k !== 'pesos')) && <button onClick={quitarTodos} className="dedo shrink-0 px-1 text-xs text-suave underline hover:text-texto">Quitar filtros</button>}
       </div>
       <div className="ml-auto flex items-center gap-3 text-xs text-suave max-sm:ml-0 max-sm:gap-2">
         <div role="group" aria-label="Cómo se ven" className="casillas shrink-0">
@@ -573,6 +573,16 @@ export default function Screener() {
         <Leyenda monetarios={monetarios} />
       </div>
       </div>
+      {/* lo que filtra, cada cosa con su aspa; en el móvil, una fila que se desliza */}
+      {enChips.length > 0 && (
+        <div role="group" aria-label="Filtros puestos" className="flex items-center gap-1.5 text-xs max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] sm:flex-wrap">
+          {enChips.map((x) => (
+            <button key={x.texto} aria-label={`Quitar el filtro ${x.texto}`} onClick={(e) => { const fila = e.currentTarget.parentElement; x.quitar(); setTimeout(() => fila?.querySelector('button')?.focus()) }}
+              className="dedo flex min-h-7 shrink-0 items-center gap-1.5 rounded-control bg-segmento pr-1.5 pl-2.5 hover:bg-borde">{x.texto}<Icono n="cerrar" className="size-3.5 text-suave" /></button>
+          ))}
+          {enChips.length > 1 && <button onClick={quitarTodos} className="dedo shrink-0 px-1 text-suave underline hover:text-texto">Quitar filtros</button>}
+        </div>
+      )}
       {avisoDiv && <p role="status" className="text-sm text-aviso">{avisoDiv}</p>}
       {error && <Fallo>No se ha podido leer: {error}</Fallo>}
       {errorJornada && <p role="status" className="text-sm text-baja">No se han podido leer los puestos de la semana ({errorJornada}): la tabla sale sin puestos ni movimiento.</p>}
@@ -608,7 +618,7 @@ export default function Screener() {
               <NubeFondos filas={puntuados} mapa={mapa} notas={!monetarios} sel={sel} tuyos={deCarteras} elegir={(i) => { setSel(i); setAbierta(true) }} className="h-80 sm:h-[clamp(20rem,calc(100dvh-24.5rem),44rem)]" />
               <p className="mt-1 text-xs text-suave">Líneas de puntos: la mediana de los que se ven.{enMapa >= 200 && ' Fuera del mapa, el 1 % de cada extremo.'}</p>
             </section>
-            {!lado && ficha && <div className="panel">{ficha}</div>}
+            {!lado && !movil && ficha && <div className="panel">{ficha}</div>}
           </>) : (<>
           {listas.map(([titulo, filas]) => (
             <section key={titulo}>
@@ -628,6 +638,7 @@ export default function Screener() {
             <aside className="sticky top-[calc(var(--alto-cabecera,48px)+0.5rem)] max-h-[calc(100dvh-var(--alto-cabecera,48px)-2.75rem)] overflow-y-auto panel">{ficha}</aside>
           )}
           </div>
+          {movil && ficha && forma !== 'categorias' && <PanelInferior rotulo="Ficha" etiqueta={elegido!.nombre} cerrar={() => setAbierta(false)}>{ficha}</PanelInferior>}
         </div>
       </div>
     </div>

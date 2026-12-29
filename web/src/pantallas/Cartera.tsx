@@ -26,10 +26,12 @@ import MonteCarlo from '../componentes/MonteCarlo'
 import Tarjeta from '../componentes/Tarjeta'
 import { escribiendo } from '../componentes/teclas'
 import { baseCartera, leerBorrador, ponerBorrador } from '../datos/borrador'
+import { avisar } from '../datos/aviso'
 import * as q from '../datos/consultas'
 import { revisar, type FondoRevisado } from '../datos/revision'
 import { cargarFondo, type DatosFondo } from '../datos/series'
 import Cargando from '../componentes/Cargando'
+import Combobox from '../componentes/Combobox'
 import Historial from '../componentes/Historial'
 import Fallo from '../componentes/Fallo'
 import Informe from '../componentes/Informe'
@@ -222,9 +224,9 @@ export default function Cartera({ id }: { id: number }) {
   }
 
   async function archivar() {
-    if (!confirm(`¿Archivar «${guardada!.cartera.nombre}»? Deja de verse y de actualizarse a diario.`)) return
     await q.archivarCartera(id)
     location.hash = '#/'
+    avisar({ texto: `«${guardada!.cartera.nombre}» archivada: deja de verse y de actualizarse`, deshacer: () => q.archivarCartera(id, false).then(() => { location.hash = `#/cartera/${id}` }) })
   }
 
   const ter = (f: q.Fondo) => (f.ter == null ? null : Number(f.ter))
@@ -264,13 +266,12 @@ export default function Cartera({ id }: { id: number }) {
   // Dentro del panel de color: se eligen al momento, sin pasar por «Editar»
   const enPanel = 'en-linea min-w-0 pointer-coarse:py-1 cursor-pointer truncate [field-sizing:content] rounded-none border-b border-current bg-transparent font-medium outline-offset-2'
   const opcion = 'bg-panel text-texto'
+  const sinIndice = plan ? 'el plan' : 'combinada de los fondos'
   const ajustes = !borrador && (
     <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm">
       <span>Referencia</span>
-      <select value={refActual ?? ''} disabled={ocupado} onChange={(e) => hacer('cambiar la referencia', () => cambiarReferencia(e.target.value || null))} aria-label="Referencia" className={`${enPanel} max-w-52`}>
-        <option value="" className={opcion}>{plan ? 'el plan' : 'combinada de los fondos'}</option>
-        {indices.map((i) => <option key={i.id} value={i.id} className={opcion}>{i.nombre}</option>)}
-      </select>
+      <Combobox etiqueta="Referencia" disabled={ocupado} valor={refActual ?? ''} texto={indices.find((i) => i.id === refActual)?.nombre ?? sinIndice} className={`${enPanel} max-w-52`}
+        opciones={[{ id: '', nombre: sinIndice }, ...indices]} elegir={(v) => hacer('cambiar la referencia', () => cambiarReferencia(v || null))} />
       <span className="ml-2.5" title={`${cartera.rebalanceo === 'bandas' ? `Revisadas ${REVISION[bandas.revision]}. ` : ''}${!hayCalculo ? '' : calc?.ultimoRebalanceo ? `El último, el ${fecha(calc.ultimoRebalanceo)}` : 'Ninguno todavía'}`}>
         Rebalanceo {cartera.rebalanceo === 'bandas' ? `por bandas de ${textoBanda(bandas)}` : cartera.rebalanceo}</span>
       {planes.length > 0 && <span className="ml-2.5 flex min-w-0 items-center gap-1.5 whitespace-nowrap">Plan

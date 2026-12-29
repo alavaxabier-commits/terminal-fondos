@@ -1,7 +1,7 @@
 // Screener: filtros y nota de cada fondo del universo con los pesos elegidos (sin red).
 import type { FilaScreener } from '../datos/consultas'
 import type { ExpoFondo } from './exposicion'
-import { cifra } from './formato'
+import { cifra, enAnos } from './formato'
 import { bloques, grupoPesos, nota, PLAZOS, tipoActivo, type Bloque, type PesosTipo, type Plazo, type Tipo } from './nota'
 export { TIPOS, tipoActivo, type Tipo } from './nota'
 
@@ -67,6 +67,30 @@ export function textoExpo(dim: string, r: RangoExpo): string {
 export const METRICAS_RANGO = [['rentabilidad', 'Rentabilidad anual', '%'], ['volatilidad', 'Volatilidad', '%'], ['sharpe', 'Sharpe', ''], ['max_caida', 'Caída máxima', '%']] as const
 export type MetricaRango = (typeof METRICAS_RANGO)[number][0]
 export type Rango = { plazo: Plazo; min?: number; max?: number }
+export const textoRango = (m: MetricaRango, x: Rango) => {
+  const [, nombre, u] = METRICAS_RANGO.find(([k]) => k === m)!
+  const n = (v: number) => cifra(v, m === 'sharpe' ? 2 : 1)
+  const que = x.min != null && x.max != null ? `${n(x.min)}–${n(x.max)}` : x.min != null ? `≥ ${n(x.min)}` : `≤ ${n(x.max!)}`
+  return `${nombre} a ${enAnos(parseInt(x.plazo))} ${que}${u && ` ${u}`}`
+}
+/** Cada filtro puesto, con lo que hay que cambiar para quitar solo ese (el tipo y el grupo no: se ven en sus pestañas). */
+export function filtrosPuestos(f: Filtros): { texto: string; sin: Partial<Filtros> }[] {
+  const cs = f.categorias ?? []
+  return [
+    ...(cs.length > 3 ? [{ texto: `${cs.length} categorías`, sin: { categorias: undefined } }]
+      : cs.map((c) => ({ texto: c, sin: { categorias: cs.length > 1 ? cs.filter((x) => x !== c) : undefined } }))),
+    ...(f.gestion ? [{ texto: f.gestion === 'indexada' ? 'indexados' : 'activos', sin: { gestion: undefined } }] : []),
+    ...(f.terMax != null ? [{ texto: `TER ≤ ${cifra(f.terMax)} %`, sin: { terMax: undefined } }] : []),
+    ...(f.srriMax ? [{ texto: `SRRI ≤ ${f.srriMax}`, sin: { srriMax: undefined } }] : []),
+    ...(f.anosMin != null ? [{ texto: `≥ ${cifra(f.anosMin, 0)} años`, sin: { anosMin: undefined } }] : []),
+    ...(f.patrimonioMin != null ? [{ texto: `≥ ${cifra(f.patrimonioMin, 0)} M€`, sin: { patrimonioMin: undefined } }] : []),
+    ...(Object.entries(f.rangos ?? {}) as [MetricaRango, Rango | undefined][])
+      .flatMap(([m, r]) => (r && (r.min != null || r.max != null) ? [{ texto: textoRango(m, r), sin: { rangos: { ...f.rangos, [m]: undefined } } }] : [])),
+    ...Object.entries(f.exposicion ?? {}).flatMap(([d, r]) => (conLimite(r) ? [{ texto: textoExpo(d, r), sin: { exposicion: { ...f.exposicion, [d]: undefined } } }] : [])),
+    ...(f.soloMyinvestor ? [{ texto: 'solo MyInvestor', sin: { soloMyinvestor: undefined } }] : []),
+    ...(f.divisa ? [{ texto: `clase en ${f.divisa}`, sin: { divisa: undefined } }] : []),
+  ]
+}
 /** La cifra en la unidad del filtro: % (la caída, en positivo) o tal cual (Sharpe). */
 export const enUnidad = (m: MetricaRango, v: number) => (m === 'sharpe' ? v : m === 'max_caida' ? Math.abs(v) * 100 : v * 100)
 // Indexados y activos se eligen con el filtro de gestión; el modo solo dice si van en una tabla o en dos.

@@ -9,6 +9,7 @@ import Grafico from '../componentes/Grafico'
 import MonteCarlo, { Campo } from '../componentes/MonteCarlo'
 import TablaCambio from '../componentes/TablaCambio'
 import Cargando from '../componentes/Cargando'
+import Combobox from '../componentes/Combobox'
 import Fallo from '../componentes/Fallo'
 import { leerBorrador, ponerBorrador } from '../datos/borrador'
 import * as q from '../datos/consultas'
@@ -206,11 +207,8 @@ export default function Plan({ id }: { id?: number }) {
             </table>
           )}
           {huecos.length > 0 && !suma100 && <p role="status" className="text-xs text-aviso">{suma < 100 ? 'Faltan' : 'Sobran'} {cifra(Math.abs(100 - suma), 1)} puntos para poder guardarlo. Mientras, se simula repartido en proporción.</p>}
-          <select value="" onChange={(e) => e.target.value && ponHuecos([...huecos, { indice_id: e.target.value, peso: Math.max(0, 100 - suma) || 10 }])}
-            aria-label="Añadir un índice" className={`${campo} mt-2 w-full text-sm`}>
-            <option value="">+ añadir un índice…</option>
-            {libres.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}
-          </select>
+          <Combobox etiqueta="Añadir un índice" texto="+ añadir un índice…" opciones={libres} className={`${campo} mt-2 w-full text-sm`}
+            elegir={(v) => ponHuecos([...huecos, { indice_id: v, peso: Math.max(0, 100 - suma) || 10 }])} />
           <div key={vuelta} className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Campo etiqueta="Inicial" unidad="€" valor={borrador.inicial} cambiar={(v) => editar({ inicial: v })} min={0} ancho="w-20" />
             <Campo etiqueta="Aportación" unidad="€ al mes" valor={borrador.aporte} cambiar={(v) => editar({ aporte: v })} min={0} ancho="w-16" ayuda="Cada aportación entra al empezar su mes" />

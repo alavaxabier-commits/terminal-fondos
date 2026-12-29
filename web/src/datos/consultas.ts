@@ -1,3 +1,4 @@
+import { avisar } from './aviso'
 import { enEspanol } from '../calculo/errores'
 import type { RefSerie } from '../calculo/cartera'
 import { seriePlan } from '../calculo/plan'
@@ -377,8 +378,8 @@ export async function borrarPlan(id: number) {
   error((await supabase.from('plan').delete().eq('id', id)).error)
 }
 
-export async function archivarCartera(id: number) {
-  error((await supabase.from('cartera').update({ archivada: true }).eq('id', id)).error)
+export async function archivarCartera(id: number, archivada = true) {
+  error((await supabase.from('cartera').update({ archivada }).eq('id', id)).error)
 }
 
 /** Borra una cartera que nunca se llegó a guardar (sin fondos ni historial). */
@@ -539,9 +540,16 @@ export async function cambiarNotaSeguimiento(isin: string, nota: string | null) 
   error((await supabase.from('seguimiento').update({ nota }).eq('isin', isin)).error)
 }
 
-export const DEJAR_DE_SEGUIR = '¿Dejar de seguir este fondo? Se borran también tu nota y la fecha desde la que lo sigues.'
-export async function dejarDeSeguir(isin: string) {
-  error((await supabase.from('seguimiento').delete().eq('isin', isin)).error)
+/** Al momento y con «Deshacer», que lo devuelve con su nota y su fecha de alta: `alVolver` lo pone otra vez en la pantalla. */
+export async function dejarDeSeguir(isin: string, alVolver: (s: Seguido) => void) {
+  const { data, error: e } = await supabase.from('seguimiento').delete().eq('isin', isin).select('isin,alta,nota').maybeSingle()
+  error(e)
+  const s = data as Seguido | null, donde = location.hash
+  if (s) avisar({ texto: 'Has dejado de seguirlo', deshacer: async () => {
+    error((await supabase.from('seguimiento').upsert(s, { onConflict: 'isin' })).error)
+    if (location.hash === donde) alVolver(s)
+    else location.reload() // en otra pantalla ya no se puede poner en su sitio: se lee de nuevo
+  } })
 }
 
 export type Fiabilidad = {

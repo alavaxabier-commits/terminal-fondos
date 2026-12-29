@@ -17,8 +17,9 @@ import { corto } from '../componentes/EstadisticasCartera'
 import Fallo from '../componentes/Fallo'
 import { textoCifra } from '../componentes/FrenteALoTuyo'
 import Grafico from '../componentes/Grafico'
+import PanelInferior from '../componentes/PanelInferior'
 import { Raya } from '../componentes/TablaComparar'
-import { useAncha } from '../componentes/TablaFondos'
+import { useAncha, useMovil } from '../componentes/TablaFondos'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 import { useTeclasLista } from '../componentes/teclas'
 
@@ -40,7 +41,8 @@ export default function Revision() {
   const [error, setError] = useState('')
   const [sel, setSel] = useState<string | null>(null)
   const panel = useRef<HTMLElement>(null)
-  const ancha = useAncha()
+  const ancha = useAncha(), movil = useMovil()
+  const [abierta, setAbierta] = useState(false) // en el móvil, el elegido va en un panel que sube desde abajo
   useEffect(() => {
     revisar().then((d) => {
       const todos = d.carteras.flatMap((c) => c.fondos.map((f) => ({ c, f })))
@@ -57,7 +59,7 @@ export default function Revision() {
   const resueltos = isins.flatMap((i) => { const { f } = enCarteras(datos, i)[0]; return f.antes.filter((t) => !tipos(f).includes(t)).map((t) => `${f.fondo.nombre}: ya sin «${t}»`) })
   const semana = datos.carteras.flatMap((c) => c.fondos.map((f) => f.nota?.fecha ?? '')).sort().at(-1)
   const tinta = tintas(datos.carteras.map((c) => c.cartera.id))
-  const elegir = (i: string) => { setSel(i); if (!ancha) panel.current?.scrollIntoView({ block: 'start' }) } // en estrecho, el panel va debajo
+  const elegir = (i: string) => { setSel(i); if (movil) setAbierta(true); else if (!ancha) panel.current?.scrollIntoView({ block: 'start' }) } // en estrecho, el panel va debajo
 
   return (
     <div className="space-y-2.5">
@@ -74,11 +76,14 @@ export default function Revision() {
       {!isins.length ? <p className="text-suave">No hay fondos que revisar. <a href="#/" className="font-medium underline">Crea una cartera en Inicio</a>.</p> : (
         <div className={`hoja ${ancha ? 'grid-cols-[minmax(0,1fr)_33rem]' : ''}`}>
           <Matriz datos={datos} sel={sel} elegir={elegir} tinta={tinta} />
-          <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
+          {!movil && <section ref={panel} className="panel min-w-0 scroll-mt-[calc(var(--alto-cabecera,48px)+0.5rem)] px-4.5 py-4 max-sm:px-3">
             {sel && <Elegido key={sel} en={enCarteras(datos, sel)} tinta={tinta} setError={setError} />}
-          </section>
+          </section>}
         </div>
       )}
+      {movil && abierta && sel && <PanelInferior rotulo="Revisión" etiqueta={enCarteras(datos, sel)[0].f.fondo.nombre} cerrar={() => setAbierta(false)}>
+        <div className="px-3 py-4"><Elegido key={sel} en={enCarteras(datos, sel)} tinta={tinta} setError={setError} /></div>
+      </PanelInferior>}
     </div>
   )
 }

@@ -17,6 +17,7 @@ import Entrar from './pantallas/Entrar'
 import Inicio from './pantallas/Inicio'
 import Cargando from './componentes/Cargando'
 import { Barrera } from './componentes/Fallo'
+import Toast from './componentes/Toast'
 // Cada pantalla (y ECharts, que solo usan algunas) se descarga al abrirla: Inicio y la entrada van en el paquete principal.
 const Ajustes = lazy(() => import('./pantallas/Ajustes'))
 const Cartera = lazy(() => import('./pantallas/Cartera'))
@@ -208,6 +209,7 @@ export default function App() {
         </Suspense></Barrera>
       </main>
       <Barrera sin={null}><BarraEstado estado={estado} ancho={ancho} inicio={g === 'inicio' && ruta !== '#/ajustes'} comparando={comparar ? [] : bandeja} abrirAyuda={() => setAyuda(true)} /></Barrera>
+      <Toast />
       {ayuda && (
         <div role="dialog" aria-modal="true" aria-label="Ayuda" onClick={() => setAyuda(false)} className="velo fixed inset-0 z-30 flex items-center justify-center bg-fondo/80 p-4">
           <section onClick={(e) => e.stopPropagation()} className="w-full max-w-lg flota panel p-4">
