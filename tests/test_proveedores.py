@@ -136,11 +136,11 @@ def test_sesion_intervalo_minimo_y_freno(monkeypatch):
     import requests
     from fondos.proveedores import morningstar as m
 
-    reloj, esperas, codigos = [100.0], [], [200, 200, 403, 200, 429, 403, 429]
+    reloj, esperas, codigos = [100.0], [], [200, 200, 403, 200, 403, 403, 403]
 
     class R:
         def __init__(self, c):
-            self.status_code, self.url = c, 'https://x/y?z=1'
+            self.status_code, self.url, self.headers = c, 'https://x/y?z=1', {}
 
     def peticion(self, *a, **k):
         reloj[0] += 0.4  # la respuesta tarda 0,4 s
@@ -159,8 +159,40 @@ def test_sesion_intervalo_minimo_y_freno(monkeypatch):
     s.get('a'); s.get('a')                # un 403 suelto: espera y el siguiente correcto pone el contador a cero
     assert esperas[2:] == [1.1, 30, 0.0] and s.rechazos == 0  # tras la espera de 30 s ya no hace falta más
     s.get('a'); s.get('a')
-    with pytest.raises(m.Bloqueo, match='429 3 veces'):
+    with pytest.raises(m.Bloqueo, match='403 3 veces'):
         s.get('a')
+
+
+def test_sesion_429_repite_la_misma_peticion(monkeypatch):
+    import pytest
+    import requests
+    from fondos.proveedores import morningstar as m
+
+    esperas, pedidas, respuestas = [], [], []
+
+    def peticion(self, metodo, url, **k):
+        pedidas.append(url)
+        r = requests.Response()
+        r.status_code, cabeceras = respuestas.pop(0)
+        r.url = url
+        r.headers.update(cabeceras)
+        return r
+
+    monkeypatch.setattr(requests.Session, 'request', peticion)
+    monkeypatch.setattr(m.time, 'sleep', esperas.append)
+    s = m.Sesion(intervalo=0)
+    respuestas[:] = [(429, {}), (429, {'Retry-After': '90'}), (429, {'Retry-After': '1'}), (200, {})]
+    assert s.get('https://x/a').status_code == 200 and s.rechazos == 0
+    assert pedidas == ['https://x/a'] * 4
+    assert [e for e in esperas if e] == [30, 90, 120]  # Retry-After solo alarga la espera, nunca la acorta
+    esperas.clear()
+    respuestas[:] = [(429, {})] * 6
+    with pytest.raises(m.Bloqueo, match='429 6 veces'):
+        s.get('https://x/b')
+    assert [e for e in esperas if e] == [30, 60, 120, 300, 600] and not respuestas
+    respuestas[:] = [(429, {'Retry-After': '3600'})]    # pide más de lo que podemos esperar: se para ya
+    with pytest.raises(m.Bloqueo):
+        m.Sesion(intervalo=0).get('https://x/c')
 
 
 def test_gestora_y_equipo_gestor():

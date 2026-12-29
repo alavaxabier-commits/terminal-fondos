@@ -75,7 +75,8 @@ class Repo:
         if not url:
             sys.exit('Falta DATABASE_URL (cadena de conexión de Supabase, «Session pooler»).')
         # prepare_threshold=None: funciona también tras el pooler de Supabase en modo transacción
-        self.cx = psycopg.connect(url, autocommit=True, prepare_threshold=None)
+        # keepalives_idle: las esperas por 429 de Morningstar dejan la conexión parada hasta 10 min y la red la cortaría
+        self.cx = psycopg.connect(url, autocommit=True, prepare_threshold=None, keepalives_idle=60)
 
     def _filas(self, sql, params=()):
         with self.cx.cursor() as c:

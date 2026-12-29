@@ -281,10 +281,13 @@ class Bloqueo(BaseException):
     Hereda de BaseException para que no lo absorban los `except Exception` que pasan a Yahoo o FT."""
 
 
+ESPERAS_429 = (30, 60, 120, 300, 600)  # segundos antes de repetir una petición con 429; después, se para
+
+
 class Sesion(requests.Session):
     """Peticiones con un intervalo mínimo entre una y otra (cuenta desde que empezó la anterior, así que no se
-    espera de más si la respuesta ya ha tardado) y un freno: tras un 429 o 403 se espera cada vez más y al
-    tercero seguido se para."""
+    espera de más si la respuesta ya ha tardado) y un freno: con un 429 (límite temporal) se espera cada vez más y se
+    repite la misma petición; con un 403 (veto) se espera y se deja pasar, y al tercer rechazo seguido se para."""
 
     def __init__(self, intervalo: float = 1.5, espera: float = 30, max_rechazos: int = 3):
         super().__init__()
@@ -292,17 +295,23 @@ class Sesion(requests.Session):
         self.ultima, self.rechazos = 0.0, 0
 
     def request(self, *args, **kwargs):
-        time.sleep(max(0.0, self.ultima + self.intervalo - time.monotonic()))
-        self.ultima = time.monotonic()
-        r = super().request(*args, **kwargs)
-        if r.status_code not in (403, 429):
-            self.rechazos = 0
-            return r
-        self.rechazos += 1
-        if self.rechazos >= self.max_rechazos:
-            raise Bloqueo(f'Morningstar responde {r.status_code} {self.rechazos} veces seguidas ({r.url.split("?")[0]}): se para la tarea')
-        time.sleep(self.espera * self.rechazos)
-        return r
+        while True:
+            time.sleep(max(0.0, self.ultima + self.intervalo - time.monotonic()))
+            self.ultima = time.monotonic()
+            r = super().request(*args, **kwargs)
+            if r.status_code not in (403, 429):
+                self.rechazos = 0
+                return r
+            self.rechazos += 1
+            pide = r.headers.get('Retry-After', '')  # segundos; si viene como fecha, valen nuestras esperas
+            pide = int(pide) if pide.isdecimal() else 0
+            maximo = self.max_rechazos if r.status_code == 403 else len(ESPERAS_429) + 1
+            if self.rechazos >= maximo or pide > ESPERAS_429[-1]:
+                raise Bloqueo(f'Morningstar responde {r.status_code} {self.rechazos} veces seguidas ({r.url.split("?")[0]}): se para la tarea')
+            if r.status_code == 403:
+                time.sleep(self.espera * self.rechazos)
+                return r
+            time.sleep(max(pide, ESPERAS_429[self.rechazos - 1]))
 
 
 class Morningstar:
