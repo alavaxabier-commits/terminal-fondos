@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { proponer } from './pesos'
+import { explicar, proponer } from './pesos'
 
 const cov = [[0.01, 0], [0, 0.04]] // volatilidades 10 % y 20 %, sin correlación
 const uno = ['a', 'a']
@@ -50,5 +50,19 @@ describe('propuesta de pesos', () => {
   it('fondos muy correlacionados: la mínima volatilidad deja el peor a cero, no en corto', () => {
     const p = proponer([[0.01, 0.019], [0.019, 0.04]], [50, 50], uno, 'volatilidad', 100, true).pesos
     expect(p).toEqual([100, 0])
+  })
+})
+
+describe('explicación del reparto', () => {
+  it('sin nada que repartir lo dice y no culpa al máximo', () => {
+    const t = explicar([45, 55], ['rv', 'rf'], 'riesgo', 40, true, true)
+    expect(t).toMatch(/^No hay nada que repartir/)
+    expect(t).not.toContain('40 %')
+    expect(explicar([45, 55], ['rv', 'rf'], 'riesgo', 60, false, false)).toBe('Todos los fondos ponen un riesgo parecido.')
+    expect(explicar([100], ['rv'], 'riesgo', 40, false, true)).toBe('Solo hay un fondo: no hay nada que repartir.')
+  })
+  it('el máximo solo impide igualar si lo toca un fondo con otros de su tipo', () => {
+    expect(explicar([45, 30, 25], ['rf', 'rv', 'rv'], 'riesgo', 40, true, true)).toMatch(/^Los fondos de un mismo tipo.*Algún tipo de activo pesa demasiado/)
+    expect(explicar([20, 40, 40], ['rf', 'rv', 'rv'], 'riesgo', 40, true, false)).toBe('El máximo del 40 % impide igualar del todo el riesgo.')
   })
 })
