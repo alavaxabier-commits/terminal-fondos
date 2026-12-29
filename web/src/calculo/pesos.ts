@@ -79,3 +79,22 @@ export function proponer(cov: number[][], pesos: number[], grupos: string[], met
   for (const { is, peso, tope: t } of partes) redondear(is.map((i) => w[i]), peso, t).forEach((x, k) => { out[is[k]] = x })
   return { pesos: out, topado: partes.some((p) => p.tope > tope + 1e-9) }
 }
+
+/** Qué ha hecho el cálculo, en palabras. `grupos` y `pesos`, los de `proponer`: con un solo fondo por tipo no hay nada que repartir. */
+export function explicar(pesos: number[], grupos: string[], metodo: Metodo, tope: number, mantener: boolean, topado: boolean): string {
+  const max = `${String(tope).replace('.', ',')} %`
+  const conOtros = (i: number) => (mantener ? grupos.filter((g) => g === grupos[i]).length : grupos.length) > 1
+  if (!pesos.some((_, i) => conOtros(i))) {
+    return pesos.length === 1 ? 'Solo hay un fondo: no hay nada que repartir.'
+      : 'No hay nada que repartir: cada fondo es el único de su tipo de activo. Para mover peso entre tipos, desmarca «Mantener el peso de cada tipo».'
+  }
+  const enTope = metodo === 'riesgo' && pesos.some((p, i) => conOtros(i) && p >= tope - 1e-6)
+  return [
+    metodo === 'volatilidad' ? `Es la mezcla que menos se ha movido${mantener ? ' sin cambiar lo que pesa cada tipo de activo' : ''}.`
+      : enTope ? `El máximo del ${max} impide igualar del todo el riesgo.`
+        : mantener ? 'Los fondos de un mismo tipo de activo ponen un riesgo parecido; entre tipos distintos no se iguala, porque cada tipo mantiene su peso.'
+          : 'Todos los fondos ponen un riesgo parecido.',
+    topado && (mantener ? `Algún tipo de activo pesa demasiado para cumplir el ${max} con los fondos que tiene: se ha pasado lo justo.`
+      : `Con tan pocos fondos no se puede cumplir el ${max}: se ha pasado lo justo.`),
+  ].filter(Boolean).join(' ')
+}
