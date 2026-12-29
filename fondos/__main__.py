@@ -376,7 +376,12 @@ def ejecutar(args, repo) -> int:
     if args.orden == 'precios':
         return orden_precios(repo, args.tanda)
     if args.orden == 'diario':
-        return orden_macro(repo) | orden_precios(repo, args.tanda) | orden_metricas(repo)
+        mal = orden_macro(repo)
+        try:
+            mal |= orden_precios(repo, args.tanda)
+        except Bloqueo as e:  # las métricas se calculan igual, con lo que ya se ha descargado
+            mal |= avisar(repo, 'diario', [vigilancia.bloqueo('diario', str(e))])
+        return mal | orden_metricas(repo)
     if args.orden == 'metricas':
         return orden_metricas(repo, args.forzar)
     if args.orden == 'notas':
