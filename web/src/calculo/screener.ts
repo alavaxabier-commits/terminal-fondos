@@ -40,6 +40,15 @@ export function grupo(categoria: string | null): string | null {
   return reglas ? reglas.find(([, r]) => r.test(categoria ?? ''))?.[0] ?? 'otros' : null
 }
 
+const ESTILOS: [string, RegExp][] = [['global, valor', /value/i], ['global, crecimiento', /growth/i], ['global, dividendo', /income/i], ['global, pequeñas y medianas', /small|mid-cap/i]]
+const GLOBAL_RESTO = 'global, mixto y flexible'
+/** El grupo, con la renta variable global partida por estilo: es donde cae casi todo lo que se sigue. */
+export function subgrupo(categoria: string | null): string | null {
+  const g = grupo(categoria)
+  return g === 'global' ? ESTILOS.find(([, r]) => r.test(categoria ?? ''))?.[0] ?? GLOBAL_RESTO : g
+}
+export const subgrupos = (tipo: Tipo) => grupos(tipo).flatMap((g) => (g === 'global' ? [...ESTILOS.map(([e]) => e), GLOBAL_RESTO] : [g]))
+
 export type Filtros = {
   tipo?: Tipo; grupo?: string; categorias?: string[]; gestion?: 'activa' | 'indexada'; terMax?: number; srriMax?: number; anosMin?: number
   patrimonioMin?: number; divisa?: string; soloMyinvestor?: boolean; rangos?: Partial<Record<MetricaRango, Rango>>

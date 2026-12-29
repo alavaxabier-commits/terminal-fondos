@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FilaScreener } from '../datos/consultas'
 import { PESOS_TIPO_DEFECTO } from './nota'
 import type { Filtros } from './screener'
-import { comparaTer, filaDe, frenteALoTuyo, mejora, mismaDivisa, otraDivisa, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, type Puntuado, grupo, grupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
+import { comparaTer, filaDe, frenteALoTuyo, mejora, mismaDivisa, otraDivisa, textoExpo, alternativas, cubierta, deModo, vistaMonetarios, type Puntuado, grupo, grupos, subgrupo, subgrupos, mediana, ordenar, pasa, plazoDe, puntuar, tipoActivo } from './screener'
 
 const fila = (x: Partial<FilaScreener>): FilaScreener => ({
   isin: 'X', nombre: 'X', categoria: 'C', divisa: 'EUR', ter: 0.5, srri: 4, gestion: null, patrimonio_meur: 100,
@@ -127,6 +127,16 @@ describe('región o estilo', () => {
     expect(plazoDe(yo, '10a')).toBe('10a')
   })
 
+  it('los subgrupos parten la renta variable global por estilo y dejan el resto como está', () => {
+    const casos = [
+      ['Global Large-Cap Value Equity', 'global, valor'], ['Global Large-Cap Growth Equity', 'global, crecimiento'], ['Global Equity Income', 'global, dividendo'],
+      ['Global Small/Mid-Cap Equity', 'global, pequeñas y medianas'], ['Global Large-Cap Blend Equity', 'global, mixto y flexible'], ['Global Flex-Cap Equity', 'global, mixto y flexible'],
+      ['Global Emerging Markets Equity', 'emergentes'], ['Europe Large-Cap Value Equity', 'Europa'], ['Equity Market Neutral EUR', 'otros'], ['Global Flexible Bond - EUR Hedged', 'flexible y diversificada'],
+    ]
+    for (const [c, g] of casos) { expect(subgrupo(c), c).toBe(g); expect(subgrupos(tipoActivo(c)), c).toContain(g) }
+    expect(subgrupo('EUR Money Market')).toBeNull()
+    expect(subgrupos('monetario')).toEqual([])
+  })
   it('los grupos de cada tipo, en orden de lectura y con todos los de las reglas', () => {
     expect(grupos('renta variable')[0]).toBe('global')
     expect(grupos('renta variable').at(-1)).toBe('otros')

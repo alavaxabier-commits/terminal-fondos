@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { fecha, pct } from '../calculo/formato'
 import { tintas, ultimaSemana, type Puestos } from '../calculo/jornada'
 import { grupoPesos, PESOS_TIPO_DEFECTO } from '../calculo/nota'
-import { DE_MONETARIOS, otraDivisa, filaDe, frenteALoTuyo, indexada, ordenar, pocosDetras, puntuar, tipoActivo, TIPOS, type Orden, type Puntuado, type Tipo } from '../calculo/screener'
+import { DE_MONETARIOS, otraDivisa, filaDe, frenteALoTuyo, indexada, ordenar, pocosDetras, puntuar, subgrupo, subgrupos, tipoActivo, TIPOS, type Orden, type Puntuado, type Tipo } from '../calculo/screener'
 import type { Senal } from '../calculo/senales'
 import { desdeAlta, refSemanal } from '../calculo/series'
 import { alternar } from '../datos/bandeja'
@@ -28,7 +28,7 @@ const NADIE = new Set<string>()
 type Guardado = { forma: Forma; sel: string | null; vista: VistaFicha }
 const leer = (): Partial<Guardado> => { try { return JSON.parse(sessionStorage.getItem('seguimiento') ?? '{}') } catch { return {} } }
 
-/** Seguimiento: los fondos que vigilas, por tipo de activo, con las cifras del Screener y lo que han hecho desde que los sigues; o
+/** Seguimiento: los fondos que vigilas, por tipo de activo y, dentro, por subgrupo (región o estilo, tipo de bono, perfil), con las cifras del Screener y lo que han hecho desde que los sigues; o
  *  frente a los tuyos de su categoría. Al lado (o bajo su fila), la ficha del Screener con tu nota y sus señales. */
 export default function Seguimiento() {
   const [g] = useState(leer)
@@ -100,7 +100,9 @@ export default function Seguimiento() {
     const o = cols.includes(orden) ? orden : t === 'monetario' ? DE_MONETARIOS[2] : 'nota'
     const k = o === 'alta' ? 'a' : o === 'ref' ? 'dif' : null, v = (f: Puntuado) => (k && desde.get(f.isin)?.[k]) ?? -Infinity
     const fs = ordenar(suyos.filter((f) => tipoActivo(f.categoria) === t && (t !== 'monetario' || otraDivisa(f) === otras)), o)
-    return { t, otras, cols, orden: o, filas: k ? [...fs].sort((a, b) => (v(b) > v(a) ? 1 : v(b) < v(a) ? -1 : 0)) : o === 'nota' ? pocosDetras(fs, (f) => conPocos(f, puestos) > 0) : fs }
+    const ordenadas = k ? [...fs].sort((a, b) => (v(b) > v(a) ? 1 : v(b) < v(a) ? -1 : 0)) : o === 'nota' ? pocosDetras(fs, (f) => conPocos(f, puestos) > 0) : fs
+    const subs = subgrupos(t) // se ordena dentro de cada subgrupo; los subgrupos no se mueven
+    return { t, otras, cols, orden: o, filas: subs.length ? subs.flatMap((s) => ordenadas.filter((f) => subgrupo(f.categoria) === s)) : ordenadas }
   }).filter((x) => x.filas.length), [suyos, orden, desde, puestos])
 
   const visibles = useMemo(() => {
@@ -159,7 +161,7 @@ export default function Seguimiento() {
           {forma === 'tuyo' ? <FrenteALoTuyo seguidos={suyos} tuyos={tuyos} sel={lado ? sel : null} elegir={lado ? setSel : abrirFicha} jornada={jornada} /> : (
             <div className="min-w-0 space-y-2.5">
               {grupos.map((x) => (
-                <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''}, ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} orden={x.orden} setOrden={setOrden}
+                <Tabla key={x.t + x.otras} titulo={`${NOMBRE_TIPO[x.t]}${x.otras ? ' en otras divisas' : ''}, ${x.filas.length}`} filas={x.filas} columnas={x.cols} propias={propias} avisos={avisos} subgrupo={(f) => subgrupo(f.categoria)} orden={x.orden} setOrden={setOrden}
                   sel={sel} setSel={setSel} abrir={(i) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }} ficha={lado ? null : ficha}
                   seguidos={NADIE} conCategoria anchoCategoria={8} jornada={jornada} sinMI pocos={pocos} plazo="" cargandoJornada={puestos == null} notaPropia={false} />
               ))}

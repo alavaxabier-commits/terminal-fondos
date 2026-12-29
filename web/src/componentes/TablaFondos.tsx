@@ -86,6 +86,7 @@ type PropsTabla = {
   anchoCategoria?: number // en rem
   propias?: Record<string, Col> // columnas que solo tiene quien la pone
   medianaDe?: Puntuado[] // de quiénes es la fila «Mediana», pegada a la cabecera (todos los que pasan los filtros, no solo los que se ven)
+  subgrupo?: (f: Puntuado) => string | null // título antes de cada tramo; `filas` ya viene ordenada por él
   avisos?: Map<string, string> // ▲ tras el nombre, con su motivo al pasar el ratón
 }
 
@@ -122,7 +123,7 @@ export function CeldaSemana({ p, ultima }: { p: Puestos | undefined; ultima: str
 
 /** La clasificación, una línea por fondo. La categoría, desde 1024 px; en el móvil tampoco sale el puesto y el resto de columnas se
  *  alcanza deslizando. En pantallas anchas no se desplaza de lado, para que su cabecera se quede pegada al bajar. */
-export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia, titulo, anchoCategoria = 10.5, propias, avisos, medianaDe }: PropsTabla) {
+export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conCategoria, orden, setOrden, pocos, plazo, jornada, cargandoJornada, columnas, sinMI, notaPropia, titulo, anchoCategoria = 10.5, propias, avisos, medianaDe, subgrupo }: PropsTabla) {
   const cols = columnas.map((k) => ({ k, ...colDe(k, notaPropia, propias) }))
   const suma = (ks: typeof cols) => ks.reduce((s, c) => s + (c.ancho ?? ANCHO_COL), 0)
   const anchos = { '--ancho': `${suma(cols) + 16}rem`, '--movil': `${suma(cols.filter((c) => c.k !== 'puesto')) + 14}rem` } as React.CSSProperties
@@ -158,16 +159,20 @@ export default function Tabla({ filas, sel, setSel, abrir, ficha, seguidos, conC
         <tbody>
           {filas.map((f, i) => {
             const elegida = sel === f.isin
+            const sub = subgrupo?.(f) ?? null, tramo = sub == null ? filas : filas.filter((x) => subgrupo!(x) === sub), lugar = tramo.indexOf(f)
             const fondo = elegida ? 'bg-segmento/70' : jornada.carteras.has(f.isin) ? 'bg-tuyo hover:bg-borde/50' : 'hover:bg-borde/30'
             return (
               <Fragment key={f.isin}>
-                {orden === 'nota' && pocos(f) > 0 && !(i > 0 && pocos(filas[i - 1])) && (
+                {sub != null && lugar === 0 && (
+                  <tr className="border-t border-borde"><th scope="colgroup" colSpan={nCols} className="pt-3 pb-1 pl-3 text-left text-xs font-semibold"><span className="inline-block first-letter:uppercase">{sub}</span><span className="font-normal text-suave"> · {tramo.length}</span></th></tr>
+                )}
+                {orden === 'nota' && pocos(f) > 0 && !(lugar > 0 && pocos(tramo[lugar - 1])) && (
                   <tr className="border-t border-borde bg-fondo/60"><td colSpan={nCols} className="py-1.5 pl-3 text-left text-xs text-suave">Se comparan con menos de {MIN_CATEGORIA} fondos: su nota dice poco</td></tr>
                 )}
                 {/* al moverse con j/k, la fila no se queda bajo la cabecera pegada de la tabla ni bajo la barra de estado */}
                 <tr data-isin={f.isin} aria-current={elegida || undefined} onClick={() => abrir(f.isin)} onFocus={() => setSel(f.isin)}
                   className={`h-8 scroll-mt-[calc(var(--alto-cabecera,48px)+4.5rem)] scroll-mb-10 cursor-pointer border-t ${i > 0 ? 'border-borde/60' : 'border-transparent'} ${fondo}`}>
-                  <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : i + 1}</td>
+                  <td className={`text-center text-xs ${elegida ? 'text-acento shadow-[inset_4px_0_0_var(--color-acento)]' : 'text-suave'}`}>{f.nota == null && orden === 'nota' ? '' : lugar + 1}</td>
                   <td className="pl-1 text-left">
                     <span className="flex items-center">
                       {jornada.carteras.get(f.isin)?.map((c) => <MiniTarjeta key={c.id} nombre={c.nombre} tinta={jornada.tinta.get(c.id)} className="mr-1.5" />)}
