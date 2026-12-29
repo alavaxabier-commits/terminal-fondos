@@ -45,8 +45,8 @@ def accion(f: FondoIngesta, hoy: dt.date) -> str | None:
             return 'carga'
         return 'actualizar' if f.ultima < ultimo_habil_anterior(hoy) else None
     # resto del universo: una vez por semana, de martes a viernes (GitHub puede retrasar la tarea casi un día),
-    # si le falta el cierre del viernes anterior (así no se queda con el del lunes ni salta una semana)
-    return 'actualizar' if 1 <= hoy.weekday() <= 4 and f.ultima < lunes(hoy) - dt.timedelta(days=3) else None
+    # si le falta el cierre del viernes anterior, o del jueves si fue festivo (así no se queda con el del lunes ni salta una semana)
+    return 'actualizar' if 1 <= hoy.weekday() <= 4 and f.ultima < ultimo_habil_anterior(lunes(hoy)) else None
 
 
 def planificar(fondos: list[FondoIngesta], hoy: dt.date, tanda: int = TANDA) -> list[tuple[FondoIngesta, str]]:

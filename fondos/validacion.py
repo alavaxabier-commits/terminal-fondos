@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import datetime as dt
 
+from dateutil.easter import easter
+
 Serie = dict[dt.date, float]
 
 HUECO_DIAS_HABILES = 5   # más días hábiles seguidos sin dato → aviso (series diarias)
@@ -69,9 +71,14 @@ def a_semanal_y_meses(serie: Serie, hoy: dt.date) -> Serie:
     return dict(sorted(out.items()))
 
 
+def festivo(d: dt.date) -> bool:
+    """Días sin cierre en casi ninguna bolsa: 1 de enero, Viernes Santo y 25 de diciembre."""
+    return (d.month, d.day) in ((1, 1), (12, 25)) or d == easter(d.year) - dt.timedelta(days=2)
+
+
 def ultimo_habil_anterior(hoy: dt.date) -> dt.date:
     d = hoy - dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    while d.weekday() >= 5 or festivo(d):
         d -= dt.timedelta(days=1)
     return d
 

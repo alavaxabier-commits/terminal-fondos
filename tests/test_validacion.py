@@ -40,6 +40,9 @@ def test_a_semanal_toma_el_ultimo_de_cada_semana_cerrada():
 def test_fechas():
     assert ultimo_habil_anterior(D(2026, 11, 16)) == D(2026, 11, 13)  # lunes → viernes
     assert ultimo_habil_anterior(D(2026, 11, 18)) == D(2026, 11, 17)
+    assert ultimo_habil_anterior(D(2026, 12, 28)) == D(2026, 12, 24)  # Navidad en viernes
+    assert ultimo_habil_anterior(D(2027, 1, 4)) == D(2026, 12, 31)    # Año Nuevo en viernes
+    assert ultimo_habil_anterior(D(2027, 3, 29)) == D(2027, 3, 25)    # Viernes Santo
     assert hace_anos(D(2028, 2, 29), 10) == D(2018, 2, 28)
 
 

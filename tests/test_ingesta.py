@@ -93,6 +93,12 @@ def test_semanal_vuelve_a_tocar_el_martes_siguiente():
     assert accion(hecho, D(2026, 11, 24)) == 'actualizar'      # martes siguiente: le falta el viernes 20
 
 
+def test_semanal_con_viernes_festivo():
+    martes = D(2026, 12, 29)                                   # el viernes 25 no hubo cierre: basta el del jueves 24
+    assert accion(fondo(diaria=False, ultima=D(2026, 12, 24)), martes) is None
+    assert accion(fondo(diaria=False, ultima=D(2026, 12, 23)), martes) == 'actualizar'
+
+
 def test_planificar_diarios_primero_y_tanda_de_cargas():
     fondos = ([fondo(f'LU{i:010d}', diaria=False) for i in range(5)] +
               [fondo('IE0000000001', diaria=True), fondo('IE0000000002', diaria=False, ultima=D(2026, 11, 6))])
