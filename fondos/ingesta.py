@@ -5,7 +5,7 @@ Reglas (especificación, secciones 3 y 4):
 - Los fondos de mis carteras modelo, los que vigilo y los sustitutos de índices se actualizan cada día; el resto del
   universo, una vez por semana (trae los días de esa semana de una vez).
 - 10 años de histórico. La carga inicial va en tandas (por defecto 300 fondos por ejecución), los diarios primero.
-- Morningstar primero; si falla, Yahoo con un ticker verificado (contra lo guardado o contra el FT);
+- Morningstar primero; si falla o lleva tiempo sin precio nuevo, Yahoo con un ticker verificado (contra lo guardado o contra el FT);
   para actualizar, el FT como último recurso.
 - Cada fondo deja una línea en registro_descarga: ok, aviso (huecos o saltos) o error.
 """
@@ -14,11 +14,12 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass
 
-from .validacion import Serie, avisos, hace_anos, lunes, ultimo_habil_anterior
+from .validacion import Serie, avisos, dias_habiles_entre, hace_anos, lunes, ultimo_habil_anterior
 
 ANOS = 10
 TANDA = 2000           # cargas iniciales por ejecución (~1,5 s por fondo: unos 50 minutos)
 MIN_DIARIOS_ANYO = 150   # un fondo diario con menos valores en el último año solo tiene la serie semanal: se recarga
+MAX_DIAS_PARADO = 10     # días hábiles sin precio nuevo en Morningstar, en un fondo que publica a diario, para probar el respaldo
 
 
 @dataclass
@@ -79,6 +80,15 @@ def descargar_fondo(f: FondoIngesta, que: str, hoy: dt.date, repo, ms, yh, ft) -
     except Exception as e:  # noqa: BLE001 — endpoint no oficial
         errores.append(f'Morningstar: {str(e)[:200]}')
 
+    parada: Serie = {}  # Morningstar responde, pero solo con valores viejos (los días que se piden de más)
+    if (que == 'actualizar' and serie and f.n_ultimo_anyo >= MIN_DIARIOS_ANYO
+            and dias_habiles_entre(max(serie), hoy) > MAX_DIAS_PARADO):
+        parada, serie = serie, {}
+        errores.append(f'Morningstar: sin precio nuevo desde {max(parada)}')
+
+    def nuevos(s: Serie) -> Serie:
+        return {d: v for d, v in s.items() if not parada or d > max(parada)}
+
     referencia_ft: Serie | None = None
 
     def ref_ft() -> Serie:
@@ -104,7 +114,7 @@ def descargar_fondo(f: FondoIngesta, que: str, hoy: dt.date, repo, ms, yh, ft) -
                 errores.append('Yahoo: sin ticker verificado' + ('' if referencia else ' (sin referencia)'))
         if ticker:
             try:
-                serie = yh.historico(ticker, desde, hoy)
+                serie = nuevos(yh.historico(ticker, desde, hoy))
                 fuente = 'yahoo'
                 if not serie:
                     errores.append(f'Yahoo {ticker}: sin datos')
@@ -112,8 +122,12 @@ def descargar_fondo(f: FondoIngesta, que: str, hoy: dt.date, repo, ms, yh, ft) -
                 errores.append(f'Yahoo {ticker}: {str(e)[:200]}')
 
     if not serie and que == 'actualizar':
-        serie = {d: v for d, v in ref_ft().items() if d >= desde}
+        serie = nuevos({d: v for d, v in ref_ft().items() if d >= desde})
         fuente = 'ft'
+
+    sin_nuevo = bool(parada) and not serie
+    if sin_nuevo:
+        serie, fuente = parada, 'morningstar'
 
     if not serie:
         repo.registrar('ingesta', f.isin, 'error', '; '.join(errores))
@@ -122,13 +136,13 @@ def descargar_fondo(f: FondoIngesta, que: str, hoy: dt.date, repo, ms, yh, ft) -
     repo.guardar_valores(f.isin, serie, f.divisa or 'EUR', fuente)
     if que == 'carga' and not f.historico_diario:
         repo.marcar_historico_diario(f.isin)
-    av = avisos(serie)
+    av = avisos({**parada, **serie})
     detalle = f'{que}: {len(serie)} valores {min(serie)}…{max(serie)}'
     if errores:
         detalle += ' · ' + '; '.join(errores)
     if av:
         detalle += ' · ' + '; '.join(av[:5]) + (f' (+{len(av) - 5})' if len(av) > 5 else '')
-    estado = 'aviso' if av else 'ok'
+    estado = 'aviso' if av or sin_nuevo else 'ok'
     repo.registrar(fuente, f.isin, estado, detalle)
     return estado
 

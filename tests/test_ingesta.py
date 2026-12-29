@@ -135,6 +135,35 @@ def test_si_morningstar_falla_usa_yahoo_verificado():
     assert 'Morningstar: 403' in repo.registro[-1][3]
 
 
+def test_morningstar_parado_prueba_el_respaldo():
+    viejos = serie_diaria(D(2026, 8, 3), D(2026, 10, 23))          # sin precio nuevo desde hace 17 días hábiles
+    completos = serie_diaria(D(2026, 8, 3), D(2026, 11, 17))
+    f = fondo(diaria=False, ultima=D(2026, 10, 23), n=250)
+
+    repo = RepoFalso(viejos)
+    assert descargar_fondo(f, 'actualizar', HOY, repo, MSFalso(viejos), YahooFalso(completos), FTFalso()) == 'ok'
+    assert repo.fuente == 'yahoo' and repo.guardado == completos
+    assert repo.registro[-1][3].startswith('actualizar: 17 valores 2026-10-26')  # solo lo nuevo: lo de Morningstar no se pisa
+
+    repo = RepoFalso(viejos)                                        # Yahoo también parado: el FT
+    assert descargar_fondo(f, 'actualizar', HOY, repo, MSFalso(viejos), YahooFalso(viejos), FTFalso(completos)) == 'ok'
+    assert repo.fuente == 'ft' and max(repo.guardado) == D(2026, 11, 17)
+
+    repo = RepoFalso(viejos)                                        # nadie tiene nada nuevo: aviso, no error
+    assert descargar_fondo(f, 'actualizar', HOY, repo, MSFalso(viejos), YahooFalso(viejos), FTFalso(viejos)) == 'aviso'
+    assert repo.fuente == 'morningstar' and repo.guardado == viejos
+    assert 'sin precio nuevo desde 2026-10-23' in repo.registro[-1][3]
+
+
+def test_fondo_mensual_o_con_poco_retraso_no_prueba_el_respaldo():
+    ft = FTFalso()
+    mensual = {D(2026, 9, 30): 1.0, D(2026, 10, 30): 1.1}
+    descargar_fondo(fondo(diaria=False, ultima=D(2026, 10, 30), n=12), 'actualizar', HOY, RepoFalso(mensual), MSFalso(mensual), YahooFalso(), ft)
+    s = serie_diaria(D(2026, 8, 3), D(2026, 11, 5))
+    assert descargar_fondo(fondo(diaria=False, ultima=D(2026, 11, 5), n=250), 'actualizar', HOY, RepoFalso(s), MSFalso(s), YahooFalso(), ft) == 'ok'
+    assert ft.llamadas == 0
+
+
 def test_sin_ninguna_fuente_queda_error():
     repo = RepoFalso()
     estado = descargar_fondo(fondo(), 'carga', HOY, repo, MSFalso(error='caído'), YahooFalso(), FTFalso())
