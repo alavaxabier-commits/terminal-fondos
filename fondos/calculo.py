@@ -154,7 +154,7 @@ def bloques_fondos(resultados: dict[str, dict], fondos: dict[str, dict], pct_cat
                    solo_activos: bool = False) -> dict[str, dict]:
     """Bloques de la nota de cada fondo con percentiles: {isin: {plazo: (bloques, solo 3A)}}, con plazo None = el de la
     nota (5A o 3A) y los del selector del screener. Activos que no son monetarios: la nota nueva (frente al índice; sin
-    referencia, sin nota), con su patrimonio y los años desde el último cambio de gestor (`fondos`). Indexados y
+    referencia, sin nota), con su patrimonio y los años que lleva su gestor más veterano (`fondos`). Indexados y
     monetarios: `bloques_nota`."""
     pct_tipo = percentiles_categoria({i: {k: v for k, v in r.items() if k[1] in EN_TIPO} for i, r in resultados.items()},
                                      fondos, *por_gestion(fondos, lambda f: m.tipo_activo(f['categoria'])))

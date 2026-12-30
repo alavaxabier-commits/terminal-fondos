@@ -326,7 +326,7 @@ def test_escalas_de_la_nota_nueva():
     assert m.escala(110, 20, 200) == 50 and m.escala(500, 20, 200) == 100 and m.escala(5, 20, 200) == 0
     assert m.bloque_coste(0.5, 'renta variable') == 75 and m.bloque_coste(1.0, 'renta fija') == 0
     assert m.bloque_coste(0.0, 'mixto') == 100
-    assert m.bloque_gestor(None) == 100 and m.bloque_gestor(3) == 50 and m.bloque_gestor(0.5) == 0
+    assert m.bloque_gestor(None) is None and m.bloque_gestor(3) == 50 and m.bloque_gestor(0.5) == 0
     assert m.bloque_tamano(110, None) == 50 and m.bloque_tamano(200, -0.25) == 75 and m.bloque_tamano(None, None) is None
 
 
@@ -340,7 +340,7 @@ def test_bloques_nota_nueva():
              ('5a', 'captura_bajista'): 40, ('5a', 'caida_relativa'): 60, ('5a', 'volatilidad_relativa'): 20,
              ('5a', 'sharpe'): 40, ('5a', 'sortino'): 40}
     cat = {('5a', 'sharpe'): 80, ('5a', 'sortino'): 80}
-    b, solo3 = m.bloques_nota_nueva(cat, tipo_, 5, 'renta variable', 0.5, patrimonio_meur=110)
+    b, solo3 = m.bloques_nota_nueva(cat, tipo_, 5, 'renta variable', 0.5, gestor_anos=6, patrimonio_meur=110)
     assert not solo3
     assert b == {'coste': 75, 'proteccion': 50, 'riesgo': 40, 'consistencia': 60, 'rentabilidad': 90,
                  'gestor': 100, 'tamano': 50}  # riesgo: media de (80·½ + 40·½) y 20

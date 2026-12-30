@@ -1,6 +1,6 @@
 import datetime as dt
 
-from fondos.validacion import a_semanal, avisos, dias_habiles_entre, hace_anos, ultimo_habil_anterior
+from fondos.validacion import a_semanal, avisos, dias_habiles_entre, hace_anos, sin_saltos, ultimo_habil_anterior
 
 D = dt.date
 
@@ -53,3 +53,15 @@ def test_a_semanal_y_meses_anade_cierres_de_mes_cerrados():
              D(2026, 10, 30): 4.0, D(2026, 11, 4): 5.0}   # cierre de octubre; noviembre aún abierto
     r = a_semanal_y_meses(serie, D(2026, 11, 18))
     assert r == {D(2026, 9, 30): 2.0, D(2026, 10, 2): 3.0, D(2026, 10, 30): 4.0, D(2026, 11, 4): 5.0}
+
+
+def test_sin_saltos():
+    """Los mismos casos que web/src/calculo/series.test.ts."""
+    def limpia(*xs):
+        return [round(v, 6) for v in sin_saltos({D(2026, 1, i): float(v) for i, v in enumerate(xs, 1)}).values()]
+    assert limpia(470, 472.1, 4.722, 4.73) == [4.7, 4.721, 4.722, 4.73]
+    assert limpia(4.7, 4.72, 472.1) == [470, 472, 472.1]
+    assert limpia(1114.8, 114.1, 1114.9) == [1114.8, 1114.9]
+    assert limpia(240, 248.64, 98806.35, 98900) == [98806.35, 98900]
+    assert limpia(81.662, 8.934, 6.1) == [81.662, 8.934, 6.1]  # −89 %: hay fondos que caen así
+    assert limpia() == []

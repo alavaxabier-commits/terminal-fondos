@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { desdeAlta, gana, ganadoDesde, ventaja } from './series'
+import { desdeAlta, gana, ganadoDesde, sinSaltos, ventaja } from './series'
 
 it('gana: solo cuentan las fechas comunes', () => {
   const p = (xs: [string, number][]) => xs.map(([fecha, valor]) => ({ fecha, valor }))
@@ -35,4 +35,14 @@ it('ventaja: cuánto más tendrías con uno que con otro, en las fechas que comp
   const v = ventaja([p('2026-01-01', 10), p('2026-01-02', 12), p('2026-01-03', 99), p('2026-01-04', 11)], [p('2026-01-01', 50), p('2026-01-02', 50), p('2026-01-04', 55)])
   expect(v.map((x) => [x.fecha, Number(x.valor.toFixed(6))])).toEqual([['2026-01-01', 0], ['2026-01-02', 20], ['2026-01-04', 0]])
   expect(ventaja([p('2026-01-01', 1)], [])).toEqual([])
+})
+
+it('sinSaltos: peniques a libras, un día suelto y otra serie (los mismos casos que tests/test_validacion.py)', () => {
+  const limpia = (xs: number[]) => sinSaltos(xs.map((valor, i) => ({ fecha: `2026-01-0${i + 1}`, valor }))).map((p) => Math.round(p.valor * 1e6) / 1e6)
+  expect(limpia([470, 472.1, 4.722, 4.73])).toEqual([4.7, 4.721, 4.722, 4.73])
+  expect(limpia([4.7, 4.72, 472.1])).toEqual([470, 472, 472.1])
+  expect(limpia([1114.8, 114.1, 1114.9])).toEqual([1114.8, 1114.9])
+  expect(limpia([240, 248.64, 98806.35, 98900])).toEqual([98806.35, 98900])
+  expect(limpia([81.662, 8.934, 6.1])).toEqual([81.662, 8.934, 6.1]) // −89 %: hay fondos que caen así
+  expect(limpia([])).toEqual([])
 })

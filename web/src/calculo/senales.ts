@@ -57,13 +57,13 @@ export function alternativas(f: { isin: string; fund_id: string | null }, pares:
  * última semana (para la mediana del TER); `candidatos`: los que podrían sustituirlo (por defecto, los mismos pares);
  * `correlaciones`: con cada uno de los otros fondos de la cartera; `indices`: cómo va cada uno frente a su índice. En un
  * indexado que sigue a su índice la nota es un puesto entre muy pocos fondos casi iguales y salta por unas décimas:
- * «Empeora» mira si lo sigue peor que antes y «algo mejor» pide además `MARGEN_INDICE` de ventaja al año. */
+ * «Nota baja» no avisa, «Empeora» mira si lo sigue peor que antes y «algo mejor» pide además `MARGEN_INDICE` de ventaja al año. */
 export function senales(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales,
   correlaciones: { nombre: string; c: number | null }[], candidatos: Par[] = pares, indices?: Map<string, FrenteIndice>): Senal[] {
   const out: Senal[] = []
   const x = indices?.get(f.isin), sigue = sigueIndice(x)
   const e = evolucion(notas, u.empeora_meses)
-  if (e?.percentil != null && e.percentil < u.nota_baja_percentil)
+  if (!sigue && e?.percentil != null && e.percentil < u.nota_baja_percentil)
     out.push({ tipo: 'Nota baja', motivo: `Nota ${n0(e.nota)}: percentil ${n0(e.percentil)} de su categoría (umbral ${u.nota_baja_percentil}).`,
       corto: `percentil ${n0(e.percentil)} (umbral ${u.nota_baja_percentil})` })
   if (sigue && x?.exceso1a != null) {
@@ -113,7 +113,7 @@ export type Medida = { v: number | null; parte: number | null }
 export type Medidas = { puesto: Medida; cambio: Medida; mejor: Medida; ter: Medida; correlacion: Medida & { con: string | null }; copia: number | null; sigue: boolean }
 
 /** Las cifras que miran `senales`, avisen o no, para enseñar cuánto falta. `sigue`: indexado que sigue a su índice; ahí la nota no
- *  avisa de «Empeora» ni de «algo mejor»: `cambio` lleva solo la parte de lo que pierde frente al índice. `copia`: el R² de un activo que no bate a su índice. */
+ *  avisa: el puesto se enseña sin umbral (`parte` null) y `cambio` lleva solo la parte de lo que pierde frente al índice. `copia`: el R² de un activo que no bate a su índice. */
 export function medidas(f: { isin: string; ter: number | null; fund_id: string | null }, notas: NotaSemanal[], pares: Par[], u: Umbrales,
   correlaciones: { nombre: string; c: number | null }[], candidatos: Par[] = pares, indices?: Map<string, FrenteIndice>): Medidas {
   const e = evolucion(notas, u.empeora_meses), x = indices?.get(f.isin), sigue = sigueIndice(x)
@@ -123,7 +123,7 @@ export function medidas(f: { isin: string; ter: number | null; fund_id: string |
   const junto = correlaciones.filter((c) => c.c != null).sort((a, b) => b.c! - a.c!)[0]
   const de = (v: number | null | undefined, umbral: number): Medida => ({ v: v ?? null, parte: v == null ? null : v / umbral })
   return {
-    puesto: { v: e?.percentil ?? null, parte: e?.percentil == null ? null : (100 - e.percentil) / (100 - u.nota_baja_percentil || 1) },
+    puesto: { v: e?.percentil ?? null, parte: sigue || e?.percentil == null ? null : (100 - e.percentil) / (100 - u.nota_baja_percentil || 1) },
     cambio: sigue ? { v: null, parte: x?.exceso1a == null ? null : ((x.exceso! - x.exceso1a) * 100) / MARGEN_INDICE } : de(e?.periodo, -u.empeora_puntos),
     mejor: de(mejor && mejor.nota > e!.nota ? mejor.nota - e!.nota : null, u.mejor_puntos),
     ter: de(ter, u.caro_puntos_ter),

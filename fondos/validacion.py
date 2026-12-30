@@ -45,6 +45,27 @@ def avisos(serie: Serie, semanal: bool = False) -> list[str]:
     return out
 
 
+def sin_saltos(serie: Serie) -> Serie:
+    """Quita lo que no puede ser rentabilidad (como `sinSaltos` en web/src/calculo/series.ts; lo guardado no se toca): un día
+    suelto disparatado se descarta; un cambio de peniques a libras (×100 justo) se pasa a la unidad de ahora, y con cualquier
+    otro salto imposible (×5 o −90 % de un dato al siguiente: otra serie o otra divisa) se empieza de nuevo ahí."""
+    def lejos(r): return r >= 3 or r <= 1 / 3
+    def raro(r): return r >= 5 or r <= 0.1
+    xs = sorted(serie.items())
+    if not any(lejos(b / a) for (_, a), (_, b) in zip(xs, xs[1:])):
+        return serie
+    xs = [x for i, x in enumerate(xs) if not (0 < i < len(xs) - 1 and lejos(x[1] / xs[i - 1][1])
+                                              and lejos(xs[i + 1][1] / x[1]) and not lejos(xs[i + 1][1] / xs[i - 1][1]))]
+    out: list[tuple[dt.date, float]] = []
+    for f, v in xs:
+        r = v / out[-1][1] if out else 1.0
+        if raro(r):
+            k = 100 if r > 1 else 0.01
+            out = [(d, x * k) for d, x in out] if abs(r / k - 1) < 0.05 else []
+        out.append((f, v))
+    return dict(out)
+
+
 def lunes(d: dt.date) -> dt.date:
     return d - dt.timedelta(days=d.weekday())
 

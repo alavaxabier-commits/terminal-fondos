@@ -29,6 +29,9 @@ from .proveedores import BCE, FT, Morningstar, MyInvestor, Yahoo
 from .proveedores.morningstar import Bloqueo
 
 
+HORAS_RECIENTE = 5  # la tarea tiene varios lanzadores (GitHub la retrasa horas); si coinciden, solo trabaja el primero
+
+
 def hoy() -> dt.date:
     return dt.datetime.now(ZoneInfo('Europe/Madrid')).date()
 
@@ -108,6 +111,7 @@ def orden_composicion(repo, tanda: int) -> int:
             estado = 'error'
             repo.registrar('morningstar', isin, estado, f'composición: {type(e).__name__}: {e}'[:500])
         c[estado] += 1
+    repo.precalcular()
     repo.guardar_historial_patrimonio()  # después de refrescar las fichas: antes iba una semana por detrás
     texto = f"### Composición · {hoy()}\n\n{c['ok']} ok ({completas} con todas sus posiciones) · {c['aviso']} sin desglose · {c['error']} con error"
     print(texto)
@@ -129,6 +133,7 @@ def orden_metricas(repo, forzar: bool = False) -> int:
     repo.guardar_notas(lunes(hoy()), notas)
     repo.guardar_diversificacion(diversificacion, datos['pesos'], mejoras)
     repo.guardar_foto(lunes(hoy()), notas)
+    repo.precalcular()
     alarmas = medir_notas(repo, datos)
     fondos = len({f[0] for f in filas})
     texto = (f'### Métricas · {hoy()}\n\n{len(filas)} métricas de {fondos} fondos, {len(notas)} notas, {len(diversificacion)} correlaciones con {len(datos["carteras"])} carteras, {len(mejoras)} mejoras '
@@ -254,6 +259,7 @@ def orden_universo(repo, limite: int | None, min_patrimonio: float, min_anos: in
         dentro = antes
     mi_ficha, mi_dentro = repo.resumen_myinvestor()
     borrados = repo.limpiar_valores()
+    repo.precalcular()
     con_minima, fichas = repo.resumen_minimas()
     texto = (f'### Universo · {hoy()}\n\n'
              + ('buscador de Morningstar cerrado: fichas refrescadas con la composición · ' if cerrado else f'{n} fichas de Morningstar España · ')
@@ -303,7 +309,6 @@ def orden_prueba_red(isin: str) -> int:
     print(f'Buscador Morningstar: {f}')
     if f:  # en bruto: en qué divisa viene el patrimonio (fundSize)
         print(f"Resumen de cotización (quote/v7): {ms._sal('quote/v7', f['ms_id'])}")
-        print(f"Campos de reparto de la ficha de detalle: {ms.campos_reparto(isin)}")
     try:
         s = ms.historico(isin, f and f['ms_id'], d - dt.timedelta(days=30), d, f and f['divisa'])
         print(f'Morningstar (series): {len(s)} valores; últimos {sorted(s.items())[-3:]}')
@@ -337,6 +342,7 @@ def main(argv=None) -> int:
     for nombre in ('precios', 'diario'):
         s = sub.add_parser(nombre)
         s.add_argument('--tanda', type=int, default=ingesta.TANDA)
+    s.add_argument('--si-falta', action='store_true', help=f'no hace nada si ya hay métricas de hace menos de {HORAS_RECIENTE} h (lo que pasan los lanzadores)')
     s = sub.add_parser('composicion')
     s.add_argument('--tanda', type=int, default=1300, help='fondos como mucho (1.300 por semana: el universo entero en un mes, ~100 min a una petición cada 1,5 s)')
     sub.add_parser('macro')
@@ -377,6 +383,9 @@ def ejecutar(args, repo) -> int:
     if args.orden == 'precios':
         return orden_precios(repo, args.tanda)
     if args.orden == 'diario':
+        if args.si_falta and (h := repo.horas_desde_metricas()) is not None and h < HORAS_RECIENTE:
+            print(f'Ya hay métricas de hace {h:.1f} h: nada que hacer')
+            return 0
         mal = orden_macro(repo)
         try:
             mal |= orden_precios(repo, args.tanda)

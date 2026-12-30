@@ -32,7 +32,7 @@ export function avisosSenales(fondos: FondoMedido[], u: Valores): Record<TipoSen
     return { puntos, n: puntos.filter((p) => p.avisa).length + (frenteAlIndice ? [...unicos.values()].filter((f) => f.medidas.sigue && frenteAlIndice(f)).length : 0) }
   }
   return {
-    nota: de('nota', (f) => f.medidas.puesto.v),
+    nota: de('nota', (f) => f.medidas.puesto.v, () => false),
     empeora: de('empeora', (f) => f.medidas.cambio.v, (f) => (f.medidas.cambio.parte ?? 0) >= 1),
     mejor: de('mejor', (f) => f.medidas.mejor.v, (f) => f.senales.some((s) => s.tipo === 'Hay algo claramente mejor')),
     caro: de('caro', (f) => f.medidas.ter.v),

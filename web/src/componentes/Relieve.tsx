@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { cifra, fecha, pct } from '../calculo/formato'
 import type { Punto } from '../calculo/series'
 import { cercano, marcasFecha, marcasValor, separar } from '../calculo/ejes'
-import { TablaLineas } from './Grafico'
+import { TablaLineas } from './TablaLineas'
 import { parte } from './TarjetaCartera'
 
 /** Una cartera (o un fondo) en relieve sobre su panel de color, con su referencia en una línea fina, en tanto por uno desde el principio

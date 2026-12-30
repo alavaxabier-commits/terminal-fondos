@@ -3,10 +3,10 @@ import { enEspanol } from '../calculo/errores'
 import type { RefSerie } from '../calculo/cartera'
 import { seriePlan } from '../calculo/plan'
 import { exposicion, exposicionFondo, sustitutos, type Composicion, type ExpoFondo, type Exposicion } from '../calculo/exposicion'
-import type { Punto } from '../calculo/series'
+import { sinSaltos, type Punto } from '../calculo/series'
 import { SECTOR_POSICION } from '../calculo/exposicion'
 import { unaClasePorFondo } from '../calculo/categoria'
-import { enCache } from './cache'
+import { enCache, enCacheVarios } from './cache'
 import { supabase } from './supabase'
 
 export type Fondo = {
@@ -39,6 +39,19 @@ export type Metrica = { ventana: string; nombre: string; valor: number; percenti
 
 function error(e: { message: string } | null) {
   if (e) throw new Error(enEspanol(e.message))
+}
+
+function porClave<T>(xs: T[], clave: (x: T) => string): Map<string, T[]> {
+  const m = new Map<string, T[]>()
+  for (const x of xs) m.set(clave(x), [...(m.get(clave(x)) ?? []), x])
+  return m
+}
+
+/** Lo que las tareas dejan hecho en la tabla `precalculado` (fondos.precalcular()). */
+async function precalculado<T>(clave: 'screener' | 'categorias'): Promise<T> {
+  const { data, error: e } = await supabase.from('precalculado').select('datos').eq('clave', clave).single()
+  error(e)
+  return data!.datos as T
 }
 
 /** Búsqueda por nombre o ISIN: primero los del universo y los de más patrimonio. */
@@ -75,12 +88,8 @@ export async function referencia(f: Fondo): Promise<Referencia> {
   let id = f.indice_id
   if (id) metodo = 'indice'
   else if (f.categoria) {
-    const { data, error: e } = await supabase.from('categoria_referencia').select('metodo,indice_id').eq('categoria', f.categoria).maybeSingle()
-    error(e)
-    if (data) {
-      metodo = data.metodo as Referencia['metodo']
-      id = data.indice_id as string | null
-    }
+    const c = (await categoriasReferencia()).get(f.categoria)
+    if (c) ({ metodo, indice_id: id } = c)
   }
   const [indice] = id ? await indices([id]) : []
   return { metodo, indice: indice ?? null }
@@ -89,14 +98,16 @@ export async function referencia(f: Fondo): Promise<Referencia> {
 export { indices }
 
 /** Versión de los datos para la caché del navegador: el final de la última tarea (su línea de vigilancia); las líneas de cada
- *  descarga no cuentan, que en la semanal son horas. */
-let version: Promise<string> | null = null
-const versionDatos = () =>
-  (version ??= (async () => {
+ *  descarga no cuentan, que en la semanal son horas. Se vuelve a mirar a los 10 minutos, por si la página se queda abierta. */
+let version: { leida: Promise<string>; hora: number } | null = null
+function versionDatos(): Promise<string> {
+  if (!version || Date.now() - version.hora > 6e5) version = { hora: Date.now(), leida: (async () => {
     const { data, error: e } = await supabase.from('registro_descarga').select('ts').eq('fuente', 'vigilancia').order('ts', { ascending: false }).limit(1)
     error(e)
     return String(data?.[0]?.ts ?? '')
-  })().catch((e) => { version = null; throw e }))
+  })().catch((e) => { version = null; throw e }) }
+  return version.leida
+}
 
 /** Todos los valores de una serie (la API devuelve como mucho 1.000 filas por petición: se pide por páginas). */
 const paginado = (tabla: string, columnaValor: string, filtro: [string, string]) =>
@@ -119,14 +130,10 @@ async function leerPaginado(tabla: string, columnaValor: string, filtro: [string
   }
 }
 
-export const valores = (isin: string) => paginado('valor_liquidativo', 'valor', ['isin', isin])
+export const valores = async (isin: string) => sinSaltos(await paginado('valor_liquidativo', 'valor', ['isin', isin]))
 export const tiposCambio = (divisa: string) => paginado('tipo_cambio', 'por_eur', ['divisa', divisa])
 
-export async function metricas(isin: string): Promise<Metrica[]> {
-  const { data, error: e } = await supabase.from('metrica').select('ventana,nombre,valor,percentil').eq('isin', isin)
-  error(e)
-  return (data ?? []) as Metrica[]
-}
+export const metricas = (isin: string): Promise<Metrica[]> => metricasDe([isin])
 
 /** Fondos que hacen de índice: atajos en la pantalla de inicio. */
 /** Pantalla Mercado: índices y divisas con su serie de 3 años, liga de categorías, TIR y peso de los sectores (`fondos.mercado()`, una llamada). */
@@ -184,12 +191,12 @@ export async function clases(fundId: string): Promise<Fondo[]> {
   return (data ?? []) as Fondo[]
 }
 
-/** Puestos de cada fondo en su categoría en las últimas 8 semanas (nota guardada): una llamada, ≈2 s. */
-export async function puestos(): Promise<Map<string, import('../calculo/jornada').Puestos>> {
+/** Puestos de cada fondo en su categoría en las últimas 8 semanas (nota guardada). */
+export const puestos = (): Promise<Map<string, import('../calculo/jornada').Puestos>> => enCache('puestos', versionDatos, async () => {
   const { data, error: e } = await supabase.rpc('puestos_semanales')
   error(e)
   return new Map(Object.entries((data ?? {}) as Record<string, import('../calculo/jornada').Puestos>))
-}
+})
 
 /** En qué carteras (no archivadas) está cada fondo, primero donde más pesa: para la tinta de cartera y el «once» del Screener. */
 export async function fondosEnCarteras(): Promise<Map<string, { id: number; nombre: string }[]>> {
@@ -212,6 +219,10 @@ export async function carterasDe(isin: string): Promise<{ id: number; nombre: st
 
 /** Métricas de varios fondos a la vez (la tabla de una cartera). */
 export async function metricasDe(isins: string[]): Promise<(Metrica & { isin: string })[]> {
+  return [...(await enCacheVarios('metrica', isins, versionDatos, async (faltan) => porClave(await leerMetricas(faltan), (m) => m.isin))).values()].flat()
+}
+
+async function leerMetricas(isins: string[]): Promise<(Metrica & { isin: string })[]> {
   const out: (Metrica & { isin: string })[] = []
   for (let desde = 0; ; desde += 1000) { // unas 70 por fondo: con más de 14 fondos pasa de una página
     const { data, error: e } = await supabase.from('metrica').select('isin,ventana,nombre,valor,percentil').in('isin', isins)
@@ -224,9 +235,12 @@ export async function metricasDe(isins: string[]): Promise<(Metrica & { isin: st
 
 /** Composición (X-Ray) de varios fondos: desgloses y posiciones, como los guarda la descarga. */
 export async function composiciones(isins: string[]): Promise<{ isin: string; fecha_cartera: string | null; datos: Composicion }[]> {
-  const { data, error: e } = await supabase.from('composicion_completa').select('isin,fecha_cartera,datos').in('isin', isins)
-  error(e)
-  return (data ?? []) as { isin: string; fecha_cartera: string | null; datos: Composicion }[]
+  type Fila = { isin: string; fecha_cartera: string | null; datos: Composicion }
+  return [...(await enCacheVarios('composicion', isins, versionDatos, async (faltan) => {
+    const { data, error: e } = await supabase.from('composicion_completa').select('isin,fecha_cartera,datos').in('isin', faltan)
+    error(e)
+    return new Map(((data ?? []) as Fila[]).map((c) => [c.isin, c]))
+  })).values()]
 }
 
 /** Exposición de uno o varios índices con sus pesos, sacada de los fondos que los siguen; null si ninguno tiene acciones que desglosar. */
@@ -244,11 +258,10 @@ export async function exposicionIndices(pesos: { id: string; peso: number }[]): 
 }
 
 /** Qué referencia usa cada categoría (para saber la de cada fondo de una cartera). */
-export async function categoriasReferencia(): Promise<Map<string, { metodo: Referencia['metodo']; indice_id: string | null }>> {
-  const { data, error: e } = await supabase.from('categoria_referencia').select('categoria,metodo,indice_id')
-  error(e)
-  return new Map(((data ?? []) as { categoria: string; metodo: Referencia['metodo']; indice_id: string | null }[]).map((r) => [r.categoria, r]))
-}
+export const categoriasReferencia = (): Promise<Map<string, { metodo: Referencia['metodo']; indice_id: string | null }>> => enCache('categorias', versionDatos, async () => {
+  const filas = await precalculado<{ categoria: string; metodo: Referencia['metodo']; indice_id: string | null }[]>('categorias')
+  return new Map(filas.map((r) => [r.categoria, r]))
+})
 
 /** Clave de la serie de referencia de un fondo, como en fondos/calculo.py ('indice:<id>' o 'media:<categoría>'). */
 export function claveReferencia(f: Fondo, cats: Awaited<ReturnType<typeof categoriasReferencia>>): string | null {
@@ -260,10 +273,11 @@ export function claveReferencia(f: Fondo, cats: Awaited<ReturnType<typeof catego
 }
 
 /** Lo que miran las señales frente al índice de unos fondos: R² y exceso anual a 3 años, y exceso del último año. */
-export async function frenteAlIndice(isins: string[]): Promise<Map<string, import('../calculo/senales').FrenteIndice>> {
-  if (!isins.length) return new Map()
+export const frenteAlIndice = (isins: string[]) => enCacheVarios('frente', isins, versionDatos, leerFrente)
+
+async function leerFrente(isins: string[]): Promise<Map<string, import('../calculo/senales').FrenteIndice>> {
   if (isins.length > 200) { // de 200 en 200: la lista va en la dirección y cada respuesta trae como mucho 1.000 filas
-    const [a, b] = await Promise.all([frenteAlIndice(isins.slice(0, 200)), frenteAlIndice(isins.slice(200))])
+    const [a, b] = await Promise.all([leerFrente(isins.slice(0, 200)), leerFrente(isins.slice(200))])
     return new Map([...a, ...b])
   }
   const [fichas, metricas, cats] = await Promise.all([
@@ -281,8 +295,9 @@ export async function frenteAlIndice(isins: string[]): Promise<Map<string, impor
 }
 
 /** Series de referencia ya hechas por Python (semanal y de cierre de mes). */
-export async function referenciaSeries(claves: string[]): Promise<Map<string, RefSerie>> {
-  if (!claves.length) return new Map()
+export const referenciaSeries = (claves: string[]) => enCacheVarios('referencia', claves, versionDatos, leerReferencias)
+
+async function leerReferencias(claves: string[]): Promise<Map<string, RefSerie>> {
   const { data, error: e } = await supabase.from('referencia_serie').select('clave,semanas,valores_semana,meses,valores_mes').in('clave', claves)
   error(e)
   type Fila = { clave: string; semanas: string[]; valores_semana: number[]; meses: string[]; valores_mes: number[] }
@@ -446,25 +461,14 @@ export type FilaScreener = {
 let universo: Promise<FilaScreener[]> | null = null
 export const screener = () => (universo ??= enCache('screener-2', versionDatos, leerScreener).catch((e) => { universo = null; throw e }))
 
-/** El universo entero con los percentiles de la nota (vista fondos.screener), de 1.000 en 1.000.
- *  Pagina por ISIN y no por offset: con offset, la vista calcula también las filas que se salta y las últimas páginas pasan de los 8 s del límite. */
-async function leerScreener(): Promise<FilaScreener[]> {
-  const out: FilaScreener[] = []
-  for (let ultimo = ''; ;) {
-    const { data, error: e } = await supabase.from('screener').select('*').gt('isin', ultimo).order('isin').limit(1000)
-    error(e)
-    const filas = (data ?? []) as FilaScreener[]
-    out.push(...filas)
-    if (filas.length < 1000) return out
-    ultimo = filas[filas.length - 1].isin
-  }
-}
+/** El universo entero con los percentiles de la nota (vista fondos.screener). */
+const leerScreener = () => precalculado<FilaScreener[]>('screener')
 
 // Solo los desgloses que usa el filtro de exposición; en caché, el mapa ya calculado (no las filas).
 let expo: Promise<Record<string, ExpoFondo>> | null = null
 export const exposiciones = () => (expo ??= enCache('exposicion', versionDatos, leerExposiciones).catch((e) => { expo = null; throw e }))
 
-/** Exposición de cada fondo con composición, en % del fondo (calculo/exposicion.ts), de 1.000 en 1.000 por ISIN como el screener. */
+/** Exposición de cada fondo con composición, en % del fondo (calculo/exposicion.ts), de 1.000 en 1.000 por ISIN y no por offset, que calcula también las que se salta. */
 async function leerExposiciones(): Promise<Record<string, ExpoFondo>> {
   const out: Record<string, ExpoFondo> = {}
   for (let ultimo = ''; ;) {
@@ -511,7 +515,10 @@ export async function seguir(isin: string, nota: string | null = null) {
 
 /** Notas semanales de varios fondos (13 meses como mucho por fondo), de 1.000 en 1.000. */
 export async function notasDe(isins: string[]): Promise<import('../calculo/senales').NotaSemanal[]> {
-  if (!isins.length) return []
+  return [...(await enCacheVarios('notas', isins, versionDatos, async (faltan) => porClave(await leerNotas(faltan), (n) => n.isin))).values()].flat()
+}
+
+async function leerNotas(isins: string[]): Promise<import('../calculo/senales').NotaSemanal[]> {
   const out: import('../calculo/senales').NotaSemanal[] = []
   for (let desde = 0; ; desde += 1000) {
     const { data, error: e } = await supabase.from('nota_semanal').select('isin,fecha,nota,percentil').in('isin', isins)
@@ -530,9 +537,7 @@ export async function seguidos(): Promise<(Seguido & { fondo: FondoSeguido; myin
   const { data, error: e } = await supabase.from('seguimiento').select('isin,alta,nota,fondo(nombre,categoria,ter,divisa,gestion,srri,fund_id,patrimonio_meur)').order('alta', { ascending: false })
   error(e)
   const filas = (data ?? []) as unknown as (Seguido & { fondo: FondoSeguido })[]
-  const { data: mi, error: e2 } = await supabase.from('myinvestor').select('isin').eq('abierto', true).in('isin', filas.map((f) => f.isin))
-  error(e2)
-  const en = new Set(((mi ?? []) as { isin: string }[]).map((r) => r.isin))
+  const en = await enMyinvestor(filas.map((f) => f.isin))
   return filas.map((f) => ({ ...f, myinvestor: en.has(f.isin) }))
 }
 
@@ -581,21 +586,28 @@ export async function guardarUmbral(clave: string, valor: number, descripcion: s
 
 /** Fondos de unas categorías con su nota de la última semana guardada (para comparar y buscar alternativas). */
 export async function pares(categorias: string[]): Promise<import('../calculo/senales').Par[]> {
-  if (!categorias.length) return []
-  const { data, error: e } = await supabase.rpc('pares', { p_categorias: categorias })
-  error(e)
-  return data as import('../calculo/senales').Par[]
+  return [...(await enCacheVarios('pares', categorias, versionDatos, async (faltan) => {
+    const { data, error: e } = await supabase.rpc('pares', { p_categorias: faltan })
+    error(e)
+    return porClave(data as import('../calculo/senales').Par[], (p) => p.categoria!)
+  })).values()].flat()
 }
 
 /** De unos ISIN, los que se pueden comprar en MyInvestor (catálogo, clase abierta). */
 export async function enMyinvestor(isins: string[]): Promise<Set<string>> {
+  const catalogo = await enCache('myinvestor', versionDatos, leerCatalogo)
+  return new Set(isins.filter((i) => catalogo.has(i)))
+}
+
+/** Los ISIN del catálogo de MyInvestor (unos 2.500, clases abiertas), de 1.000 en 1.000. */
+async function leerCatalogo(): Promise<Set<string>> {
   const out = new Set<string>()
-  for (let i = 0; i < isins.length; i += 200) { // de 200 en 200: la lista va en la dirección de la petición
-    const { data, error: e } = await supabase.from('myinvestor').select('isin').eq('abierto', true).in('isin', isins.slice(i, i + 200))
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error: e } = await supabase.from('myinvestor').select('isin').eq('abierto', true).order('isin').range(desde, desde + 999)
     error(e)
     for (const r of (data ?? []) as { isin: string }[]) out.add(r.isin)
+    if ((data ?? []).length < 1000) return out
   }
-  return out
 }
 
 /** Percentil de diversificación de cada fondo frente a una cartera y con qué fondos de ella se calculó. */
@@ -663,12 +675,12 @@ export async function sectoresAcciones(isins: string[]): Promise<Record<string, 
 }
 
 /** Cómo se reparte cada métrica en una categoría (una clase por fondo, como los percentiles). */
-export async function distribucion(categoria: string): Promise<Distribucion> {
+export const distribucion = (categoria: string): Promise<Distribucion> => enCache(`distribucion|${categoria}`, versionDatos, async () => {
   const { data, error: e } = await supabase.rpc('distribucion_categoria', { p_categoria: categoria })
   error(e)
   return new Map(((data ?? []) as { ventana: string; nombre: string; n: number; cuantiles: (string | number)[] }[])
     .map((r) => [`${r.ventana}|${r.nombre}`, { n: r.n, cuantiles: r.cuantiles.map(Number) }]))
-}
+})
 
 export type FondoCategoria = { isin: string; nombre: string; valores: Map<string, number>; myinvestor: boolean } // clave 'ventana|nombre'; myinvestor: alguna clase del fondo se vende allí
 /** Métricas de un plazo (y las históricas) de los fondos de una categoría, una clase por fondo (`unaClasePorFondo`). */
@@ -727,12 +739,12 @@ export async function datosNovedades(isins: string[], desde: string): Promise<im
   if (!isins.length) return []
   const [fichas, flujos, cambios] = await Promise.all([
     supabase.from('fondo').select('isin,nombre,patrimonio_meur').in('isin', isins),
-    supabase.from('metrica').select('isin,nombre,valor').in('isin', isins).eq('ventana', '3m').in('nombre', ['flujo', 'flujo_pct']),
+    metricasDe(isins),
     cambiosGestor(isins, desde),
   ])
-  error(fichas.error); error(flujos.error)
+  error(fichas.error)
   const flujo = (isin: string, nombre: string) => {
-    const x = ((flujos.data ?? []) as { isin: string; nombre: string; valor: string }[]).find((r) => r.isin === isin && r.nombre === nombre)
+    const x = flujos.find((r) => r.isin === isin && r.ventana === '3m' && r.nombre === nombre)
     return x ? Number(x.valor) : null
   }
   return ((fichas.data ?? []) as { isin: string; nombre: string; patrimonio_meur: string | null }[]).map((f) => ({

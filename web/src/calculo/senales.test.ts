@@ -69,6 +69,13 @@ describe('indexados que siguen a su índice', () => {
     expect([m.sigue, m.cambio.v, m.cambio.parte! >= 1, m.mejor.v]).toEqual([true, null, true, null])
     expect(tipos(idx(-0.004, -0.004), idx(-0.001, 0))).toEqual(['Hay algo claramente mejor'])
   })
+  it('un puesto bajo no avisa: decide la diferencia con el índice', () => {
+    const baja = [{ ...n('2026-11-09', 60), isin: 'A', percentil: 5 }]
+    const con = (r2: number) => new Map([['A', idx(0, 0, r2)]])
+    expect(senales(f, baja, [], U, [], [], con(100))).toEqual([])
+    expect(medidas(f, baja, [], U, [], [], con(100)).puesto).toEqual({ v: 5, parte: null })
+    expect(senales(f, baja, [], U, [], [], con(90)).map((s) => s.tipo)).toEqual(['Nota baja'])
+  })
   it('si la referencia no es su índice (R² < 98), manda la nota', () => {
     expect(tipos(idx(0, 0, 90), idx(0, 0))).toEqual(['Empeora', 'Hay algo claramente mejor'])
   })

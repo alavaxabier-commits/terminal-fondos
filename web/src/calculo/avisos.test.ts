@@ -22,10 +22,10 @@ it('un fondo en dos carteras cuenta una vez, con su correlación más alta', () 
 })
 
 it('los indexados que siguen a su índice no salen con su nota, pero cuentan si avisan', () => {
-  const x = fondo('I', { cambio: -40, mejor: 30 })
+  const x = fondo('I', { puesto: 10, cambio: -40, mejor: 30 })
   const medidas: Medidas = { ...x.medidas, sigue: true, cambio: m(null, 1.2) }
   const a = avisosSenales([{ ...x, medidas, senales: [{ tipo: 'Hay algo claramente mejor', motivo: '', corto: '' }] }], U)
-  expect([a.empeora, a.mejor]).toEqual([{ puntos: [], n: 1 }, { puntos: [], n: 1 }])
+  expect([a.nota, a.empeora, a.mejor]).toEqual([{ puntos: [], n: 0 }, { puntos: [], n: 1 }, { puntos: [], n: 1 }])
 })
 
 it('novedades con los umbrales dados', () => {

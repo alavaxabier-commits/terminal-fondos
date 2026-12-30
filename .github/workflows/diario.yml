@@ -1,7 +1,10 @@
 name: Ingesta diaria
 on:
   schedule:
-    - cron: '17 6 * * 2-6'   # de martes a sábado (traen los valores de lunes a viernes), 7:17 en Madrid (8:17 en verano)
+    # De martes a sábado (traen los valores de lunes a viernes). A su hora la lanza Supabase (pg_cron, migración 0076); GitHub
+    # retrasa las suyas entre 6 y 15 horas: la de las 22:47 suele salir de madrugada y la de las 06:17 hace la segunda pasada.
+    - cron: '47 22 * * 1-5'
+    - cron: '17 6 * * 2-6'
   workflow_dispatch:
     inputs:
       orden:
@@ -31,7 +34,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           CACHE_PRECIOS: precios.pickle
           ORDEN: ${{ inputs.orden || 'diario' }}
-          ARGUMENTOS: ${{ inputs.argumentos }}
+          ARGUMENTOS: ${{ github.event_name == 'schedule' && '--si-falta' || inputs.argumentos }}
         run: python -m fondos "$ORDEN" ${ARGUMENTOS//—/--}  # el Mac convierte -- en raya
       - name: Guardar los precios para la siguiente (también si la tarea acaba en rojo por un aviso)
         if: always() && hashFiles('precios.pickle') != ''

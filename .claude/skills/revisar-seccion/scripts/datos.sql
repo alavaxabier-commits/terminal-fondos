@@ -21,7 +21,9 @@ select
   (select jsonb_agg(jsonb_build_object('isin', isin) || (datos - 'posiciones' - 'nombres' - 'isins' - 'pesos' - 'clases')) from fondos.composicion where isin in (select proxy_isin from fondos.indice)) as composicion, -- los índices, para su marca en Exposición
   (select jsonb_agg(jsonb_build_object('isin', isin, 'fecha', fecha, 'valor', valor) order by isin, fecha) from fondos.valor_liquidativo where fecha > current_date - 1900 and isin in (select isin from cf)) as valor_liquidativo,
   (select jsonb_agg(to_jsonb(x) order by nombre) from fondos.indice x) as indice,
-  (select jsonb_agg(to_jsonb(x)) from fondos.categoria_referencia x) as categoria_referencia,
+  (select jsonb_agg(jsonb_build_object('clave', clave, 'datos', case when clave = 'screener' -- una muestra del universo: entero son unos 12 MB
+      then (select jsonb_agg(x) from jsonb_array_elements(datos::jsonb) x where x ->> 'isin' like 'IE00B%') else datos::jsonb end))
+    from fondos.precalculado where clave in ('screener', 'categorias')) as precalculado,
   (select jsonb_agg(to_jsonb(x)) from fondos.referencia_serie x where clave like 'indice:%' or clave in (select 'media:' || categoria from f)) as referencia_serie,
   (select jsonb_agg(jsonb_build_object('isin', isin, 'abierto', abierto)) from fondos.myinvestor where isin in (select isin from i)) as myinvestor,
   (select jsonb_agg(to_jsonb(x) order by clave) from fondos.ajuste x) as ajuste,
@@ -36,6 +38,5 @@ select
   fondos.pares((select array_agg(distinct categoria) from f)) as rpc_pares,
   '{"total": 150000000, "tablas": []}'::jsonb as rpc_tamano_base  -- inventado: la función solo responde al propietario
 ;
--- Aparte, solo para el Screener y Mercado (una muestra del universo; entero son unos 12 MB):
--- select (select jsonb_agg(to_jsonb(x) order by isin) from (select * from fondos.screener where isin like 'IE00B%' limit 600) x) as screener,
---        fondos.mercado() as rpc_mercado, fondos.puestos_semanales() as rpc_puestos_semanales
+-- Aparte, solo para el Screener y Mercado:
+-- select fondos.mercado() as rpc_mercado, fondos.puestos_semanales() as rpc_puestos_semanales

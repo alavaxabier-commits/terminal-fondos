@@ -9,7 +9,7 @@ from array import array
 from itertools import accumulate
 
 from .ingesta import FondoIngesta
-from .validacion import Serie
+from .validacion import Serie, sin_saltos
 from .nucleo.metricas import rendimiento_reciente
 
 
@@ -310,7 +310,8 @@ class Repo:
                    case when jsonb_typeof(c.datos->'estadisticas_rf'->'YieldToMaturity') = 'number'
                         then (c.datos->'estadisticas_rf'->>'YieldToMaturity')::numeric end,  -- TIR de la última cartera, %
                    f.patrimonio_meur,
-                   (select (current_date - max(g.fecha)) / 365.25 from fondos.cambio_gestor g where g.fondo_id = f.id),
+                   (select (current_date - min((g->>'desde')::date)) / 365.25  -- el más veterano del equipo
+                    from jsonb_array_elements(case when jsonb_typeof(f.gestores) = 'array' then f.gestores end) g),
                    f.distribucion,
                    exists (select 1 from fondos.myinvestor v where v.isin = f.isin and v.abierto)
             from fondos.fondo f
@@ -324,6 +325,7 @@ class Repo:
         desde = dt.date.today() - dt.timedelta(days=460)
 
         def guardar(isin, dias):
+            dias = sin_saltos(dias)
             valores[isin] = reducir(dias)
             if rendimiento_reciente(fondos.get(isin, {}).get('categoria')):
                 diarios[isin] = {f: v for f, v in dias.items() if f >= desde}
@@ -511,6 +513,17 @@ class Repo:
                     cp.write_row(fila)
             c.executemany('insert into fondos.diversificacion_base (cartera_id, isins, pesos) values (%s, %s, %s)',
                           [(cid, sorted(ps), [ps[i] for i in sorted(ps)]) for cid, ps in pesos.items()])
+
+    def precalcular(self):
+        """Deja hecho lo que la web pediría lento (screener, puestos, mercado y referencias por categoría): tabla `precalculado`.
+        Va antes de `avisar`, que es lo que hace que el navegador vuelva a leer."""
+        self._ejecutar('select fondos.precalcular()')
+
+    def horas_desde_metricas(self) -> float | None:
+        """Horas desde las últimas métricas sin alarmas; None si no consta ninguna."""
+        h = self._filas("""select extract(epoch from now() - max(ts)) / 3600 from fondos.registro_descarga
+                           where fuente = 'vigilancia' and estado = 'ok' and mensaje like 'métricas:%%'""")[0][0]
+        return None if h is None else float(h)
 
     def n_metricas(self) -> int:
         return self._filas('select coalesce(sum(cardinality(claves)), 0)::int from fondos.metrica_paquete')[0][0]

@@ -2,6 +2,27 @@
 
 export type Punto = { fecha: string; valor: number }
 
+/** Quita lo que no puede ser rentabilidad (como `sin_saltos` en fondos/validacion.py): un día suelto disparatado se descarta; un
+ *  cambio de peniques a libras (×100 justo) se pasa a la unidad de ahora, y con cualquier otro salto imposible (×5 o −90 % de un
+ *  dato al siguiente: otra serie o otra divisa) se empieza de nuevo ahí. */
+export function sinSaltos(serie: Punto[]): Punto[] {
+  const raro = (r: number) => r >= 5 || r <= 0.1
+  const lejos = (r: number) => r >= 3 || r <= 1 / 3
+  if (!serie.some((p, i) => i && lejos(p.valor / serie[i - 1].valor))) return serie
+  const s = serie.filter((p, i) => !(i && i < serie.length - 1 && lejos(p.valor / serie[i - 1].valor)
+    && lejos(serie[i + 1].valor / p.valor) && !lejos(serie[i + 1].valor / serie[i - 1].valor)))
+  let out: Punto[] = []
+  for (const p of s) {
+    const r = out.length ? p.valor / out.at(-1)!.valor : 1
+    if (raro(r)) {
+      const f = r > 1 ? 100 : 0.01
+      out = Math.abs(r / f - 1) < 0.05 ? out.map((x) => ({ ...x, valor: x.valor * f })) : []
+    }
+    out.push(p)
+  }
+  return out
+}
+
 /** Pasa a EUR con el tipo del BCE (unidades por 1 EUR) del día o del último día anterior con tipo. */
 export function aEur(serie: Punto[], tipos: Punto[]): Punto[] {
   if (!tipos.length) return []

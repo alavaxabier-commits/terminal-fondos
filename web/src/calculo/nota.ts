@@ -44,7 +44,7 @@ export function queMide(grupo: GrupoPesos): Record<Bloque, string> {
     consistencia: 'Con 5 años o más, % de periodos de 3 años en que bate a su índice y ratio de información a 3 años (lo que lo bate entre lo que se separa de él); a 1 o 3 años, solo el ratio. En percentil de su tipo de activo.',
     riesgo: 'Mitad Sharpe y Sortino en percentil de su categoría (con menos de 10 fondos, mezclado con su tipo de activo) y mitad su volatilidad frente a la de su índice.',
     rentabilidad: 'Lo que gana o pierde al año frente a su índice sin gastos, en percentil de su tipo de activo.',
-    gestor: 'Años desde el último cambio en el equipo gestor: menos de 1 vale 0 y 5 o más, 100. Sin cambios registrados, 100.',
+    gestor: 'Años que lleva en el fondo el gestor más veterano de su equipo: 1 o menos vale 0 y 5 o más, 100. Sin fecha conocida, no cuenta.',
     tamano: 'Media de dos escalas: patrimonio (20 M€ vale 0 y 200 M€ o más, 100) y dinero que entra o sale en un año (salidas del 40 % valen 0; del 10 % o menos, 100).',
   }
 }

@@ -162,7 +162,7 @@ function Reparto({ a, t, corte: c, cifra: f, escala }: { a: Aviso; t: TipoSenal;
         <span>{f(lo)}</span><span>{f(hi)}</span>
         {x(c) > 12 && x(c) < 88 && <span className="absolute -translate-x-1/2 font-semibold text-baja" style={{ left: `${x(c)}%` }}>{f(c)}</span>}
       </div>
-      {(t === 'empeora' || t === 'mejor') && <p className="mx-2 mt-1 text-xs text-suave">Sin puntos los indexados que siguen a su índice: ahí se mira la diferencia con él, no la nota.{t === 'mejor' && ' Tampoco los que no tienen ninguno mejor.'}</p>}
+      {(t === 'nota' || t === 'empeora' || t === 'mejor') && <p className="mx-2 mt-1 text-xs text-suave">Sin puntos los indexados que siguen a su índice: ahí se mira la diferencia con él, no la nota.{t === 'mejor' && ' Tampoco los que no tienen ninguno mejor.'}</p>}
       {t === 'copia' && <p className="mx-2 mt-1 text-xs text-suave">Solo los activos que cobran desde ese TER y no baten a su índice.</p>}
     </div>
   )

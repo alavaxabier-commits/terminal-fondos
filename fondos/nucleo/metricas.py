@@ -733,9 +733,9 @@ def bloque_coste(ter: float, tipo: str) -> float:
     return escala(ter, TOPE_TER.get(tipo, 2.0), 0.0)
 
 
-def bloque_gestor(anos: float | None) -> float:
-    """Años desde el último cambio de equipo a 0–100: menos de 1 = 0, 5 o más = 100. Sin cambio registrado = 100."""
-    return 100.0 if anos is None else escala(anos, 1, 5)
+def bloque_gestor(anos: float | None) -> float | None:
+    """Años que lleva en el fondo el gestor más veterano del equipo a 0–100: 1 o menos = 0, 5 o más = 100. Sin fecha, sin bloque."""
+    return None if anos is None else escala(anos, 1, 5)
 
 
 def bloque_tamano(patrimonio_meur: float | None, flujo_pct: float | None) -> float | None:

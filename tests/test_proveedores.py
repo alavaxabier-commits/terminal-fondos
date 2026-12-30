@@ -230,7 +230,7 @@ def test_ficha_por_isin_sin_buscador():
     assert (f['estilo_rf'], f['estilo_rv'], f['duracion_efectiva'], f['vencimiento_efectivo'], f['calidad_media']) == \
         (4, None, 2.06, 3.46, 'BBB')
     assert (f['capitalizacion_media'], f['divisa_cartera']) == (309179.6, 'USD')
-    assert f['distribucion'] is False and ficha_detalle([{**d[0], 'IncomeDistribution': True}])['distribucion'] is True
+    assert f['distribucion'] is False and ficha_detalle([{**d[0], 'IncomeDistribution': 'true'}])['distribucion'] is True
     # sin resumen de cotización: TER de la ficha de detalle, sin categoría ni patrimonio (se conserva lo guardado)
     g = ficha_detalle(d)
     assert (g['ter'], g['categoria'], g['patrimonio_meur'], g['divisa_patrimonio'], g['fund_id']) == (1.13, None, None, None, None)
