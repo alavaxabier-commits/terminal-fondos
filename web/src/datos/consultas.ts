@@ -43,7 +43,11 @@ function error(e: { message: string } | null) {
 
 function porClave<T>(xs: T[], clave: (x: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>()
-  for (const x of xs) m.set(clave(x), [...(m.get(clave(x)) ?? []), x])
+  for (const x of xs) {
+    const k = clave(x), suyos = m.get(k)
+    if (suyos) suyos.push(x)
+    else m.set(k, [x])
+  }
   return m
 }
 
