@@ -350,6 +350,14 @@ class Morningstar:
             return None
         return ficha_detalle(d, self._sal('quote/v7', d0['Id']), self._sal('parent/parentSummary', d0['Id']))
 
+    def campos_reparto(self, isin: str) -> dict:
+        """En bruto (prueba-red): los campos de la ficha de detalle que hablan de reparto, y la lista de todos."""
+        r = self.http.get(DETALLE + isin, params={'viewId': 'MFsnapshot', 'idtype': 'isin', 'responseViewFormat': 'json',
+                                                  'languageId': 'es-ES', 'currencyId': 'EUR'}, timeout=60)
+        d = r.json()
+        d = d[0] if isinstance(d, list) and d else d
+        return {'campos': sorted(d)} | {k: v for k, v in d.items() if re.search('distrib|divid|income|yield|payout|accum', k, re.I)}
+
     def _sal(self, ruta: str, ms_id: str) -> dict:
         """Una respuesta de la API de la web de Morningstar ({} si falla)."""
         try:

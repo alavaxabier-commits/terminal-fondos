@@ -303,6 +303,7 @@ def orden_prueba_red(isin: str) -> int:
     print(f'Buscador Morningstar: {f}')
     if f:  # en bruto: en qué divisa viene el patrimonio (fundSize)
         print(f"Resumen de cotización (quote/v7): {ms._sal('quote/v7', f['ms_id'])}")
+        print(f"Campos de reparto de la ficha de detalle: {ms.campos_reparto(isin)}")
     try:
         s = ms.historico(isin, f and f['ms_id'], d - dt.timedelta(days=30), d, f and f['divisa'])
         print(f'Morningstar (series): {len(s)} valores; últimos {sorted(s.items())[-3:]}')
