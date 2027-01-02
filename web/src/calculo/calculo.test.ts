@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cifra, colorPercentil, fecha, html, millones, pct } from './formato'
+import { cifra, colorPercentil, fecha, html, leerDecimal, millones, pct } from './formato'
 import { simularCartera } from './metricas'
 import { aEur, base100, caidas, combinar, distancia, haceAnos, haceDias, inicioComun, lineasCartera, movil, sinGastos, variacion } from './series'
 
@@ -110,4 +110,9 @@ describe('formato', () => {
     expect(lineasCartera('C', sim, ref)[1].serie.map((p) => p.valor)).toEqual([130, 143])
     expect(lineasCartera('C', sim, [])).toHaveLength(1)
   })
+})
+
+it('leerDecimal acepta coma y punto; vacío es 0 y lo que no es un número, null', () => {
+  expect(['12,5', '12.5', '12,', '', ' 7 '].map(leerDecimal)).toEqual([12.5, 12.5, 12, 0, 7])
+  expect(['-5', 'abc', '1.234,5'].map(leerDecimal)).toEqual([null, null, null])
 })

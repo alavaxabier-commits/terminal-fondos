@@ -11,12 +11,13 @@ import { papel } from '../calculo/nota'
 import { explicar, proponer, type Metodo } from '../calculo/pesos'
 import Buscador from '../componentes/Buscador'
 import CajaNota from '../componentes/CajaNota'
+import CampoNumero from '../componentes/CampoNumero'
 import { Selector } from '../componentes/EnCategoria'
 import Mejoras from '../componentes/Mejoras'
 import ResultadoCarteras, { Celdas, LineasCarteras, PESTANAS_RESULTADO, PLAZOS_RESULTADO, principales } from '../componentes/ResultadoCarteras'
 import { Raya } from '../componentes/TablaComparar'
 import { useTeclasLista } from '../componentes/teclas'
-import { baseCartera, leerBorrador, ponerBorrador } from '../datos/borrador'
+import { basePesos, leerBorrador, ponerBorrador } from '../datos/borrador'
 import * as q from '../datos/consultas'
 import { ultimasNotas } from '../datos/notas'
 import { cargarFondo, type DatosFondo } from '../datos/series'
@@ -79,7 +80,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
         setGuardada(c)
         if (!c) return
         q.refCartera(c.cartera).then(setRefFija).catch((e: Error) => setError(e.message))
-        const x = leerBorrador<Pendiente>(borrador, baseCartera(c))
+        const x = leerBorrador<Pendiente>(borrador, basePesos(c))
         if (x) {
           setFondos(x.fondos)
           setVariantes(x.variantes.map((v) => ({ ...v, propuesta: new Map(v.propuesta), probados: new Map(v.probados) })))
@@ -128,7 +129,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
   const cambiada = (v: Variante) => clave(v.propuesta) !== clave(actual)
   useEffect(() => {
     const x: Pendiente = { fondos, variantes: variantes.map((v) => ({ ...v, propuesta: [...v.propuesta], probados: [...v.probados] })) }
-    if (guardada) ponerBorrador(borrador, baseCartera(guardada), variantes.length > 1 || variantes.some(cambiada) ? x : null)
+    if (guardada) ponerBorrador(borrador, basePesos(guardada), variantes.length > 1 || variantes.some(cambiada) ? x : null)
   }, [borrador, guardada, fondos, variantes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // cada columna se calcula una vez por juego de pesos: al escribir en una variante no se rehacen las demás
@@ -301,8 +302,8 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
                   <td className="text-suave">{pa ? peso(pa) : '—'}</td>
                   {variantes.map((v, i) => { const p = v.propuesta.get(f.isin) ?? 0
                     return <td key={v.letra} className={soloAncha(deVariante[i])}>
-                      <input type="number" min={0} max={100} step={0.5} value={p} aria-label={`Peso de ${f.nombre} en ${v.letra}, %`} onClick={(e) => e.stopPropagation()} onFocus={() => activar(i)}
-                        onChange={(e) => cambia(i, f.isin, Number(e.target.value))} className={`h-7 w-16 border bg-panel px-1 text-right outline-none focus:border-foco ${p === pa ? 'border-borde text-suave' : 'border-gris font-bold'}`} /></td> })}
+                      <CampoNumero paso={0.5} valor={p} cambiar={(x) => cambia(i, f.isin, x)} aria-label={`Peso de ${f.nombre} en ${v.letra}, %`} onClick={(e) => e.stopPropagation()} onFocus={() => activar(i)}
+                        className={`h-7 w-16 border bg-panel px-1 text-right outline-none focus:border-foco ${p === pa ? 'border-borde text-suave' : 'border-gris font-bold'}`} /></td> })}
                   {otras.map((o, i) => { const p = o.lineas.find((l) => l.fondo.isin === f.isin)?.peso
                     return <td key={o.cartera.id} className={`text-suave ${soloAncha(deOtra[i])}`}>{p ? peso(p) : '—'}</td> })}
                   <td>{suyo > 0 ? <button onClick={(e) => { e.stopPropagation(); cambia(activa, f.isin, 0) }} aria-label={`Quitar ${f.nombre} de ${letra}`} title={`Quitar de ${letra}`} className="dedo min-h-8 w-full text-suave hover:text-baja"><Icono n="cerrar" /></button>
@@ -342,7 +343,7 @@ export default function Simular({ id, sale, entra }: { id: number; sale?: string
               <option value="volatilidad">mínima volatilidad</option>
             </select></label>
           <label className="flex items-center gap-2"><span className="text-suave">máx.</span>
-            <input type="number" min={5} max={100} step={5} value={tope} onChange={(e) => setTope(Number(e.target.value))} aria-label="Peso máximo por fondo, %" className="h-9 w-14 border border-gris bg-panel px-1 text-right outline-none focus:border-foco" /></label>
+            <CampoNumero paso={5} valor={tope} cambiar={setTope} aria-label="Peso máximo por fondo, %" className="h-9 w-14 border border-gris bg-panel px-1 text-right outline-none focus:border-foco" /></label>
           <label className="flex min-h-9 items-center gap-2" title="Si la quitas, el peso puede pasar de un tipo a otro, y casi siempre se va a lo más tranquilo: renta fija a corto y monetarios">
             <input type="checkbox" checked={mantener} onChange={(e) => setMantener(e.target.checked)} className="accent-acento" />Mantener cada tipo</label>
           <button onClick={proponerPesos} disabled={!listos || !(tope > 0 && tope <= 100)} title="Solo mira el riesgo de los últimos 3 años, no la rentabilidad" className="boton">Calcular</button>

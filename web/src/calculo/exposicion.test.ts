@@ -217,6 +217,8 @@ describe('exposición de un fondo (filtro del screener)', () => {
     expect(exposicionFondo({ activos: { neto: { '1': 0.01, '3': 90, '7': 10 } }, regiones: { '5': 100 } }, 5)['Zona euro']).toBeUndefined()
     expect(exposicionFondo({ activos: { neto: { '1': -17, '3': 100 } }, regiones: { '5': 100 } }, 5)['Zona euro']).toBeUndefined()
     expect(exposicionFondo({ activos: { neto: { '1': 100 } }, calidad_rf: { '2': 100 } }, null)['Grado de inversión']).toBeUndefined()
+    // con derivados la calidad no se puede leer: sin dato, no 0 (pasaría «High yield ≤ 5»)
+    expect(exposicionFondo({ activos: { neto: { '3': 100 } }, calidad_rf: { '2': 120, '6': -20 } }, null)['High yield']).toBeUndefined()
   })
   it('tipo de bono sobre bonos + liquidez; sin duración, no hay Duración', () => {
     const x = exposicionFondo({ activos: { neto: { '3': 80, '7': 20 } }, sectores_rf: { '10': 60, '30': 40 } }, null)

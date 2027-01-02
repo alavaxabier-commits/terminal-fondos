@@ -325,7 +325,11 @@ export async function crearCartera(c: CarteraEditable, fondos: { isin: string; p
     if (e?.code === '23505') continue // nombre repetido
     error(e)
     const id = (data as { id: number }).id
-    if (fondos.length) error((await supabase.from('cartera_fondo').insert(fondos.map((f) => ({ cartera_id: id, ...f })))).error)
+    if (fondos.length) {
+      const { error: sinFondos } = await supabase.from('cartera_fondo').insert(fondos.map((f) => ({ cartera_id: id, ...f })))
+      if (sinFondos) await borrarCartera(id).catch(() => {}) // que no quede vacía; shortcut: sin red tampoco se puede borrar, pasar a una función de la base si ocurre
+      error(sinFondos)
+    }
     return id
   }
   throw new Error('Ya hay muchas carteras con ese nombre')

@@ -448,7 +448,7 @@ export function exposicionFondo(c: Composicion, duracion: number | null): ExpoFo
   }
   if (c.estilo_rv && acc > 0) for (const [n, casillas] of ESTILOS) out[n] = casillas.reduce((s, k) => s + ((x.estiloRv[k] ?? 0) * acc) / 100, 0)
   if (c.sectores_rf && bon + liq > 0) poner(x.sectoresRf, ['Gubernamental', 'Corporativo'], bon + liq)
-  if (c.calidad_rf && bon > 0) {
+  if (calidadLegible(c) && bon > 0) {
     out['Grado de inversión'] = sumar(x.calidad, GRADO, bon)
     out['High yield'] = sumar(x.calidad, ESPECULATIVO, bon)
   }

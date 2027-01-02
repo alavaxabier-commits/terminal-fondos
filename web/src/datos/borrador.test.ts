@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { baseCartera, leerBorrador, ponerBorrador } from './borrador'
+import { baseCartera, basePesos, leerBorrador, ponerBorrador } from './borrador'
 
 beforeEach(() => {
   const m = new Map<string, string>()
@@ -15,6 +15,13 @@ it('el borrador vuelve si lo guardado no ha cambiado; si ha cambiado, no', () =>
   expect(leerBorrador('cartera-7', baseCartera(mismos))).toEqual({ motivo: 'x' })
   expect(leerBorrador('cartera-7', baseCartera(cartera(60, 40)))).toBeNull()
   expect(leerBorrador('cartera-8', baseCartera(mismos))).toBeNull()
+})
+
+it('en el simulador solo cuentan los pesos: cambiar el plan o la referencia no lo descarta', () => {
+  const x = cartera(50, 50)
+  ponerBorrador('variantes-7', basePesos(x), 1)
+  expect(leerBorrador('variantes-7', basePesos({ ...x, cartera: { id: 7, plan_id: 2 } } as typeof x))).toBe(1)
+  expect(leerBorrador('variantes-7', basePesos(cartera(60, 40)))).toBeNull()
 })
 
 it('sin cambios pendientes, se borra', () => {

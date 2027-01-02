@@ -235,3 +235,17 @@ def test_ficha_por_isin_sin_buscador():
     g = ficha_detalle(d)
     assert (g['ter'], g['categoria'], g['patrimonio_meur'], g['divisa_patrimonio'], g['fund_id']) == (1.13, None, None, None, None)
     assert ficha_detalle({}) is None
+
+
+def test_ter_imposible_no_cuenta():
+    from fondos.proveedores.morningstar import leer_quote
+    assert leer_quote({'onGoingCharge': 0.0154})['ter'] == 1.54
+    assert leer_quote({'onGoingCharge': 1.54})['ter'] is None  # 154 %: tiraba la ficha entera al guardarla
+
+
+def test_yahoo_no_escribe_los_tickers():
+    import logging
+    from fondos.proveedores import Yahoo
+    Yahoo()
+    import yfinance  # noqa: F401
+    assert not logging.getLogger('yfinance').isEnabledFor(logging.CRITICAL)

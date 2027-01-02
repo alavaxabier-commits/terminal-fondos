@@ -1,7 +1,7 @@
 // Planes de cartera: el reparto por índices (huecos) antes de elegir fondos. Sin red.
 import type { RefSerie } from './cartera'
 import { anosDeMeses, combinarRend, metricasFondo, rendimientos, rendMeses, serieDeRendimientos, VENTANAS, type Metricas } from './metricas'
-import type { Punto } from './series'
+import { enViernes, type Punto } from './series'
 
 /** La serie del plan: los índices combinados con sus pesos (normalizados) y constantes, semanal y de cierre de mes, en niveles.
  *  Sin huecos o si alguno no tiene serie, null. */
@@ -19,7 +19,7 @@ export function calcularPlan(ref: RefSerie, rf: Map<string, number>, hoy: string
   const periodos = metricasFondo(ref.semanal, null, rf, hoy)
   return {
     metricas: { ...Object.fromEntries(VENTANAS.filter(([v]) => periodos[v]).map(([v]) => [v, periodos[v]])), ...anosDeMeses(rendMeses(ref.meses), hoy) },
-    serie: [...ref.semanal].map(([k, v]) => ({ fecha: new Date(Date.parse(k) + 4 * 864e5).toISOString().slice(0, 10), valor: v })),
+    serie: enViernes(ref.semanal),
   }
 }
 

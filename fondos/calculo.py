@@ -20,12 +20,12 @@ def serie_eur(valores: dict[dt.date, float], divisa: str | None, tipos: dict[str
 
 
 def referencias(fondos: dict[str, dict], rend: dict[str, dict], indices: dict[str, dict],
-                categorias: dict[str, dict], estr_semanal: dict, periodos: int = m.SEMANAS_ANO
+                categorias: dict[str, dict], estr_semanal: dict, periodos: int = m.SEMANAS_ANO, hoy: dt.date | None = None
                 ) -> tuple[dict[str, dict], dict[str, str]]:
     """Serie de referencia de cada índice y de cada categoría con media, y qué clave usa cada fondo, a partir de las
     rentabilidades de cada fondo y del €STR (semanales, o mensuales con `periodos` = 12 para las carteras).
     Índice puro: a la serie del fondo sustituto se le devuelve su TER (`m.sin_gastos`); la media de la categoría y el
-    €STR se quedan como están.
+    €STR se quedan como están. `hoy`, con meses: el que está en curso lleva solo su parte del TER.
 
     Devuelve ({clave: serie}, {isin: clave}). Claves: 'indice:<id>' o 'media:<categoría>'.
     """
@@ -40,7 +40,7 @@ def referencias(fondos: dict[str, dict], rend: dict[str, dict], indices: dict[st
         if ind.get('componentes'):
             return m.combinar([(rend_indice(c['id'], profundidad + 1), float(c['peso'])) for c in ind['componentes']])
         proxy = ind.get('proxy_isin') or ''
-        return m.sin_gastos(rend.get(proxy, {}), fondos.get(proxy, {}).get('ter'), periodos)
+        return m.sin_gastos(rend.get(proxy, {}), fondos.get(proxy, {}).get('ter'), periodos, hoy)
 
     for iid in indices:
         r = rend_indice(iid)
@@ -376,7 +376,7 @@ def calcular(datos: dict, hoy: dt.date) -> tuple[list[tuple], dict[str, tuple], 
         filas += filas_nota(isin, por)
     # las referencias, también de cierre a cierre de mes (y el mes en curso, para el año en curso), para las carteras (que se calculan en la web)
     ref_mes, _ = referencias(fondos, {i: m.mensuales_con_curso(v) for i, v in en_eur.items()},
-                             datos['indices'], datos['categorias'], m.tasa_mensual(datos['estr']), 12)
+                             datos['indices'], datos['categorias'], m.tasa_mensual(datos['estr'], hoy), 12, hoy)
     refs = {clave: ([m.lunes_de(k) for k in s], list(s.values()),
                     [dt.date(a, mes, 1) for a, mes in ref_mes.get(clave, {})], list(ref_mes.get(clave, {}).values()))
             for clave, s in series_ref.items()}

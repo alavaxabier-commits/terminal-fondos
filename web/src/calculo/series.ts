@@ -63,6 +63,10 @@ export function gana(a: Punto[], b: Punto[]): number | null {
   return comunes.length ? comunes.filter((p) => p.valor > otra.get(p.fecha)!).length / comunes.length : null
 }
 
+/** Una serie semanal (clave, el lunes) como puntos, fechada el viernes: las referencias en los gráficos. */
+export const enViernes = (s: Map<string, number>): Punto[] =>
+  [...s].map(([k, valor]) => ({ fecha: new Date(Date.parse(k) + 4 * 864e5).toISOString().slice(0, 10), valor }))
+
 /** Índice puro: la serie del fondo sustituto con su TER (% anual) devuelto día a día (como `sin_gastos` en Python). */
 export function sinGastos(serie: Punto[], ter: number | null | undefined): Punto[] {
   if (!ter || !serie.length) return serie

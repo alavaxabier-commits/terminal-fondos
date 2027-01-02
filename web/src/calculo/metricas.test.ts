@@ -107,3 +107,15 @@ it('un fondo semanal no quita días a los demás: entre valor y valor se queda c
   // sin publicar 10 días o más está parado: esos días no cuentan
   expect(v([p('2026-12-07', 100), p('2026-12-17', 110)]).map(([f]) => f)).toEqual(['2026-12-07', '2026-12-17'])
 })
+
+it('sin cifras frente a un índice más corto que el plazo (como en Python)', () => {
+  const lunes = (i: number) => new Date(Date.UTC(2016, 11, 26) + i * 7 * 864e5).toISOString().slice(0, 10)
+  const s = new Map(Array.from({ length: 523 }, (_, i) => [lunes(i), 100 * 1.001 ** i * (i % 2 ? 1.01 : 1)]))
+  for (const [semanas, hay] of [[16, true], [120, false]] as const) {
+    const m = metricasFondo(s, new Map([...s].slice(semanas)), new Map(), '2027-01-02')
+    expect(m['5a'].beta).toBeCloseTo(1, 9)
+    expect(m['10a'].rentabilidad).toBeDefined()
+    expect(m['10a'].beta != null).toBe(hay)
+    expect(m['10a'].diferencia_seguimiento != null).toBe(hay)
+  }
+})

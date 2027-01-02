@@ -60,6 +60,9 @@ function ventanaCompleta(s: Semanal, ultima: string, anos: number): Semanal | nu
   return recorte(s, inicio)
 }
 
+/** Si la referencia llega hasta `desde`, con medio año de holgura: si no, las cifras frente a ella serían de otro plazo. */
+const cubre = (ref: Semanal, desde: string) => ref.size > 0 && ref.keys().next().value! <= sumarDias(desde, 7 * 26)
+
 function anualizada(s: Semanal): number | null {
   const ks = [...s.keys()]
   if (ks.length < 2) return null
@@ -188,7 +191,7 @@ export function metricasFondo(s: Semanal, ref: Semanal | null, rf: Map<string, n
     if (anual != null && vol) poner(v, 'sharpe', (anual - rfAnual) / vol)
     const dd = desviacionBajista(rs)
     if (anual != null && dd) poner(v, 'sortino', (anual - rfAnual) / dd)
-    if (ref) {
+    if (ref && cubre(ref, ks[0])) {
       const rref = rendimientos(recorte(ref, ks[0]))
       const comunes = [...r.keys()].filter((k) => rref.has(k))
       const rfC = comunes.map((k) => r.get(k)!), rbC = comunes.map((k) => rref.get(k)!)

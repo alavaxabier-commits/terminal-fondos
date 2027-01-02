@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12', cache: pip }
+      - name: Tapar los ISIN de los argumentos (el registro es público y los enseñaría)
+        run: jq -r '.inputs.argumentos // ""' "$GITHUB_EVENT_PATH" | grep -oiE '[A-Z]{2}[A-Z0-9]{9}[0-9]' | sed 's/^/::add-mask::/' || true
       - run: pip install --quiet .
       - name: Precios de la ejecución anterior (metricas solo baja de Supabase lo cambiado; egress)
         uses: actions/cache/restore@v4

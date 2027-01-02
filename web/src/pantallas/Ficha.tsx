@@ -9,7 +9,7 @@ import { tipoActivo, BLOQUES, bloques, grupoPesos, PESOS_TIPO_DEFECTO, pesosEfec
 import { ponerTitulo } from '../calculo/ordenes'
 import { evolucion, senalesCatalogo, type NotaSemanal, type Par, type Senal } from '../calculo/senales'
 import { cubierta } from '../calculo/screener'
-import { base100, combinar, haceAnos, inicioComun, sinGastos, type Punto } from '../calculo/series'
+import { base100, combinar, enViernes, haceAnos, inicioComun, sinGastos, type Punto } from '../calculo/series'
 import EvolucionRF from '../componentes/EvolucionRF'
 import Exposicion from '../componentes/Exposicion'
 import Grafico from '../componentes/Grafico'
@@ -83,7 +83,7 @@ async function cargar(isin: string): Promise<Datos | null> {
   if (!fondo) return null
   const ref = await q.referencia(fondo)
   const clave = ref.metodo === 'indice' && ref.indice ? `indice:${ref.indice.id}` : ref.metodo === 'media_categoria' ? `media:${fondo.categoria}` : null
-  const [refs, serie, serieRef, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, historialRf, dist, umbrales, todas] = await Promise.all([
+  const [refs, serie, diaria, metricas, comps, notas, clases, carteras, seguidos, cambios, patrimonio, historialRf, dist, umbrales, todas] = await Promise.all([
     clave ? q.referenciaSeries([clave]) : Promise.resolve(null), serieEur(isin, fondo.divisa), serieIndice(ref.indice), q.metricas(isin), q.composiciones([isin]), q.notasDe([isin]),
     fondo.fund_id ? q.clases(fondo.fund_id) : Promise.resolve([]), q.carterasDe(isin), q.seguimiento(),
     q.cambiosGestor([isin]), q.historialPatrimonio(isin), q.historialRf(isin), fondo.en_universo && fondo.categoria ? q.distribucion(fondo.categoria) : Promise.resolve(null),
@@ -91,6 +91,9 @@ async function cargar(isin: string): Promise<Datos | null> {
   ])
   const myinvestor = await q.enMyinvestor([isin, ...clases.map((c) => c.isin)])
   const meses = clave ? refs?.get(clave)?.meses : undefined
+  // el €STR y lo que lo lleva no tienen un fondo del que sacar la serie diaria: la semanal, que ya va con las métricas
+  const serieRef = diaria.length || ref.metodo !== 'indice' ? diaria
+    : enViernes(refs?.get(clave!)?.semanal ?? new Map()).filter((p) => p.fecha <= (serie.at(-1)?.fecha ?? ''))
   const refAnos = meses ? anosDeMeses(rendMeses(meses), hoy()) : null
   carteras.sort((a, b) => b.peso - a.peso)
   const tinta = tintas(todas.map((c) => c.id)).get(carteras[0]?.id) ?? SIN_CARTERA

@@ -35,6 +35,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
   })
   const [texto, setTexto] = useState('')
   const [encontrados, setEncontrados] = useState<q.Fondo[] | null>(null)
+  const [buscado, setBuscado] = useState('') // el texto del que salen las filas
   const [orden, setOrden] = useState<Col>('nota')
   const [mostrar, setMostrar] = useState(POR_PAGINA)
   const [activa, setActiva] = useState(0)
@@ -52,9 +53,9 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
 
   useEffect(() => { // por nombre o ISIN, en la base (como la barra de órdenes)
     setActiva(0)
-    if (texto.trim().length < 2) { setEncontrados(null); return }
+    if (texto.trim().length < 2) { setEncontrados(null); setBuscado(texto); return }
     let vigente = true
-    const t = setTimeout(() => q.buscar(texto).then((r) => vigente && setEncontrados(r)).catch(() => vigente && setEncontrados([])), 250)
+    const t = setTimeout(() => q.buscar(texto).catch(() => []).then((r) => { if (vigente) { setEncontrados(r); setBuscado(texto) } }), 250)
     return () => { vigente = false; clearTimeout(t) }
   }, [texto])
 
@@ -111,7 +112,7 @@ export default function Candidatos({ isins, categorias, rango, anadir, cerrar }:
               setActiva(n)
               document.querySelector(`[data-candidato="${visibles[n]?.isin}"]`)?.scrollIntoView({ block: 'nearest' })
             }
-            if (e.key === 'Enter' && visibles[i]) poner(visibles[i])
+            if (e.key === 'Enter' && buscado === texto && visibles[i]) poner(visibles[i])
           }} />
         <div className={`grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 ${encontrados ? 'opacity-50' : ''}`}>
           <select aria-label="Tipo de activo" className={control} value={filtros.tipo ?? ''}

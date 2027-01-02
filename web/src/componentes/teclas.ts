@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 
+export const enCampo = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')
 /** Los atajos de una letra no actúan mientras se escribe en un campo ni con Ctrl, Cmd o Alt. */
 export const escribiendo = (e: KeyboardEvent) =>
-  e.ctrlKey || e.metaKey || e.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')
+  e.ctrlKey || e.metaKey || e.altKey || enCampo()
 
 /** Lista con selección por teclado (Screener y Seguimiento): j/↓ y k/↑ mueven, y cada tecla de `acciones` actúa sobre
  *  el seleccionado. Las filas llevan `data-isin` para traerlas a la vista. */

@@ -202,7 +202,7 @@ export default function App() {
         )}
       </header>
       <main className={`mx-auto w-full flex-1 space-y-6 px-4 pt-2 pb-4 lg:px-8 print:max-w-none print:p-0 ${ancho} ${g === 'inicio' ? 'flex flex-col' : ''}`}>
-        <Barrera key={ruta}><Suspense fallback={<Cargando pagina />}>
+        <Barrera key={comparar ? 'comparar' : ruta}>{/* al cambiar la lista, el comparador sigue en su pestaña y plazo */}<Suspense fallback={<Cargando pagina />}>
         {fondo ? <Ficha key={fondo} isin={fondo} /> : cartera ? <Cartera key={cartera} id={+cartera} />
           : plan ? <Plan key={plan[0]} id={plan[1] ? +plan[1] : undefined} />
           : simular ? <Simular key={simular[0]} id={+simular[1]} sale={simular[2]} entra={simular[3]} />

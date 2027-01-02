@@ -389,3 +389,24 @@ def test_resumen_riesgo():
     assert sharpe == pytest.approx((rent - (1.0002 ** 52 - 1)) / vol)
     assert m.resumen_riesgo([0.01] * 104, [0.0] * 104) is None and m.resumen_riesgo([], []) is None
     assert m.resumen_riesgo([-0.1, 0.05], [0, 0])[3] == pytest.approx(-0.1)  # la caída cuenta desde el principio
+
+
+def test_mes_en_curso_solo_lo_transcurrido():
+    hoy = D(2027, 1, 5)
+    assert m.tasa_mensual({D(2026, 12, 30): 2.0, D(2027, 1, 4): 2.0}, hoy) == {
+        (2026, 12): pytest.approx(1.02 ** (1 / 12) - 1), (2027, 1): pytest.approx(1.02 ** (5 / 31 / 12) - 1)}
+    r = m.sin_gastos({(2026, 12): 0.0, (2027, 1): 0.0}, 0.6, 12, hoy)
+    assert r == {(2026, 12): pytest.approx(1.006 ** (1 / 12) - 1), (2027, 1): pytest.approx(1.006 ** (5 / 31 / 12) - 1)}
+
+
+def test_sin_cifras_frente_a_un_indice_mas_corto_que_el_plazo():
+    ks = [(D(2016, 12, 26) + dt.timedelta(weeks=i)).isocalendar()[:2] for i in range(523)]
+    fondo = {k: 100 * 1.001 ** i * (0.7 if 160 <= i < 200 else 1) * (1.01 if i % 2 else 1) for i, k in enumerate(ks)}
+    for meses, hay in ((4, True), (30, False)):  # empieza 4 meses después que la ventana, o más de dos años
+        ref = {k: fondo[k] for k in ks[meses * 4:]}
+        r = m.metricas_fondo(fondo, ref, {}, D(2027, 1, 2)) | m.metricas_relativas(fondo, ref)
+        assert ('5a', 'beta') in r and ('10a', 'rentabilidad') in r
+        for n in ('beta', 'diferencia_seguimiento', 'captura_bajista', 'caida_relativa', 'volatilidad_relativa'):
+            assert (('10a', n) in r) is hay, n
+        if hay:
+            assert r[('10a', 'caida_relativa')] == 0 and r[('10a', 'volatilidad_relativa')] == pytest.approx(1)

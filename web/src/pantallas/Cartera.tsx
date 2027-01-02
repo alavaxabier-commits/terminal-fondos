@@ -8,6 +8,7 @@ import { divisas, exposicion } from '../calculo/exposicion'
 import { porDias } from '../calculo/historial'
 import { base100, haceAnos, lineasCartera } from '../calculo/series'
 import Buscador from '../componentes/Buscador'
+import CampoNumero from '../componentes/CampoNumero'
 import Reparto from '../componentes/Reparto'
 import FrenteReferencia, { type FilaReferencia } from '../componentes/FrenteReferencia'
 import Relieve from '../componentes/Relieve'
@@ -63,7 +64,7 @@ export default function Cartera({ id }: { id: number }) {
   const [revision, setRevision] = useState<Map<string, FondoRevisado>>(new Map()) // nota de la semana y alternativas de cada fondo
   const [avisoDiv, setAvisoDiv] = useState<string | null>(null)
   const [pestana, setPestana] = useState<Pestana>('resumen')
-  const [rango, setRango] = useState<number>(ESTE_ANO)
+  const [elegido, setRango] = useState<number>(ESTE_ANO)
   const [indices, setIndices] = useState<{ id: string; nombre: string; cubierto: string | null }[]>([])
   const [planes, setPlanes] = useState<q.Plan[]>([])
   const [refFija, setRefFija] = useState<RefSerie | null>(null)
@@ -142,6 +143,10 @@ export default function Cartera({ id }: { id: number }) {
     const g = guardada.cartera
     return calcularCartera(fondosGuardados, g.rebalanceo, rf, hoy(), { banda: g.banda || 5, tipo: g.banda_tipo, revision: g.revision }, refFija)
   }, [fondosGuardados, guardada, rf, refFija])
+  const rangos = RANGOS.filter(([, n]) => (n === ESTE_ANO ? !sim.length || sim.at(-1)!.fecha >= `${hoy().slice(0, 4)}-01-01`
+    : n === 0 || (sim.length > 1 && haceAnos(sim.at(-1)!.fecha, n) >= sim[0].fecha)))
+  // en enero, hasta el primer precio del año no hay «Este año»: el primer plazo que haya
+  const rango = rangos.some(([, n]) => n === elegido) ? elegido : rangos[0][1]
   const grafica = useMemo(() => {
     if (sim.length < 2) return []
     const hasta = sim.at(-1)!.fecha
@@ -251,7 +256,6 @@ export default function Cartera({ id }: { id: number }) {
     : !listos ? <p className="text-suave">Cargando precios…</p>
     : sinDatos.length ? <p className="text-suave">Sin precios todavía: {sinDatos.map((l) => l.fondo.nombre).join(', ')}. Se cargan en la próxima descarga (los fondos de una cartera se descargan cada día).</p>
     : <p className="text-suave">Sin historia común suficiente entre los fondos para calcular la cartera.</p>
-  const rangos = RANGOS.filter(([, n]) => n <= 0 || (sim.length > 1 && haceAnos(sim.at(-1)!.fecha, n) >= sim[0].fecha))
 
   const refActual = guardada.cartera.referencia
   const plan = planes.find((p) => p.id === guardada.cartera.plan_id)
@@ -407,8 +411,7 @@ export default function Cartera({ id }: { id: number }) {
             {borrador.rebalanceo === 'bandas' && (
               <label className="flex flex-wrap items-center gap-2 text-suave">
                 ±
-                <input type="number" min={0.5} max={100} step={0.5} value={borrador.banda} aria-label="Banda"
-                  onChange={(e) => editar({ banda: Number(e.target.value) })} className={`${campo} w-16 text-right`} />
+                <CampoNumero paso={0.5} valor={borrador.banda} cambiar={(banda) => editar({ banda })} aria-label="Banda" className={`${campo} w-16 text-right`} />
                 <select value={borrador.banda_tipo} onChange={(e) => editar({ banda_tipo: e.target.value as Bandas['tipo'] })}
                   aria-label="Tipo de banda" className={campo}>
                   <option value="puntos">puntos</option>

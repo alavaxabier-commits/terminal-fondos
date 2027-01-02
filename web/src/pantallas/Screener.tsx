@@ -1,5 +1,5 @@
 import Icono from '../componentes/Icono'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { cifra, enAnos, hoy, pct, tinte } from '../calculo/formato'
 import { aPesosTipo, BLOQUES, BLOQUES_NOTA, GRUPOS_PESOS, grupoPesos, NOMBRE_BLOQUE, PESOS_TIPO_DEFECTO, PLAZOS, type Bloque, type GrupoPesos, type PesosTipo, type Plazo } from '../calculo/nota'
 import { cifraDe, filtrosPuestos, textoRango, ligas, pocosDetras, unaPorFondo, conLimite, DE_MONETARIOS, deModo, METRICAS_RANGO, type MetricaRango, type Rango, grupo, grupos, indexada, NOMBRE_GRUPO, mediana, ordenar, otraDivisa, pasa, puntuar, textoExpo, tipoActivo, TIPOS, vistaMonetarios, type Filtros, type Modo, type Orden, type Puntuado, type RangoExpo } from '../calculo/screener'
@@ -19,6 +19,7 @@ import Tabla, { anos, COLS, COLS_MONETARIOS, COLS_OTRAS_DIVISAS, conPocos, useAn
 import PanelInferior from '../componentes/PanelInferior'
 import { MiniTarjeta } from '../componentes/TarjetaCartera'
 
+const SIN_LEER = new Map<string, { id: number; nombre: string }[]>() // los fondos de las carteras, hasta que llegan
 const POR_PAGINA = 100
 /** Cómo se ven los fondos que pasan los filtros. */
 type Forma = 'lista' | 'categorias' | 'mapa'
@@ -81,7 +82,8 @@ export default function Screener() {
   const [puestos, setPuestos] = useState<Map<string, Puestos> | null>(null)
   const [errorJornada, setErrorJornada] = useState('')
   const [errorExpo, setErrorExpo] = useState(false)
-  const [deCarteras, setDeCarteras] = useState<Map<string, { id: number; nombre: string }[]>>(new Map())
+  const [leidas, setDeCarteras] = useState<typeof SIN_LEER | null>(null)
+  const deCarteras = leidas ?? SIN_LEER
   const [nombrePerfil, setNombrePerfil] = useState('')
   const [guardado, setGuardado] = useState('')
   // con el tipo monetario (o monetarios con renta fija a corto), el ranking cambia a la vista Monetarios (por defecto, por 3M); al salir, vuelve a la nota
@@ -112,7 +114,7 @@ export default function Screener() {
     q.categoriasReferencia().then(setCats).catch(falla)
     // la jornada: si falla, la tabla sale sin puestos ni movimientos y se avisa encima de la tabla
     q.puestos().then(setPuestos).catch((e: Error) => { setPuestos(new Map()); setErrorJornada(e.message) })
-    q.fondosEnCarteras().then(setDeCarteras).catch(falla)
+    q.fondosEnCarteras().then(setDeCarteras).catch((e: Error) => { setDeCarteras(SIN_LEER); falla(e) })
     // señales de revisión de los fondos de las carteras, para la tarjeta (si fallan, la tarjeta sale sin ellas)
     revisar().then((r) => {
       const m = new Map<string, Senal[]>()
@@ -142,7 +144,7 @@ export default function Screener() {
   // se baja al abrir el grupo o con reglas puestas (perfil, pestaña recuperada); si falla, se reintenta al volver a abrirlo
   const abiertaExpo = panel === 'exposicion', conReglas = reglasPuestas.length > 0
   useEffect(() => { if (!expo && (abiertaExpo || conReglas)) { setErrorExpo(false); q.exposiciones().then(setExpo).catch((e: Error) => { setErrorExpo(true); falla(e) }) } }, [expo, abiertaExpo, conReglas])
-  useEffect(() => () => escribir({ y: scrollY }), []) // al salir (p. ej. a una ficha), dónde estaba la lista
+  useLayoutEffect(() => () => escribir({ y: scrollY }), []) // al salir (p. ej. a una ficha), dónde estaba la lista; antes de que se pinte la otra pantalla
   useEffect(() => { if (datos && g.y) scrollTo(0, g.y) }, [datos, g])
 
   // sin cartera elegida, Diversificación no tiene datos y su peso se reparte entre los demás bloques
@@ -216,7 +218,8 @@ export default function Screener() {
     : listas.flatMap(([, filas]) => filas.slice(0, mostrar))
   const primera = visibles[0]?.isin
   const sigue = (forma === 'lista' ? visibles : puntuados).some((f) => f.isin === sel)
-  useEffect(() => { if (primera && !sigue) setSel(primera) }, [primera, sigue])
+  // qué clase se enseña de cada fondo depende de tus carteras: hasta leerlas no se cambia la elegida
+  useEffect(() => { if (leidas && primera && !sigue) setSel(primera) }, [leidas, primera, sigue])
   // pulsar una fila la elige y abre su ficha; pulsar la abierta la cierra
   const pulsar = (i: string) => { if (i === sel) setAbierta((a) => !a); else { setSel(i); setAbierta(true) } }
   useTeclasLista(visibles.map((f) => f.isin), sel, setSel, {

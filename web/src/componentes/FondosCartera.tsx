@@ -4,6 +4,7 @@ import { cifra, pct } from '../calculo/formato'
 import { aRevisar, type Pendiente } from '../calculo/pendientes'
 import type { FondoRevisado } from '../datos/revision'
 import CajaNota from './CajaNota'
+import CampoNumero from './CampoNumero'
 import { corto, Numero } from './EstadisticasCartera'
 import Tarjeta from './Tarjeta'
 
@@ -138,8 +139,7 @@ export function TablaFondos({ filas, calc, coste, metricas, tinta, revision, por
                     <td className={td}>
                       <span className="inline-flex items-center gap-0.5">
                         <button onClick={() => editar.peso(k, Math.max(0, f.peso - 1))} aria-label={`Bajar el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">−</button>
-                        <input type="number" min={0} max={100} step={0.5} value={f.peso} aria-label={`Peso de ${f.nombre}`}
-                          onChange={(e) => editar.peso(k, Number(e.target.value))}
+                        <CampoNumero paso={0.5} valor={f.peso} cambiar={(v) => editar.peso(k, v)} aria-label={`Peso de ${f.nombre}`}
                           className="h-8 w-16 border border-borde bg-panel px-1.5 text-right outline-none focus:border-acento" />
                         <button onClick={() => editar.peso(k, Math.min(100, f.peso + 1))} aria-label={`Subir el peso de ${f.nombre}`} className="h-8 w-7 border border-borde bg-fondo hover:border-acento">+</button>
                       </span>

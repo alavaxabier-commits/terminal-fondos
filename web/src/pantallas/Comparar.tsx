@@ -62,6 +62,7 @@ export default function Comparar({ isins }: { isins: string[] }) {
 
   useEffect(() => {
     const faltan = isins.filter((i) => !datos.has(i))
+    setError('')
     if (!faltan.length) return
     Promise.all(faltan.map(async (i) => [i, await cargar(i)] as const))
       .then((nuevos) => setDatos((d) => new Map([...d, ...nuevos])))

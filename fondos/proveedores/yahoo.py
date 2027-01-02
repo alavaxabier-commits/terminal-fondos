@@ -6,6 +6,7 @@ Un ticker solo se acepta si sus precios cuadran (±0,1 %) con valores ya guardad
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import time
 
 from ..validacion import Serie
@@ -37,6 +38,7 @@ class Yahoo:
 
     def __init__(self, pausa: float = 1.0):
         self.pausa = pausa
+        logging.getLogger('yfinance').setLevel(logging.CRITICAL + 1)  # escribe los tickers, y el registro de Actions es público
 
     def historico(self, ticker: str, desde: dt.date, hasta: dt.date) -> Serie:
         import yfinance as yf

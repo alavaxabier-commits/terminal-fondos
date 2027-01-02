@@ -20,5 +20,7 @@ export function ponerBorrador(que: string, base: unknown, valor: unknown) {
 }
 
 /** Lo que identifica una cartera guardada: sus ajustes y pesos (las fichas de sus fondos cambian solas; con pesos iguales, el orden también). */
-export const baseCartera = (x: { cartera: object; fondos: { fondo: { isin: string }; peso: number }[] }) =>
-  [x.cartera, x.fondos.map((l) => `${l.fondo.isin} ${l.peso}`).sort()]
+export const baseCartera = (x: { cartera: object } & ConFondos) => [x.cartera, basePesos(x)]
+/** Solo sus pesos: lo único que cambia el simulador. */
+export const basePesos = (x: ConFondos) => x.fondos.map((l) => `${l.fondo.isin} ${l.peso}`).sort()
+type ConFondos = { fondos: { fondo: { isin: string }; peso: number }[] }

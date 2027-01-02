@@ -5,6 +5,7 @@ import type { RefSerie } from '../calculo/cartera'
 import { cifra, delta, fecha, hoy } from '../calculo/formato'
 import { caidaEn, CRISIS, rendimientos, riesgo } from '../calculo/metricas'
 import { base100, inicioComun } from '../calculo/series'
+import CampoNumero from '../componentes/CampoNumero'
 import Grafico from '../componentes/Grafico'
 import MonteCarlo, { Campo } from '../componentes/MonteCarlo'
 import TablaCambio from '../componentes/TablaCambio'
@@ -187,8 +188,8 @@ export default function Plan({ id }: { id?: number }) {
                   return (
                     <tr key={h.indice_id} className="h-10 border-t border-borde/60">
                       <th scope="row" className="truncate text-left font-normal" title={nombre}>{corto(nombre)}</th>
-                      <td><input type="number" min={0} max={100} step={5} value={h.peso} aria-label={`Peso de ${nombre}, %`}
-                        onChange={(e) => ponHuecos(huecos.map((x, j) => (j === k ? { ...x, peso: Math.max(0, Number(e.target.value) || 0) } : x)))}
+                      <td><CampoNumero paso={5} valor={h.peso} aria-label={`Peso de ${nombre}, %`}
+                        cambiar={(v) => ponHuecos(huecos.map((x, j) => (j === k ? { ...x, peso: v } : x)))}
                         className="h-7 w-16 border border-gris bg-panel px-1 text-right font-bold outline-none focus:border-foco" /></td>
                       <td className="text-center"><button onClick={() => ponHuecos(huecos.filter((_, j) => j !== k))} aria-label={`Quitar ${nombre}`} title="Quitar" className="dedo min-h-8 w-full text-suave hover:text-baja"><Icono n="cerrar" /></button></td>
                       <td className="max-sm:hidden"><span aria-hidden="true" className="relative ml-2 block h-3 bg-segmento">

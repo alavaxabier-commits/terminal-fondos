@@ -4,7 +4,7 @@ import {
   semanal, serieDeRendimientos, simularCartera, VENTANAS, type Bandas, type Metricas, type Rebalanceo, type Semanal,
 } from './metricas'
 import { tramo } from './ejes'
-import { haceAnos, type Punto } from './series'
+import { enViernes, haceAnos, type Punto } from './series'
 
 /** Serie de referencia ya hecha (la escribe Python): semanal, con clave el lunes, y de cierre de mes, con clave el día 1. */
 export type RefSerie = { semanal: Semanal; meses: Map<string, number> }
@@ -57,7 +57,7 @@ export function calcularCartera(fondos: FondoCartera[], rebalanceo: Rebalanceo, 
     metricas: metricasFondo(s, ref, rf, hoy, sim.valor),
     referencia,
     meses: meses.map(([k, v]) => ({ mes: k.slice(0, 7), cartera: v, referencia: mesesRef.get(k) ?? null })),
-    referenciaSerie: ref ? [...ref].map(([k, v]) => ({ fecha: new Date(Date.parse(k) + 4 * 864e5).toISOString().slice(0, 10), valor: v })) : [],
+    referenciaSerie: ref ? enViernes(ref) : [],
     crisis: Object.fromEntries(CRISIS.map(([k, , d, h]) => [k, { propia: caidaEn(s, d, h), referencia: ref ? caidaEn(ref, d, h) : null }])),
     volatilidadMedia: fondos.every((f) => f.vol3 != null) ? fondos.reduce((acc, f) => acc + f.peso * f.vol3!, 0) / total : null,
     correlacion: r && { semanas: r.semanas, matriz: r.matriz },

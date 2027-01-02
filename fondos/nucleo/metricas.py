@@ -80,6 +80,11 @@ def ventana_completa(s: SerieSemanal, ultima: Semana, anos: int) -> SerieSemanal
     return recorte(s, inicio)
 
 
+def cubre(ref: SerieSemanal, desde: Semana) -> bool:
+    """Si la referencia llega hasta `desde`, con medio año de holgura: si no, las cifras frente a ella serían de otro plazo."""
+    return bool(ref) and lunes_de(min(ref)) <= lunes_de(desde) + dt.timedelta(weeks=26)
+
+
 # ------------------------------------------------------------------ métricas de un fondo
 def anualizada(s: SerieSemanal) -> float | None:
     ks = list(s)
@@ -201,13 +206,18 @@ def media_rendimientos(series: list[dict[Semana, float]], minimo: int = 3) -> di
     return {k: fmean(xs) for k, xs in sorted(acum.items()) if len(xs) >= minimo}
 
 
-def sin_gastos(r: dict, ter: float | None, periodos: int = SEMANAS_ANO) -> dict:
+def parte_mes(k: tuple[int, int], hoy: dt.date | None) -> float:
+    """Parte transcurrida del mes `k` = (año, mes): 1, salvo el mes en curso de `hoy`."""
+    return hoy.day / calendar.monthrange(*k)[1] if hoy and k == (hoy.year, hoy.month) else 1.0
+
+
+def sin_gastos(r: dict, ter: float | None, periodos: int = SEMANAS_ANO, hoy: dt.date | None = None) -> dict:
     """Rentabilidades de un fondo sustituto con su TER (% anual) devuelto en cada periodo (52 semanas o 12 meses):
-    el índice puro, sin las comisiones del fondo que lo replica."""
+    el índice puro, sin las comisiones del fondo que lo replica. Con meses, `hoy`: el que está en curso lleva solo su parte."""
     if not ter:
         return r
     g = (1 + ter / 100) ** (1 / periodos)
-    return {k: (1 + x) * g - 1 for k, x in r.items()}
+    return {k: (1 + x) * g ** parte_mes(k, hoy) - 1 for k, x in r.items()}
 
 
 def combinar(componentes: list[tuple[dict[Semana, float], float]]) -> dict[Semana, float]:
@@ -255,12 +265,12 @@ def mensuales_con_curso(serie: dict[dt.date, float]) -> dict[tuple[int, int], fl
     return out
 
 
-def tasa_mensual(estr: dict[dt.date, float]) -> dict[tuple[int, int], float]:
-    """€STR diario (% anual) → rentabilidad de cada mes."""
+def tasa_mensual(estr: dict[dt.date, float], hoy: dt.date | None = None) -> dict[tuple[int, int], float]:
+    """€STR diario (% anual) → rentabilidad de cada mes; el que está en curso en `hoy`, solo lo transcurrido."""
     por_mes: dict[tuple[int, int], list[float]] = {}
     for f, v in estr.items():
         por_mes.setdefault((f.year, f.month), []).append(v)
-    return {k: (1 + fmean(vs) / 100) ** (1 / 12) - 1 for k, vs in sorted(por_mes.items())}
+    return {k: (1 + fmean(vs) / 100) ** (parte_mes(k, hoy) / 12) - 1 for k, vs in sorted(por_mes.items())}
 
 
 def metricas_calendario(serie: dict[dt.date, float], hoy: dt.date) -> dict[tuple[str, str], float]:
@@ -366,7 +376,7 @@ def metricas_fondo(s: SerieSemanal, ref: SerieSemanal | None, rf_semanal: dict[S
         if anual is not None and dd:
             poner(nombre_v, 'sortino', (anual - rf_anual) / dd)
 
-        if ref:
+        if ref and cubre(ref, list(w)[0]):
             rref = rendimientos(recorte(ref, list(w)[0]))
             comunes = [k for k in r if k in rref]
             rf_c, rb_c = [r[k] for k in comunes], [rref[k] for k in comunes]
@@ -712,8 +722,9 @@ def metricas_relativas(s: SerieSemanal, ref: SerieSemanal) -> dict[tuple[str, st
         if w is None:
             continue
         wr = {k: ref[k] for k in w if k in ref}
-        if len(wr) < 10:
+        if len(wr) < 10 or not cubre(ref, list(w)[0]):
             continue
+        w = {k: w[k] for k in wr}
         cf, cr = maxima_caida(w)[0], maxima_caida(wr)[0]
         if cf is not None and cr is not None:
             out[(nombre_v, 'caida_relativa')] = cf - cr

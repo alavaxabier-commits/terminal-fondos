@@ -26,6 +26,9 @@ export const enAnos = (n: number) => `${n} ${n === 1 ? 'año' : 'años'}`
 /** Texto ajeno (nombres de Morningstar) escapado para los tooltips de ECharts, que pintan como HTML lo que devuelve un formatter. */
 export const html = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
+/** Lo que se teclea en un campo de número: con coma o con punto; vacío, 0. null si no es un número (o es negativo). */
+export const leerDecimal = (t: string): number | null => (/^\d*[.,]?\d*$/.test(t.trim()) ? Number(t.trim().replace(',', '.')) || 0 : null)
+
 /** 1536.31 (millones) → '1.536 M€'. */
 export function millones(v: number | null | undefined): string {
   if (v == null || !isFinite(v)) return '—'

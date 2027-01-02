@@ -48,12 +48,12 @@ def orden_alta(repo, isins: list[str]) -> int:
     for isin in isins:
         f = ms.buscar(isin)
         if not f:
-            print(f'{isin}: no está en Morningstar')
+            repo.registrar('morningstar', isin, 'error', 'alta: no está en Morningstar')
             fallos += 1
             continue
         repo.guardar_fondo(f)
         repo.seguir(f['isin'])
-        print(f"{f['isin']}: {f['nombre']} · {f['categoria']} · {f['divisa']} · alta y en seguimiento")
+    print(f'{len(isins) - fallos} en seguimiento, {fallos} no están en Morningstar')  # sin nombres ni ISIN: el registro de Actions es público
     return 1 if fallos else 0
 
 
@@ -238,9 +238,10 @@ def orden_universo(repo, limite: int | None, min_patrimonio: float, min_anos: in
                 repo.guardar_fondos(lote)
                 lote = []
                 print(f'{n} fichas…', flush=True)
-    except requests.HTTPError as e:
+    except (requests.RequestException, ValueError) as e:  # cerrado (401), caído o con una respuesta que no es JSON
         cerrado = True
-        print(f'Buscador de Morningstar cerrado ({e.response.status_code if e.response is not None else e}): '
+        r = getattr(e, 'response', None)
+        print(f'Buscador de Morningstar cerrado ({r.status_code if r is not None else type(e).__name__}): '
               'las fichas se refrescan con la composición', flush=True)
     repo.guardar_fondos(lote)
     anteriores = None if cerrado else repo.ultimo_mensaje('universo', 'fichas: ')

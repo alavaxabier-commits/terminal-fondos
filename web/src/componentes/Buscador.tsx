@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { millones } from '../calculo/formato'
 import { ordenes } from '../calculo/ordenes'
 import { buscar, carteras as leerCarteras, type Fondo } from '../datos/consultas'
+import { enCampo } from './teclas'
 
 type Fila = { clave: string; nombre: string; detalle?: string; suave?: boolean; tipo: string; ir: () => void }
 
@@ -9,7 +10,7 @@ type Fila = { clave: string; nombre: string; detalle?: string; suave?: boolean; 
  *  la resaltada (la primera si no se ha movido), Esc cierra. Con `onElegir` solo busca fondos y da el elegido (sin atajo). */
 export default function Buscador({ onElegir, texto: indicacion = '/ fondo, cartera o pantalla' }: { onElegir?: (f: Fondo) => void; texto?: string } = {}) {
   const [texto, setTexto] = useState('')
-  const [resultados, setResultados] = useState<Fondo[]>([])
+  const [resultados, setResultados] = useState<{ de: string; fondos: Fondo[] }>({ de: '', fondos: [] }) // `de`: el texto buscado
   const [carteras, setCarteras] = useState<{ id: number; nombre: string }[]>([])
   const [abierto, setAbierto] = useState(false)
   const [activa, setActiva] = useState(0)
@@ -21,7 +22,7 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
     if (onElegir) return
     leerCarteras().then(setCarteras).catch(() => setCarteras([])) // sin carteras, la barra sigue buscando fondos
     const atajo = (e: KeyboardEvent) => {
-      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+      if (e.key === '/' && !enCampo()) {
         e.preventDefault()
         campo.current?.focus()
       }
@@ -33,7 +34,7 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
   useEffect(() => {
     let vigente = true
     const t = setTimeout(() => {
-      buscar(texto).then((r) => vigente && setResultados(r)).catch(() => vigente && setResultados([]))
+      buscar(texto).catch(() => []).then((fondos) => vigente && setResultados({ de: texto, fondos }))
     }, 250)
     return () => { vigente = false; clearTimeout(t) }
   }, [texto])
@@ -42,7 +43,7 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
 
   const filas: Fila[] = [
     ...(onElegir ? [] : ordenes(texto, carteras).map((o) => ({ clave: o.ruta, nombre: o.nombre, tipo: o.tipo, ir: () => { location.hash = o.ruta } }))),
-    ...resultados.map((f) => ({
+    ...resultados.fondos.map((f) => ({
       clave: f.isin, nombre: f.nombre, suave: !f.en_universo, tipo: 'fondo',
       detalle: `${f.isin} · ${f.categoria ?? 'sin categoría'} · ${f.divisa} · ${millones(f.patrimonio_meur)}`,
       ir: () => { if (onElegir) onElegir(f); else location.hash = `#/fondo/${f.isin}` },
@@ -71,7 +72,8 @@ export default function Buscador({ onElegir, texto: indicacion = '/ fondo, carte
             e.preventDefault()
             setActiva(Math.max(0, Math.min(filas.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))))
           }
-          if (e.key === 'Enter' && filas[i]) abrir(filas[i])
+          // mientras llega la búsqueda se ven los fondos de la anterior: Intro no los abre
+          if (e.key === 'Enter' && filas[i] && (filas[i].tipo !== 'fondo' || resultados.de === texto)) abrir(filas[i])
           if (e.key === 'Escape') campo.current?.blur()
         }}
         placeholder={onElegir || !matchMedia('(max-width: 639px)').matches ? indicacion : 'Buscar'}

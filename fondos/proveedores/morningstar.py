@@ -54,6 +54,12 @@ def _fecha(x):
         return None
 
 
+def _ter(x) -> float | None:
+    """Gastos corrientes en %; los imposibles (Morningstar los manda a veces) cuentan como si faltaran."""
+    v = _num(x)
+    return round(v, 4) if v is not None and 0 <= v < 20 else None
+
+
 def ficha(fila: dict) -> dict | None:
     """Fila del buscador → ficha del fondo con los nombres de la tabla fondos.fondo."""
     isin = str(fila.get('Isin') or '').strip().upper()
@@ -69,7 +75,7 @@ def ficha(fila: dict) -> dict | None:
         'patrimonio_meur': round(patrimonio / 1e6, 2) if patrimonio else None,
         'categoria': fila.get('CategoryName'),
         'divisa': divisa,
-        'ter': _num(fila.get('OngoingCharge')),
+        'ter': _ter(fila.get('OngoingCharge')),
         'fecha_lanzamiento': _fecha(fila.get('InceptionDate')),
         'inversion_minima': _num(fila.get('InitialPurchase')),
         'estilo_rv': _entero(fila.get('EquityStyleBox')),
@@ -112,7 +118,7 @@ def leer_quote(q) -> dict:
     tamano, ter = _num(q.get('fundSize')), _num(q.get('onGoingCharge'))
     return {'patrimonio_meur': round(tamano / 1e6, 2) if tamano else None,
             'divisa_patrimonio': (q.get('currency') or q.get('baseCurrencyId') or '').upper()[:3] or None, 'categoria': categoria or None,
-            'ter': round(ter * 100, 4) if ter is not None else None}  # viene en tanto por uno
+            'ter': _ter(ter * 100) if ter is not None else None}  # viene en tanto por uno
 
 
 def ficha_detalle(detalle, quote: dict | None = None, resumen: dict | None = None) -> dict | None:
@@ -129,7 +135,7 @@ def ficha_detalle(detalle, quote: dict | None = None, resumen: dict | None = Non
         'fund_id': (resumen or {}).get('fundId'), 'patrimonio_meur': q['patrimonio_meur'],
         'divisa_patrimonio': q['divisa_patrimonio'], 'categoria': q['categoria'],
         'divisa': ((d.get('Currency') or {}).get('Id') or '').upper()[:3] or None,
-        'ter': q['ter'] if q['ter'] is not None else _num(d.get('OngoingCharge')),
+        'ter': q['ter'] if q['ter'] is not None else _ter(d.get('OngoingCharge')),
         'fecha_lanzamiento': _fecha(d.get('InceptionDate')),
         'inversion_minima': _num((compra.get('InitialInvestment') or {}).get('Value')),
         'gestion': None, 'srri': srri if srri in range(1, 8) else None,
